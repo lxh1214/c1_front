@@ -1,0 +1,164 @@
+{
+  "code": 200,
+  "data": [
+    {
+      "path": "/home/index",
+      "name": "home",
+      "component": "/home/index",
+      "meta": {
+        "icon": "HomeFilled",
+        "title": "首页",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": true,
+        "isKeepAlive": true
+      }
+    },
+    {
+      "path": "/basicData",
+      "name": "basicData",
+      "redirect": "/basicData/supplier",
+      "meta": {
+        "icon": "MessageBox",
+        "title": "基础数据管理",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": true
+      },
+      "children": [
+        {
+          "path": "/basicData/supplier",
+          "name": "supplier",
+          "component": "/basicData/supplier/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "供应商管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/basicData/productConfig",
+          "name": "product",
+          "component": "/basicData/productConfig/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "产品管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/basicData/equipment",
+          "name": "equipment",
+          "component": "/basicData/equipment/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "设备管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/basicData/process",
+          "name": "useTreeFilter",
+          "component": "/basicData/process/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "工艺管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        }
+      ]
+    },
+    {
+      "path": "/lca",
+      "name": "lca",
+      "redirect": "/lca/purposeScope",
+      "meta": {
+        "icon": "Odometer",
+        "title": "生命周期评价",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": true
+      },
+      "children": [
+        {
+          "path": "/lca/purposeScope",
+          "name": "purposeScope",
+          "component": "/lca/purposeScope/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "目的与范围",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/lca/inventory",
+          "name": "inventory",
+          "component": "/lca/inventory/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "清单分析",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/lca/impact",
+          "name": "impact",
+          "component": "/lca/impact/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "影响评价",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/lca/interpretation",
+          "name": "interpretation",
+          "component": "/lca/interpretation/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "结果解释",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        }
+      ]
+    }
+  ],
+  "msg": "成功"
+}
