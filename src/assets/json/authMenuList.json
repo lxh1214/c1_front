@@ -46,16 +46,75 @@
         {
           "path": "/basicData/productConfig",
           "name": "product",
-          "component": "/basicData/productConfig/index",
+          "redirect": "/basicData/supplier",
           "meta": {
             "icon": "Menu",
-            "title": "产品管理",
+            "title": "产品配置",
             "isLink": "",
             "isHide": false,
             "isFull": false,
             "isAffix": false,
             "isKeepAlive": true
-          }
+          },
+          "children": [
+            {
+              "path": "/basicData/productConfig/material",
+              "name": "material",
+              "component": "/basicData/productConfig/material/indexS",
+              "meta": {
+                "icon": "Menu",
+                "title": "物料管理",
+                "isLink": "",
+                "isHide": false,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/basicData/productConfig/material/indexP",
+              "name": "materialP",
+              "component": "/basicData/productConfig/material/indexP",
+              "meta": {
+                "icon": "Menu",
+                "title": "外购物料",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/basicData/productConfig/product",
+              "name": "product",
+              "component": "/basicData/productConfig/product/index",
+              "meta": {
+                "icon": "Menu",
+                "title": "产品管理",
+                "isLink": "",
+                "isHide": false,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/basicData/productConfig/product/detail/:id",
+              "name": "productProcess",
+              "component": "/basicData/productConfig/product/detail",
+              "meta": {
+                "icon": "Menu",
+                "title": "工艺流程建模",
+                "activeMenu": "/basicData/productConfig/product",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            }
+          ]
         },
         {
           "path": "/basicData/equipment",
@@ -73,7 +132,7 @@
         },
         {
           "path": "/basicData/process",
-          "name": "useTreeFilter",
+          "name": "process",
           "component": "/basicData/process/index",
           "meta": {
             "icon": "Menu",
@@ -84,8 +143,36 @@
             "isAffix": false,
             "isKeepAlive": true
           }
+        },
+        {
+          "path": "/basicData/carbonFactor",
+          "name": "carbonFactor",
+          "component": "/basicData/carbonFactor/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "碳排因子管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
         }
       ]
+    },
+    {
+      "path": "/project/index",
+      "name": "project",
+      "component": "/project/index",
+      "meta": {
+        "icon": "HomeFilled",
+        "title": "项目管理",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": true,
+        "isKeepAlive": true
+      }
     },
     {
       "path": "/lca",

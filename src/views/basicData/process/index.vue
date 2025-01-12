@@ -13,19 +13,6 @@
       <template #expand="scope">
         {{ scope.row }}
       </template>
-      <!-- usernameHeader -->
-      <!-- <template #usernameHeader="scope">
-        <el-button type="primary" @click="ElMessage.success('我是通过作用域插槽渲染的表头')">
-          {{ scope.column.label }}
-        </el-button>
-      </template> -->
-      <!-- createTime -->
-      <!-- <template #createTime="scope">
-        <el-button type="primary" link @click="ElMessage.success('我是通过作用域插槽渲染的内容')">
-          {{ scope.row.createTime }}
-        </el-button>
-      </template> -->
-      <!-- 表格操作 -->
       <template #operation="scope">
         <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button>
@@ -45,7 +32,7 @@ import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
-import { processList } from "@/assets/mock/mockData";
+import { equipmentList, processList } from "@/assets/mock/mockData";
 import ProcessDrawer from "@/views/proTable/components/ProcessDrawer.vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 
@@ -111,7 +98,14 @@ const columns: ColumnProps<Process.ResProcess>[] = [
   {
     prop: "equipmentId",
     label: "所需设备",
-    search: { el: "select" }
+    // 字典数据
+    enum: equipmentList.value,
+    // 字典请求不带参数
+    // enum: getUserGender,
+    // 字典请求携带参数
+    // enum: () => getUserGender({ id: 1 }),
+    search: { el: "select", props: { filterable: true } },
+    fieldNames: { label: "equipmentName", value: "id" }
   },
   {
     prop: "description",
