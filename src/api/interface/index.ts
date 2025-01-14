@@ -109,18 +109,8 @@ export namespace Product {
   }
 }
 
-export namespace ProductTree {
-  export interface ProductMaterialTree {
-    id: string; // 每个树结构的唯一标识
-    productId: string; // 对应的产品 ID
-    treeNodes: TreeNode[]; // 树形节点数组
-  }
-  export interface TreeNode {
-    id: string; // 节点 ID
-    materialId: string; // 物料 ID
-    parentId: string | null; // 父节点 ID，根节点为 null
-  }
-}
+//产品结构树
+export namespace ProductTree {}
 
 // 物料管理模块
 export namespace Material {

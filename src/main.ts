@@ -32,6 +32,11 @@ import I18n from "@/languages/index";
 import pinia from "@/stores";
 // errorHandler
 import errorHandler from "@/utils/errorHandler";
+/* 导入所需样式 */
+import "@vue-flow/core/dist/style.css";
+
+/* 导入默认主题（可选） */
+import "@vue-flow/core/dist/theme-default.css";
 
 const app = createApp(App);
 
