@@ -13,7 +13,8 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="EditPen" @click="toDetail(scope.row)">工艺流程</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="toDetail_process(scope.row)">工艺流程</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="toDetail_structure(scope.row)">产品结构</el-button>
         <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
@@ -81,9 +82,14 @@ const proTable = ref<ProTableInstance>();
 //     </el-button>
 //   );
 // };
-const toDetail = (row: any) => {
+const toDetail_process = (row: any) => {
   router.push({
-    path: `/basicData/productConfig/product/detail/${row.id}`
+    path: `/basicData/productConfig/product/detail_process/${row.id}`
+  });
+};
+const toDetail_structure = (row: any) => {
+  router.push({
+    path: `/basicData/productConfig/product/detail_structure/${row.id}`
   });
 };
 

@@ -22,28 +22,31 @@ import NProgress from "@/config/nprogress";
  * @param meta.isAffix ==> 菜单是否固定在标签页中 (首页通常是固定项)
  * @param meta.isKeepAlive ==> 当前路由是否缓存
  * */
+// 创建路由实例
 const router = createRouter({
   history: createWebHashHistory(),
+  // 包含所有路由信息
   routes: [...staticRouter, ...errorRouter],
   strict: false,
+  // 路由跳转时返回页面顶部
   scrollBehavior: () => ({ left: 0, top: 0 })
 });
 
 /**
- * @description 路由拦截 beforeEach
+ * @description 路由拦截 beforeEach，路由跳转之前执行
  * */
 router.beforeEach(async (to, from, next) => {
   const userStore = useUserStore();
   const authStore = useAuthStore();
 
-  // 1.NProgress 开始
+  // 显示页面加载进度条
   NProgress.start();
 
   // 2.动态设置标题
   const title = import.meta.env.VITE_GLOB_APP_TITLE;
   document.title = to.meta.title ? `${to.meta.title} - ${title}` : title;
 
-  // 3.判断是访问登陆页，有 Token 就在当前页面，没有 Token 重置路由到登陆页
+  // 3.判断是否进入登录页，如果是且已登录则页面跳转回原页面
   if (to.path.toLocaleLowerCase() === LOGIN_URL) {
     if (userStore.token) return next(from.fullPath);
     resetRouter();

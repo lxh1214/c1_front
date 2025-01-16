@@ -1,4 +1,5 @@
 <template>
+  <!-- Element Plus:el-config-provider -->
   <el-config-provider :locale="locale" :size="assemblySize" :button="buttonConfig">
     <router-view></router-view>
   </el-config-provider>
@@ -16,15 +17,17 @@ import { useGlobalStore } from "@/stores/modules/global";
 import en from "element-plus/es/locale/lang/en";
 import zhCn from "element-plus/es/locale/lang/zh-cn";
 
+//创建Pinia
 const globalStore = useGlobalStore();
 
-// init theme
+// switch theme
 const { initTheme } = useTheme();
 initTheme();
 
-// init language
+// switch language
 const i18n = useI18n();
 onMounted(() => {
+  // read browser-language
   const language = globalStore.language ?? getBrowserLang();
   i18n.locale.value = language;
   globalStore.setGlobalState("language", language as LanguageType);
