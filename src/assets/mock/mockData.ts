@@ -222,6 +222,7 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
 export const productTree = ref<Partial<Product_Tree.ResProduct_Tree>[]>([
   {
     id: "1",
+    treeId: "T001",
     tree: {
       index: "-1",
       children: [
@@ -239,6 +240,56 @@ export const productTree = ref<Partial<Product_Tree.ResProduct_Tree>[]>([
             },
             {
               index: "3"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    id: "2",
+    treeId: "T002",
+    tree: {
+      index: "-1",
+      children: [
+        {
+          index: "1",
+          children: [
+            {
+              index: "4",
+              children: [
+                {
+                  index: "5"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          index: "2"
+        },
+        {
+          index: "3"
+        }
+      ]
+    }
+  },
+  {
+    id: "3",
+    treeId: "T003",
+    tree: {
+      index: "-1",
+      children: [
+        {
+          index: "1",
+          children: [
+            {
+              index: "4",
+              children: [
+                {
+                  index: "5"
+                }
+              ]
             }
           ]
         }

@@ -120,6 +120,7 @@ export namespace Product_Tree {
   // 定义响应数据的接口，其中包含树的标识符和根节点
   export interface ResProduct_Tree {
     id: string; // 树的标识符
+    treeId: string;
     tree: TreeNode; // 树的根节点
   }
 }
