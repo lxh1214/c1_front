@@ -1,6 +1,6 @@
 import { ref } from "vue";
 
-import { Process, Equipment, EmissionFactor, Supplier, Product, Material } from "@/api/interface";
+import { Process, Equipment, EmissionFactor, Supplier, Product, Material, Product_Tree } from "@/api/interface";
 
 export const processList = ref<Partial<Process.ResProcess>[]>([
   {
@@ -218,7 +218,34 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
   }
 ]);
 
-// 产品结构树。。。
+// 产品结构树
+export const productTree = ref<Partial<Product_Tree.ResProduct_Tree>[]>([
+  {
+    id: "1",
+    tree: {
+      index: "-1",
+      children: [
+        {
+          index: "1"
+        },
+        {
+          index: "5"
+        },
+        {
+          index: "4",
+          children: [
+            {
+              index: "2"
+            },
+            {
+              index: "3"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]);
 
 //物料
 export const materialList = ref<Partial<Material.ResMaterial>[]>([

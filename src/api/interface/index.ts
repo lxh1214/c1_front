@@ -110,7 +110,19 @@ export namespace Product {
 }
 
 //产品结构树
-export namespace ProductTree {}
+export namespace Product_Tree {
+  // 定义树节点接口
+  export interface TreeNode {
+    index: string; // 节点索引值
+    children?: TreeNode[]; // 可选的子节点数组
+  }
+
+  // 定义响应数据的接口，其中包含树的标识符和根节点
+  export interface ResProduct_Tree {
+    id: string; // 树的标识符
+    tree: TreeNode; // 树的根节点
+  }
+}
 
 // 物料管理模块
 export namespace Material {
