@@ -1,61 +1,42 @@
-<!-- <template>
-  <div class="card content-box">
-    <span class="text"> 我是工艺流程页 🍓🍇🍈🍉</span>
-    <span class="text">params:{{ productName }}</span>
-    <span class="text">工艺流程名称: {{ processNames.join(", ") }}</span>
-  </div>
-</template>
-
-<script setup lang="ts" name="useTreeFilter">
-import { processList, productList } from "@/assets/mock/mockData";
-import { computed } from "vue";
-import { useRoute } from "vue-router";
-// 获取当前路由参数
-const route = useRoute();
-const productId = route.params.id as string;
-
-// 获取对应产品信息
-const product = computed(() => productList.value.find(item => item.id === productId));
-
-// 获取产品名称
-const productName = computed(() => product.value?.productName || "未知产品");
-
-// 获取工艺名称列表
-const processNames = computed(() => {
-  if (!product.value || !product.value.processIds) {
-    return []; // 如果产品不存在或没有工艺流程 ID，返回空数组
-  }
-
-  return product.value.processIds
-    .map(processId => {
-      // 根据工艺 ID 查找对应的工艺
-      const process = processList.value.find(item => item.processId === `GX00${processId}`); // 假设工艺 ID 格式是 "GX00X"
-      return process?.processName || "未知工艺";
-    })
-    .filter((name): name is string => !!name); // 过滤掉 undefined 和空值
-});
-</script> -->
 <template>
   <div style="height: 100vh">
-    <button @click="openModal">添加节点</button>
-
-    <!-- 弹出窗口 -->
-    <div v-if="isModalOpen" class="modal">
-      <div class="modal-content">
-        <h4>请选择工艺流程</h4>
-        <!-- <select v-model="selectedNodeType">
-          <option value="折弯">折弯</option>
-          <option value="焊接">焊接</option>
-        </select> -->
-        <el-form-item label="所需设备">
-          <el-select v-model="selectedNodeType" placeholder="请选择" clearable append-to-body>
-            <el-option v-for="item in processList" :key="item.id" :label="item.processName" :value="item.processName || ''" />
-          </el-select>
-        </el-form-item>
-        <button @click="addNode">确定</button>
-        <button @click="closeModal">取消</button>
+    <div class="header">
+      <button class="back-button" @click="back">返回</button>
+      <span class="title">工艺流程建模 / {{ productName }}</span>
+      <div class="header-buttons">
+        <el-button v-if="showInitialNodeButton" type="primary" link :icon="CirclePlus" @click="openModal">创建初始节点</el-button>
+        <el-button type="primary" link :icon="Document" @click="save">保存</el-button>
       </div>
     </div>
+    <!-- 弹出窗口 -->
+    <el-dialog
+      v-model="isModalOpen"
+      title="添加工艺流程节点"
+      width="900px"
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+    >
+      <el-table ref="proTable" :data="filterTableData" style="width: 100%" max-height="300px">
+        <el-table-column label="工艺ID" prop="processId" align="center" />
+        <el-table-column label="工艺名称" prop="processName" align="center" />
+        <!-- <el-table-column label="设备名称" prop="equipmentId" /> -->
+        <el-table-column label="描述" prop="description" align="center" />
+        <el-table-column align="center">
+          <template #header>
+            <el-input v-model="search" size="small" placeholder="请输入工艺名称" />
+          </template>
+          <template #default="scope">
+            <el-button fixed="right" size="small" color="#009688" @click="handleAddNode(scope.row.processName)">添加</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="closeModal">关闭</el-button>
+        </div>
+      </template>
+    </el-dialog>
 
     <VueFlow
       v-model:nodes="nodes"
@@ -65,67 +46,80 @@ const processNames = computed(() => {
       :default-zoom="1.5"
       :min-zoom="0.2"
       :max-zoom="4"
+      :nodes-draggable="false"
     >
       <Background color="#3eaea4" />
-      <MiniMap />
-      <Controls />
+      <template #node-default="props">
+        <toolBarNode :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+      </template>
     </VueFlow>
   </div>
 </template>
 
-<script lang="ts" setup>
-import { onMounted, ref } from "vue";
-import { VueFlow, type Node, type Edge } from "@vue-flow/core";
+<script lang="tsx" setup>
+import { onMounted, reactive, ref } from "vue";
+import { VueFlow, type Node, type Edge, Position, MarkerType } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
 // import { MiniMap } from "@vue-flow/minimap";
 // import { Controls } from "@vue-flow/controls";
 import { processList, productList } from "@/assets/mock/mockData";
 import { computed } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import toolBarNode from "@/views/proTable/components/toolBarNode.vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { CirclePlus, Document } from "@element-plus/icons-vue";
 
 const route = useRoute();
+const router = useRouter();
 const productId = route.params.id as string;
+const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
+const nodes = ref<Node[]>([]);
+const edges = ref<Edge[]>([]);
+const search = ref("");
+const showInitialNodeButton = computed(() => nodes.value.length === 0);
 
+//test
+const filterTableData = computed(() =>
+  processList.value.filter(
+    data => !search.value || (data.processName && data.processName.toLowerCase().includes(search.value.toLowerCase()))
+  )
+);
+const back = () => {
+  router.push({
+    path: "/basicData/productConfig/product"
+  });
+};
 // 获取对应产品信息
 const product = computed(() => productList.value.find(item => item.id === productId));
-
-// 获取产品名称
-// const productName = computed(() => product.value?.productName || "未知产品");
-
+const productName = computed(() => product.value?.productName || "未知产品");
 // 获取工艺名称列表
 const processNames = computed(() => {
   if (!product.value || !product.value.processIds) {
     return [];
   }
-
   return product.value.processIds
     .map(processId => {
-      // 根据工艺 ID 查找对应的工艺
-      const process = processList.value.find(item => item.processId === `GX00${processId}`); // 假设工艺 ID 格式是 "GX00X"
+      const process = processList.value.find(item => item.id === processId);
       return process?.processName || "未知工艺";
     })
     .filter((name): name is string => !!name);
 });
 
-// 节点和边的状态
-const nodes = ref<Node[]>([]); // 初始化为空
-const edges = ref<Edge[]>([]); // 初始化为空
-
 // 自动初始化节点和连线
 const initializeNodesAndEdges = () => {
   const newNodes: Node[] = processNames.value.map((name, index) => ({
-    id: (index + 1).toString(), // 节点 ID 从 1 开始
-    label: name, // 使用工艺名称作为节点名称
-    position: { x: 250, y: index * 100 } // 节点垂直排列
+    id: (index + 1).toString(),
+    type: "default",
+    data: { label: name, toolbarPosition: Position.Right },
+    position: { x: 250, y: index * 100 }
   }));
 
-  const newEdges: Edge[] = processNames.value
-    .slice(0, -1) // 不包括最后一个节点
-    .map((_, index) => ({
-      id: `e${index + 1}-${index + 2}`, // 连线 ID
-      source: (index + 1).toString(), // 当前节点 ID
-      target: (index + 2).toString() // 下一个节点 ID
-    }));
+  const newEdges: Edge[] = processNames.value.slice(0, -1).map((_, index) => ({
+    id: `e${index + 1}-${index + 2}`,
+    source: (index + 1).toString(),
+    target: (index + 2).toString(),
+    markerEnd: MarkerType.Arrow
+  }));
 
   nodes.value = newNodes; // 更新节点
   edges.value = newEdges; // 更新连线
@@ -133,7 +127,9 @@ const initializeNodesAndEdges = () => {
 
 // 动态添加新节点的函数
 const isModalOpen = ref(false); // 控制模态框显示
-const selectedNodeType = ref(""); // 存储选择的节点类型
+const selectedNodeType = reactive({
+  processName: ""
+});
 
 const openModal = () => {
   isModalOpen.value = true;
@@ -141,70 +137,234 @@ const openModal = () => {
 
 const closeModal = () => {
   isModalOpen.value = false;
-  selectedNodeType.value = ""; // 清空选择
+  selectedNodeType.processName = ""; // 清空选择
 };
 
-const addNode = () => {
-  if (!selectedNodeType.value) {
-    alert("请选择工序");
+const handleToolbarAction = (action: string, nodeId: string) => {
+  if (action === "添加") {
+    currentNodeId.value = nodeId; // 记录当前操作的节点 ID
+    openModal();
+  } else if (action === "删除") {
+    currentNodeId.value = nodeId;
+    ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      draggable: true
+    }).then(() => {
+      deleteNode(nodeId); // 调用删除逻辑
+      ElMessage({
+        type: "success",
+        message: "删除成功!"
+      });
+    });
+  }
+};
+const save = () => {
+  // 获取当前节点的 labels
+  const nodeLabels = nodes.value.map(node => node.data.label);
+  const processIds = nodeLabels
+    .map(label => {
+      const process = processList.value.find(item => item.processName === label);
+      return process?.id;
+    })
+    .filter((id): id is string => !!id);
+  const productIndex = productList.value.findIndex(item => item.id === productId);
+  if (productIndex !== -1) {
+    productList.value[productIndex].processIds = processIds;
+    ElMessage({
+      type: "success",
+      message: "保存成功!"
+    });
+  } else {
+    ElMessage({
+      type: "error",
+      message: "未找到对应的产品，保存失败!"
+    });
+  }
+};
+
+const deleteNode = (nodeId: string) => {
+  // 找到当前操作的节点
+  const currentNode = nodes.value.find(node => node.id === nodeId);
+  if (!currentNode) {
+    console.error("未找到指定的节点");
     return;
   }
 
-  // 找到 ID 最大的节点
-  const maxNode = nodes.value.reduce((max, node) => (parseInt(node.id) > parseInt(max.id) ? node : max), nodes.value[0]);
+  // 找到与当前节点直接相关的连线
+  const connectedEdges = edges.value.filter(edge => edge.source === nodeId || edge.target === nodeId);
 
-  // 获取当前最大 ID 并生成新的 ID
-  const newNodeId = (parseInt(maxNode.id) + 1).toString();
+  // 删除当前节点及其直接相关的连线
+  nodes.value = nodes.value.filter(node => node.id !== nodeId);
+  edges.value = edges.value.filter(edge => edge.source !== nodeId && edge.target !== nodeId);
 
-  // 计算新节点的位置（在当前最大节点的正下方）
-  const newNodePosition = {
-    x: maxNode.position.x,
-    y: maxNode.position.y + 100
+  // 判断是否需要重新连线
+  const sourceEdge = connectedEdges.find(edge => edge.target === nodeId); // 当前节点的上游边
+  const targetEdge = connectedEdges.find(edge => edge.source === nodeId); // 当前节点的下游边
+
+  if (sourceEdge && targetEdge) {
+    // 如果有上游和下游节点，重新创建一条边
+    edges.value.push({
+      id: `e${sourceEdge.source}-${targetEdge.target}`,
+      source: sourceEdge.source,
+      target: targetEdge.target,
+      markerEnd: MarkerType.Arrow
+    });
+  }
+
+  // 调整所有在当前节点以下的节点位置
+  const deletedNodeY = currentNode.position.y; // 被删除节点的 Y 坐标
+  nodes.value.forEach(node => {
+    if (node.position.y > deletedNodeY) {
+      node.position.y -= 100; // 上移 100
+    }
+  });
+};
+
+//新建？还是below
+const handleAddNode = (newNodeLabel: string) => {
+  if (showInitialNodeButton.value) {
+    addInitialNode(newNodeLabel);
+  } else {
+    // 已有节点，调用 addNodeBelow
+    addNodeBelow(currentNodeId.value!, newNodeLabel);
+  }
+};
+
+const addInitialNode = (nowNodeLabel: string) => {
+  // currentNodeId.value = initialNodeId;
+  // 创建初始节点
+  const initialNode: Node = {
+    id: "1",
+    type: "default",
+    data: { label: nowNodeLabel, toolbarPosition: Position.Right },
+    position: { x: 250, y: 50 } // 初始节点固定位置
   };
+  // 添加初始节点到节点列表
+  nodes.value.push(initialNode);
+  isModalOpen.value = false;
+  selectedNodeType.processName = "";
+  ElMessage({
+    type: "success",
+    message: "添加成功!"
+  });
+};
+
+const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
+  // 找到当前操作的节点
+  const currentNode = nodes.value.find(node => node.id === nodeId);
+  if (!currentNode) {
+    return;
+  }
+
+  // 计算新节点的位置（在当前节点的正下方）
+  const newNodePosition = {
+    x: currentNode.position.x,
+    y: currentNode.position.y + 100
+  };
+
+  // 找到新节点的 ID
+  const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
 
   // 创建新节点
   const newNode: Node = {
     id: newNodeId,
-    label: selectedNodeType.value, // 使用选择的节点类型作为名称
+    type: "default",
+    data: { label: newNodeLabel, toolbarPosition: Position.Right },
     position: newNodePosition
   };
 
-  // 添加新节点到节点数组
+  // 顺移当前节点以下的节点
+  nodes.value.forEach(node => {
+    if (node.position.y > currentNode.position.y) {
+      node.position.y += 100; // 每个节点向下移动 100
+    }
+  });
+
+  // 查找当前节点的直接下游节点
+  const downstreamEdges = edges.value.filter(edge => edge.source === nodeId);
+  const downstreamTargets = downstreamEdges.map(edge => edge.target);
+
+  // 删除当前节点的下游连线
+  edges.value = edges.value.filter(edge => edge.source !== nodeId);
+
+  // 添加新节点
   nodes.value.push(newNode);
 
-  // 创建普通边，连接新节点与 ID 最大的节点
-  const newEdge: Edge = {
-    id: `e${maxNode.id}-${newNodeId}`,
-    source: maxNode.id,
-    target: newNodeId
-  };
+  // 创建新连线，从当前节点到新节点
+  edges.value.push({
+    id: `e${currentNode.id}-${newNodeId}`,
+    source: currentNode.id,
+    target: newNodeId,
+    markerEnd: MarkerType.Arrow
+  });
 
-  // 添加新边到边数组
-  edges.value.push(newEdge);
+  // 将原来的下游节点与新节点重新连接
+  downstreamTargets.forEach(targetId => {
+    edges.value.push({
+      id: `e${newNodeId}-${targetId}`,
+      source: newNodeId,
+      target: targetId,
+      markerEnd: MarkerType.Arrow
+    });
+  });
 
-  // 关闭模态框
-  closeModal();
+  // 关闭模态框并清空选择
+  isModalOpen.value = false;
+  selectedNodeType.processName = "";
+  ElMessage({
+    type: "success",
+    message: "添加成功!"
+  });
 };
 
-// 页面加载时初始化节点和连线
 onMounted(() => {
   initializeNodesAndEdges();
 });
 </script>
 
-<style scoped>
-/* 简单的模态框样式 */
-.modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
+<style>
+.header {
   display: flex;
-  justify-content: center;
+  justify-content: space-between; /* 左右分布 */
   align-items: center;
-  z-index: 9999; /* 确保弹窗在最上层 */
+  padding: 10px 20px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.header-buttons {
+  display: flex;
+  gap: 10px; /* 按钮之间的间距 */
+  margin-left: auto; /* 将按钮推到最右侧 */
+}
+
+.back-button {
+  background-color: #009688;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s ease;
+}
+
+.back-button:hover {
+  background-color: #007d6a;
+}
+
+.title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
+}
+
+.el-button {
+  font-size: 14px;
+  padding: 8px 12px; /* 确保按钮大小和返回按钮一致 */
 }
 
 .modal-content {
@@ -213,7 +373,7 @@ onMounted(() => {
   border-radius: 5px;
   width: 300px;
   text-align: center;
-  z-index: 10000; /* 确保内容在弹窗背景之上 */
+  z-index: 10000;
 }
 
 select {
@@ -222,20 +382,6 @@ select {
   margin: 10px 0;
   border: 1px solid #ccc;
   border-radius: 4px;
-}
-
-button {
-  padding: 8px 12px;
-  margin: 5px;
-  border: none;
-  background-color: #009688;
-  color: white;
-  cursor: pointer;
-  border-radius: 4px;
-}
-
-button:hover {
-  background-color: #009688;
 }
 
 .modal {
@@ -247,9 +393,78 @@ button:hover {
   background-color: white;
   padding: 20px;
   border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   width: 400px;
   max-width: 90%;
   height: auto;
+}
+
+.vue-flow__node-toolbar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  background-color: #2d3748;
+  padding: 8px;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+.vue-flow__node-toolbar button {
+  background: #4a5568;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.vue-flow__node-toolbar button.selected {
+  background: #009688;
+}
+
+.vue-flow__node-toolbar button:hover {
+  background: #009688;
+}
+
+.vue-flow__node-default {
+  border-radius: 4px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+  background: #e6f5f3;
+  color: #009688;
+  border: 1px solid #009688;
+  padding: 20px;
+}
+
+.vue-flow__node-default.selected {
+  box-shadow: 0 0 0 0.1px #009688;
+}
+.header {
+  display: flex;
+  align-items: center;
+  padding: 10px 20px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.back-button {
+  background-color: #009688;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 14px;
+  margin-right: 20px;
+  transition: background-color 0.2s ease;
+}
+
+.back-button:hover {
+  background-color: #007d6a;
+}
+
+.title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
 }
 </style>

@@ -45,3 +45,32 @@ export const sourceType = [
   { label: "自制", value: 1 },
   { label: "外购", value: 2 }
 ];
+
+/**
+ * @description：输出类型
+ */
+export const outputType = [
+  { label: "废气", value: 1 },
+  { label: "废水", value: 2 },
+  { label: "固废", value: 3 }
+];
+
+/**
+ * @description：输入类型
+ */
+export const inputType = [
+  { label: "电能", value: 1 },
+  { label: "水能", value: 2 },
+  { label: "天然气", value: 3 },
+  { label: "柴油", value: 4 }
+];
+
+/**
+ * @description：输入输出单位类型
+ */
+export const IOUnitType = [
+  { label: "kWh", value: 1 },
+  { label: "Nm³", value: 2 },
+  { label: "kg", value: 3 },
+  { label: "L", value: 4 }
+];

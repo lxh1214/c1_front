@@ -13,7 +13,7 @@
         <el-input v-model="drawerProps.row!.materialId" placeholder="请填写物料编号" clearable></el-input>
       </el-form-item>
 
-      <el-form-item label="物料名称!" prop="materialName">
+      <el-form-item label="物料名称" prop="materialName">
         <el-input v-model="drawerProps.row!.materialName" placeholder="请填写物料名称" clearable></el-input>
       </el-form-item>
 

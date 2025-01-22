@@ -121,7 +121,68 @@ export namespace Material {
     supplierId: string; // 所属供应商
     materialType: number; // 物料类型（零件、部件、原材料）
     sourceType: number; // 来源类型（自制、外购）
+    processIds: string[]; // 关联的工艺流程ID数组
     createTime?: string; // 创建时间
+  }
+}
+
+// 分配数据模块
+export namespace Allocation {
+  // 总能耗数据结构
+  export interface TotalEnergy {
+    waterUsage: number; // 总用水量
+    gasUsage: number; // 总天然气量
+    oilUsage: number; // 总油量
+    electricityUsage: number; // 总电量
+  }
+
+  // 组织层数据结构
+  export interface OrganizationLevel {
+    organizationName: string; // 生产制造商名称
+    directEnergy: number; // 直接能耗
+    indirectEnergy: number; // 间接能耗
+    productTime: number; // 单产品时长
+    totalTime: number; // 总加工时长
+  }
+
+  // 产线层数据结构
+  export interface ProductionLineLevel {
+    lineName: string; // 产线名称
+    complexity: string; // 产线复杂度
+    totalComplexity: string; // 所有产线复杂度
+    productQuantity: number; // 产品产量
+    totalProductQuantity: number; // 所有产品产量
+  }
+
+  // 设备层数据结构
+  export interface EquipmentLevel {
+    equipmentName: string; // 设备名称
+    productionLine: string; // 所处产线
+    estimatedEnergy: number; // 设备预计能耗
+    totalEstimatedEnergy: number; // 所有设备预计能耗
+  }
+
+  // 工艺层数据结构
+  export interface ProcessLevel {
+    processName: string; // 特征工艺
+    equipment: string; // 所属设备
+    processTime: number; // 特征工艺时长
+    totalProcessTime: number; // 所有特征工艺加工时长
+    processCount: number; // 特征工艺加工次数
+    totalProcessCount: number; // 所有特征工艺加工次数
+  }
+
+  // 分配数据主结构
+  export interface AllocationList {
+    projectId: string; // 碳足迹项目ID
+    startLayerId: string; // 用户录入的起始层次ID (组织层、产线层、设备层、工艺层)
+    totalEnergy: TotalEnergy; // 整体项目的总能耗
+    objectId: string; // 目标对象编号
+    objectType: string; //对象是物料or产品
+    organizationLevel: OrganizationLevel[]; // 组织层数据
+    productionLineLevel: ProductionLineLevel[]; // 产线层数据
+    equipmentLevel: EquipmentLevel[]; // 设备层数据
+    processLevel: ProcessLevel[]; // 工艺层数据
   }
 }
 
