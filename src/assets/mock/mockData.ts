@@ -184,6 +184,15 @@ export const supplierList = ref<Partial<Supplier.ResSupplier>[]>([
     contactEmail: "15723412@qq.com",
     contactPhone: "15459823686",
     createTime: "2023-12-05 16:00:00"
+  },
+  {
+    id: "6",
+    supplierLicense: "94120000ODZGDNL4",
+    supplierName: "永济钢铁回收处理厂",
+    contactName: "张明",
+    contactEmail: "89227243@qq.com",
+    contactPhone: "13478546211",
+    createTime: "2023-12-05 16:01:00"
   }
 ]);
 
@@ -223,6 +232,7 @@ export const productTree = ref<Partial<Product_Tree.ResProduct_Tree>[]>([
   {
     id: "1",
     treeId: "T001",
+    treeType: "2", // 产品结构树类型，1为零部件，2为产品
     tree: {
       index: "-1",
       children: [
@@ -233,15 +243,7 @@ export const productTree = ref<Partial<Product_Tree.ResProduct_Tree>[]>([
           index: "5"
         },
         {
-          index: "4",
-          children: [
-            {
-              index: "2"
-            },
-            {
-              index: "3"
-            }
-          ]
+          index: "2"
         }
       ]
     }
@@ -249,24 +251,12 @@ export const productTree = ref<Partial<Product_Tree.ResProduct_Tree>[]>([
   {
     id: "2",
     treeId: "T002",
+    treeType: "1", // 产品结构树类型，1为零部件，2为产品
     tree: {
       index: "-1",
       children: [
         {
-          index: "1",
-          children: [
-            {
-              index: "4",
-              children: [
-                {
-                  index: "5"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          index: "2"
+          index: "4"
         },
         {
           index: "3"
@@ -277,39 +267,40 @@ export const productTree = ref<Partial<Product_Tree.ResProduct_Tree>[]>([
   {
     id: "3",
     treeId: "T003",
+    treeType: "1", // 产品结构树类型，1为零部件，2为产品
     tree: {
       index: "-1",
       children: [
         {
-          index: "1",
-          children: [
-            {
-              index: "4",
-              children: [
-                {
-                  index: "5"
-                }
-              ]
-            }
-          ]
+          index: "6"
         }
       ]
     }
   }
 ]);
 
-//物料
+//物料，自制物料需要注明原材料，外购物料需要注明供应商
 export const materialList = ref<Partial<Material.ResMaterial>[]>([
   {
     id: "1",
     materialId: "M001",
     materialName: "钢板",
     materialType: 3, // 原材料
-    sourceType: 0, // 自制
-    createTime: "2023-12-01 10:00:00"
+    sourceType: 1, // 自制
+    createTime: "2023-12-01 10:00:00",
+    treeId: "3" // 关联的产品结构树 ID
   },
   {
     id: "2",
+    materialId: "M004",
+    materialName: "铝合金框架",
+    materialType: 2, // 部件
+    sourceType: 1, // 自制
+    createTime: "2023-12-04 15:00:00",
+    treeId: "2" // 关联的产品结构树 ID
+  },
+  {
+    id: "3",
     materialId: "M002",
     materialName: "螺钉",
     supplierId: "1",
@@ -318,21 +309,13 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     createTime: "2023-12-02 11:30:00"
   },
   {
-    id: "3",
+    id: "4",
     materialId: "M003",
     materialName: "支架",
     supplierId: "2",
     materialType: 2, // 部件
     sourceType: 2, // 外购
     createTime: "2023-12-03 14:00:00"
-  },
-  {
-    id: "4",
-    materialId: "M004",
-    materialName: "铝合金框架",
-    materialType: 2, // 部件
-    sourceType: 1, // 自制
-    createTime: "2023-12-04 15:00:00"
   },
   {
     id: "5",
@@ -342,5 +325,14 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialType: 3, // 原材料
     sourceType: 2, // 外购
     createTime: "2023-12-05 16:00:00"
+  },
+  {
+    id: "6",
+    materialId: "M006",
+    materialName: "废钢",
+    supplierId: "6",
+    materialType: 3, // 部件
+    sourceType: 2, // 外购
+    createTime: "2023-12-03 18:00:00"
   }
 ]);

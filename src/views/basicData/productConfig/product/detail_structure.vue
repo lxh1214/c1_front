@@ -1,3 +1,4 @@
+/** * 该代码用于描述产品的结构信息 */
 <template>
   <div style="height: 100vh; position: relative">
     <!-- 原有界面内容 -->
@@ -39,6 +40,7 @@
         :default-zoom="1.5"
         :min-zoom="0.2"
         :max-zoom="4"
+        @node-click="onNodeClick"
       >
         <Background color="white" />
       </VueFlow>
@@ -63,8 +65,36 @@
       "
     >
       <h3 style="margin-bottom: 10px">产品信息</h3>
-      <p><strong>名称：</strong>示例产品名称</p>
-      <p><strong>供应商：</strong>示例供应商</p>
+      <p><strong>名称：</strong>{{ productName }}</p>
+      <p><strong>供应来源：</strong>{{ productFrom }}</p>
+      <button
+        v-if="isEditButtonVisible"
+        style="
+          margin-top: 20px;
+          padding: 8px 12px;
+          border: none;
+          background-color: #009688;
+          color: white;
+          cursor: pointer;
+          border-radius: 4px;
+        "
+      >
+        查看详情
+      </button>
+      <button
+        v-if="isEditButtonVisible && isButtonEnabled"
+        style="
+          margin-top: 20px;
+          padding: 8px 12px;
+          border: none;
+          background-color: #009688;
+          color: white;
+          cursor: not-allowed;
+          border-radius: 4px;
+        "
+      >
+        展开结构信息
+      </button>
     </div>
   </div>
 </template>
@@ -79,17 +109,45 @@ import { useRoute } from "vue-router";
 
 const route = useRoute();
 const productId = route.params.id as string;
-
-// 获取productId对应的树
-const product = computed(() => productList.value.find(item => item.id === productId));
+const productName = ref("产品名称");
+const productFrom = ref("供应来源");
+const isEditButtonVisible = ref(false); // 控制“编辑”按钮显示状态的变化
+const isButtonEnabled = ref(false); // 控制“编辑”按钮显示状态的变化
+// 根据productID找到对应的产品
+const product = computed(() => productList.value.find(item => item.productId === productId));
+// 根据产品的treeId找到对应的树
 const tree = computed(() => productTree.value.find(item => item.id === product.value?.treeId));
-console.log(tree);
 type TreeType = typeof tree;
+// 产品名称
 const rootname = computed(() => product.value?.productName);
+// 节点和边的状态
+const nodes = ref<Node[]>([]); // 初始化为空
+const edges = ref<Edge[]>([]); // 初始化为空
+// 动态添加新节点的函数
+const isModalAddOpen = ref(false); // 添加框
+const isModalDelOpen = ref(false); // 删除框显示
+const selectedNodeType = ref(""); // 存储选择的节点类型
 
 //根据id返回材料列表中对应材料的下标
 function findMaterialIndexById(id: string | undefined) {
   return materialList.value.findIndex(material => material.id === id);
+}
+
+// 节点点击事件：更新右侧信息
+function onNodeClick(node: any) {
+  productName.value = node.node.label;
+  let temp = node.node.data.materialID;
+  if (temp === "-1") {
+    productFrom.value = "产品";
+    return;
+  }
+  if (materialList.value[findMaterialIndexById(temp)].sourceType === 1) {
+    productFrom.value = "自制";
+    isButtonEnabled.value = true;
+  } else {
+    productFrom.value = "外购";
+    isButtonEnabled.value = false;
+  }
 }
 
 //遍历树
@@ -104,7 +162,7 @@ function traverseProductTree(tree: TreeType) {
 
   // 循环处理队列中的节点
   while (queue.length > 0) {
-    const currentNode = queue.shift(); // 取出队首节点
+    const currentNode: any = queue.shift(); // 取出队首节点
     result.push(currentNode?.index); // 保存当前节点的 index
 
     // 如果有子节点，将子节点加入队列
@@ -115,33 +173,23 @@ function traverseProductTree(tree: TreeType) {
   return result; // 返回层次遍历结果
 }
 
-// 提取父子关系，并用index对表示的函数
-function getParentChildPairs(node, parentIndex = null) {
+// 提取父子关系，并用index对表示
+function getParentChildPairs(node: any, parentIndex = null) {
   const pairs = [];
   if (parentIndex !== null) {
     pairs.push([parentIndex, node.index]);
   }
   if (node.children) {
-    node.children.forEach(child => {
+    node.children.forEach((child: any) => {
       pairs.push(...getParentChildPairs(child, node.index));
     });
   }
   return pairs;
 }
 
-// 节点和边的状态
-const nodes = ref<Node[]>([]); // 初始化为空
-const edges = ref<Edge[]>([]); // 初始化为空
-
-// 获取父子关系对
-const parentChildPairs = computed(() => {
-  if (!tree.value?.tree) {
-    return [];
-  }
-  return getParentChildPairs(tree.value.tree);
-});
-
-//获取坐标对
+/**
+ * 获取坐标对，用于美化树的展示
+ */
 function generateTreeCoordinates(tree: TreeType, rootX = 100, rootY = 100, horizontalSpacing = 200, verticalSpacing = 200) {
   const queue = []; // 用于存储待处理节点
   const result = []; // 存储节点及其坐标信息
@@ -153,7 +201,9 @@ function generateTreeCoordinates(tree: TreeType, rootX = 100, rootY = 100, horiz
 
   // 循环处理队列中的节点
   while (queue.length > 0) {
-    const { node, x, y } = queue.shift(); // 取出队首节点
+    const item = queue.shift(); // 取出队首节点
+    if (!item) continue;
+    const { node, x, y } = item;
     result.push({ id: node.index, x, y }); // 保存当前节点的坐标信息
 
     // 如果有子节点，计算子节点坐标并加入队列
@@ -171,7 +221,19 @@ function generateTreeCoordinates(tree: TreeType, rootX = 100, rootY = 100, horiz
   return result; // 返回节点及其坐标信息
 }
 
-// 自动初始化节点和连线
+/**
+ * 父子关系对信息
+ */
+const parentChildPairs = computed(() => {
+  if (!tree.value?.tree) {
+    return [];
+  }
+  return getParentChildPairs(tree.value.tree);
+});
+
+/**
+ * 初始化节点和连线
+ */
 const initializeNodesAndEdges = () => {
   // 注册树中提到的所有材料
   // 使用层次遍历获取所有index序号
@@ -179,33 +241,34 @@ const initializeNodesAndEdges = () => {
   console.log(leaves);
   // 获取节点绘制坐标
   let coordinate = generateTreeCoordinates(tree);
-  console.log(coordinate);
   // 根据序号绘制所有结点
-  const newNodes: Node[] = leaves.map((nodeid, index) => ({
+  const newNodes: (Node & { selected?: boolean })[] = leaves.map((nodeid, index) => ({
     id: (index + 2).toString(), // 节点 ID 从 2 开始
     label: materialList.value[findMaterialIndexById(nodeid)].materialName, // 使用物品名称作为节点名称
     position: { x: coordinate[index + 1].x, y: coordinate[index + 1].y }, // 节点垂直排列
     data: { selected: false, materialID: nodeid },
     style: {
       background: "#fff"
-    }
+    },
+    type: "output"
   }));
   nodes.value = newNodes; // 更新节点
   // 在newNodes上方插入产品节点
   // 创建新节点
-  const newNode: Node = {
+  const newNode: Node & { selected?: boolean } = {
     id: "1",
     label: rootname.value, // 使用选择的节点类型作为名称
     position: { x: coordinate[0].x, y: coordinate[0].y },
     style: { background: "#fff" },
-    data: { selected: false, materialID: "-1" }
+    data: { selected: false, materialID: "-1" },
+    type: "structureNode"
   };
   // 添加新节点到节点数组
   nodes.value.unshift(newNode);
 
   //根据index对获得id对
   // 用于查找 materialID 对应的所有 id
-  const materialToIdsMap = nodes.value.reduce((map, node) => {
+  const materialToIdsMap = nodes.value.reduce((map: Record<string, string[]>, node) => {
     if (!map[node.data.materialID]) {
       map[node.data.materialID] = [];
     }
@@ -213,7 +276,7 @@ const initializeNodesAndEdges = () => {
     return map;
   }, {});
   // 生成 id 对
-  const idPairs = [];
+  const idPairs: [string, string][] = [];
   parentChildPairs.value.forEach(([parentMaterialID, childMaterialID]) => {
     const parentIds = materialToIdsMap[parentMaterialID] || [];
     const childIds = materialToIdsMap[childMaterialID] || [];
@@ -233,19 +296,26 @@ const initializeNodesAndEdges = () => {
   // 更新 edges.value
   edges.value = newEdges;
 };
-// 检测nodes节点的变化
-// 使用 watchEffect 动态监听
-watchEffect(() => {
-  nodes.value.forEach(node => {
-    node.style.background = node.selected ? "#ccc" : "#fff"; // 动态更新背景色
-    // console.log(`节点 ${node.id} 的 selected 状态为 ${node.selected}，背景色变为 ${node.style.background}`);
-  });
-});
 
-// 动态添加新节点的函数
-const isModalAddOpen = ref(false); // 添加框
-const isModalDelOpen = ref(false); // 删除框显示
-const selectedNodeType = ref(""); // 存储选择的节点类型
+/**
+ * 实现点击节点变色，点击空白部分重置
+ */
+watchEffect(() => {
+  let temp = true; // 初始化 temp 为 true
+  nodes.value.forEach(node => {
+    if (typeof node.style === "object") {
+      node.style.background = (node as Node & { selected?: boolean }).selected ? "#ccc" : "#fff"; // 动态更新背景色
+    }
+    if ((node as Node & { selected?: boolean }).selected) {
+      temp = false; // 如果有一个节点的 selected 为 true，则 temp 设为 false
+    }
+  });
+  isEditButtonVisible.value = !temp; // 更新 isEditButtonVisible 的值
+  if (!isEditButtonVisible.value) {
+    productName.value = "";
+    productFrom.value = "";
+  }
+});
 
 const openModal_Add = () => {
   isModalAddOpen.value = true;
@@ -263,6 +333,9 @@ const closeDelModal = () => {
   selectedNodeType.value = ""; // 清空选择
 };
 
+/**
+ * 添加节点
+ */
 const addNode = () => {
   if (!selectedNodeType.value) {
     alert("请选择工序");

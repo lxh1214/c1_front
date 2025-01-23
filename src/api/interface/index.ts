@@ -122,6 +122,7 @@ export namespace Product_Tree {
     id: string; // 树的标识符
     treeId: string;
     tree: TreeNode; // 树的根节点
+    treeType: string; // 树的类型
   }
 }
 
@@ -135,6 +136,7 @@ export namespace Material {
     materialType: number; // 物料类型（零件、部件、原材料）
     sourceType: number; // 来源类型（自制、外购）
     createTime?: string; // 创建时间
+    treeId: string; //对应的物料结构树id
   }
 }
 

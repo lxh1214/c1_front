@@ -86,6 +86,21 @@
               }
             },
             {
+              "path": "/basicData/productConfig/material/detail_structure/:id",
+              "name": "materialStructure",
+              "component": "/basicData/productConfig/material/detail_structure",
+              "meta": {
+                "icon": "Menu",
+                "title": "材料结构建模",
+                "activeMenu": "/basicData/productConfig/material",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
               "path": "/basicData/productConfig/product",
               "name": "product",
               "component": "/basicData/productConfig/product/index",

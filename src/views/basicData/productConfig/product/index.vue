@@ -89,7 +89,7 @@ const toDetail_process = (row: any) => {
 };
 const toDetail_structure = (row: any) => {
   router.push({
-    path: `/basicData/productConfig/product/detail_structure/${row.id}`
+    path: `/basicData/productConfig/product/detail_structure/${row.productId}`
   });
 };
 
