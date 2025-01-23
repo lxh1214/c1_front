@@ -22,9 +22,7 @@
         </el-form-item>
         <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
           <el-select v-model="inputForm.unit" placeholder="请选择单位">
-            <el-option label="Nm³" value="Nm³" />
-            <el-option label="KWh" value="KWh" />
-            <el-option label="Kg" value="Kg" />
+            <el-option v-for="item in IOUnitType" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
       </el-form>
@@ -104,6 +102,28 @@
         <toolBarOutput :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
       </template>
     </VueFlow>
+
+    <!-- 数据来源选择对话框 -->
+    <el-dialog v-model="dataSourceDialogVisible" title="选择数据来源" width="500px" append-to-body>
+      <div class="data-source-options">
+        <div
+          v-for="source in dataSources"
+          :key="source.value"
+          class="data-source-option"
+          @click="handleDataSourceSelect(source.value)"
+        >
+          <div class="source-icon">
+            <el-icon :size="24">
+              <component :is="source.icon" />
+            </el-icon>
+          </div>
+          <div class="source-info">
+            <h4>{{ source.label }}</h4>
+            <p>{{ source.description }}</p>
+          </div>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -117,7 +137,7 @@ import toolBarDefault from "@/views/proTable/components/toolBarDNode.vue";
 import toolBarInput from "@/views/proTable/components/toolBarINode.vue";
 import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
 import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
-import { Document, CirclePlus } from "@element-plus/icons-vue";
+import { Document, CirclePlus, Edit, DataLine, Monitor, Operation } from "@element-plus/icons-vue";
 import { factorType, IOUnitType, outputType } from "@/utils/serviceDict";
 import { equipmentList, materialList, processList, productList } from "@/assets/mock/mockData";
 import { useRoute } from "vue-router";
@@ -429,36 +449,86 @@ const openAllocationWindow = () => {
   }
 };
 
+// 数据来源选项
+const dataSources = [
+  {
+    label: "手动录入",
+    value: "manual",
+    icon: Edit,
+    description: "手动录入数据"
+  },
+  {
+    label: "数据库获取",
+    value: "database",
+    icon: DataLine,
+    description: "从数据库中获取行业平均值"
+  },
+  {
+    label: "物联网设备获取",
+    value: "iot",
+    icon: Monitor,
+    description: "从物联网设备实时获取数据"
+  },
+  {
+    label: "分配获取",
+    value: "allocation",
+    icon: Operation,
+    description: "从分配数据中获取"
+  }
+];
+
+const dataSourceDialogVisible = ref(false);
+
+// 处理数据来源选择
+const handleDataSourceSelect = (sourceType: string) => {
+  dataSourceDialogVisible.value = false;
+  switch (sourceType) {
+    case "manual":
+      openInputModal();
+      break;
+    case "database":
+      // TODO: 实现数据库获取逻辑
+      ElMessage.info("数据库获取功能开发中");
+      break;
+    case "iot":
+      // TODO: 实现物联网设备获取逻辑
+      ElMessage.info("物联网设备获取功能开发中");
+      break;
+    case "allocation":
+      // TODO: 实现分配获取逻辑
+      ElMessage.info("分配获取功能开发中");
+      break;
+  }
+};
+
 const handleToolbarAction = (action: string, nodeId: string, type: string) => {
   if (action === "添加输入") {
-    currentNodeId.value = nodeId; // 记录当前操作的节点 ID
-    openInputModal();
+    currentNodeId.value = nodeId;
+    dataSourceDialogVisible.value = true;
   } else if (action === "添加输出") {
     currentNodeId.value = nodeId;
     openOutputModal();
   } else if (action === "查看详情") {
-    if (action === "查看详情") {
-      currentNodeId.value = nodeId;
-      const currentNode = nodes.value.find(node => node.id === nodeId);
+    currentNodeId.value = nodeId;
+    const currentNode = nodes.value.find(node => node.id === nodeId);
 
-      if (currentNode) {
-        const processId = currentNode.data.processId;
-        const process = processList.value.find(p => p.processId === processId);
+    if (currentNode) {
+      const processId = currentNode.data.processId;
+      const process = processList.value.find(p => p.processId === processId);
 
-        if (process) {
-          detailForm.processId = process.processId || "";
-          detailForm.processName = process.processName || "";
-          // detailForm.equipmentName = process.equipmentId || "";
-          const equipment = equipmentList.value.find(eq => eq.id === process.equipmentId);
-          if (equipment) {
-            detailForm.equipmentName = equipment.equipmentName || ""; // 显示设备名称
-          }
-          detailForm.description = process.description || "";
+      if (process) {
+        detailForm.processId = process.processId || "";
+        detailForm.processName = process.processName || "";
+        // detailForm.equipmentName = process.equipmentId || "";
+        const equipment = equipmentList.value.find(eq => eq.id === process.equipmentId);
+        if (equipment) {
+          detailForm.equipmentName = equipment.equipmentName || ""; // 显示设备名称
         }
+        detailForm.description = process.description || "";
       }
-
-      openDetailModal();
     }
+
+    openDetailModal();
   } else if (action === "删除" && type === "input") {
     currentNodeId.value = nodeId;
     ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
@@ -630,11 +700,6 @@ const deleteOutputNode = (nodeId: string) => {
       };
     }
   });
-
-  ElMessage({
-    type: "success",
-    message: "输出节点删除成功！"
-  });
 };
 
 onMounted(() => {
@@ -768,5 +833,50 @@ select {
 }
 .vue-flow__node-input.selected {
   box-shadow: 0 0 0 0.1px #d4237a;
+}
+.data-source-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+.data-source-option {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  cursor: pointer;
+  background: #ffffff;
+  border: 1px solid #e6f5f3;
+  border-radius: 8px;
+  transition: all 0.3s;
+}
+.data-source-option:hover {
+  border-color: #009688;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
+  transform: translateY(-2px);
+}
+.source-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 16px;
+  color: #009688;
+  background: #e6f5f3;
+  border-radius: 8px;
+}
+.source-info {
+  flex: 1;
+}
+.source-info h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: #303133;
+}
+.source-info p {
+  margin: 0;
+  font-size: 13px;
+  color: #909399;
 }
 </style>

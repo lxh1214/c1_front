@@ -75,7 +75,7 @@ const selfMaterialList = ref<Partial<Material.ResMaterial>[]>([
 
 const filterData = [
   {
-    title: "物料来源",
+    title: "类型",
     key: "state",
     options: [
       {
@@ -139,6 +139,7 @@ const columns: ColumnProps<Material.ResMaterial>[] = [
 ];
 </script>
 <style>
+/* 确保 ElMessage 显示在最上层 */
 .header {
   display: flex;
   align-items: center;
@@ -172,6 +173,7 @@ const columns: ColumnProps<Material.ResMaterial>[] = [
   flex: 1;
   padding: 15px 10px;
   margin: 0 10px;
+  color: #777777;
   text-align: center;
   cursor: pointer;
   background-color: #f9f9f9;
@@ -179,27 +181,18 @@ const columns: ColumnProps<Material.ResMaterial>[] = [
   border-radius: 5px;
   transition: all 0.3s;
 }
-
-/* 默认样式 */
-.step-box:nth-child(1) {
-  color: #777777;
-  background-color: #f9f9f9;
-}
-
-/* 固定第二个步骤为激活状态 */
 .step-box.active {
   font-weight: bold;
-  color: white;
-  background-color: #009688;
+  color: #009688;
+  background-color: #e6f5f3;
+  border-color: #009688;
 }
-
-/* 每个步骤框的箭头 */
 .step-box::after {
   position: absolute;
   top: 50%;
   right: -20px;
   font-size: 20px;
-  color: #007d6a;
+  color: #009688;
   content: "→";
   transform: translateY(-50%);
 }

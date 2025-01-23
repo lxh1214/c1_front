@@ -2,7 +2,7 @@
   <div class="header">
     <button class="nav-button" @click="goToPreviousStep">上一步</button>
     <div class="steps-container">
-      <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === 0 }]">
+      <div v-for="step in steps" :key="step" :class="['step-box', { active: step === steps[0] }]">
         {{ step }}
       </div>
     </div>
@@ -20,7 +20,7 @@ const steps = ref(["产品层次结构建模", "工艺流程建模"]);
 
 // 上一步跳转
 const goToPreviousStep = () => {
-  router.push("/lca/inventory");
+  router.push("/lca/purposeScope");
 };
 
 // 下一步跳转
@@ -74,10 +74,13 @@ const goToNextStep = () => {
   border-radius: 5px;
   transition: all 0.3s;
 }
+
+/* 默认样式 */
 .step-box:nth-child(1) {
   font-weight: bold;
-  color: white;
-  background-color: #007d6a;
+  color: #009688;
+  background-color: #e6f5f3;
+  border-color: #009688;
 }
 .step-box:nth-child(2) {
   color: #777777;
@@ -90,7 +93,7 @@ const goToNextStep = () => {
   top: 50%;
   right: -20px;
   font-size: 20px;
-  color: #007d6a;
+  color: #009688;
   content: "→";
   transform: translateY(-50%);
 }

@@ -325,144 +325,101 @@ onMounted(() => {
 <style>
 .header {
   display: flex;
-  justify-content: space-between; /* 左右分布 */
   align-items: center;
+  justify-content: space-between; /* 左右分布 */
   padding: 10px 20px;
   background-color: #ffffff;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid #dddddd;
   border-radius: 8px;
 }
-
 .header-buttons {
   display: flex;
   gap: 10px; /* 按钮之间的间距 */
   margin-left: auto; /* 将按钮推到最右侧 */
 }
-
 .back-button {
-  background-color: #009688;
+  padding: 8px 12px;
+  margin-right: 20px;
+  font-size: 14px;
   color: white;
+  cursor: pointer;
+  background-color: #009688;
   border: none;
   border-radius: 4px;
-  padding: 8px 12px;
-  cursor: pointer;
-  font-size: 14px;
   transition: background-color 0.2s ease;
 }
-
 .back-button:hover {
   background-color: #007d6a;
 }
-
 .title {
   font-size: 18px;
   font-weight: bold;
-  color: #333;
+  color: #333333;
 }
-
 .el-button {
-  font-size: 14px;
   padding: 8px 12px; /* 确保按钮大小和返回按钮一致 */
+  font-size: 14px;
 }
-
 .modal-content {
-  background: white;
-  padding: 20px;
-  border-radius: 5px;
-  width: 300px;
-  text-align: center;
   z-index: 10000;
+  width: 300px;
+  padding: 20px;
+  text-align: center;
+  background: white;
+  border-radius: 5px;
 }
-
 select {
   width: 100%;
   padding: 8px;
   margin: 10px 0;
-  border: 1px solid #ccc;
+  border: 1px solid #cccccc;
   border-radius: 4px;
 }
-
 .modal {
   position: fixed;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
   z-index: 1000;
-  background-color: white;
-  padding: 20px;
-  border-radius: 8px;
   width: 400px;
   max-width: 90%;
   height: auto;
+  padding: 20px;
+  background-color: white;
+  border-radius: 8px;
+  transform: translate(-50%, -50%);
 }
-
 .vue-flow__node-toolbar {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  background-color: #2d3748;
   padding: 8px;
+  background-color: #2d3748;
   border-radius: 8px;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 10px rgb(0 0 0 / 50%);
 }
-
 .vue-flow__node-toolbar button {
-  background: #4a5568;
-  color: white;
-  border: none;
   padding: 0.5rem 1rem;
-  border-radius: 8px;
+  color: white;
   cursor: pointer;
+  background: #4a5568;
+  border: none;
+  border-radius: 8px;
 }
-
 .vue-flow__node-toolbar button.selected {
   background: #009688;
 }
-
 .vue-flow__node-toolbar button:hover {
   background: #009688;
 }
-
 .vue-flow__node-default {
-  border-radius: 4px;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
-  background: #e6f5f3;
-  color: #009688;
-  border: 1px solid #009688;
   padding: 20px;
+  color: #009688;
+  background: #e6f5f3;
+  border: 1px solid #009688;
+  border-radius: 4px;
+  box-shadow: 0 0 10px rgb(0 0 0 / 20%);
 }
-
 .vue-flow__node-default.selected {
   box-shadow: 0 0 0 0.1px #009688;
-}
-.header {
-  display: flex;
-  align-items: center;
-  padding: 10px 20px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #ddd;
-  border-radius: 8px;
-}
-
-.back-button {
-  background-color: #009688;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 8px 12px;
-  cursor: pointer;
-  font-size: 14px;
-  margin-right: 20px;
-  transition: background-color 0.2s ease;
-}
-
-.back-button:hover {
-  background-color: #007d6a;
-}
-
-.title {
-  font-size: 18px;
-  font-weight: bold;
-  color: #333;
 }
 </style>

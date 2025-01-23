@@ -15,8 +15,6 @@
       <template #operation="scope">
         <el-button type="primary" link :icon="Setting" @click="toDetail_structure(scope.row)">产品结构</el-button>
         <el-button type="primary" link :icon="EditPen" @click="toDetail_process(scope.row)">工艺流程</el-button>
-
-        <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
@@ -32,7 +30,7 @@ import { Product } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import { CirclePlus, Delete, EditPen, Setting, View } from "@element-plus/icons-vue";
+import { CirclePlus, Delete, EditPen, Setting } from "@element-plus/icons-vue";
 import { productList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { useRouter } from "vue-router";

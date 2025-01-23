@@ -2,7 +2,7 @@
   <div class="allocation-input">
     <!-- 步骤条 -->
     <div class="steps-container">
-      <el-steps class="mb-4" style="width: 50%; background-color: #ffffff" :space="200" :active="currentStep" simple>
+      <el-steps class="custom-steps" :active="currentStep" finish-status="success">
         <el-step title="选择层次" :icon="Edit" />
         <el-step title="录入数据" :icon="MessageBox" />
       </el-steps>
@@ -11,13 +11,30 @@
     <!-- 第一步：选择层次 -->
     <div v-if="currentStep === 0" class="step-content">
       <div class="layer-selection">
-        <h3>请选择数据录入的起始层次：</h3>
-        <el-radio-group v-model="selectedLayer" class="layer-options">
-          <el-radio label="4">组织层</el-radio>
-          <el-radio label="3">产线层</el-radio>
-          <el-radio label="2">设备层</el-radio>
-          <el-radio label="1">工艺层</el-radio>
-        </el-radio-group>
+        <div class="selection-title">
+          <h3>请选择数据录入的起始层次</h3>
+          <p class="selection-desc">选择起始层次后，系统将自动生成该层次及以下层次的数据录入表单</p>
+        </div>
+        <div class="layer-options">
+          <div
+            v-for="(layer, index) in layers"
+            :key="layer.value"
+            class="layer-option"
+            :class="{ selected: selectedLayer === layer.value }"
+            @click="selectedLayer = layer.value"
+          >
+            <div class="layer-icon">
+              <el-icon :size="24" :color="selectedLayer === layer.value ? '#009688' : '#909399'">
+                <component :is="layer.icon" />
+              </el-icon>
+            </div>
+            <div class="layer-info">
+              <h4>{{ layer.label }}</h4>
+              <p>{{ layer.description }}</p>
+            </div>
+            <div class="layer-number">{{ 4 - index }}</div>
+          </div>
+        </div>
       </div>
       <div class="step-buttons">
         <el-button @click="closeDialog">取消</el-button>
@@ -32,32 +49,17 @@
           <!-- 总能耗 Tab -->
           <el-tab-pane label="总能耗" name="total">
             <div class="table-actions">
-              <el-button type="primary" @click="addTotalEnergy" v-if="!hasTotalEnergy"> 添加 </el-button>
+              <el-button type="primary" link :icon="CirclePlus" @click="addTotalEnergy" v-if="!hasTotalEnergy"> 添加 </el-button>
             </div>
             <el-table :data="totalEnergyData" border height="300">
-              <el-table-column label="用水量(m³)">
+              <el-table-column prop="waterUsage" label="用水量(m³)" />
+              <el-table-column prop="gasUsage" label="用气量(m³)" />
+              <el-table-column prop="oilUsage" label="用油量(L)" />
+              <el-table-column prop="electricityUsage" label="用电量(kWh)" />
+              <el-table-column label="操作" width="170" fixed="right" align="center">
                 <template #default="scope">
-                  <el-input v-model="scope.row.waterUsage" />
-                </template>
-              </el-table-column>
-              <el-table-column label="用气量(m³)">
-                <template #default="scope">
-                  <el-input v-model="scope.row.gasUsage" />
-                </template>
-              </el-table-column>
-              <el-table-column label="用油量(L)">
-                <template #default="scope">
-                  <el-input v-model="scope.row.oilUsage" />
-                </template>
-              </el-table-column>
-              <el-table-column label="用电量(kWh)">
-                <template #default="scope">
-                  <el-input v-model="scope.row.electricityUsage" />
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="120" fixed="right" align="center">
-                <template #default="scope">
-                  <el-button type="danger" link @click="removeTotalEnergy(scope.$index)"> 删除 </el-button>
+                  <el-button type="primary" link :icon="EditPen" @click="handleEdit(scope.row, 'total')">修改</el-button>
+                  <el-button type="primary" link :icon="DeleteFilled" @click="removeTotalEnergy(scope.$index)">删除</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -66,17 +68,14 @@
           <!-- 动态生成其他层次的 Tab -->
           <el-tab-pane v-for="tab in visibleTabs" :key="tab.name" :label="tab.label" :name="tab.name">
             <div class="table-actions">
-              <el-button type="primary" @click="addRow(tab.name)">添加</el-button>
+              <el-button type="primary" link :icon="CirclePlus" @click="addRow(tab.name)">添加</el-button>
             </div>
             <el-table :data="tableData[tab.name]" border height="300">
-              <el-table-column v-for="col in tab.columns" :key="col.prop" :label="col.label" :prop="col.prop">
+              <el-table-column v-for="col in tab.columns" :key="col.prop" :label="col.label" :prop="col.prop" />
+              <el-table-column label="操作" width="170" fixed="right" align="center">
                 <template #default="scope">
-                  <el-input v-model="scope.row[col.prop]" />
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="120" fixed="right" align="center">
-                <template #default="scope">
-                  <el-button type="danger" link @click="removeRow(tab.name, scope.$index)"> 删除 </el-button>
+                  <el-button type="primary" link :icon="EditPen" @click="handleEdit(scope.row, tab.name)">修改</el-button>
+                  <el-button type="primary" link :icon="DeleteFilled" @click="removeRow(tab.name, scope.$index)">删除</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -89,13 +88,54 @@
         <el-button type="primary" @click="saveData">保存</el-button>
       </div>
     </div>
+
+    <!-- 数据录入对话框 -->
+    <el-dialog v-model="inputDialogVisible" title="数据录入" width="500px" append-to-body>
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="150px" style="width: 90%; margin-top: 20px">
+        <template v-if="activeTab === 'total'">
+          <el-form-item label="用水量" prop="waterUsage">
+            <el-input v-model="formData.waterUsage" placeholder="请输入用水量">
+              <template #append>m³</template>
+            </el-input>
+          </el-form-item>
+          <el-form-item label="用气量" prop="gasUsage">
+            <el-input v-model="formData.gasUsage" placeholder="请输入用气量">
+              <template #append>m³</template>
+            </el-input>
+          </el-form-item>
+          <el-form-item label="用油量" prop="oilUsage">
+            <el-input v-model="formData.oilUsage" placeholder="请输入用油量">
+              <template #append>L</template>
+            </el-input>
+          </el-form-item>
+          <el-form-item label="用电量" prop="electricityUsage">
+            <el-input v-model="formData.electricityUsage" placeholder="请输入用电量">
+              <template #append>kWh</template>
+            </el-input>
+          </el-form-item>
+        </template>
+        <template v-else>
+          <el-form-item v-for="col in currentTabColumns" :key="col.prop" :label="col.label" :prop="col.prop">
+            <el-input v-model="formData[col.prop]" :placeholder="`请输入${col.label}`" />
+          </el-form-item>
+        </template>
+      </el-form>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="inputDialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="handleConfirmAdd">确定</el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { ref, computed } from "vue";
+import { ref, computed, nextTick, watch } from "vue";
 import type { TabConfig } from "./types";
-import { Edit, MessageBox } from "@element-plus/icons-vue";
+import { Edit, MessageBox, Box, Cpu, Tools, DeleteFilled, EditPen, CirclePlus } from "@element-plus/icons-vue";
+import { ElMessageBox, ElMessage } from "element-plus";
+import type { FormInstance } from "element-plus";
 
 interface Props {
   // 当前对象的类型和ID
@@ -115,6 +155,29 @@ const currentStep = ref(0);
 const selectedLayer = ref("");
 const activeTab = ref("total");
 
+// 重置所有状态
+const resetAllStates = () => {
+  currentStep.value = 0;
+  selectedLayer.value = "";
+  activeTab.value = "total";
+  totalEnergyData.value = [];
+  tableData.value = {
+    organization: [],
+    productionLine: [],
+    equipment: [],
+    process: []
+  };
+};
+
+// 监听对话框打开
+watch(
+  () => props.params,
+  () => {
+    resetAllStates();
+  },
+  { deep: true }
+);
+
 // 总能耗数据
 const totalEnergyData = ref<any[]>([]);
 const hasTotalEnergy = computed(() => totalEnergyData.value.length > 0);
@@ -127,7 +190,7 @@ const tableData = ref<Record<string, any[]>>({
   process: []
 });
 
-// Tab 配置
+// Tab
 const tabConfigs: TabConfig[] = [
   {
     name: "organization",
@@ -186,36 +249,120 @@ const visibleTabs = computed(() => {
   return tabConfigs.filter(tab => tab.level <= selectedLevel);
 });
 
-// 添加总能耗数据
-const addTotalEnergy = () => {
-  totalEnergyData.value.push({
-    waterUsage: "",
-    gasUsage: "",
-    oilUsage: "",
-    electricityUsage: ""
+const inputDialogVisible = ref(false);
+const formRef = ref<FormInstance>();
+const formData = ref<Record<string, string>>({});
+
+// 表单校验规则
+const generateRules = (tabName: string) => {
+  if (tabName === "total") {
+    return {
+      waterUsage: [{ required: true, message: "请输入用水量", trigger: ["submit"] }],
+      gasUsage: [{ required: true, message: "请输入用气量", trigger: ["submit"] }],
+      oilUsage: [{ required: true, message: "请输入用油量", trigger: ["submit"] }],
+      electricityUsage: [{ required: true, message: "请输入用电量", trigger: ["submit"] }]
+    };
+  }
+
+  const tab = tabConfigs.find(t => t.name === tabName);
+  if (!tab) return {};
+
+  return tab.columns.reduce((rules, col) => {
+    rules[col.prop] = [{ required: true, message: `请输入${col.label}`, trigger: ["submit"] }];
+    return rules;
+  }, {} as Record<string, any[]>);
+};
+
+const formRules = computed(() => generateRules(activeTab.value));
+
+// 获取当前 tab 的列配置
+const currentTabColumns = computed(() => {
+  if (activeTab.value === "total") return [];
+  return tabConfigs.find(tab => tab.name === activeTab.value)?.columns || [];
+});
+
+// 打开添加对话框
+const openAddDialog = () => {
+  formData.value = {};
+  isEdit.value = false;
+  editingRow.value = null;
+  inputDialogVisible.value = true;
+  // 等待对话框打开后再重置表单，避免视觉闪烁
+  nextTick(() => {
+    formRef.value?.resetFields();
   });
 };
 
+// 监听对话框关闭
+watch(inputDialogVisible, newVal => {
+  if (!newVal) {
+    // 对话框关闭时重置表单
+    formRef.value?.resetFields();
+  }
+});
+
+// 确认添加数据
+const handleConfirmAdd = async () => {
+  if (!formRef.value) return;
+
+  try {
+    await formRef.value.validate();
+    if (isEdit.value) {
+      // 编辑模式：更新现有数据
+      Object.assign(editingRow.value, formData.value);
+    } else {
+      // 添加模式：新增数据
+      if (activeTab.value === "total") {
+        totalEnergyData.value.push({ ...formData.value });
+      } else {
+        tableData.value[activeTab.value].push({ ...formData.value });
+      }
+    }
+    inputDialogVisible.value = false;
+    isEdit.value = false;
+    editingRow.value = null;
+  } catch (error) {
+    console.error("表单验证失败:", error);
+  }
+};
+
+// 修改添加数据的方法
+const addTotalEnergy = () => {
+  openAddDialog();
+};
+
 // 删除总能耗数据
-const removeTotalEnergy = (index: number) => {
-  totalEnergyData.value.splice(index, 1);
+const removeTotalEnergy = async (index: number) => {
+  try {
+    await ElMessageBox.confirm("确认要删除该条数据吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+    totalEnergyData.value.splice(index, 1);
+  } catch {
+    // 用户取消删除操作
+  }
 };
 
 // 添加行数据
 const addRow = (tabName: string) => {
-  const emptyRow = {};
-  const tab = tabConfigs.find(t => t.name === tabName);
-  if (tab) {
-    tab.columns.forEach(col => {
-      (emptyRow as any)[col.prop] = "";
-    });
-    tableData.value[tabName].push(emptyRow);
-  }
+  activeTab.value = tabName;
+  openAddDialog();
 };
 
 // 删除行数据
-const removeRow = (tabName: string, index: number) => {
-  tableData.value[tabName].splice(index, 1);
+const removeRow = async (tabName: string, index: number) => {
+  try {
+    await ElMessageBox.confirm("确认要删除该条数据吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+    tableData.value[tabName].splice(index, 1);
+  } catch {
+    // 用户取消删除操作
+  }
 };
 
 // 下一步
@@ -236,6 +383,50 @@ const prevStep = () => {
 
 // 保存数据
 const saveData = () => {
+  // 检查总能耗数据
+  if (totalEnergyData.value.length === 0) {
+    ElMessage({
+      type: "warning",
+      message: "请至少填写一条总能耗数据"
+    });
+    activeTab.value = "total";
+    return;
+  }
+
+  const selectedLevel = parseInt(selectedLayer.value);
+  const validationErrors = [];
+
+  if (selectedLevel >= 4 && tableData.value.organization.length === 0) {
+    validationErrors.push("组织层");
+  }
+  if (selectedLevel >= 3 && tableData.value.productionLine.length === 0) {
+    validationErrors.push("产线层");
+  }
+  if (selectedLevel >= 2 && tableData.value.equipment.length === 0) {
+    validationErrors.push("设备层");
+  }
+  if (tableData.value.process.length === 0) {
+    validationErrors.push("工艺层");
+  }
+
+  if (validationErrors.length > 0) {
+    ElMessage({
+      type: "warning",
+      message: `请至少在${validationErrors.join("、")}填写一条数据`
+    });
+    const firstError = validationErrors[0];
+    const tabName = {
+      组织层: "organization",
+      产线层: "productionLine",
+      设备层: "equipment",
+      工艺层: "process"
+    }[firstError];
+    if (tabName) {
+      activeTab.value = tabName;
+    }
+    return;
+  }
+
   const data = {
     projectId: props.params.projectId,
     objectId: props.params.id,
@@ -252,11 +443,74 @@ const saveData = () => {
 
 // 关闭对话框
 const closeDialog = () => {
-  emit("close");
+  const hasData = totalEnergyData.value.length > 0 || Object.values(tableData.value).some(arr => arr.length > 0);
+
+  if (hasData) {
+    ElMessageBox.confirm("确认要关闭吗？未保存的数据将会丢失", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    })
+      .then(() => {
+        emit("close");
+      })
+      .catch(() => {});
+  } else {
+    emit("close");
+  }
 };
+
+// 添加编辑相关的变量和方法
+const isEdit = ref(false);
+const editingRow = ref<any>(null);
+
+const handleEdit = (row: any, tabName: string) => {
+  isEdit.value = true;
+  editingRow.value = row;
+  activeTab.value = tabName;
+  formData.value = { ...row };
+  inputDialogVisible.value = true;
+};
+
+const layers = [
+  {
+    label: "组织层",
+    value: "4",
+    icon: Box,
+    description: "生产制造商的能源消耗数据"
+  },
+  {
+    label: "产线层",
+    value: "3",
+    icon: Box,
+    description: "生产线的能源分配数据"
+  },
+  {
+    label: "设备层",
+    value: "2",
+    icon: Cpu,
+    description: "生产设备的能源分配数据"
+  },
+  {
+    label: "工艺层",
+    value: "1",
+    icon: Tools,
+    description: "生产工艺的能源分配数据"
+  }
+];
 </script>
 
 <style scoped>
+:deep(.el-message),
+:deep(.el-message-box) {
+  z-index: 20000 !important;
+}
+
+/* 确保弹窗层级正确 */
+:deep(.el-overlay),
+:deep(.el-dialog) {
+  z-index: 10000;
+}
 .allocation-input {
   display: flex;
   flex-direction: column;
@@ -267,6 +521,7 @@ const closeDialog = () => {
   display: flex;
   justify-content: center;
   width: 100%;
+  padding: 20px 0;
 }
 .steps-wrapper {
   margin-bottom: 30px;
@@ -277,14 +532,83 @@ const closeDialog = () => {
   flex-direction: column;
 }
 .layer-selection {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  align-items: center;
   padding: 20px;
+}
+.selection-title {
+  margin-bottom: 24px;
+  text-align: center;
+}
+.selection-title h3 {
+  margin-bottom: 8px;
+  font-size: 24px;
+  color: #303133;
+}
+.selection-desc {
+  font-size: 14px;
+  color: #909399;
 }
 .layer-options {
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  margin-top: 20px;
+  gap: 12px;
+  width: 100%;
+  max-width: 600px;
+}
+.layer-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  cursor: pointer;
+  background: #ffffff;
+  border: 1px solid #e6f5f3;
+  border-radius: 8px;
+  transition: all 0.3s;
+}
+.layer-option:hover {
+  border-color: #009688;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
+  transform: translateY(-2px);
+}
+.layer-option.selected {
+  background: #e6f5f3;
+  border-color: #009688;
+}
+.layer-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-right: 20px;
+  background: #e6f5f3;
+  border-radius: 8px;
+}
+.layer-info {
+  flex: 1;
+}
+.layer-info h4 {
+  margin-bottom: 15px;
+  font-size: 15px;
+  color: #303133;
+}
+.layer-info p {
+  margin: 0;
+  font-size: 13px;
+  color: #909399;
+}
+.layer-number {
+  margin-left: 20px;
+  font-size: 20px;
+  font-weight: bold;
+  color: #e6f5f3;
+}
+.layer-option.selected .layer-number {
+  color: #009688;
 }
 .step-buttons {
   display: flex;
@@ -307,5 +631,41 @@ const closeDialog = () => {
 }
 .table-actions {
   margin-bottom: 15px;
+}
+.custom-steps {
+  width: 50%;
+}
+.custom-steps :deep(.el-step__head.is-process) {
+  color: #009688;
+  border-color: #009688;
+}
+.custom-steps :deep(.el-step__head.is-success) {
+  color: #009688;
+  border-color: #009688;
+}
+.custom-steps :deep(.el-step__title.is-process) {
+  color: #009688;
+}
+.custom-steps :deep(.el-step__title.is-success) {
+  color: #009688;
+}
+.custom-steps :deep(.el-step__line) {
+  background-color: #e6f5f3;
+}
+.custom-steps :deep(.el-step__line.is-process) {
+  background-color: #009688;
+}
+.custom-steps :deep(.el-step__icon.is-text) {
+  background-color: #e6f5f3;
+  border-color: #009688;
+}
+.custom-steps :deep(.el-step__icon.is-text.is-process) {
+  background-color: #009688;
+}
+.custom-steps :deep(.el-step__icon.is-text.is-success) {
+  background-color: #009688;
+}
+.custom-steps :deep(.el-step__icon-inner) {
+  font-weight: bold;
 }
 </style>

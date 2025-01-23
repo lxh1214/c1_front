@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Position, Handle } from "@vue-flow/core"; // 导入 Position 类型
 import { NodeToolbar } from "@vue-flow/node-toolbar";
+import { IOUnitType } from "@/utils/serviceDict";
 
 // props 类型定义
 const props = defineProps({
@@ -22,6 +23,12 @@ const props = defineProps({
 defineEmits(["toolbar-action"]);
 const actions = ["删除"];
 const handleType = "input";
+
+// 添加单位值转换为标签的方法
+const getUnitLabel = (value: number) => {
+  const unit = IOUnitType.find(item => item.value === value);
+  return unit ? unit.label : "";
+};
 </script>
 <template>
   <NodeToolbar :is-visible="data.toolbarVisible" :position="data.toolbarPosition as Position">
@@ -40,7 +47,7 @@ const handleType = "input";
 
     <div style="display: flex; align-items: center">
       <span>{{ data.consumption }}</span>
-      <span style="margin-left: 4px">{{ data.unit }}</span>
+      <span style="margin-left: 4px">{{ getUnitLabel(data.unit) }}</span>
     </div>
   </div>
 

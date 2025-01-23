@@ -238,9 +238,9 @@ const handleInputSave = (data: any) => {
 // 打开对话框方法
 const openDialog = (params: DialogParams) => {
   currentParams.value = params;
+  isInputMode.value = false;
   dialogVisible.value = true;
-  activeLevel.value = getFirstVisibleTab.value; // 设置默认显示第一个可见的 tab
-  console.log("Received params:", params);
+  activeLevel.value = getFirstVisibleTab.value;
 };
 
 // 暴露方法给父组件
@@ -251,19 +251,16 @@ defineExpose({
 
 <style scoped>
 .allocation-dialog :deep(.el-dialog) {
-  position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
+  position: relative !important;
+  top: 10vh !important;
   display: flex;
   flex-direction: column;
   height: 600px !important;
-  margin: 0 !important;
-  transform: translate(-50%, -50%) !important;
 }
-.allocation-dialog :deep(.el-dialog__body) {
-  flex: 1;
-  padding: 0;
-  overflow: hidden;
+
+/* 录入模式时调整位置 */
+.allocation-dialog :deep(.el-dialog)[aria-label="分配数据管理"] {
+  top: 5vh !important;
 }
 .allocation-dialog :deep(.el-dialog__header) {
   padding: 15px 20px;
