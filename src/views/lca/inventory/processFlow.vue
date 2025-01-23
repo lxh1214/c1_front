@@ -1,0 +1,882 @@
+<template>
+  <div style="height: 100vh">
+    <div class="header">
+      <button class="back-button">返回</button>
+      <span class="title">工艺流程建模 / {{ materialOrProductName }}</span>
+      <div class="header-buttons">
+        <el-button type="primary" link :icon="CirclePlus" @click="openAllocationWindow">设定分配数据</el-button>
+        <el-button type="primary" link :icon="Document" @click="save">保存</el-button>
+      </div>
+    </div>
+    <allocation-window ref="allocationWindowRef" />
+    <!-- 输入弹出窗口 -->
+    <el-dialog v-model="isInputModalOpen" title="输入" width="400px">
+      <el-form :model="inputForm" :rules="inputRules" ref="inputRuleFormRef">
+        <el-form-item label="能源类型" prop="source" :label-width="formLabelWidth">
+          <el-select v-model="inputForm.source" placeholder="请选择能源类型">
+            <el-option v-for="item in factorType" :key="item.value" :label="item.label" :value="item.label" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="消耗量" prop="consumption" :label-width="formLabelWidth">
+          <el-input v-model="inputForm.consumption" placeholder="请输入消耗量" />
+        </el-form-item>
+        <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
+          <el-select v-model="inputForm.unit" placeholder="请选择单位">
+            <el-option v-for="item in IOUnitType" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="isInputModalOpen = false">取消</el-button>
+          <el-button type="primary" @click="addInputNode()"> 确定 </el-button>
+        </div>
+      </template>
+    </el-dialog>
+
+    <!-- 输出弹出窗口 -->
+    <el-dialog v-model="isOutputModalOpen" title="输出" width="400px">
+      <el-form :model="outputForm" :rules="outputRules" ref="outputRuleFormRef">
+        <el-form-item label="输出类型" prop="output" :label-width="formLabelWidth">
+          <el-select v-model="outputForm.output" placeholder="请选择输出类型">
+            <el-option v-for="item in outputType" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="输出名称" prop="label" :label-width="formLabelWidth">
+          <el-input v-model="outputForm.label" placeholder="请输入输出名称" />
+        </el-form-item>
+        <el-form-item label="数量" prop="amount" :label-width="formLabelWidth">
+          <el-input v-model="outputForm.amount" placeholder="请输入数量" />
+        </el-form-item>
+        <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
+          <el-select v-model="outputForm.unit" placeholder="请选择单位">
+            <el-option v-for="item in IOUnitType" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="isOutputModalOpen = false">取消</el-button>
+          <el-button type="primary" @click="addOutputNode()"> 确定 </el-button>
+        </div>
+      </template>
+    </el-dialog>
+
+    <el-drawer v-model="isDetailOpen" :destroy-on-close="true" size="450px" :title="'查看详情'">
+      <el-form label-width="100px" label-suffix=" :" :disabled="true" :model="detailForm">
+        <el-form-item label="工艺编号">
+          <el-input v-model="detailForm.processId" clearable></el-input>
+        </el-form-item>
+        <el-form-item label="工艺名称">
+          <el-input v-model="detailForm.processName" clearable></el-input>
+        </el-form-item>
+        <el-form-item label="所属设备">
+          <el-input v-model="detailForm.equipmentName" clearable></el-input>
+        </el-form-item>
+        <el-form-item label="工艺描述">
+          <el-input type="textarea" v-model="detailForm.description" clearable :rows="5"></el-input>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button type="primary" @click="isDetailOpen = false">关闭</el-button>
+      </template>
+    </el-drawer>
+    <VueFlow
+      v-model:nodes="nodes"
+      v-model:edges="edges"
+      fit-view-on-init
+      class="confirm-flow"
+      :default-zoom="1.5"
+      :min-zoom="0.2"
+      :max-zoom="4"
+      :nodes-draggable="false"
+    >
+      <Background color="#3eaea4" />
+      <template #node-default="props">
+        <toolBarDefault :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+      </template>
+      <template #node-output="props">
+        <toolBarInput :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+      </template>
+      <template #node-input="props">
+        <toolBarOutput :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+      </template>
+    </VueFlow>
+
+    <!-- 数据来源选择对话框 -->
+    <el-dialog v-model="dataSourceDialogVisible" title="选择数据来源" width="500px" append-to-body>
+      <div class="data-source-options">
+        <div
+          v-for="source in dataSources"
+          :key="source.value"
+          class="data-source-option"
+          @click="handleDataSourceSelect(source.value)"
+        >
+          <div class="source-icon">
+            <el-icon :size="24">
+              <component :is="source.icon" />
+            </el-icon>
+          </div>
+          <div class="source-info">
+            <h4>{{ source.label }}</h4>
+            <p>{{ source.description }}</p>
+          </div>
+        </div>
+      </div>
+    </el-dialog>
+  </div>
+</template>
+
+<script lang="tsx" setup>
+import { onMounted, reactive, ref } from "vue";
+import { VueFlow, type Node, type Edge, Position, MarkerType } from "@vue-flow/core";
+import { Background } from "@vue-flow/background";
+// import { MiniMap } from "@vue-flow/minimap";
+// import { Controls } from "@vue-flow/controls";
+import toolBarDefault from "@/views/proTable/components/toolBarDNode.vue";
+import toolBarInput from "@/views/proTable/components/toolBarINode.vue";
+import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
+import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
+import { Document, CirclePlus, Edit, DataLine, Monitor, Operation } from "@element-plus/icons-vue";
+import { factorType, IOUnitType, outputType } from "@/utils/serviceDict";
+import { equipmentList, materialList, processList, productList } from "@/assets/mock/mockData";
+import { useRoute } from "vue-router";
+import AllocationWindow from "./components/allocationWindow.vue";
+
+const formLabelWidth = "80px";
+const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
+const nodes = ref<Node[]>([]);
+const edges = ref<Edge[]>([]);
+const route = useRoute();
+const projectId = route.params.projectId as string;
+const typeId = route.params.typeId as string;
+const id = route.params.id as string;
+const allocationWindowRef = ref<InstanceType<typeof AllocationWindow> | null>(null);
+// test工艺名称列表
+const processIds = ref<string[]>([]);
+const materialOrProductName = ref<string>("");
+const inputRuleFormRef = ref<FormInstance>();
+const outputRuleFormRef = ref<FormInstance>();
+const inputForm = reactive({
+  source: "",
+  consumption: "",
+  unit: ""
+});
+const outputForm = reactive({
+  output: "",
+  label: "",
+  amount: "",
+  unit: ""
+});
+const detailForm = reactive({
+  processId: "", // 工艺编号
+  processName: "", // 工艺名称
+  equipmentName: "", // 所属设备
+  description: "" // 工艺描述
+});
+const fetchProcessIds = (typeId: string, currentId: string) => {
+  if (typeId === "1") {
+    // 如果是物料类型
+    const material = materialList.value.find(item => item.id === currentId);
+    if (material && material.processIds) {
+      processIds.value = material.processIds;
+      materialOrProductName.value = material.materialName || ""; // 获取物料名称
+    } else {
+      processIds.value = [];
+      materialOrProductName.value = ""; // 没找到物料时清空名称
+    }
+  } else if (typeId === "2") {
+    // 如果是产品类型
+    const product = productList.value.find(item => item.id === currentId);
+    if (product && product.processIds) {
+      processIds.value = product.processIds;
+      materialOrProductName.value = product.productName || ""; // 获取产品名称
+    } else {
+      processIds.value = [];
+      materialOrProductName.value = ""; // 没找到产品时清空名称
+    }
+  }
+  // 如果 typeId 是其他类型，可以根据需要添加其他逻辑
+};
+
+const inputRules = reactive({
+  source: [{ required: true, message: "请选择能源类型", trigger: "blur" }], // 工艺编号
+  consumption: [{ required: true, message: "请输入能源消耗量", trigger: "blur" }], // 工艺名称
+  unit: [{ required: true, message: "请选择单位", trigger: "blur" }] // 所需设备
+});
+const outputRules = reactive({
+  output: [{ required: true, message: "请选择输出类型", trigger: "blur" }], // 输出类型
+  label: [{ required: true, message: "请输入输出名称", trigger: "blur" }], // 输出名称
+  amount: [{ required: true, message: "请输入数量", trigger: "blur" }], // 数量
+  unit: [{ required: true, message: "请选择单位", trigger: "blur" }] // 单位
+});
+
+const addInputNode = () => {
+  inputRuleFormRef.value!.validate(async valid => {
+    if (!valid) return;
+    const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
+    if (!currentNode) {
+      ElMessage({
+        type: "error",
+        message: "未找到对应的节点！"
+      });
+      return;
+    }
+    // 获取当前节点的所有目标边（即当前节点被指向的边，且目标节点类型为 output）
+    const targetEdges = edges.value.filter(
+      edge => edge.target === currentNodeId.value && nodes.value.find(node => node.id === edge.source)?.type === "output"
+    );
+
+    const newNodeX = currentNode.position.x - 300;
+    let newNodePosition = { x: newNodeX, y: currentNode.position.y + 10 }; // 默认位置
+    const yOffset = 40; // 每个节点之间的偏移量
+    if (targetEdges.length === 0) {
+      newNodePosition = { x: newNodeX, y: currentNode.position.y + 12 };
+    } else {
+      targetEdges.forEach((targetEdge, index) => {
+        const targetNode = nodes.value.find(node => node.id === targetEdge.source);
+        if (targetNode && targetNode.type === "output") {
+          targetNode.position = {
+            x: newNodeX,
+            y: currentNode.position.y - yOffset * (targetEdges.length - 1 - index)
+          };
+        }
+      });
+      const lastTargetNode =
+        targetEdges.length > 0 ? nodes.value.find(node => node.id === targetEdges[targetEdges.length - 1].source) : null;
+      if (lastTargetNode && lastTargetNode.type === "output") {
+        newNodePosition = { x: newNodeX, y: lastTargetNode.position.y + yOffset }; // 新节点在目标节点下方
+      }
+    }
+    const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
+
+    const newNode: Node = {
+      id: newNodeId,
+      type: "output",
+      data: { label: inputForm.source, toolbarPosition: Position.Left, consumption: inputForm.consumption, unit: inputForm.unit },
+      position: newNodePosition
+    };
+
+    nodes.value.push(newNode);
+
+    const newEdge: Edge = {
+      id: `e${newNodeId}-${currentNodeId.value}`,
+      source: newNodeId,
+      target: currentNodeId.value || "",
+      sourceHandle: "right",
+      targetHandle: "left",
+      markerEnd: MarkerType.Arrow
+    };
+
+    edges.value.push(newEdge);
+    inputForm.source = "";
+    inputForm.consumption = "";
+    inputForm.unit = "";
+
+    isInputModalOpen.value = false;
+
+    ElMessage({
+      type: "success",
+      message: "输入节点添加成功！"
+    });
+
+    inputRuleFormRef.value!.clearValidate();
+  });
+};
+
+const addOutputNode = () => {
+  outputRuleFormRef.value!.validate(async valid => {
+    if (!valid) return;
+
+    // 查找当前节点
+    const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
+    if (!currentNode) {
+      ElMessage({
+        type: "error",
+        message: "未找到对应的节点！"
+      });
+      return;
+    }
+
+    // 获取当前节点的所有目标边（即当前节点的 target 指向的边）
+    // 获取当前节点的所有目标边（即当前节点的 target 指向的边，且目标节点类型为 input）
+    const targetEdges = edges.value.filter(
+      edge => edge.source === currentNodeId.value && nodes.value.find(node => node.id === edge.target)?.type === "input"
+    );
+
+    // 设置新节点的位置（在 currentNode 右侧）
+    const newNodeX = currentNode.position.x + 250; // 将新节点放置在当前节点右侧
+    let newNodePosition = { x: newNodeX, y: currentNode.position.y }; // 默认位置
+    const yOffset = 40; // 每个节点之间的偏移量
+
+    // 如果没有目标节点，设置默认位置
+    if (targetEdges.length === 0) {
+      newNodePosition.y = currentNode.position.y + 12;
+    } else {
+      // 如果有目标节点，逐个调整目标节点的位置
+      targetEdges.forEach((targetEdge, index) => {
+        const targetNode = nodes.value.find(node => node.id === targetEdge.target);
+        if (targetNode && targetNode.type === "input") {
+          targetNode.position = {
+            x: newNodePosition.x,
+            y: currentNode.position.y - yOffset * (targetEdges.length - 1 - index) // 调整y坐标
+          };
+        }
+      });
+
+      // 设置新节点位置为目标节点下方
+      const lastTargetNode =
+        targetEdges.length > 0 ? nodes.value.find(node => node.id === targetEdges[targetEdges.length - 1].target) : null;
+
+      if (lastTargetNode && lastTargetNode.type === "input") {
+        newNodePosition.y = lastTargetNode.position.y + yOffset; // 新节点在目标节点下方
+      }
+    }
+
+    // 获取新节点ID
+    const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
+
+    // 创建新节点，类型为 input
+    const newNode: Node = {
+      id: newNodeId,
+      type: "input", // 设置节点类型为 input
+      data: {
+        label: outputForm.label, // 输出名称
+        output: outputForm.output, // 输出类型
+        amount: outputForm.amount, // 输出数量
+        unit: outputForm.unit, // 输出单位
+        toolbarPosition: Position.Right // 工具栏位置
+      },
+      position: newNodePosition
+    };
+
+    // 将新节点添加到节点列表
+    nodes.value.push(newNode);
+
+    // 创建新边，从 currentNode 指向新节点
+    const newEdge: Edge = {
+      id: `e${currentNodeId.value}-${newNodeId}`,
+      source: currentNodeId.value || "",
+      target: newNodeId,
+      sourceHandle: "right",
+      targetHandle: "left",
+      markerEnd: MarkerType.Arrow
+    };
+
+    // 将新连线添加到边列表
+    edges.value.push(newEdge);
+
+    // 清空表单数据
+    outputForm.output = "";
+    outputForm.label = "";
+    outputForm.amount = "";
+    outputForm.unit = "";
+
+    isOutputModalOpen.value = false;
+
+    // 清除表单验证
+    outputRuleFormRef.value!.clearValidate();
+  });
+};
+
+const initializeNodesAndEdges = () => {
+  if (!processIds.value || processIds.value.length === 0) {
+    // 弹出警告框提示
+    ElMessage({
+      type: "warning",
+      message: "对象未在基础数据管理中完成工艺建模"
+    });
+    return; // 退出函数，不进行后续的初始化操作
+  }
+  // 遍历 processIds，生成节点
+  const newNodes: Node[] = processIds.value.map((id, index) => {
+    // 在 processList 中查找对应的 process
+    const process = processList.value.find(p => p.id === id);
+
+    // 生成节点数据
+    return {
+      id: (index + 1).toString(),
+      type: "default",
+      data: {
+        id: process ? process.id : "",
+        label: process ? process.processName : "未知工序", // 如果没有找到对应的 process，使用默认值
+        toolbarPosition: Position.Bottom,
+        processId: process ? process.processId : "", // 添加 processId
+        equipmentId: process ? process.equipmentId : "", // 添加 equipmentId
+        description: process ? process.description : "", // 添加 description
+        createTime: process ? process.createTime : "" // 添加 createTime
+      },
+      position: { x: 250, y: index * 200 }
+    };
+  });
+
+  // 生成边
+  const newEdges: Edge[] = processIds.value.slice(0, -1).map((_, index) => ({
+    id: `e${index + 1}-${index + 2}`,
+    source: (index + 1).toString(),
+    target: (index + 2).toString(),
+    markerEnd: MarkerType.Arrow,
+    sourceHandle: "bottom",
+    targetHandle: "top"
+  }));
+
+  nodes.value = newNodes; // 更新节点
+  edges.value = newEdges; // 更新连线
+};
+
+// 动态添加新节点的函数
+const isInputModalOpen = ref(false); // 控制模态框显示
+const isOutputModalOpen = ref(false); // 控制模态框显示
+const isDetailOpen = ref(false);
+
+const openInputModal = () => {
+  isInputModalOpen.value = true;
+};
+const openOutputModal = () => {
+  isOutputModalOpen.value = true;
+};
+const openDetailModal = () => {
+  isDetailOpen.value = true;
+};
+
+const openAllocationWindow = () => {
+  if (allocationWindowRef.value) {
+    allocationWindowRef.value.openDialog({
+      projectId,
+      typeId,
+      id
+    });
+  }
+};
+
+// 数据来源选项
+const dataSources = [
+  {
+    label: "手动录入",
+    value: "manual",
+    icon: Edit,
+    description: "手动录入数据"
+  },
+  {
+    label: "数据库获取",
+    value: "database",
+    icon: DataLine,
+    description: "从数据库中获取行业平均值"
+  },
+  {
+    label: "物联网设备获取",
+    value: "iot",
+    icon: Monitor,
+    description: "从物联网设备实时获取数据"
+  },
+  {
+    label: "分配获取",
+    value: "allocation",
+    icon: Operation,
+    description: "从分配数据中获取"
+  }
+];
+
+const dataSourceDialogVisible = ref(false);
+
+// 处理数据来源选择
+const handleDataSourceSelect = (sourceType: string) => {
+  dataSourceDialogVisible.value = false;
+  switch (sourceType) {
+    case "manual":
+      openInputModal();
+      break;
+    case "database":
+      // TODO: 实现数据库获取逻辑
+      ElMessage.info("数据库获取功能开发中");
+      break;
+    case "iot":
+      // TODO: 实现物联网设备获取逻辑
+      ElMessage.info("物联网设备获取功能开发中");
+      break;
+    case "allocation":
+      // TODO: 实现分配获取逻辑
+      ElMessage.info("分配获取功能开发中");
+      break;
+  }
+};
+
+const handleToolbarAction = (action: string, nodeId: string, type: string) => {
+  if (action === "添加输入") {
+    currentNodeId.value = nodeId;
+    dataSourceDialogVisible.value = true;
+  } else if (action === "添加输出") {
+    currentNodeId.value = nodeId;
+    openOutputModal();
+  } else if (action === "查看详情") {
+    currentNodeId.value = nodeId;
+    const currentNode = nodes.value.find(node => node.id === nodeId);
+
+    if (currentNode) {
+      const processId = currentNode.data.processId;
+      const process = processList.value.find(p => p.processId === processId);
+
+      if (process) {
+        detailForm.processId = process.processId || "";
+        detailForm.processName = process.processName || "";
+        // detailForm.equipmentName = process.equipmentId || "";
+        const equipment = equipmentList.value.find(eq => eq.id === process.equipmentId);
+        if (equipment) {
+          detailForm.equipmentName = equipment.equipmentName || ""; // 显示设备名称
+        }
+        detailForm.description = process.description || "";
+      }
+    }
+
+    openDetailModal();
+  } else if (action === "删除" && type === "input") {
+    currentNodeId.value = nodeId;
+    ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      draggable: true
+    }).then(() => {
+      deleteInputNode(nodeId); // 调用删除逻辑
+      ElMessage({
+        type: "success",
+        message: "删除成功!"
+      });
+    });
+  } else if (action === "删除" && type === "output") {
+    currentNodeId.value = nodeId;
+    ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      draggable: true
+    }).then(() => {
+      deleteOutputNode(nodeId); // 调用删除逻辑
+      ElMessage({
+        type: "success",
+        message: "删除成功!"
+      });
+    });
+  }
+};
+
+const save = () => {};
+const deleteInputNode = (nodeId: string) => {
+  const nodeToDelete = nodes.value.find(node => node.id === nodeId);
+  if (!nodeToDelete) {
+    ElMessage({
+      type: "error",
+      message: "未找到对应的节点！"
+    });
+    return;
+  }
+
+  const targetEdges = edges.value.filter(edge => edge.source === nodeId);
+  const targetNodeId = targetEdges.length > 0 ? targetEdges[0].target : null;
+
+  if (!targetNodeId) {
+    ElMessage({
+      type: "error",
+      message: "没有找到目标节点！"
+    });
+    return;
+  }
+
+  const targetNode = nodes.value.find(node => node.id === targetNodeId);
+  if (!targetNode) {
+    ElMessage({
+      type: "error",
+      message: "未找到目标节点！"
+    });
+    return;
+  }
+
+  const sourceEdges = edges.value.filter(edge => edge.target === targetNodeId);
+  const sourceNodes = sourceEdges
+    .map(edge => nodes.value.find(node => node.id === edge.source))
+    .filter(node => node && node.type === "output" && node.id !== nodeId); // 只保留类型为 "output" 的源节点
+
+  const nodeIndex = nodes.value.findIndex(node => node.id === nodeId);
+  if (nodeIndex !== -1) {
+    nodes.value.splice(nodeIndex, 1);
+  }
+
+  targetEdges.forEach(edge => {
+    const edgeIndex = edges.value.findIndex(e => e.id === edge.id);
+    if (edgeIndex !== -1) {
+      edges.value.splice(edgeIndex, 1);
+    }
+  });
+
+  const yOffset = 40;
+  const sourceNodeCount = sourceNodes.length;
+
+  let startY = targetNode.position.y;
+
+  if (sourceNodeCount === 1) {
+    startY = targetNode.position.y + 12;
+  } else {
+    startY = targetNode.position.y - ((sourceNodeCount - 1) * yOffset) / 2;
+  }
+
+  sourceNodes.forEach((sourceNode, index) => {
+    if (sourceNode) {
+      sourceNode.position = {
+        x: targetNode.position.x - 300,
+        y: startY + index * yOffset
+      };
+    }
+  });
+};
+
+const deleteOutputNode = (nodeId: string) => {
+  // 1. 查找要删除的目标节点
+  const nodeToDelete = nodes.value.find(node => node.id === nodeId);
+  if (!nodeToDelete) {
+    ElMessage({
+      type: "error",
+      message: "未找到对应的节点！"
+    });
+    return;
+  }
+
+  // 2. 获取指向当前节点的唯一一条边（即 target === nodeId 的边）
+  const targetEdge = edges.value.find(edge => edge.target === nodeId);
+  if (!targetEdge) {
+    ElMessage({
+      type: "error",
+      message: "没有找到指向该节点的边！"
+    });
+    return;
+  }
+
+  // 3. 获取源节点
+  const sourceNode = nodes.value.find(node => node.id === targetEdge.source);
+  if (!sourceNode) {
+    ElMessage({
+      type: "error",
+      message: "没有找到源节点！"
+    });
+    return;
+  }
+
+  // 4. 删除与目标节点相关的边
+  const targetEdges = edges.value.filter(edge => edge.target === nodeId);
+  targetEdges.forEach(edge => {
+    const edgeIndex = edges.value.findIndex(e => e.id === edge.id);
+    if (edgeIndex !== -1) {
+      edges.value.splice(edgeIndex, 1); // 删除所有指向目标节点的边
+    }
+  });
+
+  // 5. 删除目标节点
+  const nodeIndex = nodes.value.findIndex(node => node.id === nodeId);
+  if (nodeIndex !== -1) {
+    nodes.value.splice(nodeIndex, 1); // 删除目标节点
+  }
+
+  // 6. 获取指向目标节点的所有边，且目标节点为 `input` 的
+  const yOffset = 40; // 每个节点之间的偏移量
+  const targetEdgesAfterDeletion = edges.value.filter(
+    edge => edge.source === sourceNode.id && nodes.value.find(node => node.id === edge.target)?.type === "input"
+  );
+
+  let startY = sourceNode.position.y; // 默认是目标节点的y坐标
+
+  // 判断目标节点的数量，按需调整位置
+  if (targetEdgesAfterDeletion.length === 1) {
+    startY = sourceNode.position.y + 12; // 如果只有一个目标节点，稍微下移
+  } else {
+    startY = sourceNode.position.y - ((targetEdgesAfterDeletion.length - 1) * yOffset) / 2; // 多个目标节点均匀分布
+  }
+
+  // 7. 调整源节点指向的目标节点的位置
+  targetEdgesAfterDeletion.forEach((targetEdge, index) => {
+    const targetNode = nodes.value.find(node => node.id === targetEdge.target);
+    if (targetNode && targetNode.type === "input") {
+      targetNode.position = {
+        x: sourceNode.position.x + 250, // 确保目标节点在源节点右侧
+        y: startY + index * yOffset // 根据索引调整目标节点的y坐标
+      };
+    }
+  });
+};
+
+onMounted(() => {
+  fetchProcessIds(typeId, id);
+  initializeNodesAndEdges();
+});
+</script>
+
+<style>
+.header {
+  display: flex;
+
+  /* 左右分布 */
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #dddddd;
+  border-radius: 8px;
+}
+.header-buttons {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+.back-button {
+  padding: 8px 12px;
+  margin-right: 20px;
+  font-size: 14px;
+  color: white;
+  cursor: pointer;
+  background-color: #009688;
+  border: none;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+.back-button:hover {
+  background-color: #007d6a;
+}
+.title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333333;
+}
+.el-button {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.modal-content {
+  z-index: 10000;
+  width: 300px;
+  padding: 20px;
+  text-align: center;
+  background: white;
+  border-radius: 5px;
+}
+select {
+  width: 100%;
+  padding: 8px;
+  margin: 10px 0;
+  border: 1px solid #cccccc;
+  border-radius: 4px;
+}
+.modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1000;
+  width: 400px;
+  max-width: 90%;
+  height: auto;
+  padding: 20px;
+  background-color: white;
+  border-radius: 8px;
+  transform: translate(-50%, -50%);
+}
+.vue-flow__node-toolbar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 8px;
+  background-color: #2d3748;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgb(0 0 0 / 50%);
+}
+.vue-flow__node-toolbar button {
+  padding: 0.5rem 1rem;
+  color: white;
+  cursor: pointer;
+  background: #4a5568;
+  border: none;
+  border-radius: 8px;
+}
+.vue-flow__node-toolbar button.selected {
+  background: #009688;
+}
+.vue-flow__node-toolbar button:hover {
+  background: #009688;
+}
+.vue-flow__node-default {
+  padding: 20px;
+  color: #009688;
+  background: #e6f5f3;
+  border: 1px solid #009688;
+  border-radius: 4px;
+  box-shadow: 0 0 10px rgb(0 0 0 / 20%);
+}
+.vue-flow__node-default.selected {
+  box-shadow: 0 0 0 0.1px #009688;
+}
+.vue-flow__node-output {
+  width: 200px;
+  padding: 8px;
+  color: #0078d4;
+  background: #dff5fd;
+  border: 1px solid #0078d4;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgb(0 0 0 / 20%);
+}
+.vue-flow__node-output.selected {
+  box-shadow: 0 0 0 0.1px #0078d4;
+}
+.vue-flow__node-input {
+  width: 200px;
+  padding: 8px;
+  color: #d4237a;
+  background: #fff6fc;
+  border: 1px solid #d4237a;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgb(0 0 0 / 20%);
+}
+.vue-flow__node-input.selected {
+  box-shadow: 0 0 0 0.1px #d4237a;
+}
+.data-source-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+.data-source-option {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  cursor: pointer;
+  background: #ffffff;
+  border: 1px solid #e6f5f3;
+  border-radius: 8px;
+  transition: all 0.3s;
+}
+.data-source-option:hover {
+  border-color: #009688;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
+  transform: translateY(-2px);
+}
+.source-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 16px;
+  color: #009688;
+  background: #e6f5f3;
+  border-radius: 8px;
+}
+.source-info {
+  flex: 1;
+}
+.source-info h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: #303133;
+}
+.source-info p {
+  margin: 0;
+  font-size: 13px;
+  color: #909399;
+}
+</style>

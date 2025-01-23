@@ -12,7 +12,7 @@
       <el-form-item label="因子编号" prop="factorId">
         <el-input v-model="drawerProps.row!.factorId" placeholder="请填写因子编号" clearable></el-input>
       </el-form-item>
-      <el-form-item label="因子类型" prop="factorType">
+      <el-form-item label="因子类型" prop="factorName">
         <el-select v-model="drawerProps.row!.factorName" placeholder="请选择因子类型" clearable>
           <el-option v-for="item in factorType" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>

@@ -1,8 +1,8 @@
 /** * 该代码用于描述产品的结构信息 */
 <template>
-  <div style="height: 100vh; position: relative">
+  <div style="position: relative; height: 100vh">
     <!-- 原有界面内容 -->
-    <div style="height: 100%; position: relative">
+    <div style="position: relative; height: 100%">
       <button @click="openModal_Add">添加节点</button>
       <button @click="openModal_Del">删除节点</button>
       <!-- 弹出添加窗口 -->
@@ -52,16 +52,16 @@
         position: absolute;
         top: 0; /* 让白框从顶部开始 */
         right: 0;
-        height: 72%; /* 保持高度 */
-        width: 200px; /* 缩小宽度 */
-        background-color: white;
-        box-shadow: -2px 0 10px rgba(0, 0, 0, 0.1);
-        padding: 20px;
         z-index: 9999;
         display: flex;
         flex-direction: column;
         justify-content: center;
+        width: 200px; /* 缩小宽度 */
+        height: 72%; /* 保持高度 */
+        padding: 20px;
+        background-color: white;
         border-radius: 8px;
+        box-shadow: -2px 0 10px rgb(0 0 0 / 10%);
       "
     >
       <h3 style="margin-bottom: 10px">产品信息</h3>
@@ -385,77 +385,58 @@ onMounted(() => {
 });
 </script>
 
-<style scoped>
-/* 简单的模态框样式 */
+<style>
 .modal {
   position: fixed;
   top: 0;
   left: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999; /* 确保弹窗在最上层 */
+  background: rgb(0 0 0 / 50%);
 }
-
 .modal-content {
-  background: white;
+  width: 400px;
+  max-width: 90%;
   padding: 20px;
-  border-radius: 5px;
-  width: 300px;
-  text-align: center;
-  z-index: 10000; /* 确保内容在弹窗背景之上 */
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
 }
-
 select {
   width: 100%;
   padding: 8px;
   margin: 10px 0;
-  border: 1px solid #ccc;
+  border: 1px solid #cccccc;
   border-radius: 4px;
 }
-
 button {
   padding: 8px 12px;
   margin: 5px;
-  border: none;
-  background-color: #009688;
   color: white;
   cursor: pointer;
+  background-color: #009688;
+  border: none;
   border-radius: 4px;
 }
-
 button:hover {
   background-color: #009688;
 }
 .customNode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100px;
   height: 50px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  border: 1px solid #ccc;
-  border-radius: 4px;
   cursor: pointer;
+  border: 1px solid #cccccc;
+  border-radius: 4px;
 }
 .customNode.selected {
-  background-color: #4caf50;
   color: white;
-}
-.modal {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1000;
-  background-color: white;
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-  width: 400px;
-  max-width: 90%;
-  height: auto;
+  background-color: #4caf50;
 }
 </style>

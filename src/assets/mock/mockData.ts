@@ -1,6 +1,6 @@
 import { ref } from "vue";
 
-import { Process, Equipment, EmissionFactor, Supplier, Product, Material, Product_Tree } from "@/api/interface";
+import { Process, Equipment, EmissionFactor, Supplier, Product, Material, Product_Tree, Allocation } from "@/api/interface";
 
 export const processList = ref<Partial<Process.ResProcess>[]>([
   {
@@ -203,7 +203,7 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     productId: "P001",
     productName: "高压开关柜",
     description: "用于电力系统中高压设备的控制和保护。",
-    processIds: ["1", "2"], // 关联的工艺流程ID
+    processIds: ["1", "2", "3", "4"], // 关联的工艺流程ID
     createTime: "2023-12-01 10:00:00",
     treeId: "1" // 关联的产品结构树 ID
   },
@@ -286,21 +286,13 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialId: "M001",
     materialName: "钢板",
     materialType: 3, // 原材料
-    sourceType: 1, // 自制
+    sourceType: 0, // 自制
+    processIds: ["5", "4", "3"], // 关联的工艺流程ID
     createTime: "2023-12-01 10:00:00",
     treeId: "3" // 关联的产品结构树 ID
   },
   {
     id: "2",
-    materialId: "M004",
-    materialName: "铝合金框架",
-    materialType: 2, // 部件
-    sourceType: 1, // 自制
-    createTime: "2023-12-04 15:00:00",
-    treeId: "2" // 关联的产品结构树 ID
-  },
-  {
-    id: "3",
     materialId: "M002",
     materialName: "螺钉",
     supplierId: "1",
@@ -309,13 +301,23 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     createTime: "2023-12-02 11:30:00"
   },
   {
-    id: "4",
+    id: "3",
     materialId: "M003",
     materialName: "支架",
     supplierId: "2",
     materialType: 2, // 部件
     sourceType: 2, // 外购
     createTime: "2023-12-03 14:00:00"
+  },
+  {
+    id: "4",
+    materialId: "M004",
+    materialName: "铝合金框架",
+    materialType: 2, // 部件
+    sourceType: 1, // 自制
+    processIds: ["1", "2"],
+    createTime: "2023-12-04 15:00:00",
+    treeId: "2" // 关联的产品结构树 ID
   },
   {
     id: "5",
@@ -334,5 +336,183 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialType: 3, // 部件
     sourceType: 2, // 外购
     createTime: "2023-12-03 18:00:00"
+  }
+]);
+
+export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
+  // 从组织层开始录入
+  {
+    projectId: "1",
+    startLayerId: "4", // 组织层
+    objectId: "1",
+    objectType: "2", //产品
+    totalEnergy: {
+      waterUsage: 10000,
+      gasUsage: 5000,
+      oilUsage: 2000,
+      electricityUsage: 300000
+    },
+    organizationLevel: [
+      {
+        organizationName: "制造商A",
+        directEnergy: 150000,
+        indirectEnergy: 50000,
+        productTime: 5,
+        totalTime: 100
+      },
+      {
+        organizationName: "制造商B",
+        directEnergy: 80000,
+        indirectEnergy: 30000,
+        productTime: 4,
+        totalTime: 50
+      }
+    ],
+    productionLineLevel: [
+      {
+        lineName: "产线1",
+        complexity: "中等",
+        totalComplexity: "复杂",
+        productQuantity: 1000,
+        totalProductQuantity: 10000
+      },
+      {
+        lineName: "产线2",
+        complexity: "简单",
+        totalComplexity: "中等",
+        productQuantity: 500,
+        totalProductQuantity: 7000
+      }
+    ],
+    equipmentLevel: [
+      {
+        equipmentName: "焊接设备1",
+        productionLine: "产线1",
+        estimatedEnergy: 20000,
+        totalEstimatedEnergy: 100000
+      }
+    ],
+    processLevel: [
+      {
+        processName: "焊接",
+        equipment: "焊接设备1",
+        processTime: 1.5,
+        totalProcessTime: 15,
+        processCount: 100,
+        totalProcessCount: 1000
+      }
+    ]
+  },
+  // 从产线层开始录入
+  {
+    projectId: "1",
+    startLayerId: "3", // 产线层
+    objectId: "1",
+    objectType: "1", //物料
+    totalEnergy: {
+      waterUsage: 15000,
+      gasUsage: 7000,
+      oilUsage: 3000,
+      electricityUsage: 500000
+    },
+    productionLineLevel: [
+      {
+        lineName: "产线A",
+        complexity: "复杂",
+        totalComplexity: "非常复杂",
+        productQuantity: 2000,
+        totalProductQuantity: 15000
+      },
+      {
+        lineName: "产线B",
+        complexity: "简单",
+        totalComplexity: "中等",
+        productQuantity: 1000,
+        totalProductQuantity: 7000
+      },
+      {
+        lineName: "产线C",
+        complexity: "复杂",
+        totalComplexity: "非常复杂",
+        productQuantity: 2000,
+        totalProductQuantity: 15000
+      }
+    ],
+    equipmentLevel: [
+      {
+        equipmentName: "组装设备Atest",
+        productionLine: "产线A",
+        estimatedEnergy: 25000,
+        totalEstimatedEnergy: 150000
+      },
+      {
+        equipmentName: "组装设备Btest",
+        productionLine: "产线B",
+        estimatedEnergy: 25000,
+        totalEstimatedEnergy: 150000
+      }
+    ],
+    processLevel: [
+      {
+        processName: "组装",
+        equipment: "组装设备A",
+        processTime: 3,
+        totalProcessTime: 30,
+        processCount: 150,
+        totalProcessCount: 1500
+      }
+    ]
+  },
+  // 从设备层开始录入
+  {
+    projectId: "CF003",
+    startLayerId: "2", // 设备层
+    objectId: "OBJ003",
+    totalEnergy: {
+      waterUsage: 12000,
+      gasUsage: 6000,
+      oilUsage: 2500,
+      electricityUsage: 400000
+    },
+    equipmentLevel: [
+      {
+        equipmentName: "喷涂设备B",
+        productionLine: "产线B",
+        estimatedEnergy: 20000,
+        totalEstimatedEnergy: 120000
+      }
+    ],
+    processLevel: [
+      {
+        processName: "喷涂",
+        equipment: "喷涂设备B",
+        processTime: 2.5,
+        totalProcessTime: 25,
+        processCount: 200,
+        totalProcessCount: 2000
+      }
+    ]
+  },
+  // 从工艺层开始录入
+  {
+    projectId: "CF004",
+    startLayerId: "1", // 工艺层
+    objectId: "OBJ004",
+    totalEnergy: {
+      waterUsage: 13000,
+      gasUsage: 8000,
+      oilUsage: 3500,
+      electricityUsage: 450000
+    },
+    processLevel: [
+      {
+        processName: "打磨",
+        equipment: "打磨设备C",
+        processTime: 3.5,
+        totalProcessTime: 35,
+        processCount: 250,
+        totalProcessCount: 2500
+      }
+    ]
   }
 ]);

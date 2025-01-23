@@ -4,7 +4,6 @@
       <!-- 表格 header 按钮 -->
       <template #tableHeader="scope">
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增工艺</el-button>
-        <el-button type="primary" plain @click="toDetail">To 子集详情页面</el-button>
         <el-button type="danger" :icon="Delete" plain @click="batchDelete(scope.selectedListIds)" :disabled="!scope.isSelected">
           批量删除工艺
         </el-button>
@@ -26,7 +25,6 @@
 
 <script setup lang="tsx" name="useProTable">
 import { ref } from "vue";
-import { useRouter } from "vue-router";
 import { Process } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
@@ -35,13 +33,6 @@ import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
 import { equipmentList, processList } from "@/assets/mock/mockData";
 import ProcessDrawer from "@/views/proTable/components/ProcessDrawer.vue";
 import { ElMessageBox, ElMessage } from "element-plus";
-
-const router = useRouter();
-
-// 跳转详情页
-const toDetail = () => {
-  router.push(`/proTable/useProTable/detail/${Math.random().toFixed(3)}?params=detail-page`);
-};
 
 // 获取 ProTable 元素，调用其获取刷新数据方法（还能获取到当前查询参数，方便导出携带参数）
 const proTable = ref<ProTableInstance>();
@@ -92,7 +83,7 @@ const columns: ColumnProps<Process.ResProcess>[] = [
   },
   {
     prop: "processName",
-    label: "工序名称",
+    label: "工艺名称",
     search: { el: "input" }
   },
   {

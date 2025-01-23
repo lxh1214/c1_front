@@ -14,6 +14,7 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
+        <el-button type="primary" link :icon="EditPen" @click="toDetail(scope.row)">工艺流程</el-button>
         <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看</el-button>
         <el-button type="primary" link :icon="EditPen" @click="toDetail_structure(scope.row)">物料结构</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button>
@@ -49,6 +50,11 @@ const changeFilter = (val: typeof filterResult.value) => {
       path: "/basicData/productConfig/material/indexP"
     });
   }
+};
+const toDetail = (row: any) => {
+  router.push({
+    path: `/basicData/productConfig/material/detail/${row.id}`
+  });
 };
 
 const filterData = [
