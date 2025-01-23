@@ -16,7 +16,9 @@ export const factorType = [
 export const unitType = [
   { label: "kgCO2eq/kWh", value: 1 },
   { label: "kgCO2eq/Nm³", value: 2 },
-  { label: "kgCO2eq/kg", value: 3 }
+  { label: "kgCO2eq/kg", value: 3 },
+  { label: "kgCO2eq/L", value: 4 },
+  { label: "kgCO2eq/m³", value: 5 }
 ];
 
 /**
@@ -72,5 +74,6 @@ export const IOUnitType = [
   { label: "kWh", value: 1 },
   { label: "Nm³", value: 2 },
   { label: "kg", value: 3 },
-  { label: "L", value: 4 }
+  { label: "L", value: 4 },
+  { label: "m³", value: 5 }
 ];

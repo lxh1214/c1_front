@@ -115,12 +115,27 @@
               }
             },
             {
-              "path": "/basicData/productConfig/product/detail/:id",
+              "path": "/basicData/productConfig/product/detail_process/:id",
               "name": "productProcess",
-              "component": "/basicData/productConfig/product/detail",
+              "component": "/basicData/productConfig/product/detail_process",
               "meta": {
                 "icon": "Menu",
                 "title": "工艺流程建模",
+                "activeMenu": "/basicData/productConfig/product",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/basicData/productConfig/product/detail_structure/:id",
+              "name": "productStructure",
+              "component": "/basicData/productConfig/product/detail_structure",
+              "meta": {
+                "icon": "Menu",
+                "title": "产品结构建模",
                 "activeMenu": "/basicData/productConfig/product",
                 "isLink": "",
                 "isHide": true,
