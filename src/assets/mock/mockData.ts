@@ -237,7 +237,12 @@ export const productTree = ref<Partial<Product_Tree.ResProduct_Tree>[]>([
       index: "-1",
       children: [
         {
-          index: "1"
+          index: "1",
+          children: [
+            {
+              index: "6"
+            }
+          ]
         },
         {
           index: "5"
@@ -256,10 +261,18 @@ export const productTree = ref<Partial<Product_Tree.ResProduct_Tree>[]>([
       index: "-1",
       children: [
         {
-          index: "4"
+          index: "4",
+          children: [
+            {
+              index: "2"
+            },
+            {
+              index: "3"
+            }
+          ]
         },
         {
-          index: "3"
+          index: "5"
         }
       ]
     }
@@ -286,7 +299,7 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialId: "M001",
     materialName: "钢板",
     materialType: 3, // 原材料
-    sourceType: 0, // 自制
+    sourceType: 1, // 自制
     processIds: ["5", "4", "3"], // 关联的工艺流程ID
     createTime: "2023-12-01 10:00:00",
     treeId: "3" // 关联的产品结构树 ID
@@ -336,6 +349,15 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialType: 3, // 部件
     sourceType: 2, // 外购
     createTime: "2023-12-03 18:00:00"
+  },
+  {
+    id: "7",
+    materialId: "M007",
+    materialName: "灰白油漆",
+    supplierId: "6",
+    materialType: 3, // 部件
+    sourceType: 2, // 外购
+    createTime: "2023-12-07 18:00:00"
   }
 ]);
 
