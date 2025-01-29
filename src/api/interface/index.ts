@@ -110,19 +110,32 @@ export namespace Product {
 }
 
 //产品结构树
-export namespace Product_Tree {
+export namespace ProductTree {
   // 定义树节点接口
   export interface TreeNode {
     index: string; // 节点索引值
     children?: TreeNode[]; // 可选的子节点数组
   }
 
+  // 定义边的接口
+  export interface Edge {
+    source: string; // 边的起点节点号
+    target: string; // 边的终点节点号
+  }
+
+  // 定义节点的接口
+  export interface Node {
+    index: string; // 节点索引值
+    position: { x: number; y: number }; // 节点的位置
+  }
+
   // 定义响应数据的接口，其中包含树的标识符和根节点
   export interface ResProduct_Tree {
     id: string; // 树的标识符
-    treeId: string;
-    tree: TreeNode; // 树的根节点
+    treeId: string; // 树的ID
     treeType: string; // 树的类型
+    node: Node[]; // 节点数组
+    edge: Edge[]; // 边数组
   }
 }
 

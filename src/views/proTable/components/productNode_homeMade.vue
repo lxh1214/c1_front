@@ -25,11 +25,16 @@ const actions = ["详情", "删除"];
 </script>
 <template>
   <NodeToolbar :is-visible="data.toolbarVisible" :position="data.toolbarPosition as Position">
-    <button v-for="action of actions" :key="action" type="button" @click="$emit('toolbar-action', action, props.data.materialID)">
+    <button
+      v-for="action of actions"
+      :key="action"
+      type="button"
+      @click="$emit('toolbar-action', action, props.data.materialID, 1)"
+    >
       {{ action }}
     </button>
   </NodeToolbar>
   {{ data.label }}
-  <Handle type="source" :position="Position.Right" />
-  <Handle type="target" :position="Position.Left" />
+  <Handle type="source" :position="Position.Bottom" />
+  <Handle type="target" :position="Position.Top" />
 </template>

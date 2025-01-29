@@ -4,11 +4,11 @@
       <div>
         <el-tabs v-model="activeLevel" class="level-tabs">
           <el-tab-pane name="in">
-            <el-table v-if="currentAllocation" :data="totalEnergyData" border class="allocation-table">
+            <el-table :data="totalEnergyData" border class="allocation-table">
               <el-table-column prop="name" />
               <el-table-column prop="value" />
             </el-table>
-            <el-empty v-else description="暂无数据" />
+            <!-- <el-empty v-else description="暂无数据" /> -->
           </el-tab-pane>
         </el-tabs>
       </div>
@@ -27,11 +27,12 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
-import { materialList } from "@/assets/mock/mockData";
+import { materialList, productList } from "@/assets/mock/mockData";
 
 const dialogVisible = ref(false);
 const isInputMode = ref(false);
 const currentParams = ref();
+const informType = ref();
 
 /**
  * 当前选中的层次
@@ -41,9 +42,9 @@ const activeLevel = ref("");
 /**
  * 找到所有未分配的物料
  */
-const currentAllocation = computed(() => {
-  return materialList.value.filter(item => item.id === currentParams.value);
-});
+// const currentAllocation = computed(() => {
+//   return materialList.value.filter(item => item.id === currentParams.value);
+// });
 
 // 获取第一个可见的 tab
 const getFirstVisibleTab = computed(() => {
@@ -52,33 +53,45 @@ const getFirstVisibleTab = computed(() => {
 
 // 自制数据展示
 const totalEnergyData = computed(() => {
-  const totalEnergy = currentAllocation.value;
+  const totalEnergy = materialList.value.filter(item => item.id === currentParams.value);
   if (!totalEnergy) return [];
   let result = [];
-  result.push({ name: "id", value: totalEnergy[0].materialId });
-  result.push({ name: "产品名称", value: totalEnergy[0].materialName });
-  if (totalEnergy[0].materialType === 1) {
-    result.push({ name: "产品类型", value: "零件" });
-  } else if (totalEnergy[0].materialType === 2) {
-    result.push({ name: "产品类型", value: "部件" });
+  if (informType.value === 2) {
+    const totalEnergy = productList.value.filter(item => item.id === currentParams.value);
+    if (!totalEnergy) return [];
+    result.push({ name: "id", value: totalEnergy[0].productId });
+    result.push({ name: "产品名称", value: totalEnergy[0].productName });
+    result.push({ name: "产品描述", value: totalEnergy[0].description });
+    result.push({ name: "创建时间", value: totalEnergy[0].createTime });
   } else {
-    result.push({ name: "产品类型", value: "原材料" });
+    const totalEnergy = materialList.value.filter(item => item.id === currentParams.value);
+    if (!totalEnergy) return [];
+    result.push({ name: "id", value: totalEnergy[0].materialId });
+    result.push({ name: "产品名称", value: totalEnergy[0].materialName });
+    if (totalEnergy[0].materialType === 1) {
+      result.push({ name: "产品类型", value: "零件" });
+    } else if (totalEnergy[0].materialType === 2) {
+      result.push({ name: "产品类型", value: "部件" });
+    } else {
+      result.push({ name: "产品类型", value: "原材料" });
+    }
+    if (totalEnergy[0].sourceType === 1) {
+      result.push({ name: "产品来源", value: "自制" });
+    } else {
+      result.push({ name: "产品来源", value: "外购" });
+    }
+    if (totalEnergy[0].sourceType === 2) {
+      result.push({ name: "外购厂商", value: totalEnergy[0].supplierId });
+    }
+    result.push({ name: "创建时间", value: totalEnergy[0].createTime });
   }
-  if (totalEnergy[0].sourceType === 1) {
-    result.push({ name: "产品来源", value: "自制" });
-  } else {
-    result.push({ name: "产品来源", value: "外购" });
-  }
-  if (totalEnergy[0].sourceType === 2) {
-    result.push({ name: "外购厂商", value: totalEnergy[0].supplierId });
-  }
-  result.push({ name: "创建时间", value: totalEnergy[0].createTime });
   return result;
 });
 
 // 打开对话框方法
-const openDialog = (params: string) => {
-  currentParams.value = params;
+const openDialog = (params1: string, params2: number) => {
+  currentParams.value = params1;
+  informType.value = params2;
   activeLevel.value = getFirstVisibleTab.value;
   dialogVisible.value = true;
 };

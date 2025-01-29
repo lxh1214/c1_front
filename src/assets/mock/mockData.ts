@@ -1,6 +1,6 @@
 import { ref } from "vue";
 
-import { Process, Equipment, EmissionFactor, Supplier, Product, Material, Product_Tree, Allocation } from "@/api/interface";
+import { Process, Equipment, EmissionFactor, Supplier, Product, Material, ProductTree, Allocation } from "@/api/interface";
 
 export const processList = ref<Partial<Process.ResProcess>[]>([
   {
@@ -228,67 +228,24 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
 ]);
 
 // 产品结构树
-export const productTree = ref<Partial<Product_Tree.ResProduct_Tree>[]>([
+export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
   {
     id: "1",
     treeId: "T001",
     treeType: "2", // 产品结构树类型，1为零部件，2为产品
-    tree: {
-      index: "-1",
-      children: [
-        {
-          index: "1",
-          children: [
-            {
-              index: "6"
-            }
-          ]
-        },
-        {
-          index: "5"
-        },
-        {
-          index: "2"
-        }
-      ]
-    }
-  },
-  {
-    id: "2",
-    treeId: "T002",
-    treeType: "1", // 产品结构树类型，1为零部件，2为产品
-    tree: {
-      index: "-1",
-      children: [
-        {
-          index: "4",
-          children: [
-            {
-              index: "2"
-            },
-            {
-              index: "3"
-            }
-          ]
-        },
-        {
-          index: "5"
-        }
-      ]
-    }
-  },
-  {
-    id: "3",
-    treeId: "T003",
-    treeType: "1", // 产品结构树类型，1为零部件，2为产品
-    tree: {
-      index: "-1",
-      children: [
-        {
-          index: "6"
-        }
-      ]
-    }
+    node: [
+      { index: "-1", position: { x: 100, y: 100 } },
+      { index: "1", position: { x: 300, y: 300 } },
+      { index: "5", position: { x: -50, y: 300 } },
+      { index: "2", position: { x: 125, y: 300 } },
+      { index: "6", position: { x: 300, y: 500 } }
+    ],
+    edge: [
+      { source: "-1", target: "1" },
+      { source: "-1", target: "5" },
+      { source: "-1", target: "2" },
+      { source: "1", target: "6" }
+    ]
   }
 ]);
 

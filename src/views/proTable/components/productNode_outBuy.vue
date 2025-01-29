@@ -24,12 +24,12 @@ const actions = ["详情"];
 </script>
 <template>
   <NodeToolbar :is-visible="data.toolbarVisible" :position="data.toolbarPosition as Position">
-    <button v-for="action of actions" :key="action" type="button" @click="$emit('toolbar-action', action, props.id)">
+    <button v-for="action of actions" :key="action" type="button" @click="$emit('toolbar-action', action, props.id, 2)">
       {{ action }}
     </button>
   </NodeToolbar>
   {{ data.label }}
   <!-- <Handle type="target" :position="Position.Right" /> -->
   <!-- <Handle type="target" :position="Position.Left" /> -->
-  <Handle type="source" :position="Position.Right" />
+  <Handle type="source" :position="Position.Bottom" />
 </template>

@@ -102,6 +102,7 @@ function findMaterialIndexById(id: string | undefined) {
   return materialList.value.findIndex(material => material.id === id);
 }
 
+// 查询环路
 function hasCycle(id1: string, id2: string): boolean {
   const graph = new Map<string, string[]>();
 
@@ -141,6 +142,7 @@ function hasCycle(id1: string, id2: string): boolean {
   return dfs(id1);
 }
 
+//边连接前后触发函数
 function onConnect1(edge: any) {
   console.log("connected start:", edge);
 }
@@ -162,155 +164,136 @@ function onNodeClick(node: any) {
   console.log(node);
   console.log(edges.value);
 }
-//遍历树
+
+//获取树的所有节点值
 function traverseProductTree(tree: TreeType) {
-  const queue = []; // 用于存储待处理节点
   const result = []; // 存储遍历结果
-
-  // 将根节点加入队列
-  if (tree.value?.tree) {
-    queue.push(tree.value?.tree);
-  }
-
-  // 循环处理队列中的节点
-  while (queue.length > 0) {
-    const currentNode: any = queue.shift(); // 取出队首节点
-    result.push(currentNode?.index); // 保存当前节点的 index
-
-    // 如果有子节点，将子节点加入队列
-    if (currentNode?.children) {
-      queue.push(...currentNode.children);
+  if (tree.value?.node) {
+    for (const node of tree.value.node) {
+      result.push(node.index);
     }
   }
   return result; // 返回层次遍历结果
 }
 
 // 提取父子关系，并用index对表示
-function getParentChildPairs(node: any, parentIndex = null) {
-  const pairs = [];
-  if (parentIndex !== null) {
-    pairs.push([parentIndex, node.index]);
-  }
-  if (node.children) {
-    node.children.forEach((child: any) => {
-      pairs.push(...getParentChildPairs(child, node.index));
-    });
-  }
-  return pairs;
-}
+// function getParentChildPairs(node: any, parentIndex = null) {
+//   const pairs = [];
+//   if (parentIndex !== null) {
+//     pairs.push([parentIndex, node.index]);
+//   }
+//   if (node.children) {
+//     node.children.forEach((child: any) => {
+//       pairs.push(...getParentChildPairs(child, node.index));
+//     });
+//   }
+//   return pairs;
+// }
 
 /**
  * 获取坐标对，用于美化树的展示
  */
-function generateTreeCoordinates(tree: TreeType, rootX = 100, rootY = 100, horizontalSpacing = 200, verticalSpacing = 200) {
-  const queue = []; // 用于存储待处理节点
-  const result = []; // 存储节点及其坐标信息
+// function generateTreeCoordinates(tree: TreeType, rootX = 100, rootY = 100, horizontalSpacing = 200, verticalSpacing = 200) {
+//   const queue = []; // 用于存储待处理节点
+//   const result = []; // 存储节点及其坐标信息
 
-  // 将根节点加入队列
-  if (tree.value?.tree) {
-    queue.push({ node: tree.value.tree, x: rootX, y: rootY });
-  }
+//   // 将根节点加入队列
+//   if (tree.value?.tree) {
+//     queue.push({ node: tree.value.tree, x: rootX, y: rootY });
+//   }
 
-  // 循环处理队列中的节点
-  while (queue.length > 0) {
-    const item = queue.shift(); // 取出队首节点
-    if (!item) continue;
-    const { node, x, y } = item;
-    result.push({ id: node.index, x, y }); // 保存当前节点的坐标信息
+//   // 循环处理队列中的节点
+//   while (queue.length > 0) {
+//     const item = queue.shift(); // 取出队首节点
+//     if (!item) continue;
+//     const { node, x, y } = item;
+//     result.push({ id: node.index, x, y }); // 保存当前节点的坐标信息
 
-    // 如果有子节点，计算子节点坐标并加入队列
-    if (node.children && node.children.length > 0) {
-      const totalHeight = (node.children.length - 1) * verticalSpacing; // 计算总高度
-      let offsetY = -totalHeight / 2; // 子节点垂直偏移的起点
+//     // 如果有子节点，计算子节点坐标并加入队列
+//     if (node.children && node.children.length > 0) {
+//       const totalHeight = (node.children.length - 1) * verticalSpacing; // 计算总高度
+//       let offsetY = -totalHeight / 2; // 子节点垂直偏移的起点
 
-      node.children.forEach(child => {
-        queue.push({ node: child, x: x + horizontalSpacing, y: y + offsetY });
-        offsetY += verticalSpacing; // 更新垂直偏移
-      });
-    }
-  }
+//       node.children.forEach(child => {
+//         queue.push({ node: child, x: x + horizontalSpacing, y: y + offsetY });
+//         offsetY += verticalSpacing; // 更新垂直偏移
+//       });
+//     }
+//   }
 
-  return result; // 返回节点及其坐标信息
-}
+//   return result; // 返回节点及其坐标信息
+// }
 
 /**
  * 父子关系对信息
  */
-const parentChildPairs = computed(() => {
-  if (!tree.value?.tree) {
-    return [];
-  }
-  return getParentChildPairs(tree.value.tree);
-});
+// const parentChildPairs = computed(() => {
+//   if (!tree.value?.tree) {
+//     return [];
+//   }
+//   return getParentChildPairs(tree.value.tree);
+// });
+const findNodeById = (id: string) => {
+  return nodes.value.find(node => node.data.materialID === id);
+};
 
 /**
  * 初始化节点和连线
  */
 const initializeNodesAndEdges = () => {
   // 注册树中提到的所有材料
-  // 使用层次遍历获取所有index序号
-  const leaves = traverseProductTree(tree).slice(1);
-  // 获取节点绘制坐标
-  let coordinate = generateTreeCoordinates(tree);
-  // 根据序号绘制所有结点
-  const newNodes: (Node & { selected?: boolean })[] = leaves.map((nodeid, index) => {
-    const materialIndex = findMaterialIndexById(nodeid);
-    const material = materialList.value[materialIndex];
-    return {
-      id: (index + 2).toString(), // 节点 ID 从 2 开始
-      position: { x: coordinate[index + 1].x, y: coordinate[index + 1].y }, // 节点垂直排列
-      data: {
-        selected: false,
-        materialID: nodeid,
-        label: material.materialName
-      },
-      style: {
-        background: "#fff"
-      },
-      type: "productNode_homeMade"
-    };
-  });
+  const newNodes: (Node & { selected?: boolean })[] =
+    tree.value?.node?.map((unitnode, index) => {
+      const materialIndex = findMaterialIndexById(unitnode.index);
+      if (materialIndex === -1) {
+        return {
+          id: (index + 1).toString(),
+          position: { x: unitnode.position.x, y: unitnode.position.y }, // 节点垂直排列
+          data: {
+            selected: false,
+            materialID: -1,
+            label: rootname.value
+          },
+          style: {
+            background: "#fff"
+          },
+          type: "productNode_outBuy"
+        };
+      } else {
+        const material = materialList.value[materialIndex];
+        return {
+          id: (index + 1).toString(),
+          position: { x: unitnode.position.x, y: unitnode.position.y }, // 节点垂直排列
+          data: {
+            selected: false,
+            materialID: unitnode.index,
+            label: material.materialName
+          },
+          style: {
+            background: "#fff"
+          },
+          type: "productNode_homeMade"
+        };
+      }
+    }) || [];
   nodes.value = newNodes; // 更新节点
-  // 在newNodes上方插入产品节点
-  // 创建新节点
-  const newNode: Node & { selected?: boolean } = {
-    id: "1",
-    position: { x: coordinate[0].x, y: coordinate[0].y },
-    style: { background: "#fff" },
-    data: { selected: false, materialID: "-1", label: rootname.value },
-    type: "productNode_outBuy"
-  };
-  // 添加新节点到节点数组
-  nodes.value.unshift(newNode);
   console.log(nodes.value);
-
-  //根据index对获得id对
-  // 用于查找 materialID 对应的所有 id
-  const materialToIdsMap = nodes.value.reduce((map: Record<string, string[]>, node) => {
-    if (!map[node.data.materialID]) {
-      map[node.data.materialID] = [];
-    }
-    map[node.data.materialID].push(node.id);
-    return map;
-  }, {});
-  // 生成 id 对
-  const idPairs: [string, string][] = [];
-  parentChildPairs.value.forEach(([parentMaterialID, childMaterialID]) => {
-    const parentIds = materialToIdsMap[parentMaterialID] || [];
-    const childIds = materialToIdsMap[childMaterialID] || [];
-    parentIds.forEach(parentId => {
-      childIds.forEach(childId => {
-        idPairs.push([parentId, childId]);
-      });
-    });
-  });
-
-  const newEdges = idPairs.map(([source, target], index) => ({
-    id: `e${index + 1}`, // 连线 ID，格式可以按需调整
-    source: source, // 源节点 ID
-    target: target // 目标节点 ID
-  }));
-
+  const newEdges: Edge[] =
+    tree.value?.edge?.map((unitnode, index) => {
+      if (unitnode.source === "-1")
+        return {
+          id: (index + 1).toString(),
+          source: "1",
+          target: findNodeById(unitnode.target)?.id || ""
+        };
+      else {
+        return {
+          id: (index + 1).toString(),
+          source: findNodeById(unitnode.source)?.id || "",
+          target: findNodeById(unitnode.target)?.id || ""
+        };
+      }
+    }) || [];
   // 更新 edges.value
   edges.value = newEdges;
 };
@@ -373,7 +356,6 @@ const addNode = (id: string) => {
 
 const deleteNode = () => {
   // 找到要删除的节点
-  console.log(nodes.value);
   const selectedNode = nodes.value.find(node => node.selected);
   if (!selectedNode) {
     ElMessage({
@@ -408,22 +390,22 @@ onMounted(() => {
  * 打开输入内容函数，将已加入的内容输入
  */
 const openInputWindow = () => {
-  const leaves = traverseProductTree(tree).slice(1) as string[];
+  let leaves = traverseProductTree(tree).filter(leaf => leaf !== "-1") as string[];
   if (InputWindowRef.value) {
     InputWindowRef.value.openDialog({ leaves });
   }
 };
-const openInformWindow = (nodeid: string) => {
-  if (InformationWindowRef.value && nodeid !== "-1") {
-    InformationWindowRef.value.openDialog(nodeid);
+const openInformWindow = (nodeid: string, source: number) => {
+  if (InformationWindowRef.value) {
+    InformationWindowRef.value.openDialog(nodeid, source);
   }
 };
 
 /**
  * 按下toolBar按钮的处理函数
  */
-const handleToolbarAction = (action: string, materialId: string) => {
-  if (action === "详情") openInformWindow(materialId);
+const handleToolbarAction = (action: string, materialId: string, source: number) => {
+  if (action === "详情") openInformWindow(materialId, source);
   else {
     ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
       confirmButtonText: "确定",
