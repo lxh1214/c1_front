@@ -13,11 +13,8 @@
 <script setup>
 import { ref } from "vue";
 import { useRouter } from "vue-router";
-
 const router = useRouter();
-
 const steps = ref(["产品层次结构建模", "工艺流程建模"]);
-
 // 上一步跳转
 const goToPreviousStep = () => {
   router.push("/lca/purposeScope");

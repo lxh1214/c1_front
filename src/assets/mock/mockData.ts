@@ -1,6 +1,17 @@
 import { ref } from "vue";
 
-import { Process, Equipment, EmissionFactor, Supplier, Product, Material, ProductTree, Allocation } from "@/api/interface";
+import {
+  Process,
+  Equipment,
+  EmissionFactor,
+  Supplier,
+  Product,
+  Material,
+  ProductTree,
+  Allocation,
+  FlowChart,
+  ProcessNode
+} from "@/api/interface";
 
 export const processList = ref<Partial<Process.ResProcess>[]>([
   {
@@ -100,7 +111,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "1",
     factorId: "EF001",
-    factorName: 1,
+    factorName: 1, //电能
     factorValue: 0.5568,
     region: 1,
     factorUnit: 1,
@@ -110,7 +121,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "2",
     factorId: "EF002",
-    factorName: 2,
+    factorName: 2, //水能
     factorValue: 0.5992,
     region: 2,
     factorUnit: 2,
@@ -120,7 +131,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "3",
     factorId: "EF003",
-    factorName: 3,
+    factorName: 3, //天然气
     factorValue: 2.146,
     region: 3,
     factorUnit: 3,
@@ -130,7 +141,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "4",
     factorId: "EF004",
-    factorName: 4,
+    factorName: 4, //柴油
     factorValue: 2.86,
     region: 4,
     factorUnit: 2,
@@ -493,5 +504,314 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
         totalProcessCount: 2500
       }
     ]
+  }
+]);
+
+//基础数据管理产品工艺流程节点返回数据
+export const processNodeList = ref<ProcessNode.ProcessNode[]>([
+  {
+    productId: "1", // 流程图对应的产品id
+    productName: "高压开关柜",
+    nodes: [
+      {
+        nodeId: "1", // 工艺节点ID
+        order: 1, //点击save后传入order，请求时没有
+        process: {
+          id: "1", // 工艺节点id
+          processId: "GX001", // 工艺id
+          processName: "焊接", // 工艺名称
+          equipmentId: "1", // 设备id
+          description: "这是一个焊接工序", // 工艺描述
+          createTime: "2023-12-01 10:00:00" // 工艺创建时间
+        },
+        equipment: {
+          id: "1", // 设备id
+          equipmentId: "EQ001", // 设备id
+          equipmentName: "焊接机", // 设备名称
+          ratedPower: 50, // 设备功率
+          functionDescription: "焊接机器人主要用于金属焊接工序，提升焊接效率和焊接精度。",
+          safetyInstructions: "在操作前，确保焊接电流、电压设置正确，检查防护罩和焊接头是否完好无损。",
+          createTime: "2023-12-01 09:00:00"
+        },
+        materials: [
+          {
+            id: "1",
+            materialId: "M001",
+            materialName: "钢板",
+            materialType: 3, // 原材料
+            sourceType: 1, // 自制
+            createTime: "2023-12-01 10:00:00"
+          }
+        ]
+      },
+      {
+        nodeId: "2", // 工艺节点ID
+        order: 2, //点击save后传入order，请求时没有
+        process: {
+          id: "2", // 工艺节点id
+          processId: "GX002", // 工艺id
+          processName: "装配", // 工艺名称
+          equipmentId: "2", // 设备id
+          description: "这是一个装配工序", // 工艺描述
+          createTime: "2023-12-02 11:30:00" // 工艺创建时间
+        },
+        equipment: {
+          id: "2", // 设备id
+          equipmentId: "EQ002", // 设备id
+          equipmentName: "组装机", // 设备名称
+          ratedPower: 60, // 设备功率
+          functionDescription: "组装机器人用于提高装配效率和精度。",
+          safetyInstructions: "检查机械臂是否正常，确保电气系统和机械系统工作正常。",
+          createTime: "2023-12-02 10:30:00"
+        },
+        materials: [
+          // {
+          //   id: "3",
+          //   materialId: "M003",
+          //   materialName: "支架",
+          //   materialType: 2, // 部件
+          //   sourceType: 1, // 自制
+          //   createTime: "2023-12-03 14:00:00"
+          // },
+          // {
+          //   id: "4",
+          //   materialId: "M004",
+          //   materialName: "铝合金框架",
+          //   materialType: 2, // 部件
+          //   sourceType: 1, // 自制
+          //   createTime: "2023-12-04 15:00:00"
+          // }
+        ]
+      },
+      {
+        nodeId: "3", // 工艺节点ID
+        order: 3, //点击save后传入order，请求时没有
+        process: {
+          id: "3", // 工艺节点id
+          processId: "GX003", // 工艺id
+          processName: "喷涂", // 工艺名称
+          equipmentId: "3", // 设备id
+          description: "这是一个喷涂工序", // 工艺描述
+          createTime: "2023-12-03 14:00:00" // 工艺创建时间
+        },
+        equipment: {
+          id: "3", // 设备id
+          equipmentId: "EQ003", // 设备id
+          equipmentName: "涂装设备", // 设备名称
+          ratedPower: 35, // 设备功率
+          functionDescription: "涂装设备用于对零件表面进行喷涂处理，提高零件的抗腐蚀能力和美观性。",
+          safetyInstructions: "在操作前，确保涂料符合工艺要求，检查喷枪、涂料输送系统是否工作正常，确保防护措施到位。",
+          createTime: "2023-12-03 14:00:00"
+        },
+        materials: [
+          {
+            id: "5",
+            materialId: "M005",
+            materialName: "绝缘板",
+            materialType: 3, // 原材料
+            sourceType: 1, // 自制
+            createTime: "2023-12-05 16:00:00"
+          }
+        ]
+      }
+    ]
+  }
+]);
+
+// 清单分析工艺流程图数据
+export const flowChartList = ref<Partial<FlowChart.ResFlowChart>[]>([
+  {
+    //   projectId: "1",
+    //   objectId: "1",
+    //   objectType: "2", // 2表示产品 - 对应 productList 中 id="1" 的产品
+    //   nodes: [
+    //     {
+    //       nodeId: "1",
+    //       process: {
+    //         id: "1",
+    //         processId: "GX001",
+    //         processName: "焊接",
+    //         equipmentId: "1",
+    //         description: "这是一个焊接工序",
+    //         createTime: "2023-12-01 10:00:00"
+    //       },
+    //       inputNodes: [
+    //         {
+    //           inputConsumption: 100,
+    //           inputUnit: 1, // kWh
+    //           inputType: 1 // 电能
+    //         }
+    //       ],
+    //       outputNodes: [
+    //         {
+    //           outputName: "废气",
+    //           outputType: 1, // 废气
+    //           outputConsumption: 30,
+    //           outputUnit: 2 // Nm³
+    //         }
+    //       ]
+    //     },
+    //     {
+    //       nodeId: "2",
+    //       process: {
+    //         id: "2",
+    //         processId: "GX002",
+    //         processName: "装配",
+    //         equipmentId: "2",
+    //         description: "这是一个装配工序",
+    //         createTime: "2023-12-02 11:30:00"
+    //       },
+    //       inputNodes: [
+    //         {
+    //           inputConsumption: 150,
+    //           inputUnit: 1, // kWh
+    //           inputType: 1 // 电能
+    //         }
+    //       ],
+    //       outputNodes: [
+    //         {
+    //           outputName: "固废",
+    //           outputType: 3, // 固废
+    //           outputConsumption: 20,
+    //           outputUnit: 3 // kg
+    //         }
+    //       ]
+    //     },
+    //     {
+    //       nodeId: "3",
+    //       process: {
+    //         id: "3",
+    //         processId: "GX003",
+    //         processName: "喷涂",
+    //         equipmentId: "3",
+    //         description: "这是一个喷涂工序",
+    //         createTime: "2023-12-03 14:00:00"
+    //       },
+    //       inputNodes: [
+    //         {
+    //           inputConsumption: 200,
+    //           inputUnit: 1, // kWh
+    //           inputType: 1 // 电能
+    //         },
+    //         {
+    //           inputConsumption: 100,
+    //           inputUnit: 5, // m³
+    //           inputType: 2 // 水能
+    //         }
+    //       ],
+    //       outputNodes: [
+    //         {
+    //           outputName: "喷涂废水",
+    //           outputType: 2, // 废水
+    //           outputConsumption: 80,
+    //           outputUnit: 5 // m³
+    //         }
+    //       ]
+    //     },
+    //     {
+    //       nodeId: "4",
+    //       process: {
+    //         id: "4",
+    //         processId: "GX004",
+    //         processName: "打磨",
+    //         equipmentId: "4",
+    //         description: "这是一个表面打磨工序，用于提高零件表面光滑度。",
+    //         createTime: "2023-12-04 09:00:00"
+    //       },
+    //       inputNodes: [
+    //         {
+    //           inputConsumption: 120,
+    //           inputUnit: 1, // kWh
+    //           inputType: 1 // 电能
+    //         }
+    //       ],
+    //       outputNodes: [
+    //         {
+    //           outputName: "打磨粉尘",
+    //           outputType: 3,
+    //           outputConsumption: 10,
+    //           outputUnit: 3 // kg
+    //         }
+    //       ]
+    //     }
+    //   ]
+    // },
+    // {
+    //   projectId: "1",
+    //   objectId: "1",
+    //   objectType: "1", // 1表示物料 - 对应 materialList 中 id="1" 的物料
+    //   nodes: [
+    //     {
+    //       nodeId: "1",
+    //       process: {
+    //         id: "4",
+    //         processId: "GX004",
+    //         processName: "打磨",
+    //         equipmentId: "4",
+    //         description: "这是一个表面打磨工序，用于提高零件表面光滑度。",
+    //         createTime: "2023-12-04 09:00:00"
+    //       },
+    //       inputNodes: [
+    //         {
+    //           inputConsumption: 50,
+    //           inputUnit: 1, // kWh
+    //           inputType: 1 // 电能
+    //         }
+    //       ],
+    //       outputNodes: []
+    //     },
+    //     {
+    //       nodeId: "2",
+    //       process: {
+    //         id: "5",
+    //         processId: "GX005",
+    //         processName: "检测",
+    //         equipmentId: "5",
+    //         description: "这是一个质量检测工序，用于确保产品符合要求。",
+    //         createTime: "2023-12-05 16:00:00"
+    //       }, // id="4" 打磨
+    //       inputNodes: [
+    //         {
+    //           inputConsumption: 120,
+    //           inputUnit: 1, // kWh
+    //           inputType: 1 // 电能
+    //         }
+    //       ],
+    //       outputNodes: [
+    //         {
+    //           outputName: "打磨粉尘",
+    //           outputType: 3,
+    //           outputConsumption: 10,
+    //           outputUnit: 3 // kg
+    //         }
+    //       ]
+    //     },
+    //     {
+    //       nodeId: "3",
+    //       process: {
+    //         id: "3",
+    //         processId: "GX003",
+    //         processName: "喷涂",
+    //         equipmentId: "3",
+    //         description: "这是一个喷涂工序",
+    //         createTime: "2023-12-03 14:00:00"
+    //       },
+    //       inputNodes: [
+    //         {
+    //           inputConsumption: 200,
+    //           inputUnit: 1, // kWh
+    //           inputType: 1 // 电能
+    //         }
+    //       ],
+    //       outputNodes: [
+    //         {
+    //           outputName: "喷涂废水",
+    //           outputType: 2, // 废水
+    //           outputConsumption: 80,
+    //           outputUnit: 5 // m³
+    //         }
+    //       ]
+    //     }
+    //   ]
   }
 ]);

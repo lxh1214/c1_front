@@ -130,9 +130,9 @@
               }
             },
             {
-              "path": "/basicData/productConfig/product/detail_process/:id",
+              "path": "/basicData/productConfig/product/detailProcess/:id",
               "name": "productProcess",
-              "component": "/basicData/productConfig/product/detail_process",
+              "component": "/basicData/productConfig/product/detailProcess",
               "meta": {
                 "icon": "Menu",
                 "title": "工艺流程建模",
@@ -320,7 +320,7 @@
           ]
         },
         {
-          "path": "/lca/impact",
+          "path": "/lca/impact/:id",
           "name": "impact",
           "component": "/lca/impact/index",
           "meta": {

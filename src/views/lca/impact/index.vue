@@ -1,8 +1,638 @@
 <template>
-  <div>
-    <h1>影响评价</h1>
-    <p>此界面功能暂未开发</p>
+  <div class="impact-container">
+    <div class="header">
+      <button class="nav-button" @click="goToPreviousStep">上一步</button>
+      <div class="steps-container">
+        <div v-for="(step, index) in steps" :key="step" :class="['step-box', { active: index === 0 }]">
+          {{ step }}
+        </div>
+      </div>
+      <button class="nav-button" @click="goToNextStep">下一步</button>
+    </div>
+
+    <div class="table-container">
+      <div class="table-header">
+        <span class="table-title">物料清单</span>
+        <div class="header-buttons">
+          <el-button type="primary" link :icon="Setting" @click="openCalcParamsWindow">计算参数配置</el-button>
+        </div>
+      </div>
+      <el-table :data="processData" style="width: 100%" border>
+        <!-- 单元过程 -->
+        <el-table-column prop="process.processName" label="单元过程名称" width="220" fixed="left">
+          <template #default="{ row }">
+            <div class="process-cell">
+              <el-icon><Operation /></el-icon>
+              <span>{{ row.process.processName || "-" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 所属设备 -->
+        <el-table-column prop="equipmentName" label="所属设备" width="220">
+          <template #default="{ row }">
+            <div class="equipment-cell">
+              <el-icon><Monitor /></el-icon>
+              <span>{{ row.equipmentName || "-" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 输入/输出类型 -->
+        <el-table-column label="输入/输出" width="220">
+          <template #default="{ row }">
+            <div class="io-type">
+              <template v-if="row.inputNodes && row.inputNodes.length">
+                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="io-wrapper">
+                  <div class="io-item input">
+                    <span>输入</span>
+                  </div>
+                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
+                </div>
+              </template>
+              <template v-if="row.outputNodes && row.outputNodes.length">
+                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="io-wrapper">
+                  <div class="io-item output">
+                    <span>输出</span>
+                  </div>
+                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 碳排放源 -->
+        <el-table-column label="碳排放源" min-width="220">
+          <template #default="{ row }">
+            <div class="emission-sources">
+              <template v-if="row.inputNodes && row.inputNodes.length">
+                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="source-wrapper">
+                  <span class="source-type">{{ getEmissionSourceLabel(input.inputType) || "-" }}</span>
+                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
+                </div>
+              </template>
+              <template v-if="row.outputNodes && row.outputNodes.length">
+                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="source-wrapper">
+                  <span class="source-type">{{ output.outputName || "-" }}</span>
+                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 用量 -->
+        <el-table-column label="用量" min-width="220">
+          <template #default="{ row }">
+            <div class="consumption-wrapper">
+              <template v-if="row.inputNodes && row.inputNodes.length">
+                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="consumption-container">
+                  <div class="consumption-item">
+                    <span class="amount">{{ input.inputConsumption || "-" }}</span>
+                    <span class="unit">{{ getUnitLabel(input.inputUnit) || "-" }}</span>
+                  </div>
+                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
+                </div>
+              </template>
+              <template v-if="row.outputNodes && row.outputNodes.length">
+                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="consumption-container">
+                  <div class="consumption-item">
+                    <span class="amount">{{ output.outputConsumption || "-" }}</span>
+                    <span class="unit">{{ getUnitLabel(output.outputUnit) || "-" }}</span>
+                  </div>
+                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+
+    <!-- 计算参数配置弹窗 -->
+    <el-dialog
+      v-model="calcParamsVisible"
+      title="计算参数配置"
+      :width="'70%'"
+      class="calc-params-dialog"
+      :close-on-click-modal="false"
+    >
+      <el-tabs v-model="activeCalcTab">
+        <!-- 选择计算方法 tab -->
+        <el-tab-pane label="选择计算方法" name="method">
+          <div class="method-select">
+            <el-form label-width="120px">
+              <el-form-item label="计算方法">
+                <el-select v-model="selectedMethod" placeholder="请选择计算方法">
+                  <el-option label="IPCC法" value="IPCC" />
+                </el-select>
+              </el-form-item>
+            </el-form>
+          </div>
+        </el-tab-pane>
+
+        <!-- 选择碳排因子 tab -->
+        <el-tab-pane label="选择碳排因子" name="factors">
+          <el-table :data="energyFactors" border>
+            <el-table-column label="能源类型" width="180">
+              <template #default="{ row }">
+                {{ row.label }}
+              </template>
+            </el-table-column>
+            <el-table-column label="碳排放因子" min-width="200">
+              <template #default="{ row }">
+                <div class="factor-select">
+                  <span v-if="row.selectedFactor" class="selected-factor">
+                    {{ formatFactorLabel(getSelectedFactorDetails(row.selectedFactor)) }}
+                  </span>
+                  <span v-else class="no-factor">未选择</span>
+                  <el-button type="primary" link @click="openFactorDialog(row)">
+                    {{ row.selectedFactor ? "修改" : "选择" }}
+                  </el-button>
+                </div>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
+      </el-tabs>
+
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="calcParamsVisible = false">取消</el-button>
+          <el-button type="primary" @click="saveCalcParams">确定</el-button>
+        </span>
+      </template>
+    </el-dialog>
+
+    <!-- 因子选择弹窗 -->
+    <el-dialog
+      v-model="factorDialogVisible"
+      :title="`选择${currentEnergyType?.label || ''}的碳排放因子`"
+      width="1200px"
+      class="factor-dialog"
+      destroy-on-close
+    >
+      <div class="factor-details">
+        <el-table :data="currentFactors" border stripe style="width: 100%">
+          <el-table-column prop="factorId" label="因子编号" width="100" />
+          <el-table-column label="因子类型" width="100">
+            <template #default="{ row: factor }">
+              {{ getFactorTypeLabel(factor.factorName) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="factorValue" label="因子数值" width="100" />
+          <el-table-column label="因子单位" width="120">
+            <template #default="{ row: factor }">
+              {{ getUnitLabel(factor.factorUnit) }}
+            </template>
+          </el-table-column>
+          <el-table-column label="地域代表性" width="120">
+            <template #default="{ row: factor }">
+              {{ getRegionLabel(factor.region) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="source" label="数值来源" min-width="200" show-overflow-tooltip />
+          <el-table-column prop="createTime" label="创建时间" width="160" />
+          <el-table-column label="操作" width="100">
+            <template #default="{ row: factor }">
+              <el-button type="primary" link :disabled="currentRow?.selectedFactor === factor.id" @click="selectFactor(factor)">
+                {{ currentRow?.selectedFactor === factor.id ? "已选择" : "选择" }}
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
-<script setup></script>
+<script setup lang="ts">
+import { ref, onMounted, watch } from "vue";
+import { Operation, Monitor, Setting } from "@element-plus/icons-vue";
+import { flowChartList, emissionFactorList } from "@/assets/mock/mockData";
+import { IOUnitType, factorType, unitType, regionType } from "@/utils/serviceDict";
+import { useRoute, useRouter } from "vue-router";
+
+const route = useRoute();
+const router = useRouter();
+const processData = ref([]);
+const steps = ref(["选择碳排放因子", "碳足迹计算结果"]);
+
+// 计算参数配置相关
+const calcParamsVisible = ref(false);
+const activeCalcTab = ref("method");
+const selectedMethod = ref("IPCC");
+
+// 能源类型和对应的因子
+const energyFactors = ref([
+  ...factorType.map(factor => ({
+    energyType: factor.value,
+    selectedFactor: null,
+    label: factor.label
+  }))
+]);
+
+// 获取单位标签
+const getUnitLabel = (unitValue: number) => {
+  const unit = IOUnitType.find(u => u.value === unitValue);
+  return unit ? unit.label : "";
+};
+
+// 获取排放源标签
+const getEmissionSourceLabel = (type: string) => {
+  const source = factorType.find(f => f.value === type);
+  return source ? source.label : type;
+};
+
+// 上一步跳转
+const goToPreviousStep = () => {
+  router.push("/lca/inventory/materialIndex");
+};
+
+// 下一步跳转
+const goToNextStep = () => {
+  router.push("/lca/impact/result");
+};
+
+onMounted(() => {
+  const projectId = route.params.id as string;
+  console.log("组件挂载 - 开始加载数据");
+  console.log("路由参数 projectId:", projectId);
+
+  // 获取对应项目且 objectType 为 2 的流程图数据（产品类型）
+  const productFlowChart = flowChartList.value.find(flow => {
+    console.log("检查流程图:", flow);
+    console.log("比较:", {
+      projectId: flow.projectId === projectId,
+      objectType: flow.objectType === "2" // 修改为产品类型
+    });
+    return flow.projectId === projectId && flow.objectType === "2";
+  });
+  console.log("找到的产品流程图:", productFlowChart);
+
+  if (productFlowChart && productFlowChart.nodes) {
+    processData.value = productFlowChart.nodes;
+    console.log("成功加载节点数据:", processData.value);
+  } else {
+    console.warn("未找到匹配的流程图数据或节点为空");
+    console.log("processData 将保持为空数组:", processData.value);
+  }
+});
+
+// 监听路由变化，确保路由参数改变时重新加载数据
+watch(
+  () => route.params.projectId,
+  newProjectId => {
+    if (newProjectId) {
+      console.log("路由参数变化，重新加载数据");
+      const productFlowChart = flowChartList.value.find(flow => flow.projectId === newProjectId && flow.objectType === "2");
+      if (productFlowChart && productFlowChart.nodes) {
+        processData.value = productFlowChart.nodes;
+        console.log("重新加载后的节点数据:", processData.value);
+      }
+    }
+  }
+);
+
+// 打开计算参数配置窗口
+const openCalcParamsWindow = () => {
+  calcParamsVisible.value = true;
+};
+
+// 获取地区标签
+const getRegionLabel = (region: number) => {
+  const regionItem = regionType.find(r => r.value === region);
+  return regionItem ? regionItem.label : region;
+};
+
+// 根据能源类型获取对应的排放因子列表
+const getFactorsByType = (energyType: number) => {
+  return emissionFactorList.value.filter(factor => factor.factorName === energyType);
+};
+
+// 格式化因子显示标签
+const formatFactorLabel = (factor: any) => {
+  const unitItem = unitType.find(u => u.value === factor.factorUnit);
+  const regionItem = regionType.find(r => r.region === factor.region);
+  return `${factor.factorValue} ${unitItem?.label || ""} (${regionItem?.label || ""})`;
+};
+
+// 处理因子选择变化
+const handleFactorChange = (row: any) => {
+  const selectedFactor = emissionFactorList.value.find(f => f.id === row.selectedFactor);
+  console.log("选择的因子:", selectedFactor);
+};
+
+// 保存计算参数
+const saveCalcParams = () => {
+  console.log("保存的计算方法:", selectedMethod.value);
+  console.log("保存的因子配置:", energyFactors.value);
+  calcParamsVisible.value = false;
+};
+
+// 获取因子类型标签
+const getFactorTypeLabel = (type: number) => {
+  const factor = factorType.find(f => f.value === type);
+  return factor ? factor.label : type;
+};
+
+// 选择因子
+const selectFactor = (factor: any) => {
+  if (currentRow.value) {
+    currentRow.value.selectedFactor = factor.id;
+    handleFactorChange(currentRow.value);
+    factorDialogVisible.value = false;
+  }
+};
+
+// 打开因子选择弹窗
+const openFactorDialog = (row: any) => {
+  currentRow.value = row;
+  currentEnergyType.value = factorType.find(f => f.value === row.energyType);
+  currentFactors.value = getFactorsByType(row.energyType);
+  factorDialogVisible.value = true;
+};
+
+// 获取选中因子的详细信息
+const getSelectedFactorDetails = (factorId: string) => {
+  return emissionFactorList.value.find(f => f.id === factorId);
+};
+
+const factorDialogVisible = ref(false);
+const currentRow = ref<any>(null);
+const currentEnergyType = ref<any>(null);
+const currentFactors = ref<any[]>([]);
+</script>
+
+<style scoped>
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  margin-bottom: 16px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #dddddd;
+  border-radius: 8px;
+}
+.nav-button {
+  padding: 10px 20px;
+  font-size: 16px;
+  color: white;
+  cursor: pointer;
+  background-color: #009688;
+  border: none;
+  border-radius: 5px;
+  transition: background-color 0.3s;
+}
+.nav-button:hover {
+  background-color: #007d6a;
+}
+.steps-container {
+  display: flex;
+  justify-content: space-between;
+  width: 80%;
+  padding: 0 20px;
+}
+.step-box {
+  position: relative;
+  flex: 1;
+  padding: 15px 10px;
+  margin: 0 10px;
+  text-align: center;
+  cursor: pointer;
+  background-color: #f9f9f9;
+  border: 1px solid #dcdcdc;
+  border-radius: 5px;
+  transition: all 0.3s;
+}
+
+/* 默认样式 */
+.step-box:nth-child(1) {
+  font-weight: bold;
+  color: #009688;
+  background-color: #e6f5f3;
+  border-color: #009688;
+}
+.step-box:nth-child(2) {
+  color: #777777;
+  background-color: #f9f9f9;
+}
+
+/* 每个步骤框的箭头 */
+.step-box::after {
+  position: absolute;
+  top: 50%;
+  right: -20px;
+  font-size: 20px;
+  color: #009688;
+  content: "→";
+  transform: translateY(-50%);
+}
+.step-box:last-child::after {
+  visibility: hidden;
+}
+.impact-container {
+  height: 100vh;
+  padding: 16px;
+  background-color: var(--el-bg-color-page);
+}
+.table-container {
+  height: calc(100vh - 92px);
+  padding: 20px;
+  background-color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
+}
+.table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--el-border-color-light);
+}
+.table-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+.process-cell,
+.equipment-cell {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.emission-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.source-item {
+  padding: 4px 8px;
+  font-size: 13px;
+  border-radius: 4px;
+}
+.source-item.input {
+  color: var(--el-color-primary);
+  background-color: var(--el-color-primary-light-9);
+  border: 1px solid var(--el-color-primary-light-5);
+}
+.source-item.output {
+  color: var(--el-color-success);
+  background-color: var(--el-color-success-light-9);
+  border: 1px solid var(--el-color-success-light-5);
+}
+.consumption-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.consumption-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.amount {
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+.unit {
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+}
+.divider {
+  height: 1px;
+  margin: 8px 0;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+.source-type {
+  padding: 8px;
+  color: var(--el-text-color-regular);
+}
+:deep(.el-table) {
+  height: calc(100% - 60px);
+
+  --el-table-border-color: var(--el-border-color-lighter);
+  --el-table-header-bg-color: var(--el-color-primary-light-9);
+  --el-table-row-hover-bg-color: var(--el-color-primary-light-9);
+  --el-table-row-height: auto;
+  --el-table-padding: 12px;
+}
+:deep(.el-table__cell) {
+  padding: 12px !important;
+}
+:deep(.el-table th) {
+  font-weight: 600;
+  color: var(--el-color-primary);
+  background-color: var(--el-color-primary-light-9);
+}
+:deep(.el-table--striped .el-table__body tr.el-table__row--striped td) {
+  background-color: var(--el-color-primary-light-9);
+}
+.io-type {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.io-item {
+  padding: 4px 8px;
+  font-size: 13px;
+  text-align: center;
+  border-radius: 4px;
+}
+.io-item.input {
+  color: var(--el-color-primary);
+  background-color: var(--el-color-primary-light-9);
+  border: 1px solid var(--el-color-primary-light-5);
+}
+.io-item.output {
+  color: var(--el-color-success);
+  background-color: var(--el-color-success-light-9);
+  border: 1px solid var(--el-color-success-light-5);
+}
+.header-buttons {
+  display: flex;
+  gap: 10px;
+}
+.calc-params-dialog :deep(.el-dialog) {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+.calc-params-dialog :deep(.el-dialog__body) {
+  flex: 1;
+  overflow-y: auto;
+}
+.method-select {
+  padding: 20px;
+}
+.dialog-footer {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.el-descriptions {
+  margin: 0;
+}
+:deep(.el-descriptions__cell) {
+  padding: 8px 12px;
+}
+.factor-details {
+  padding: 8px;
+}
+.factor-title {
+  margin-bottom: 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+.factor-select {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.selected-factor {
+  font-weight: 600;
+  color: var(--el-color-primary);
+}
+.no-factor {
+  color: var(--el-text-color-secondary);
+}
+.factor-dialog :deep(.el-dialog) {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+.factor-dialog :deep(.el-dialog__body) {
+  flex: 1;
+  overflow-y: auto;
+}
+.vue-flow__node-default {
+  padding: 20px;
+  color: #009688;
+  background-color: var(--el-color-primary-light-9);
+  border: 1px solid var(--el-color-primary-light-5);
+  border-radius: 4px;
+  box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
+  transition: all 0.3s;
+}
+.vue-flow__node-default.selected {
+  border-color: var(--el-color-primary);
+  box-shadow: 0 0 0 2px var(--el-color-primary-light-5);
+}
+
+/* Handle 样式 */
+:deep(.vue-flow__handle) {
+  width: 8px;
+  height: 8px;
+  background-color: var(--el-color-primary);
+  border: 2px solid #ffffff;
+  transition: all 0.3s;
+}
+:deep(.vue-flow__handle:hover) {
+  background-color: var(--el-color-primary-light-3);
+  transform: scale(1.2);
+}
+</style>

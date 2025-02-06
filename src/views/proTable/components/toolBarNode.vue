@@ -28,6 +28,17 @@ const actions = ["添加", "删除"];
     </button>
   </NodeToolbar>
   <div>
-    {{ data.label }}
+    <span class="node-label">
+      {{ data.label }}
+    </span>
   </div>
 </template>
+
+<style scoped>
+.node-label {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-color-primary);
+}
+</style>

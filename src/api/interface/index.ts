@@ -145,10 +145,10 @@ export namespace Material {
     id: string; // 物料唯一标识
     materialId: string; // 物料编号
     materialName: string; // 物料名称
-    supplierId: string; // 所属供应商
+    supplierId?: string; // 所属供应商
     materialType: number; // 物料类型（零件、部件、原材料）
     sourceType: number; // 来源类型（自制、外购）
-    processIds: string[]; // 关联的工艺流程ID数组
+    processIds?: string[]; // 关联的工艺流程ID数组
     createTime?: string; // 创建时间
     treeId: string; //对应的物料结构树id
   }
@@ -211,6 +211,62 @@ export namespace Allocation {
     productionLineLevel: ProductionLineLevel[]; // 产线层数据
     equipmentLevel: EquipmentLevel[]; // 设备层数据
     processLevel: ProcessLevel[]; // 工艺层数据
+  }
+}
+
+//清单分析工艺流程建模
+export namespace FlowChart {
+  // 主流程图数据结构
+  export interface ResFlowChart {
+    projectId: string; // 项目ID
+    objectId: string; // 对象ID
+    objectType: string; // 1物料 2产品
+    nodes: FlowChartNode[]; // 流程图节点数组
+  }
+  export interface FlowChartNode {
+    nodeId: string; // 流程图节点ID
+    process: Process.ResProcess; // 工艺流程数据
+    equipmentName: string; // 设备名称
+    inputNodes: InputNode[]; // 输入类型的节点信息
+    outputNodes: OutputNode[]; // 输出类型的节点信息
+  }
+
+  // 输入类型的节点
+  export interface InputNode {
+    inputConsumption: number; // 输入消耗量
+    inputUnit: number; // 输入单位
+    inputType: number; // 输入类型（水电气油）
+    XLocation: number;
+    YLocation: number;
+    inputPCF?: number;
+  }
+
+  // 输出类型的节点
+  export interface OutputNode {
+    outputName: string; // 输出名称
+    outputType: number; // 输出类型（固液气）
+    outputConsumption: number; // 输出消耗量
+    outputUnit: number; // 输出单位
+    XLocation: number;
+    YLocation: number;
+    outputPCF?: number;
+  }
+}
+
+//基础数据管理产品工艺流程节点返回格式
+export namespace ProcessNode {
+  export interface ProcessNode {
+    productId: string; // 流程图对应的产品id
+    productName: string; // 流程图对应的产品名称
+    nodes: Node[]; // 工艺节点列表
+  }
+
+  export interface Node {
+    nodeId: string; // 工艺节点ID
+    order?: number; // 节点顺序
+    process: Process.ResProcess; // 工艺信息
+    equipment: Equipment.ResEquipment; // 设备信息
+    materials: Material.ResMaterial[]; // 物料信息
   }
 }
 
