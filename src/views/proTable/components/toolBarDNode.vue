@@ -47,7 +47,7 @@ const actions = ["添加输入", "添加输出", "查看详情"];
   />
 </template>
 
-<style>
+<style scoped>
 .index {
   display: inline-flex;
   align-items: center;

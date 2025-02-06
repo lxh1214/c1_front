@@ -14,7 +14,7 @@
       </template>
       <template #operation="scope">
         <el-button type="primary" link :icon="Setting" @click="toDetail_structure(scope.row)">产品结构</el-button>
-        <el-button type="primary" link :icon="EditPen" @click="toDetail_process(scope.row)">工艺流程</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="handleProcessClick(scope.row)">工艺流程</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
@@ -81,14 +81,16 @@ const proTable = ref<ProTableInstance>();
 //     </el-button>
 //   );
 // };
-const toDetail_process = (row: any) => {
-  router.push({
-    path: `/basicData/productConfig/product/detail_process/${row.id}`
-  });
-};
 const toDetail_structure = (row: any) => {
   router.push({
     path: `/basicData/productConfig/product/detail_structure/${row.id}`
+  });
+};
+
+// 在 methods 中添加跳转方法
+const handleProcessClick = (row: any) => {
+  router.push({
+    path: `/basicData/productConfig/product/detailProcess/${row.id}` // 使用完整路径
   });
 };
 

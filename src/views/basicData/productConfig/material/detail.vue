@@ -13,27 +13,42 @@
       v-model="isModalOpen"
       title="添加工艺流程节点"
       width="900px"
+      destroy-on-close
       :close-on-click-modal="false"
       :close-on-press-escape="false"
+      class="custom-dialog"
     >
-      <el-table :data="filterTableData" style="width: 100%" max-height="300px">
+      <el-table
+        :data="filterTableData"
+        style="width: 100%"
+        max-height="400px"
+        :header-cell-style="{
+          background: '#f5f7fa',
+          color: '#606266',
+          height: '50px',
+          fontWeight: 600
+        }"
+        :cell-style="{
+          height: '45px'
+        }"
+      >
         <el-table-column label="工艺ID" prop="processId" align="center" />
         <el-table-column label="工艺名称" prop="processName" align="center" />
-        <!-- <el-table-column label="设备名称" prop="equipmentId" /> -->
         <el-table-column label="描述" prop="description" align="center" />
-        <el-table-column align="center">
+        <el-table-column align="center" width="150">
           <template #header>
-            <el-input v-model="search" size="small" placeholder="请输入工艺名称" />
+            <el-input v-model="search" size="small" placeholder="请输入工艺名称" clearable :prefix-icon="Search" />
           </template>
           <template #default="scope">
-            <el-button fixed="right" size="small" color="#009688" @click="handleAddNode(scope.row.processName)">添加</el-button>
+            <el-button type="primary" link :icon="CirclePlus" @click="handleAddNode(scope.row.processName)"> 添加 </el-button>
           </template>
         </el-table-column>
       </el-table>
 
       <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="closeModal">关闭</el-button>
+        <div class="dialog-footer" style="padding-top: 10px">
+          <el-button @click="closeModal">取消</el-button>
+          <el-button type="primary" @click="closeModal">确定</el-button>
         </div>
       </template>
     </el-dialog>
@@ -46,6 +61,18 @@
       :default-zoom="1.5"
       :min-zoom="0.2"
       :max-zoom="4"
+      :default-edge-options="{
+        type: 'smoothstep',
+        animated: true,
+        style: {
+          stroke: '#999999',
+          strokeWidth: 2
+        },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: '#999999'
+        }
+      }"
       :nodes-draggable="false"
     >
       <Background color="#3eaea4" />
@@ -67,7 +94,7 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import toolBarNode from "@/views/proTable/components/toolBarNode.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { CirclePlus, Document } from "@element-plus/icons-vue";
+import { CirclePlus, Document, Search } from "@element-plus/icons-vue";
 const route = useRoute();
 const materialId = route.params.id as string;
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
@@ -116,7 +143,16 @@ const initializeNodesAndEdges = () => {
     id: `e${index + 1}-${index + 2}`,
     source: (index + 1).toString(),
     target: (index + 2).toString(),
-    markerEnd: MarkerType.Arrow
+    type: "smoothstep",
+    animated: true,
+    markerEnd: {
+      type: MarkerType.ArrowClosed,
+      color: "#999999"
+    },
+    style: {
+      stroke: "#999999",
+      strokeWidth: 2
+    }
   }));
 
   nodes.value = newNodes; // 更新节点
@@ -207,6 +243,8 @@ const deleteNode = (nodeId: string) => {
       id: `e${sourceEdge.source}-${targetEdge.target}`,
       source: sourceEdge.source,
       target: targetEdge.target,
+      type: "smoothstep",
+      animated: true,
       markerEnd: MarkerType.Arrow
     });
   }
@@ -295,6 +333,8 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
     id: `e${currentNode.id}-${newNodeId}`,
     source: currentNode.id,
     target: newNodeId,
+    type: "smoothstep",
+    animated: true,
     markerEnd: MarkerType.Arrow
   });
 
@@ -304,6 +344,8 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
       id: `e${newNodeId}-${targetId}`,
       source: newNodeId,
       target: targetId,
+      type: "smoothstep",
+      animated: true,
       markerEnd: MarkerType.Arrow
     });
   });
@@ -355,10 +397,6 @@ onMounted(() => {
   font-size: 18px;
   font-weight: bold;
   color: #333333;
-}
-.el-button {
-  padding: 8px 12px; /* 确保按钮大小和返回按钮一致 */
-  font-size: 14px;
 }
 .modal-content {
   z-index: 10000;
@@ -413,13 +451,54 @@ select {
 }
 .vue-flow__node-default {
   padding: 20px;
-  color: #009688;
   background: #e6f5f3;
-  border: 1px solid #009688;
-  border-radius: 4px;
-  box-shadow: 0 0 10px rgb(0 0 0 / 20%);
+  border: 2px solid var(--el-color-primary);
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
+  transition: all 0.3s ease;
 }
-.vue-flow__node-default.selected {
-  box-shadow: 0 0 0 0.1px #009688;
+.vue-flow__node-default:hover {
+  box-shadow: 0 4px 16px 0 rgb(0 0 0 / 20%);
+  transform: translateY(-2px);
+}
+.node-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-color-primary);
+}
+.custom-dialog {
+  border-radius: 8px;
+}
+.custom-dialog :deep(.el-dialog__header) {
+  padding: 20px;
+  margin: 0;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+.custom-dialog :deep(.el-dialog__title) {
+  font-size: 16px;
+  font-weight: 600;
+}
+.custom-dialog :deep(.el-dialog__body) {
+  padding: 20px;
+}
+.custom-dialog :deep(.el-dialog__footer) {
+  padding: 10px 20px 20px;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+.custom-dialog :deep(.el-table) {
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 4px;
+}
+.custom-dialog :deep(.el-input__wrapper) {
+  box-shadow: 0 0 0 1px var(--el-border-color);
+}
+.custom-dialog :deep(.el-input__wrapper:hover) {
+  box-shadow: 0 0 0 1px var(--el-color-primary);
+}
+.dialog-footer {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
 }
 </style>

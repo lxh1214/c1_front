@@ -38,6 +38,7 @@ import { materialType } from "@/utils/serviceDict";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
+const projectId = "1"; // 当前项目ID
 const filterResult = ref({ state: "1" });
 const changeFilter = (val: typeof filterResult.value) => {
   filterResult.value = val;
@@ -101,16 +102,14 @@ const goToPreviousStep = () => {
 
 // 下一步
 const goToNextStep = () => {
-  router.push("/lca/inventory/materialIndex");
+  router.push(`/lca/impact/${projectId}`);
 };
-
 // 监听过滤器的变化
 
 // 获取 ProTable 元素，调用其获取刷新数据方法（还能获取到当前查询参数，方便导出携带参数）
 const proTable = ref<ProTableInstance>();
 
 const goToModal = (row: any) => {
-  const projectId = "1"; // 当前项目ID（你需要从上下文或 props 获取）
   const id = row.id; // 物料或产品的ID
   let typeId = 1; // 默认值为2（产品建模）
   router.push({

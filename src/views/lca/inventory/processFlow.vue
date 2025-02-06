@@ -1,7 +1,7 @@
 <template>
-  <div style="height: 100vh">
+  <div style="height: 100vh" v-if="isComponentMounted">
     <div class="header">
-      <button class="back-button">返回</button>
+      <button class="back-button" @click="handleBack">返回</button>
       <span class="title">工艺流程建模 / {{ materialOrProductName }}</span>
       <div class="header-buttons">
         <el-button type="primary" link :icon="CirclePlus" @click="openAllocationWindow">设定分配数据</el-button>
@@ -14,7 +14,7 @@
       <el-form :model="inputForm" :rules="inputRules" ref="inputRuleFormRef">
         <el-form-item label="能源类型" prop="source" :label-width="formLabelWidth">
           <el-select v-model="inputForm.source" placeholder="请选择能源类型">
-            <el-option v-for="item in factorType" :key="item.value" :label="item.label" :value="item.label" />
+            <el-option v-for="item in factorType" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="消耗量" prop="consumption" :label-width="formLabelWidth">
@@ -128,7 +128,7 @@
 </template>
 
 <script lang="tsx" setup>
-import { onMounted, reactive, ref } from "vue";
+import { onMounted, onBeforeUnmount, reactive, ref, nextTick, watch } from "vue";
 import { VueFlow, type Node, type Edge, Position, MarkerType } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
 // import { MiniMap } from "@vue-flow/minimap";
@@ -139,15 +139,17 @@ import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
 import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
 import { Document, CirclePlus, Edit, DataLine, Monitor, Operation } from "@element-plus/icons-vue";
 import { factorType, IOUnitType, outputType } from "@/utils/serviceDict";
-import { equipmentList, materialList, processList, productList } from "@/assets/mock/mockData";
-import { useRoute } from "vue-router";
+import { equipmentList, materialList, processList, productList, flowChartList } from "@/assets/mock/mockData";
+import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
+import { FlowChart } from "@/api/interface";
 
 const formLabelWidth = "80px";
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
 const nodes = ref<Node[]>([]);
 const edges = ref<Edge[]>([]);
 const route = useRoute();
+const router = useRouter();
 const projectId = route.params.projectId as string;
 const typeId = route.params.typeId as string;
 const id = route.params.id as string;
@@ -174,6 +176,10 @@ const detailForm = reactive({
   equipmentName: "", // 所属设备
   description: "" // 工艺描述
 });
+
+const isComponentMounted = ref(false);
+
+//根据typeId和currentId获取processIds
 const fetchProcessIds = (typeId: string, currentId: string) => {
   if (typeId === "1") {
     // 如果是物料类型
@@ -381,30 +387,34 @@ const addOutputNode = () => {
 
 const initializeNodesAndEdges = () => {
   if (!processIds.value || processIds.value.length === 0) {
-    // 弹出警告框提示
     ElMessage({
       type: "warning",
       message: "对象未在基础数据管理中完成工艺建模"
     });
-    return; // 退出函数，不进行后续的初始化操作
+    return;
   }
+
+  console.log("开始初始化节点和边...");
+  console.log("当前 processIds:", processIds.value);
+
+  let nodeIdCounter = 1; // 初始化节点 ID 计数器
+
   // 遍历 processIds，生成节点
   const newNodes: Node[] = processIds.value.map((id, index) => {
-    // 在 processList 中查找对应的 process
     const process = processList.value.find(p => p.id === id);
-
-    // 生成节点数据
+    console.log(`创建工艺节点: ${process?.processName || "未知工序"}`);
+    const newNodeId = nodeIdCounter++;
     return {
-      id: (index + 1).toString(),
+      id: newNodeId.toString(),
       type: "default",
       data: {
         id: process ? process.id : "",
-        label: process ? process.processName : "未知工序", // 如果没有找到对应的 process，使用默认值
+        label: process ? process.processName : "未知工序",
         toolbarPosition: Position.Bottom,
-        processId: process ? process.processId : "", // 添加 processId
-        equipmentId: process ? process.equipmentId : "", // 添加 equipmentId
-        description: process ? process.description : "", // 添加 description
-        createTime: process ? process.createTime : "" // 添加 createTime
+        processId: process ? process.processId : "",
+        equipmentId: process ? process.equipmentId : "",
+        description: process ? process.description : "",
+        createTime: process ? process.createTime : ""
       },
       position: { x: 250, y: index * 200 }
     };
@@ -412,16 +422,99 @@ const initializeNodesAndEdges = () => {
 
   // 生成边
   const newEdges: Edge[] = processIds.value.slice(0, -1).map((_, index) => ({
-    id: `e${index + 1}-${index + 2}`,
-    source: (index + 1).toString(),
-    target: (index + 2).toString(),
+    id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
+    source: newNodes[index].id,
+    target: newNodes[index + 1].id,
     markerEnd: MarkerType.Arrow,
     sourceHandle: "bottom",
     targetHandle: "top"
   }));
 
-  nodes.value = newNodes; // 更新节点
-  edges.value = newEdges; // 更新连线
+  nodes.value = newNodes;
+  edges.value = newEdges;
+
+  // 查找对应的流程图数据
+  const existingFlowChart = flowChartList.value.find(
+    item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
+  );
+
+  console.log("找到已保存的流程图数据:", existingFlowChart);
+
+  // 如果找到流程图数据，添加输入输出节点
+  if (existingFlowChart) {
+    existingFlowChart?.nodes?.forEach(flowNode => {
+      const defaultNode = nodes.value.find(node => node.id === flowNode.nodeId);
+      if (defaultNode) {
+        console.log(`为工艺节点 ${defaultNode.data.label} 添加输入输出节点:`);
+        console.log("- 输入节点数量:", flowNode.inputNodes.length);
+        console.log("- 输出节点数量:", flowNode.outputNodes.length);
+
+        // 添加输入节点（type="output"）
+        flowNode.inputNodes.forEach(input => {
+          const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
+          const inputNode: Node = {
+            id: newNodeId,
+            type: "output",
+            data: {
+              label: input.inputType,
+              consumption: input.inputConsumption,
+              unit: input.inputUnit,
+              toolbarPosition: Position.Left
+            },
+            position: {
+              x: input.XLocation,
+              y: input.YLocation
+            }
+          };
+          nodes.value.push(inputNode);
+
+          // 添加连接边
+          edges.value.push({
+            id: `e-${inputNode.id}-${defaultNode.id}`,
+            source: inputNode.id,
+            target: defaultNode.id,
+            sourceHandle: "right",
+            targetHandle: "left",
+            markerEnd: { type: MarkerType.ArrowClosed }
+          });
+        });
+
+        // 添加输出节点（type="input"）
+        flowNode.outputNodes.forEach(output => {
+          const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
+          const outputNode: Node = {
+            id: newNodeId,
+            type: "input",
+            data: {
+              label: output.outputName,
+              output: output.outputType,
+              amount: output.outputConsumption,
+              unit: output.outputUnit,
+              toolbarPosition: Position.Right
+            },
+            position: {
+              x: output.XLocation,
+              y: output.YLocation
+            }
+          };
+          nodes.value.push(outputNode);
+
+          // 添加连接边
+          edges.value.push({
+            id: `e-${defaultNode.id}-${outputNode.id}`,
+            source: defaultNode.id,
+            target: outputNode.id,
+            sourceHandle: "right",
+            targetHandle: "left",
+            markerEnd: { type: MarkerType.ArrowClosed }
+          });
+        });
+      }
+    });
+  }
+
+  console.log("节点初始化完成。总节点数:", nodes.value.length);
+  console.log("边初始化完成。总边数:", edges.value.length);
 };
 
 // 动态添加新节点的函数
@@ -458,7 +551,7 @@ const dataSources = [
     description: "手动录入数据"
   },
   {
-    label: "数据库获取",
+    label: "行业平均值",
     value: "database",
     icon: DataLine,
     description: "从数据库中获取行业平均值"
@@ -560,7 +653,90 @@ const handleToolbarAction = (action: string, nodeId: string, type: string) => {
   }
 };
 
-const save = () => {};
+const save = () => {
+  try {
+    const defaultNodes = nodes.value.filter(node => node.type === "default");
+    console.log("开始保存流程图...");
+    console.log("默认节点:", defaultNodes);
+
+    const flowChartData: Partial<FlowChart.ResFlowChart> = {
+      projectId,
+      objectId: id,
+      objectType: typeId,
+      nodes: defaultNodes.map(defaultNode => {
+        // 获取与当前 default 节点相连的 input 和 output 节点
+        const connectedInputs = nodes.value.filter(
+          node => node.type === "input" && edges.value.some(edge => edge.target === node.id && edge.source === defaultNode.id)
+        );
+
+        const connectedOutputs = nodes.value.filter(
+          node => node.type === "output" && edges.value.some(edge => edge.target === defaultNode.id && edge.source === node.id)
+        );
+
+        // 查找对应的设备名称
+        const equipment = equipmentList.value.find(eq => eq.id === defaultNode.data.equipmentId);
+        const equipmentName = equipment ? equipment.equipmentName : "";
+        console.log(`节点 ${defaultNode.id} 对应的设备:`, equipment);
+
+        return {
+          nodeId: defaultNode.id,
+          process: {
+            id: defaultNode.data.id,
+            processId: defaultNode.data.processId,
+            processName: defaultNode.data.label,
+            equipmentId: defaultNode.data.equipmentId,
+            description: defaultNode.data.description,
+            createTime: defaultNode.data.createTime
+          },
+          equipmentName,
+          // output 类型节点作为 inputNodes
+          inputNodes: connectedOutputs.map(node => ({
+            inputType: node.data?.label || "",
+            inputConsumption: node.data?.consumption || 0,
+            inputUnit: node.data?.unit || 1,
+            XLocation: node.position.x,
+            YLocation: node.position.y
+          })),
+          // input 类型节点作为 outputNodes
+          outputNodes: connectedInputs.map(node => ({
+            outputType: node.data?.output || 1,
+            outputConsumption: node.data?.amount || 0,
+            outputName: node.data?.label || "",
+            outputUnit: node.data?.unit || 1,
+            XLocation: node.position.x,
+            YLocation: node.position.y
+          }))
+        };
+      })
+    };
+
+    // 查找并更新或添加数据
+    const existingIndex = flowChartList.value.findIndex(
+      item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
+    );
+
+    if (existingIndex !== -1) {
+      flowChartList.value[existingIndex] = flowChartData;
+    } else {
+      flowChartList.value.push(flowChartData);
+    }
+
+    console.log("保存完成，流程图数据:", flowChartData);
+    console.log("当前 flowChartList:", flowChartList.value);
+
+    ElMessage({
+      type: "success",
+      message: "保存成功！"
+    });
+  } catch (error) {
+    console.error("保存失败:", error);
+    ElMessage({
+      type: "error",
+      message: "保存失败，请重试！"
+    });
+  }
+};
+
 const deleteInputNode = (nodeId: string) => {
   const nodeToDelete = nodes.value.find(node => node.id === nodeId);
   if (!nodeToDelete) {
@@ -702,10 +878,72 @@ const deleteOutputNode = (nodeId: string) => {
   });
 };
 
+// 返回按钮处理函数
+const handleBack = () => {
+  // 先设置组件为未挂载状态，避免 Vue Flow 报错
+  isComponentMounted.value = false;
+  nextTick(() => {
+    router.push({
+      path: `/lca/inventory/materialIndex`
+    });
+  });
+};
+
 onMounted(() => {
+  isComponentMounted.value = true;
+  console.log("组件挂载，开始初始化...");
+  console.log("当前路由参数:", { projectId, typeId, id });
+
   fetchProcessIds(typeId, id);
-  initializeNodesAndEdges();
+
+  // 确保 processIds 已经获取到后再初始化节点
+  if (processIds.value && processIds.value.length > 0) {
+    console.log("直接初始化节点和边");
+    initializeNodesAndEdges();
+  } else {
+    console.log("等待下一个 tick 初始化节点和边");
+    // 如果 processIds 还没准备好，等待下一个 tick
+    nextTick(() => {
+      initializeNodesAndEdges();
+    });
+  }
 });
+
+// 监听 processIds 的变化
+watch(processIds, newIds => {
+  console.log("processIds 发生变化:", newIds);
+  if (newIds && newIds.length > 0) {
+    console.log("重新初始化节点和边");
+    initializeNodesAndEdges();
+  }
+});
+
+// 在组件销毁前清理
+onBeforeUnmount(() => {
+  isComponentMounted.value = false;
+  nodes.value = [];
+  edges.value = [];
+});
+
+// 添加路由进入的钩子
+const init = () => {
+  console.log("重新初始化组件...");
+  isComponentMounted.value = true;
+  fetchProcessIds(typeId, id);
+  nextTick(() => {
+    initializeNodesAndEdges();
+  });
+};
+
+// 监听路由变化
+watch(
+  () => route.fullPath,
+  () => {
+    if (route.name === "processFlow") {
+      init();
+    }
+  }
+);
 </script>
 
 <style>
@@ -878,5 +1116,9 @@ select {
   margin: 0;
   font-size: 13px;
   color: #909399;
+}
+.confirm-flow {
+  width: 100%;
+  height: calc(100vh - 60px); /* 减去头部高度 */
 }
 </style>

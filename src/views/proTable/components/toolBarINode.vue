@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Position, Handle } from "@vue-flow/core"; // 导入 Position 类型
 import { NodeToolbar } from "@vue-flow/node-toolbar";
-import { IOUnitType } from "@/utils/serviceDict";
+import { IOUnitType, factorType } from "@/utils/serviceDict";
 
 // props 类型定义
 const props = defineProps({
@@ -24,10 +24,16 @@ defineEmits(["toolbar-action"]);
 const actions = ["删除"];
 const handleType = "input";
 
-// 添加单位值转换为标签的方法
+// 单位值为标签的方法
 const getUnitLabel = (value: number) => {
   const unit = IOUnitType.find(item => item.value === value);
   return unit ? unit.label : "";
+};
+
+// 添加值转换为标签的方法
+const getLabel = (value: number) => {
+  const factor = factorType.find(item => item.value === value);
+  return factor ? factor.label : "";
 };
 </script>
 <template>
@@ -38,11 +44,11 @@ const getUnitLabel = (value: number) => {
   </NodeToolbar>
   <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
     <div style="display: flex; align-items: center">
-      <img v-if="data.label === '天然气'" style="width: 20px; margin-right: 6px" src="@/assets/images/naturalGas.svg" />
-      <img v-if="data.label === '柴油'" style="width: 20px; margin-right: 6px" src="@/assets/images/oil.svg" />
-      <img v-if="data.label === '水能'" style="width: 20px; margin-right: 6px" src="@/assets/images/water.svg" />
-      <img v-if="data.label === '电能'" style="width: 20px; margin-right: 6px" src="@/assets/images/electric.svg" />
-      {{ data.label }}
+      <img v-if="data.label === 3" style="width: 20px; margin-right: 6px" src="@/assets/images/naturalGas.svg" />
+      <img v-if="data.label === 4" style="width: 20px; margin-right: 6px" src="@/assets/images/oil.svg" />
+      <img v-if="data.label === 2" style="width: 20px; margin-right: 6px" src="@/assets/images/water.svg" />
+      <img v-if="data.label === 1" style="width: 20px; margin-right: 6px" src="@/assets/images/electric.svg" />
+      {{ getLabel(data.label) }}
     </div>
 
     <div style="display: flex; align-items: center">
