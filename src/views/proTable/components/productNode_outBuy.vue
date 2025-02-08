@@ -8,6 +8,7 @@ const props = defineProps({
   data: {
     type: Object,
     required: true,
+    rootid: "",
     default: () => ({
       toolbarVisible: false,
       toolbarPosition: "top" as Position,
@@ -24,7 +25,7 @@ const actions = ["详情"];
 </script>
 <template>
   <NodeToolbar :is-visible="data.toolbarVisible" :position="data.toolbarPosition as Position">
-    <button v-for="action of actions" :key="action" type="button" @click="$emit('toolbar-action', action, props.id, 2)">
+    <button v-for="action of actions" :key="action" type="button" @click="$emit('toolbar-action', action, props.data.rootid, 2)">
       {{ action }}
     </button>
   </NodeToolbar>

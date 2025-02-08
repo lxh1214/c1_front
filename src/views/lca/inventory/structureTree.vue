@@ -1,29 +1,116 @@
 <template>
-  <div class="header">
-    <button class="nav-button" @click="goToPreviousStep">上一步</button>
-    <div class="steps-container">
-      <div v-for="step in steps" :key="step" :class="['step-box', { active: step === steps[0] }]">
-        {{ step }}
+  <div class="table-box">
+    <div class="header">
+      <button class="nav-button" @click="goToPreviousStep">上一步</button>
+      <div class="steps-container">
+        <div v-for="step in steps" :key="step" :class="['step-box', { active: step === steps[0] }]">
+          {{ step }}
+        </div>
       </div>
+      <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
-    <button class="nav-button" @click="goToNextStep">下一步</button>
+    <ProTable ref="proTable" title="自制物料列表" :columns="columns" :data="outMaterialList">
+      <!-- Expand -->
+      <template #expand="scope">
+        {{ scope.row }}
+      </template>
+      <template #operation="scope">
+        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">获取PCF信息</el-button>
+      </template>
+    </ProTable>
+    <ImportExcel ref="dialogRef" />
   </div>
 </template>
 
-<script setup>
+<script setup lang="tsx" name="useProTable">
 import { ref } from "vue";
+import ProTable from "@/components/ProTable/index.vue";
+import ImportExcel from "@/components/ImportExcel/index.vue";
+import { EditPen } from "@element-plus/icons-vue";
 import { useRouter } from "vue-router";
+import { ColumnProps } from "@/components/ProTable/interface";
+import { Material } from "@/api/interface";
+import { materialType } from "@/utils/serviceDict";
+import { materialList, supplierList } from "@/assets/mock/mockData";
+import { ElMessage } from "element-plus";
 const router = useRouter();
-const steps = ref(["产品层次结构建模", "工艺流程建模"]);
-// 上一步跳转
+const steps = ref(["外购部件PCF请求", "工艺流程建模"]);
+/**上一步跳转 */
 const goToPreviousStep = () => {
   router.push("/lca/purposeScope");
 };
 
-// 下一步跳转
+/**下一步跳转 */
 const goToNextStep = () => {
   router.push("/lca/inventory/materialIndex");
 };
+
+/**列信息 */
+const columns: ColumnProps<Material.ResMaterial>[] = [
+  {
+    prop: "materialId",
+    label: "物料编号"
+  },
+  {
+    prop: "materialName",
+    label: "物料名称"
+  },
+  {
+    prop: "materialType",
+    label: "物料类型",
+    width: 200,
+    enum: materialType, // 使用字典映射物料类型
+    fieldNames: { label: "label", value: "value" }
+  },
+  {
+    prop: "supplierName",
+    label: "供应商",
+    width: 200
+  },
+  {
+    prop: "dataType",
+    label: "状态",
+    width: 200
+  },
+  { prop: "operation", label: "操作", width: 400 } // 操作列
+];
+
+const outMaterialList = ref(
+  materialList.value.filter(item => item.sourceType === 2).map(item => ({ ...item, supplierName: "", dataType: "" }))
+);
+const goToModal = (row: any) => {
+  console.log(row);
+  if (row.status === 3) {
+    ElMessage({
+      type: "warning",
+      message: "已发出申请，等待对方回复!"
+    });
+  }
+};
+
+const getSupplierName = (supplierId: string) => {
+  const supplier = supplierList.value.find(supplier => supplier.id === supplierId);
+  return supplier ? supplier.supplierName : "未知供应商";
+};
+const getdataType = (status: number) => {
+  switch (status) {
+    case 1:
+      return "❌ 不通过";
+    case 2:
+      return "✅ 通过";
+    case 3:
+      return "🕒 审核中";
+    case 4:
+      return "📭 未发送";
+    default:
+      return "❓ 未知状态";
+  }
+};
+
+outMaterialList.value.forEach(item => {
+  item.supplierName = getSupplierName(item.supplierId || "");
+  item.dataType = getdataType(item.status || 0);
+});
 </script>
 
 <style scoped>

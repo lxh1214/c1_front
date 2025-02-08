@@ -279,7 +279,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     supplierId: "1",
     materialType: 1, // 零件
     sourceType: 2, // 外购
-    createTime: "2023-12-02 11:30:00"
+    createTime: "2023-12-02 11:30:00",
+    status: 1 //状态1同意2正在审核3未通过4未发送
   },
   {
     id: "3",
@@ -288,7 +289,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     supplierId: "2",
     materialType: 2, // 部件
     sourceType: 2, // 外购
-    createTime: "2023-12-03 14:00:00"
+    createTime: "2023-12-03 14:00:00",
+    status: 2 //状态1同意2正在审核3未通过4未发送
   },
   {
     id: "4",
@@ -307,7 +309,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     supplierId: "3",
     materialType: 3, // 原材料
     sourceType: 2, // 外购
-    createTime: "2023-12-05 16:00:00"
+    createTime: "2023-12-05 16:00:00",
+    status: 3 //状态1同意2正在审核3未通过4未发送
   },
   {
     id: "6",
@@ -316,7 +319,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     supplierId: "6",
     materialType: 3, // 部件
     sourceType: 2, // 外购
-    createTime: "2023-12-03 18:00:00"
+    createTime: "2023-12-03 18:00:00",
+    status: 4 //状态1同意2正在审核3未通过4未发送
   },
   {
     id: "7",
@@ -325,7 +329,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     supplierId: "6",
     materialType: 3, // 部件
     sourceType: 2, // 外购
-    createTime: "2023-12-07 18:00:00"
+    createTime: "2023-12-07 18:00:00",
+    status: 1 //状态1同意2正在审核3未通过4未发送
   }
 ]);
 

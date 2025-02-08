@@ -202,6 +202,20 @@
             "isAffix": false,
             "isKeepAlive": true
           }
+        },
+        {
+          "path": "/basicData/process",
+          "name": "process",
+          "component": "/basicData/process/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "PCF请求数据管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
         }
       ]
     },
@@ -267,7 +281,7 @@
               "component": "/lca/inventory/structureTree",
               "meta": {
                 "icon": "Menu",
-                "title": "产品层次结构建模",
+                "title": "外购部件PCF请求",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,

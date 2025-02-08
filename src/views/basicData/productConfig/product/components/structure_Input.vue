@@ -61,6 +61,7 @@ import { ElMessage } from "element-plus";
 
 const dialogVisible = ref(false);
 const isInputMode = ref(false);
+/**树中已经出现过的叶子 */
 const currentParams = ref();
 const table1 = ref();
 const table2 = ref();
@@ -119,6 +120,8 @@ const handleEnterInput = () => {
     return;
   }
   dialogVisible.value = false;
+  console.log(selectedItems1.value);
+  console.log(selectedItems2.value);
   emit("node_add", selectedItems1.value, selectedItems2.value);
 };
 

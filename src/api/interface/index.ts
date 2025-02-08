@@ -139,7 +139,7 @@ export namespace ProductTree {
   }
 }
 
-// 物料管理模块
+/**物料管理模块接口 */
 export namespace Material {
   export interface ResMaterial {
     id: string; // 物料唯一标识
@@ -150,7 +150,17 @@ export namespace Material {
     sourceType: number; // 来源类型（自制、外购）
     processIds?: string[]; // 关联的工艺流程ID数组
     createTime?: string; // 创建时间
-    treeId: string; //对应的物料结构树id
+    treeId?: string; //对应的物料结构树id
+    status?: number;
+  }
+}
+
+/**物料管理模块接口 */
+export namespace Project {
+  export interface ResProject {
+    id: string; // 项目唯一标识
+    materialId: string; // 产品编号
+    materialName: string; // 项目时间范围
   }
 }
 

@@ -9,7 +9,7 @@
       </div>
       <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
-    <ProTable ref="proTable" title="自制物料列表" :columns="columns" :data="selfMaterialList">
+    <ProTable ref="proTable" title="外购物料列表" :columns="columns" :data="selfMaterialList">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
@@ -19,7 +19,7 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">工艺流程建模</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">请求外部数据</el-button>
       </template>
     </ProTable>
     <ImportExcel ref="dialogRef" />
@@ -48,11 +48,7 @@ const changeFilter = (val: typeof filterResult.value) => {
     });
   }
 };
-// const toDetail = (row: any) => {
-//   router.push({
-//     path: `/basicData/productConfig/material/detail/${row.id}`
-//   });
-// };
+
 const selfMaterialList = ref<Partial<Material.ResMaterial>[]>([
   {
     id: "1",
