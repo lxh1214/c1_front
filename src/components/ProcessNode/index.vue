@@ -11,6 +11,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   returnToToolbar: [node: Node];
   showDetails: [data: any];
+  bindEquipment: [nodeId: string, processId: string];
 }>();
 
 // 控制详情对话框的显示
@@ -29,6 +30,11 @@ const handleReturn = () => {
 const showDetails = () => {
   emit("showDetails", props.data);
 };
+
+// 绑定设备
+const handleBindEquipment = () => {
+  emit("bindEquipment", props.id, props.data.process.id);
+};
 </script>
 
 <template>
@@ -39,6 +45,7 @@ const showDetails = () => {
       <span class="node-label">{{ data.label }}</span>
       <div class="node-actions">
         <el-button type="primary" link size="small" @click.stop="showDetails"> 查看详情 </el-button>
+        <el-button type="success" link size="small" @click.stop="handleBindEquipment">绑定设备</el-button>
         <el-button type="warning" link size="small" @click.stop="handleReturn"> 返回工具栏 </el-button>
       </div>
     </div>

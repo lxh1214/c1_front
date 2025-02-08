@@ -139,7 +139,7 @@ import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
 import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
 import { Document, CirclePlus, Edit, DataLine, Monitor, Operation } from "@element-plus/icons-vue";
 import { factorType, IOUnitType, outputType } from "@/utils/serviceDict";
-import { equipmentList, materialList, processList, productList, flowChartList } from "@/assets/mock/mockData";
+import { materialList, processList, flowChartList, processNodeList } from "@/assets/mock/mockData";
 import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
 import { FlowChart } from "@/api/interface";
@@ -192,13 +192,11 @@ const fetchProcessIds = (typeId: string, currentId: string) => {
       materialOrProductName.value = ""; // 没找到物料时清空名称
     }
   } else if (typeId === "2") {
-    // 如果是产品类型
-    const product = productList.value.find(item => item.id === currentId);
-    if (product && product.processIds) {
-      processIds.value = product.processIds;
-      materialOrProductName.value = product.productName || ""; // 获取产品名称
+    // 直接从 processNodeList 获取产品名称
+    const processData = processNodeList.value.find(item => item.productId === currentId);
+    if (processData) {
+      materialOrProductName.value = processData.productName || ""; // 获取产品名称
     } else {
-      processIds.value = [];
       materialOrProductName.value = ""; // 没找到产品时清空名称
     }
   }
@@ -386,52 +384,110 @@ const addOutputNode = () => {
 };
 
 const initializeNodesAndEdges = () => {
-  if (!processIds.value || processIds.value.length === 0) {
-    ElMessage({
-      type: "warning",
-      message: "对象未在基础数据管理中完成工艺建模"
+  if (typeId === "2") {
+    // 从 processNodeList 获取产品对应的工艺节点数据
+    // 从 productList 中获取当前产品的 productId
+    const processData = processNodeList.value.find(item => item.productId === id);
+
+    if (!processData || !processData.nodes || processData.nodes.length === 0) {
+      ElMessage({
+        type: "warning",
+        message: "对象未在基础数据管理中完成工艺建模"
+      });
+      return;
+    }
+
+    console.log("开始初始化节点和边...");
+    console.log("当前工艺流程数据:", processData);
+
+    // 按 order 排序节点
+    const sortedNodes = [...processData.nodes].sort((a, b) => {
+      const orderA = a.order || 0;
+      const orderB = b.order || 0;
+      return orderA - orderB;
     });
-    return;
+
+    // 遍历节点，生成节点
+    const newNodes: Node[] = sortedNodes.map((node, index) => {
+      console.log(`创建工艺节点: ${node.process.processName}`);
+      return {
+        id: node.nodeId,
+        type: "default",
+        data: {
+          id: node.process.id,
+          label: node.process.processName,
+          toolbarPosition: Position.Bottom,
+          processId: node.process.processId,
+          equipmentId: node.equipment?.equipmentId || "",
+          equipmentName: node.equipment?.equipmentName || "",
+          description: node.process.description,
+          createTime: node.process.createTime
+        },
+        position: { x: 250, y: index * 200 }
+      };
+    });
+
+    // 生成边
+    const newEdges: Edge[] = sortedNodes.slice(0, -1).map((_, index) => ({
+      id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
+      source: newNodes[index].id,
+      target: newNodes[index + 1].id,
+      markerEnd: MarkerType.Arrow,
+      sourceHandle: "bottom",
+      targetHandle: "top"
+    }));
+
+    nodes.value = newNodes;
+    edges.value = newEdges;
+  } else {
+    // 原有逻辑，用于处理非产品类型
+    if (!processIds.value || processIds.value.length === 0) {
+      ElMessage({
+        type: "warning",
+        message: "对象未在基础数据管理中完成工艺建模"
+      });
+      return;
+    }
+
+    console.log("开始初始化节点和边...");
+    console.log("当前 processIds:", processIds.value);
+
+    let nodeIdCounter = 1;
+
+    // 遍历 processIds，生成节点
+    const newNodes: Node[] = processIds.value.map((id, index) => {
+      const process = processList.value.find(p => p.id === id);
+      console.log(`创建工艺节点: ${process?.processName || "未知工序"}`);
+      const newNodeId = nodeIdCounter++;
+      return {
+        id: newNodeId.toString(),
+        type: "default",
+        data: {
+          id: process ? process.id : "",
+          label: process ? process.processName : "未知工序",
+          toolbarPosition: Position.Bottom,
+          processId: process ? process.processId : "",
+          equipmentId: process ? process.equipmentId : "",
+          description: process ? process.description : "",
+          createTime: process ? process.createTime : ""
+        },
+        position: { x: 250, y: index * 200 }
+      };
+    });
+
+    // 生成边
+    const newEdges: Edge[] = processIds.value.slice(0, -1).map((_, index) => ({
+      id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
+      source: newNodes[index].id,
+      target: newNodes[index + 1].id,
+      markerEnd: MarkerType.Arrow,
+      sourceHandle: "bottom",
+      targetHandle: "top"
+    }));
+
+    nodes.value = newNodes;
+    edges.value = newEdges;
   }
-
-  console.log("开始初始化节点和边...");
-  console.log("当前 processIds:", processIds.value);
-
-  let nodeIdCounter = 1; // 初始化节点 ID 计数器
-
-  // 遍历 processIds，生成节点
-  const newNodes: Node[] = processIds.value.map((id, index) => {
-    const process = processList.value.find(p => p.id === id);
-    console.log(`创建工艺节点: ${process?.processName || "未知工序"}`);
-    const newNodeId = nodeIdCounter++;
-    return {
-      id: newNodeId.toString(),
-      type: "default",
-      data: {
-        id: process ? process.id : "",
-        label: process ? process.processName : "未知工序",
-        toolbarPosition: Position.Bottom,
-        processId: process ? process.processId : "",
-        equipmentId: process ? process.equipmentId : "",
-        description: process ? process.description : "",
-        createTime: process ? process.createTime : ""
-      },
-      position: { x: 250, y: index * 200 }
-    };
-  });
-
-  // 生成边
-  const newEdges: Edge[] = processIds.value.slice(0, -1).map((_, index) => ({
-    id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
-    source: newNodes[index].id,
-    target: newNodes[index + 1].id,
-    markerEnd: MarkerType.Arrow,
-    sourceHandle: "bottom",
-    targetHandle: "top"
-  }));
-
-  nodes.value = newNodes;
-  edges.value = newEdges;
 
   // 查找对应的流程图数据
   const existingFlowChart = flowChartList.value.find(
@@ -606,19 +662,11 @@ const handleToolbarAction = (action: string, nodeId: string, type: string) => {
     const currentNode = nodes.value.find(node => node.id === nodeId);
 
     if (currentNode) {
-      const processId = currentNode.data.processId;
-      const process = processList.value.find(p => p.processId === processId);
-
-      if (process) {
-        detailForm.processId = process.processId || "";
-        detailForm.processName = process.processName || "";
-        // detailForm.equipmentName = process.equipmentId || "";
-        const equipment = equipmentList.value.find(eq => eq.id === process.equipmentId);
-        if (equipment) {
-          detailForm.equipmentName = equipment.equipmentName || ""; // 显示设备名称
-        }
-        detailForm.description = process.description || "";
-      }
+      // 直接从 currentNode.data 中获取数据
+      detailForm.processId = currentNode.data.processId || "";
+      detailForm.processName = currentNode.data.label || ""; // 使用 label 作为工艺名称
+      detailForm.equipmentName = currentNode.data.equipmentName || ""; // 直接取 equipmentName
+      detailForm.description = currentNode.data.description || ""; // 直接取 description
     }
 
     openDetailModal();
@@ -673,11 +721,6 @@ const save = () => {
           node => node.type === "output" && edges.value.some(edge => edge.target === defaultNode.id && edge.source === node.id)
         );
 
-        // 查找对应的设备名称
-        const equipment = equipmentList.value.find(eq => eq.id === defaultNode.data.equipmentId);
-        const equipmentName = equipment ? equipment.equipmentName : "";
-        console.log(`节点 ${defaultNode.id} 对应的设备:`, equipment);
-
         return {
           nodeId: defaultNode.id,
           process: {
@@ -688,7 +731,7 @@ const save = () => {
             description: defaultNode.data.description,
             createTime: defaultNode.data.createTime
           },
-          equipmentName,
+          equipmentName: defaultNode.data.equipmentName || "",
           // output 类型节点作为 inputNodes
           inputNodes: connectedOutputs.map(node => ({
             inputType: node.data?.label || "",

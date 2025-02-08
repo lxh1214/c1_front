@@ -50,7 +50,7 @@ export namespace Process {
     id: string; // ID
     processId: string; // 工序ID
     processName: string; // 工序名称
-    equipmentId: string; // 设备名称
+    // equipmentId: string; // 设备名称
     description: string; // 描述
     createTime: string; // 创建时间
   }
@@ -103,7 +103,6 @@ export namespace Product {
     productId: string; // 产品编号
     productName: string; // 产品名称
     description: string; // 产品描述
-    processIds: string[]; // 关联的工艺流程ID数组
     createTime?: string; // 创建时间
     treeId: string; //对应的产品结构树id
   }
@@ -275,7 +274,7 @@ export namespace ProcessNode {
     nodeId: string; // 工艺节点ID
     order?: number; // 节点顺序
     process: Process.ResProcess; // 工艺信息
-    equipment: Equipment.ResEquipment; // 设备信息
+    equipment?: Equipment.ResEquipment; // 设备信息
     materials: Material.ResMaterial[]; // 物料信息
   }
 }

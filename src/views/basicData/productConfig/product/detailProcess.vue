@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { VueFlow, useVueFlow, Position, MarkerType } from "@vue-flow/core";
-import { processNodeList } from "@/assets/mock/mockData";
+import { processNodeList, equipmentList } from "@/assets/mock/mockData";
 import type { ProcessNode } from "@/api/interface/index";
 import type { Node, Edge } from "@vue-flow/core";
 import { useRoute } from "vue-router";
@@ -33,6 +33,11 @@ const productId = route.params.id as string;
 // 控制详情对话框
 const dialogVisible = ref(false);
 const currentNodeData = ref<any>(null);
+
+// 设备选择对话框
+const equipmentDialogVisible = ref(false);
+const currentNodeId = ref<string>("");
+const currentProcessId = ref<string>("");
 
 // 计算节点顺序
 const calculateNodeOrder = (nodes: Node[]) => {
@@ -299,6 +304,36 @@ const handleNodeReturn = (nodeToReturn: Node) => {
 const onNodeClick = () => {
   // 节点点击事件现在由子组件中的按钮处理
 };
+
+// 处理绑定设备
+const handleBindEquipment = (nodeId: string, processId: string) => {
+  currentNodeId.value = nodeId;
+  currentProcessId.value = processId;
+  equipmentDialogVisible.value = true;
+};
+
+// 选择设备
+const handleSelectEquipment = (equipment: any) => {
+  // 找到当前产品的节点列表
+  const productIndex = processNodeList.value.findIndex(item => item.productId === productId);
+  if (productIndex === -1) return;
+
+  // 找到当前节点
+  const nodeIndex = processNodeList.value[productIndex].nodes.findIndex(node => node.nodeId === currentNodeId.value);
+  if (nodeIndex === -1) return;
+
+  // 更新节点的设备信息
+  processNodeList.value[productIndex].nodes[nodeIndex].equipment = equipment;
+
+  // 更新当前画布上的节点数据
+  const node = nodes.value.find(n => n.id === currentNodeId.value);
+  if (node) {
+    node.data.equipment = equipment;
+  }
+
+  equipmentDialogVisible.value = false;
+  ElMessage.success("设备绑定成功");
+};
 </script>
 
 <template>
@@ -361,6 +396,7 @@ const onNodeClick = () => {
               :data="nodeProps.data"
               @return-to-toolbar="handleNodeReturn"
               @show-details="showNodeDetails"
+              @bind-equipment="handleBindEquipment"
             />
           </template>
         </VueFlow>
@@ -433,6 +469,25 @@ const onNodeClick = () => {
           </el-table>
         </div>
       </div>
+    </el-dialog>
+
+    <!-- 添加设备选择对话框 -->
+    <el-dialog v-model="equipmentDialogVisible" title="选择设备" width="80%" :close-on-click-modal="false" destroy-on-close>
+      <el-table :data="equipmentList" style="width: 100%">
+        <el-table-column prop="equipmentId" label="设备编号" width="120" />
+        <el-table-column prop="equipmentName" label="设备名称" width="150" />
+        <el-table-column prop="ratedPower" label="额定功率" width="120">
+          <template #default="scope"> {{ scope.row.ratedPower }}kW </template>
+        </el-table-column>
+        <el-table-column prop="functionDescription" label="功能描述" />
+        <el-table-column prop="safetyInstructions" label="操作文本" />
+        <el-table-column prop="createTime" label="创建时间" width="180" />
+        <el-table-column fixed="right" label="操作" width="120">
+          <template #default="scope">
+            <el-button type="primary" link @click="handleSelectEquipment(scope.row)"> 选择 </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
     </el-dialog>
   </div>
 </template>

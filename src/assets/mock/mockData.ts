@@ -18,7 +18,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "1",
     processId: "GX001",
     processName: "焊接",
-    equipmentId: "1",
+    // equipmentId: "1",
     description: "这是一个焊接工序",
     createTime: "2023-12-01 10:00:00"
   },
@@ -26,7 +26,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "2",
     processId: "GX002",
     processName: "装配",
-    equipmentId: "2",
+    // equipmentId: "2",
     description: "这是一个装配工序",
     createTime: "2023-12-02 11:30:00"
   },
@@ -34,7 +34,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "3",
     processId: "GX003",
     processName: "喷涂",
-    equipmentId: "3",
+    // equipmentId: "3",
     description: "这是一个喷涂工序",
     createTime: "2023-12-03 14:00:00"
   },
@@ -42,7 +42,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "4",
     processId: "GX004",
     processName: "打磨",
-    equipmentId: "4",
+    // equipmentId: "4",
     description: "这是一个表面打磨工序，用于提高零件表面光滑度。",
     createTime: "2023-12-04 09:00:00"
   },
@@ -50,7 +50,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "5",
     processId: "GX005",
     processName: "检测",
-    equipmentId: "5",
+    // equipmentId: "5",
     description: "这是一个质量检测工序，用于确保产品符合要求。",
     createTime: "2023-12-05 16:00:00"
   }
@@ -214,7 +214,6 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     productId: "P001",
     productName: "高压开关柜",
     description: "用于电力系统中高压设备的控制和保护。",
-    processIds: ["1", "2", "3", "4"], // 关联的工艺流程ID
     createTime: "2023-12-01 10:00:00",
     treeId: "1" // 关联的产品结构树 ID
   },
@@ -223,7 +222,6 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     productId: "P002",
     productName: "中压开关柜",
     description: "适用于电力系统中的中压设备，提供安全稳定的运行保障。",
-    processIds: ["3", "4"], // 关联的工艺流程ID
     createTime: "2023-12-02 11:30:00",
     treeId: "2" // 关联的产品结构树 ID
   },
@@ -232,7 +230,6 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     productId: "P003",
     productName: "低压开关柜",
     description: "广泛应用于配电系统中的低压设备，支持定制化功能。",
-    processIds: ["5"], // 关联的工艺流程ID
     createTime: "2023-12-03 14:00:00",
     treeId: "3" // 关联的产品结构树 ID
   }
@@ -512,7 +509,7 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
   }
 ]);
 
-//基础数据管理产品工艺流程节点返回数据
+//产品工艺流程节点
 export const processNodeList = ref<ProcessNode.ProcessNode[]>([
   {
     productId: "1", // 流程图对应的产品id
@@ -525,7 +522,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           id: "1", // 工艺节点id
           processId: "GX001", // 工艺id
           processName: "焊接", // 工艺名称
-          equipmentId: "1", // 设备id
           description: "这是一个焊接工序", // 工艺描述
           createTime: "2023-12-01 10:00:00" // 工艺创建时间
         },
@@ -556,7 +552,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           id: "2", // 工艺节点id
           processId: "GX002", // 工艺id
           processName: "装配", // 工艺名称
-          equipmentId: "2", // 设备id
           description: "这是一个装配工序", // 工艺描述
           createTime: "2023-12-02 11:30:00" // 工艺创建时间
         },
@@ -595,7 +590,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           id: "3", // 工艺节点id
           processId: "GX003", // 工艺id
           processName: "喷涂", // 工艺名称
-          equipmentId: "3", // 设备id
           description: "这是一个喷涂工序", // 工艺描述
           createTime: "2023-12-03 14:00:00" // 工艺创建时间
         },
