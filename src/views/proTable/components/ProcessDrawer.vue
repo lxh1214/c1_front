@@ -15,11 +15,6 @@
       <el-form-item label="工艺名称" prop="processName">
         <el-input v-model="drawerProps.row!.processName" placeholder="请填写工艺名称" clearable></el-input>
       </el-form-item>
-      <el-form-item label="所需设备" prop="equipmentId">
-        <el-select v-model="drawerProps.row!.equipmentId" placeholder="请选择所需设备" clearable>
-          <el-option v-for="item in equipmentList" :key="item.id" :label="item.equipmentName" :value="item.id as string" />
-        </el-select>
-      </el-form-item>
 
       <el-form-item label="工艺描述" prop="description">
         <el-input
@@ -42,12 +37,11 @@
 import { ref, reactive } from "vue";
 import { ElMessage, FormInstance } from "element-plus";
 import { Process } from "@/api/interface";
-import { processList, equipmentList } from "@/assets/mock/mockData";
+import { processList } from "@/assets/mock/mockData";
 
 const rules = reactive({
   processId: [{ required: true, message: "请填写工艺编号" }], // 工艺编号
   processName: [{ required: true, message: "请填写工艺名称" }], // 工艺名称
-  equipmentId: [{ required: true, message: "请选择所需设备" }], // 所需设备
   description: [{ required: true, message: "请填写工艺描述" }] // 工艺描述
 });
 

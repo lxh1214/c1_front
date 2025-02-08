@@ -305,7 +305,7 @@
           ]
         },
         {
-          "path": "/lca/impact/:id",
+          "path": "/lca/impact",
           "name": "impact",
           "component": "/lca/impact/index",
           "meta": {
@@ -316,7 +316,39 @@
             "isFull": false,
             "isAffix": false,
             "isKeepAlive": true
-          }
+          },
+          "children": [
+            {
+              "path": "/lca/impact/index/:id",
+              "name": "impactIndex",
+              "component": "/lca/impact/index",
+              "meta": {
+                "icon": "Menu",
+                "title": "评价结果",
+                "activeMenu": "/lca/impact",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/impact/dataResults/:id",
+              "name": "dataResults",
+              "component": "/lca/impact/dataResults",
+              "meta": {
+                "icon": "Menu",
+                "title": "数据结果",
+                "activeMenu": "/lca/impact",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            }
+          ]
         },
         {
           "path": "/lca/interpretation",

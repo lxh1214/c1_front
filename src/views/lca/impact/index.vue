@@ -213,7 +213,7 @@ import { Operation, Monitor, Setting } from "@element-plus/icons-vue";
 import { flowChartList, emissionFactorList } from "@/assets/mock/mockData";
 import { IOUnitType, factorType, unitType, regionType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
-
+const projectId = "1"; // 当前项目ID
 const route = useRoute();
 const router = useRouter();
 const processData = ref([]);
@@ -252,7 +252,7 @@ const goToPreviousStep = () => {
 
 // 下一步跳转
 const goToNextStep = () => {
-  router.push("/lca/impact/result");
+  router.push(`/lca/impact/dataResults/${projectId}`);
 };
 
 onMounted(() => {
@@ -314,8 +314,7 @@ const getFactorsByType = (energyType: number) => {
 // 格式化因子显示标签
 const formatFactorLabel = (factor: any) => {
   const unitItem = unitType.find(u => u.value === factor.factorUnit);
-  const regionItem = regionType.find(r => r.region === factor.region);
-  return `${factor.factorValue} ${unitItem?.label || ""} (${regionItem?.label || ""})`;
+  return `${factor.factorValue} ${unitItem?.label || ""}`;
 };
 
 // 处理因子选择变化
@@ -439,7 +438,6 @@ const currentFactors = ref<any[]>([]);
   background-color: var(--el-bg-color-page);
 }
 .table-container {
-  height: calc(100vh - 92px);
   padding: 20px;
   background-color: #ffffff;
   border-radius: 8px;
@@ -512,8 +510,6 @@ const currentFactors = ref<any[]>([]);
   color: var(--el-text-color-regular);
 }
 :deep(.el-table) {
-  height: calc(100% - 60px);
-
   --el-table-border-color: var(--el-border-color-lighter);
   --el-table-header-bg-color: var(--el-color-primary-light-9);
   --el-table-row-hover-bg-color: var(--el-color-primary-light-9);
@@ -608,31 +604,5 @@ const currentFactors = ref<any[]>([]);
 .factor-dialog :deep(.el-dialog__body) {
   flex: 1;
   overflow-y: auto;
-}
-.vue-flow__node-default {
-  padding: 20px;
-  color: #009688;
-  background-color: var(--el-color-primary-light-9);
-  border: 1px solid var(--el-color-primary-light-5);
-  border-radius: 4px;
-  box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
-  transition: all 0.3s;
-}
-.vue-flow__node-default.selected {
-  border-color: var(--el-color-primary);
-  box-shadow: 0 0 0 2px var(--el-color-primary-light-5);
-}
-
-/* Handle 样式 */
-:deep(.vue-flow__handle) {
-  width: 8px;
-  height: 8px;
-  background-color: var(--el-color-primary);
-  border: 2px solid #ffffff;
-  transition: all 0.3s;
-}
-:deep(.vue-flow__handle:hover) {
-  background-color: var(--el-color-primary-light-3);
-  transform: scale(1.2);
 }
 </style>
