@@ -231,6 +231,14 @@ const handleInputSave = (data: any) => {
     allocationList.value.push(data);
   }
 
+  // 只保存当前分配数据到 localStorage，使用唯一的 key
+  const key = `allocation_${currentParams.value.projectId}_${currentParams.value.typeId}_${currentParams.value.id}`;
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (error) {
+    console.error(`保存分配数据 ${key} 到 localStorage 失败:`, error);
+  }
+
   isInputMode.value = false;
   activeLevel.value = "total"; // 重置为总用量 tab
 };

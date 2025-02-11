@@ -179,7 +179,7 @@ const detailForm = reactive({
 
 const isComponentMounted = ref(false);
 
-//根据typeId和currentId获取processIds
+//获取物料或产品名称。 待修改。。。
 const fetchProcessIds = (typeId: string, currentId: string) => {
   if (typeId === "1") {
     // 如果是物料类型
@@ -397,8 +397,8 @@ const initializeNodesAndEdges = () => {
       return;
     }
 
-    console.log("开始初始化节点和边...");
-    console.log("当前工艺流程数据:", processData);
+    // console.log("开始初始化节点和边...");
+    // console.log("当前工艺流程数据:", processData);
 
     // 按 order 排序节点
     const sortedNodes = [...processData.nodes].sort((a, b) => {
@@ -467,7 +467,7 @@ const initializeNodesAndEdges = () => {
           label: process ? process.processName : "未知工序",
           toolbarPosition: Position.Bottom,
           processId: process ? process.processId : "",
-          equipmentId: process ? process.equipmentId : "",
+          // equipmentId: process ? process.equipmentId : "",
           description: process ? process.description : "",
           createTime: process ? process.createTime : ""
         },
@@ -489,16 +489,28 @@ const initializeNodesAndEdges = () => {
     edges.value = newEdges;
   }
 
-  // 查找对应的流程图数据
-  const existingFlowChart = flowChartList.value.find(
-    item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
-  );
+  // 先从 localStorage 中查找流程图数据
+  const key = `flowChart_${projectId}_${typeId}_${id}`;
+  const savedFlowChart = localStorage.getItem(key);
+  let existingFlowChart;
+
+  if (savedFlowChart) {
+    // 如果找到本地存储的数据，使用它
+    existingFlowChart = JSON.parse(savedFlowChart);
+    console.log("从 localStorage 加载流程图数据:", existingFlowChart);
+  } else {
+    // 如果没有本地存储的数据，从 flowChartList 中查找
+    existingFlowChart = flowChartList.value.find(
+      item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
+    );
+    console.log("从 flowChartList 加载流程图数据:", existingFlowChart);
+  }
 
   console.log("找到已保存的流程图数据:", existingFlowChart);
 
   // 如果找到流程图数据，添加输入输出节点
   if (existingFlowChart) {
-    existingFlowChart?.nodes?.forEach(flowNode => {
+    existingFlowChart?.nodes?.forEach((flowNode: { nodeId: string; inputNodes: any[]; outputNodes: any[] }) => {
       const defaultNode = nodes.value.find(node => node.id === flowNode.nodeId);
       if (defaultNode) {
         console.log(`为工艺节点 ${defaultNode.data.label} 添加输入输出节点:`);
@@ -506,65 +518,76 @@ const initializeNodesAndEdges = () => {
         console.log("- 输出节点数量:", flowNode.outputNodes.length);
 
         // 添加输入节点（type="output"）
-        flowNode.inputNodes.forEach(input => {
-          const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
-          const inputNode: Node = {
-            id: newNodeId,
-            type: "output",
-            data: {
-              label: input.inputType,
-              consumption: input.inputConsumption,
-              unit: input.inputUnit,
-              toolbarPosition: Position.Left
-            },
-            position: {
-              x: input.XLocation,
-              y: input.YLocation
-            }
-          };
-          nodes.value.push(inputNode);
+        flowNode.inputNodes.forEach(
+          (input: { inputType: any; inputConsumption: any; inputUnit: any; XLocation: any; YLocation: any }) => {
+            const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
+            const inputNode: Node = {
+              id: newNodeId,
+              type: "output",
+              data: {
+                label: input.inputType,
+                consumption: input.inputConsumption,
+                unit: input.inputUnit,
+                toolbarPosition: Position.Left
+              },
+              position: {
+                x: input.XLocation,
+                y: input.YLocation
+              }
+            };
+            nodes.value.push(inputNode);
 
-          // 添加连接边
-          edges.value.push({
-            id: `e-${inputNode.id}-${defaultNode.id}`,
-            source: inputNode.id,
-            target: defaultNode.id,
-            sourceHandle: "right",
-            targetHandle: "left",
-            markerEnd: { type: MarkerType.ArrowClosed }
-          });
-        });
+            // 添加连接边
+            edges.value.push({
+              id: `e-${inputNode.id}-${defaultNode.id}`,
+              source: inputNode.id,
+              target: defaultNode.id,
+              sourceHandle: "right",
+              targetHandle: "left",
+              markerEnd: { type: MarkerType.ArrowClosed }
+            });
+          }
+        );
 
         // 添加输出节点（type="input"）
-        flowNode.outputNodes.forEach(output => {
-          const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
-          const outputNode: Node = {
-            id: newNodeId,
-            type: "input",
-            data: {
-              label: output.outputName,
-              output: output.outputType,
-              amount: output.outputConsumption,
-              unit: output.outputUnit,
-              toolbarPosition: Position.Right
-            },
-            position: {
-              x: output.XLocation,
-              y: output.YLocation
-            }
-          };
-          nodes.value.push(outputNode);
+        flowNode.outputNodes.forEach(
+          (output: {
+            outputName: any;
+            outputType: any;
+            outputConsumption: any;
+            outputUnit: any;
+            XLocation: any;
+            YLocation: any;
+          }) => {
+            const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
+            const outputNode: Node = {
+              id: newNodeId,
+              type: "input",
+              data: {
+                label: output.outputName,
+                output: output.outputType,
+                amount: output.outputConsumption,
+                unit: output.outputUnit,
+                toolbarPosition: Position.Right
+              },
+              position: {
+                x: output.XLocation,
+                y: output.YLocation
+              }
+            };
+            nodes.value.push(outputNode);
 
-          // 添加连接边
-          edges.value.push({
-            id: `e-${defaultNode.id}-${outputNode.id}`,
-            source: defaultNode.id,
-            target: outputNode.id,
-            sourceHandle: "right",
-            targetHandle: "left",
-            markerEnd: { type: MarkerType.ArrowClosed }
-          });
-        });
+            // 添加连接边
+            edges.value.push({
+              id: `e-${defaultNode.id}-${outputNode.id}`,
+              source: defaultNode.id,
+              target: outputNode.id,
+              sourceHandle: "right",
+              targetHandle: "left",
+              markerEnd: { type: MarkerType.ArrowClosed }
+            });
+          }
+        );
       }
     });
   }
@@ -732,7 +755,6 @@ const save = () => {
             createTime: defaultNode.data.createTime
           },
           equipmentName: defaultNode.data.equipmentName || "",
-          // output 类型节点作为 inputNodes
           inputNodes: connectedOutputs.map(node => ({
             inputType: node.data?.label || "",
             inputConsumption: node.data?.consumption || 0,
@@ -740,7 +762,6 @@ const save = () => {
             XLocation: node.position.x,
             YLocation: node.position.y
           })),
-          // input 类型节点作为 outputNodes
           outputNodes: connectedInputs.map(node => ({
             outputType: node.data?.output || 1,
             outputConsumption: node.data?.amount || 0,
@@ -759,20 +780,20 @@ const save = () => {
     );
 
     if (existingIndex !== -1) {
-      flowChartList.value[existingIndex] = flowChartData;
+      flowChartList.value[existingIndex] = flowChartData as FlowChart.ResFlowChart;
     } else {
-      flowChartList.value.push(flowChartData);
+      flowChartList.value.push(flowChartData as FlowChart.ResFlowChart);
     }
 
-    console.log("保存完成，流程图数据:", flowChartData);
-    console.log("当前 flowChartList:", flowChartList.value);
-
+    // 只保存当前流程图数据到 localStorage
+    const key = `flowChart_${projectId}_${typeId}_${id}`;
+    localStorage.setItem(key, JSON.stringify(flowChartData));
     ElMessage({
       type: "success",
       message: "保存成功！"
     });
   } catch (error) {
-    console.error("保存失败:", error);
+    console.error("保存流程图数据到 localStorage 失败:", error);
     ElMessage({
       type: "error",
       message: "保存失败，请重试！"
@@ -923,13 +944,9 @@ const deleteOutputNode = (nodeId: string) => {
 
 // 返回按钮处理函数
 const handleBack = () => {
-  // 先设置组件为未挂载状态，避免 Vue Flow 报错
-  isComponentMounted.value = false;
-  nextTick(() => {
-    router.push({
-      path: `/lca/inventory/materialIndex`
-    });
-  });
+  // 根据 typeId 判断返回到哪个页面
+  const path = typeId === "2" ? "productIndex" : "materialIndex";
+  router.push(`/lca/inventory/${path}/${projectId}`);
 };
 
 onMounted(() => {

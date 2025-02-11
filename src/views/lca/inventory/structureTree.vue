@@ -12,17 +12,24 @@
 
 <script setup>
 import { ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
+
 const router = useRouter();
+const route = useRoute();
+
+// 从路由参数中获取 projectId
+const projectId = route.params.projectId;
+
 const steps = ref(["产品层次结构建模", "工艺流程建模"]);
+
 // 上一步跳转
 const goToPreviousStep = () => {
-  router.push("/lca/purposeScope");
+  router.push(`/lca/purposeScope/${projectId}`);
 };
 
 // 下一步跳转
 const goToNextStep = () => {
-  router.push("/lca/inventory/materialIndex");
+  router.push(`/lca/inventory/materialIndex/${projectId}`);
 };
 </script>
 

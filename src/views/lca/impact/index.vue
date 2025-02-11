@@ -135,7 +135,7 @@
         <!-- 选择碳排因子 tab -->
         <el-tab-pane label="选择碳排因子" name="factors">
           <el-table :data="energyFactors" border>
-            <el-table-column label="能源类型" width="180">
+            <el-table-column label="能源类型" width="500">
               <template #default="{ row }">
                 {{ row.label }}
               </template>
@@ -175,19 +175,19 @@
     >
       <div class="factor-details">
         <el-table :data="currentFactors" border stripe style="width: 100%">
-          <el-table-column prop="factorId" label="因子编号" width="100" />
-          <el-table-column label="因子类型" width="100">
+          <el-table-column prop="factorId" label="因子编号" width="120" />
+          <el-table-column label="因子类型" width="120">
             <template #default="{ row: factor }">
               {{ getFactorTypeLabel(factor.factorName) }}
             </template>
           </el-table-column>
-          <el-table-column prop="factorValue" label="因子数值" width="100" />
+          <el-table-column prop="factorValue" label="因子数值" width="120" />
           <el-table-column label="因子单位" width="120">
             <template #default="{ row: factor }">
               {{ getUnitLabel(factor.factorUnit) }}
             </template>
           </el-table-column>
-          <el-table-column label="地域代表性" width="120">
+          <el-table-column label="地域代表性" width="130">
             <template #default="{ row: factor }">
               {{ getRegionLabel(factor.region) }}
             </template>
@@ -208,15 +208,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from "vue";
+import { ref, onMounted } from "vue";
+import { ElMessage } from "element-plus";
 import { Operation, Monitor, Setting } from "@element-plus/icons-vue";
 import { flowChartList, emissionFactorList } from "@/assets/mock/mockData";
-import { IOUnitType, factorType, unitType, regionType } from "@/utils/serviceDict";
+import { factorType, unitType, regionType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
+import { FlowChart } from "@/api/interface";
+
 const projectId = "1"; // 当前项目ID
 const route = useRoute();
 const router = useRouter();
-const processData = ref([]);
+const processData = ref<FlowChart.FlowChartNode[]>([]);
 const steps = ref(["选择碳排放因子", "碳足迹计算结果"]);
 
 // 计算参数配置相关
@@ -228,30 +231,66 @@ const selectedMethod = ref("IPCC");
 const energyFactors = ref([
   ...factorType.map(factor => ({
     energyType: factor.value,
-    selectedFactor: null,
+    selectedFactor: null as string | null,
     label: factor.label
   }))
 ]);
 
 // 获取单位标签
 const getUnitLabel = (unitValue: number) => {
-  const unit = IOUnitType.find(u => u.value === unitValue);
+  const unit = unitType.find(u => u.value === unitValue);
   return unit ? unit.label : "";
 };
 
 // 获取排放源标签
-const getEmissionSourceLabel = (type: string) => {
+const getEmissionSourceLabel = (type: number) => {
   const source = factorType.find(f => f.value === type);
   return source ? source.label : type;
 };
 
 // 上一步跳转
 const goToPreviousStep = () => {
-  router.push("/lca/inventory/materialIndex");
+  router.push(`/lca/inventory/productIndex/${projectId}`);
 };
 
 // 下一步跳转
 const goToNextStep = () => {
+  // 1. 检查计算方法是否已选择
+  if (!selectedMethod.value) {
+    ElMessage.warning("请先选择计算方法");
+    calcParamsVisible.value = true;
+    activeCalcTab.value = "method";
+    return;
+  }
+
+  // 2. 检查所有能源类型是否都选择了碳排因子
+  const unselectedFactors = energyFactors.value.filter(factor => !factor.selectedFactor);
+  if (unselectedFactors.length > 0) {
+    ElMessage.warning(`请为以下能源类型选择碳排因子：${unselectedFactors.map(f => f.label).join("、")}`);
+    calcParamsVisible.value = true;
+    activeCalcTab.value = "factors";
+    return;
+  }
+
+  // 3. 保存计算参数到 localStorage
+  const key = `calcParams_${projectId}`;
+  const calcParams = [
+    projectId,
+    ...energyFactors.value.map(factor => ({
+      factorType: factor.energyType,
+      factorId: factor.selectedFactor
+    }))
+  ];
+
+  try {
+    localStorage.setItem(key, JSON.stringify(calcParams));
+    console.log("计算参数已保存到 localStorage");
+  } catch (error) {
+    console.error("保存计算参数失败:", error);
+    ElMessage.error("保存计算参数失败");
+    return;
+  }
+
   router.push(`/lca/impact/dataResults/${projectId}`);
 };
 
@@ -260,44 +299,68 @@ onMounted(() => {
   console.log("组件挂载 - 开始加载数据");
   console.log("路由参数 projectId:", projectId);
 
-  // 获取对应项目且 objectType 为 2 的流程图数据（产品类型）
-  const productFlowChart = flowChartList.value.find(flow => {
-    console.log("检查流程图:", flow);
-    console.log("比较:", {
-      projectId: flow.projectId === projectId,
-      objectType: flow.objectType === "2" // 修改为产品类型
-    });
-    return flow.projectId === projectId && flow.objectType === "2";
-  });
-  console.log("找到的产品流程图:", productFlowChart);
+  // 先从 localStorage 中查找流程图数据
+  const flowKey = `flowChart_${projectId}_2_${route.params.id}`;
+  const savedFlowChart = localStorage.getItem(flowKey);
 
-  if (productFlowChart && productFlowChart.nodes) {
-    processData.value = productFlowChart.nodes;
-    console.log("成功加载节点数据:", processData.value);
+  if (savedFlowChart) {
+    // 如果找到本地存储的数据，直接使用
+    const flowChartData = JSON.parse(savedFlowChart);
+    processData.value = flowChartData.nodes;
+    console.log("从 localStorage 加载流程图数据:", processData.value);
   } else {
-    console.warn("未找到匹配的流程图数据或节点为空");
-    console.log("processData 将保持为空数组:", processData.value);
-  }
-});
+    // 如果没有找到本地存储的数据，从 flowChartList 中查找
+    const productFlowChart = flowChartList.value.find(flow => flow.projectId === projectId && flow.objectType === "2");
 
-// 监听路由变化，确保路由参数改变时重新加载数据
-watch(
-  () => route.params.projectId,
-  newProjectId => {
-    if (newProjectId) {
-      console.log("路由参数变化，重新加载数据");
-      const productFlowChart = flowChartList.value.find(flow => flow.projectId === newProjectId && flow.objectType === "2");
-      if (productFlowChart && productFlowChart.nodes) {
-        processData.value = productFlowChart.nodes;
-        console.log("重新加载后的节点数据:", processData.value);
-      }
+    if (productFlowChart && productFlowChart.nodes) {
+      processData.value = productFlowChart.nodes;
+      console.log("从 flowChartList 加载节点数据:", processData.value);
+    } else {
+      console.warn("未找到匹配的流程图数据");
     }
   }
-);
+
+  // 尝试从 localStorage 加载已保存的参数
+  const key = `calcParams_${projectId}`;
+  const savedParams = localStorage.getItem(key);
+
+  if (savedParams) {
+    try {
+      const params = JSON.parse(savedParams);
+      // 跳过第一个元素（projectId），遍历剩余的因子配置
+      params.slice(1).forEach((param: { factorType: number; factorId: string }) => {
+        const factor = energyFactors.value.find(f => f.energyType === param.factorType);
+        if (factor) {
+          factor.selectedFactor = param.factorId;
+        }
+      });
+    } catch (error) {
+      console.error("加载已保存的计算参数失败:", error);
+    }
+  }
+});
 
 // 打开计算参数配置窗口
 const openCalcParamsWindow = () => {
   calcParamsVisible.value = true;
+  // 尝试从 localStorage 加载已保存的参数
+  const key = `calcParams_${projectId}`;
+  const savedParams = localStorage.getItem(key);
+
+  if (savedParams) {
+    try {
+      const params = JSON.parse(savedParams);
+      // 跳过第一个元素（projectId），遍历剩余的因子配置
+      params.slice(1).forEach((param: { factorType: number; factorId: string }) => {
+        const factor = energyFactors.value.find(f => f.energyType === param.factorType);
+        if (factor) {
+          factor.selectedFactor = param.factorId;
+        }
+      });
+    } catch (error) {
+      console.error("加载已保存的计算参数失败:", error);
+    }
+  }
 };
 
 // 获取地区标签

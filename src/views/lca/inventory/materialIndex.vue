@@ -35,16 +35,20 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { EditPen } from "@element-plus/icons-vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import { materialType } from "@/utils/serviceDict";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
 
 const router = useRouter();
-const projectId = "1"; // 当前项目ID
+const route = useRoute();
+
+// 从路由参数中获取 projectId
+const projectId = route.params.projectId;
+
 const filterResult = ref({ state: "1" });
 const changeFilter = (val: typeof filterResult.value) => {
   filterResult.value = val;
   if (val.state === "2") {
     router.push({
-      path: "/lca/inventory/productIndex"
+      path: `/lca/inventory/productIndex/${projectId}`
     });
   }
 };
@@ -97,12 +101,12 @@ const steps = ["产品层次结构建模", "工艺流程建模"];
 
 // 上一步
 const goToPreviousStep = () => {
-  router.push("/lca/inventory");
+  router.push(`/lca/inventory/structureTree/${projectId}`);
 };
 
 // 下一步
 const goToNextStep = () => {
-  router.push(`/lca/impact/index/${projectId}`);
+  router.push(`/lca/inventory/productIndex/${projectId}`);
 };
 // 监听过滤器的变化
 
@@ -110,10 +114,9 @@ const goToNextStep = () => {
 const proTable = ref<ProTableInstance>();
 
 const goToModal = (row: any) => {
-  const id = row.id; // 物料或产品的ID
   let typeId = 1; // 默认值为2（产品建模）
   router.push({
-    path: `/lca/inventory/processFlow/${projectId}/${typeId}/${id}`
+    path: `/lca/inventory/processFlow/${projectId}/${typeId}/${row.id}`
   });
 };
 

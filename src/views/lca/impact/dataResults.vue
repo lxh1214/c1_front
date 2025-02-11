@@ -112,7 +112,7 @@
               <template v-if="row.inputNodes && row.inputNodes.length">
                 <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="consumption-container">
                   <div class="consumption-item">
-                    <span class="amount">{{ generateRandomCF() }}</span>
+                    <span class="amount">{{ getNodeCF(input.inputType) }}</span>
                     <span class="unit">kgCO2eq</span>
                   </div>
                   <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
@@ -121,7 +121,7 @@
               <template v-if="row.outputNodes && row.outputNodes.length">
                 <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="consumption-container">
                   <div class="consumption-item">
-                    <span class="amount">{{ generateRandomCF() }}</span>
+                    <span class="amount">{{ getNodeCF(output.outputName) }}</span>
                     <span class="unit">kgCO2eq</span>
                   </div>
                   <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
@@ -149,13 +149,24 @@ import { useEcharts } from "@/hooks/useEcharts";
 import { flowChartList } from "@/assets/mock/mockData";
 import { IOUnitType, factorType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
-import type { ProcessNode } from "@/api/interface";
+import { FlowChart } from "@/api/interface";
 
 const route = useRoute();
 const router = useRouter();
-const processData = ref<ProcessNode[]>([]);
+const processData = ref<FlowChart.FlowChartNode[]>([]);
 const steps = ref(["选择碳排放因子", "碳足迹计算结果"]);
 const echartsRef = ref<HTMLElement>();
+
+// 存储每个输入节点的碳足迹值
+const nodeCFMap = ref(new Map<string, number>());
+
+// 获取或生成节点的碳足迹值
+const getNodeCF = (nodeId: string) => {
+  if (!nodeCFMap.value.has(nodeId)) {
+    nodeCFMap.value.set(nodeId, Number((Math.random() * 100 + 100).toFixed(2)));
+  }
+  return nodeCFMap.value.get(nodeId);
+};
 
 // 获取单位标签
 const getUnitLabel = (unitValue: number) => {
@@ -164,7 +175,7 @@ const getUnitLabel = (unitValue: number) => {
 };
 
 // 获取排放源标签
-const getEmissionSourceLabel = (type: string) => {
+const getEmissionSourceLabel = (type: number) => {
   const source = factorType.find(f => f.value === type);
   return source ? source.label : type;
 };
@@ -179,22 +190,30 @@ const goToNextStep = () => {
   router.push("/lca/interpretation");
 };
 
-const generateRandomCF = () => {
-  return (Math.random() * 100 + 100).toFixed(2);
-};
-
 onMounted(() => {
   const projectId = route.params.id as string;
   console.log("组件挂载 - 开始加载数据");
   console.log("路由参数 projectId:", projectId);
 
-  // 获取对应项目且 objectType 为 2 的流程图数据（产品类型）
-  const productFlowChart = flowChartList.value.find(flow => {
-    return flow.projectId === projectId && flow.objectType === "2";
-  });
+  // 先从 localStorage 中查找流程图数据
+  const key = `flowChart_${projectId}_2_${route.params.id}`;
+  const savedFlowChart = localStorage.getItem(key);
 
-  if (productFlowChart && productFlowChart.nodes) {
-    processData.value = productFlowChart.nodes;
+  if (savedFlowChart) {
+    // 如果找到本地存储的数据，直接使用
+    const flowChartData = JSON.parse(savedFlowChart);
+    processData.value = flowChartData.nodes;
+    console.log("从 localStorage 加载流程图数据:", processData.value);
+  } else {
+    // 如果没有找到本地存储的数据，从 flowChartList 中查找
+    const productFlowChart = flowChartList.value.find(flow => flow.projectId === projectId && flow.objectType === "2");
+
+    if (productFlowChart && productFlowChart.nodes) {
+      processData.value = productFlowChart.nodes;
+      console.log("从 flowChartList 加载节点数据:", processData.value);
+    } else {
+      console.warn("未找到匹配的流程图数据");
+    }
   }
 
   // 初始化图表
@@ -216,12 +235,9 @@ watch(
 
 // 计算每个工艺的总碳足迹
 const processTotalCF = computed(() => {
-  return processData.value.map(process => {
-    // 为每个输入节点生成一个固定的碳足迹值
-    const inputCFs = process.inputNodes.map(() => Number(generateRandomCF()));
-    const total = inputCFs.reduce((sum, cf) => {
-      return sum + cf;
-    }, 0);
+  return processData.value.map((process: { inputNodes: any[]; process: { processName: any } }) => {
+    const inputCFs = process.inputNodes.map(input => getNodeCF(input.inputType) || 0);
+    const total = inputCFs.reduce((sum: number, cf: number) => sum + cf, 0);
     return {
       name: process.process.processName,
       value: Number(total.toFixed(2))
@@ -247,7 +263,7 @@ const initChart = () => {
     },
     xAxis: {
       type: "category",
-      data: processTotalCF.value.map(item => item.name),
+      data: processTotalCF.value.map((item: { name: any }) => item.name),
       axisLabel: {
         interval: 0,
         rotate: 45,
@@ -264,7 +280,7 @@ const initChart = () => {
       {
         type: "bar",
         barWidth: "45px",
-        data: processTotalCF.value.map(item => item.value),
+        data: processTotalCF.value.map((item: { value: any }) => item.value),
         itemStyle: {
           color: "#C5D8FF",
           borderRadius: [12, 12, 0, 0]

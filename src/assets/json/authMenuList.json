@@ -219,7 +219,7 @@
       },
       "children": [
         {
-          "path": "/lca/purposeScope",
+          "path": "/lca/purposeScope/:projectId",
           "name": "purposeScope",
           "component": "/lca/purposeScope/index",
           "meta": {
@@ -233,9 +233,9 @@
           }
         },
         {
-          "path": "/lca/inventory/",
+          "path": "/lca/inventory",
           "name": "inventory",
-          "redirect": "/lca/inventory/structureTree",
+          "redirect": "/lca/inventory/structureTree/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "清单分析",
@@ -243,16 +243,18 @@
             "isHide": false,
             "isFull": false,
             "isAffix": false,
-            "isKeepAlive": true
+            "isKeepAlive": true,
+            "activeMenu": "/lca/inventory"
           },
           "children": [
             {
-              "path": "/lca/inventory/structureTree",
+              "path": "/lca/inventory/structureTree/:projectId",
               "name": "structureTree",
               "component": "/lca/inventory/structureTree",
               "meta": {
                 "icon": "Menu",
                 "title": "产品层次结构建模",
+                "activeMenu": "/lca/inventory",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -261,12 +263,13 @@
               }
             },
             {
-              "path": "/lca/inventory/materialIndex",
+              "path": "/lca/inventory/materialIndex/:projectId",
               "name": "materialIndex",
               "component": "/lca/inventory/materialIndex",
               "meta": {
                 "icon": "Menu",
                 "title": "物料工艺流程建模列表",
+                "activeMenu": "/lca/inventory",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -275,12 +278,13 @@
               }
             },
             {
-              "path": "/lca/inventory/productIndex",
+              "path": "/lca/inventory/productIndex/:projectId",
               "name": "productIndex",
               "component": "/lca/inventory/productIndex",
               "meta": {
                 "icon": "Menu",
                 "title": "产品工艺流程建模列表",
+                "activeMenu": "/lca/inventory",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -295,6 +299,7 @@
               "meta": {
                 "icon": "Menu",
                 "title": "工艺流程建模",
+                "activeMenu": "/lca/inventory",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -305,7 +310,7 @@
           ]
         },
         {
-          "path": "/lca/impact",
+          "path": "/lca/impact/index/:id",
           "name": "impact",
           "component": "/lca/impact/index",
           "meta": {

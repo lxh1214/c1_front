@@ -1,8 +1,228 @@
 <template>
-  <div>
-    <h1>目的与范围</h1>
-    <p>此界面功能暂未开发</p>
+  <div class="purpose-scope-container">
+    <div class="form-container">
+      <el-form ref="formRef" :model="formData" :rules="rules" label-width="140px" class="purpose-form">
+        <!-- 项目基本信息 -->
+        <div class="form-section">
+          <h2 class="section-title">项目基本信息</h2>
+          <el-form-item label="项目编号" prop="projectId">
+            <el-input v-model="formData.projectId" disabled />
+          </el-form-item>
+          <el-form-item label="项目名称" prop="projectName">
+            <el-input v-model="formData.projectName" disabled />
+          </el-form-item>
+          <el-form-item label="项目目的" prop="purpose">
+            <el-input v-model="formData.purpose" type="textarea" :rows="3" disabled />
+          </el-form-item>
+        </div>
+
+        <!-- 产品信息 -->
+        <div class="form-section">
+          <h2 class="section-title">产品信息</h2>
+          <el-form-item label="产品编号" prop="productId">
+            <el-input v-model="formData.productId" disabled />
+          </el-form-item>
+          <el-form-item label="产品名称" prop="productName">
+            <el-input v-model="formData.productName" disabled />
+          </el-form-item>
+        </div>
+
+        <!-- 评价范围 -->
+        <div class="form-section">
+          <h2 class="section-title">评价范围</h2>
+          <el-form-item label="系统边界" prop="systemBoundary">
+            <el-select v-model="formData.systemBoundary" placeholder="请选择系统边界">
+              <el-option label="从摇篮到大门" value="从摇篮到大门" />
+              <el-option label="从摇篮到坟墓" value="从摇篮到坟墓" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="功能单位" prop="functionalUnit">
+            <el-input v-model="formData.functionalUnit" placeholder="请输入功能单位" />
+          </el-form-item>
+          <el-form-item label="数据采集时间" prop="dataCollectionTime">
+            <el-date-picker
+              v-model="formData.dataCollectionTime"
+              type="daterange"
+              range-separator="-"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+            />
+          </el-form-item>
+        </div>
+
+        <!-- 评价方法 -->
+        <div class="form-section">
+          <h2 class="section-title">评价方法</h2>
+          <el-form-item label="核算依据" prop="accountingBasis">
+            <el-select v-model="formData.accountingBasis" placeholder="请选择核算依据">
+              <el-option label="ISO 14067 : 2018" value="ISO 14067 : 2018" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="核算方法" prop="accountingMethod">
+            <el-select v-model="formData.accountingMethod" placeholder="请选择核算方法">
+              <el-option label="碳排因子法" value="碳排因子法" />
+            </el-select>
+          </el-form-item>
+        </div>
+
+        <!-- 数据要求 -->
+        <div class="form-section">
+          <h2 class="section-title">数据要求</h2>
+          <el-form-item label="数据取舍原则" prop="dataPrinciple">
+            <el-input v-model="formData.dataPrinciple" type="textarea" :rows="3" placeholder="请输入数据取舍原则" />
+          </el-form-item>
+          <el-form-item label="数据质量要求" prop="dataQuality">
+            <el-input v-model="formData.dataQuality" type="textarea" :rows="3" placeholder="请输入数据质量要求" />
+          </el-form-item>
+        </div>
+
+        <!-- 按钮 -->
+        <div class="form-actions">
+          <el-button type="primary" @click="handleSubmit">保存</el-button>
+          <el-button @click="handleReset">重置</el-button>
+          <el-button type="primary" @click="handleNext">下一步</el-button>
+        </div>
+      </el-form>
+    </div>
   </div>
 </template>
 
-<script setup></script>
+<script setup lang="ts">
+import { ref, onMounted } from "vue";
+import { ElMessage } from "element-plus";
+import { useRouter } from "vue-router";
+
+const formRef = ref();
+const router = useRouter();
+
+// 表单数据
+const formData = ref({
+  projectId: "1",
+  projectName: "高压开关柜碳足迹核算项目",
+  purpose:
+    "找出高压开关柜生产和使用过程中碳排放较高的环节（如金属材料生产、电力消耗、SF₆ 绝缘气体泄漏等），为企业优化生产提供数据支持。",
+  productId: "PD001",
+  productName: "高压开关柜",
+  systemBoundary: "",
+  functionalUnit: "",
+  dataCollectionTime: [],
+  accountingBasis: "ISO 14067 : 2018",
+  accountingMethod: "碳排因子法",
+  dataPrinciple: "",
+  dataQuality: ""
+});
+
+// 表单验证规则
+const rules = {
+  systemBoundary: [{ required: true, message: "请选择系统边界", trigger: "change" }],
+  functionalUnit: [{ required: true, message: "请输入功能单位", trigger: "blur" }],
+  dataCollectionTime: [{ required: true, message: "请选择数据采集时间", trigger: "change" }],
+  accountingBasis: [{ required: true, message: "请选择核算依据", trigger: "change" }],
+  accountingMethod: [{ required: true, message: "请选择核算方法", trigger: "change" }],
+  dataPrinciple: [{ required: true, message: "请输入数据取舍原则", trigger: "blur" }],
+  dataQuality: [{ required: true, message: "请输入数据质量要求", trigger: "blur" }]
+};
+
+// 组件挂载时从 localStorage 恢复数据
+onMounted(() => {
+  const savedData = localStorage.getItem(`purposeScopeData_${formData.value.projectId}`);
+  if (savedData) {
+    const parsedData = JSON.parse(savedData);
+    formData.value = { ...formData.value, ...parsedData };
+  }
+});
+
+// 提交表单
+const handleSubmit = async () => {
+  if (!formRef.value) return;
+
+  try {
+    await formRef.value.validate();
+    // 保存到 localStorage
+    localStorage.setItem(`purposeScopeData_${formData.value.projectId}`, JSON.stringify(formData.value));
+    ElMessage({
+      type: "success",
+      message: "保存成功"
+    });
+  } catch (error) {
+    ElMessage({
+      type: "error",
+      message: "请完善必填项"
+    });
+  }
+};
+
+// 重置表单
+const handleReset = () => {
+  if (formRef.value) {
+    formRef.value.resetFields();
+  }
+};
+
+// 下一步
+const handleNext = async () => {
+  if (!formRef.value) return;
+
+  try {
+    await formRef.value.validate();
+    // 保存到 localStorage
+    localStorage.setItem(`purposeScopeData_${formData.value.projectId}`, JSON.stringify(formData.value));
+    // 跳转到清单分析界面
+    router.push(`/lca/inventory/structureTree/${formData.value.projectId}`);
+  } catch (error) {
+    ElMessage({
+      type: "error",
+      message: "请完善必填项"
+    });
+  }
+};
+</script>
+
+<style scoped>
+.purpose-scope-container {
+  min-height: calc(100vh - 84px);
+  padding: 20px;
+  background-color: #f5f7fa;
+}
+.form-container {
+  max-width: 1300px;
+  padding: 30px;
+  margin: 0 auto;
+  background-color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
+}
+.form-section {
+  padding-bottom: 20px;
+  margin-bottom: 30px;
+  border-bottom: 1px solid #ebeef5;
+}
+.section-title {
+  padding-left: 10px;
+  margin-bottom: 20px;
+  font-size: 18px;
+  font-weight: 500;
+  color: #303133;
+  border-left: 4px solid #009688;
+}
+.form-actions {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  margin-top: 40px;
+}
+:deep(.el-input.is-disabled .el-input__wrapper) {
+  background-color: #f5f7fa;
+}
+:deep(.el-textarea.is-disabled .el-textarea__inner) {
+  background-color: #f5f7fa;
+}
+:deep(.el-form-item) {
+  margin-bottom: 22px;
+}
+:deep(.el-date-editor.el-input__wrapper) {
+  width: 100%;
+}
+</style>
