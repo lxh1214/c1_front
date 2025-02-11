@@ -44,6 +44,13 @@ export namespace Login {
   }
 }
 
+export namespace User {
+  export interface ResUser {
+    userName: string;
+    password: string;
+  }
+}
+
 //工艺管理模块
 export namespace Process {
   export interface ResProcess {
@@ -66,6 +73,7 @@ export namespace Equipment {
     functionDescription: string; // 功能描述
     safetyInstructions: string; // 操作文本
     createTime?: string; // 创建时间
+    owner?: string;
   }
 }
 
@@ -105,6 +113,7 @@ export namespace Product {
     description: string; // 产品描述
     createTime?: string; // 创建时间
     treeId: string; //对应的产品结构树id
+    owner?: string;
   }
 }
 
@@ -151,15 +160,64 @@ export namespace Material {
     createTime?: string; // 创建时间
     treeId?: string; //对应的物料结构树id
     status?: number;
+    owner?: string;
   }
 }
 
 /**物料管理模块接口 */
 export namespace Project {
+  export interface outPCF {
+    /**project中涉及到的外购物料id（material编号） */
+    outMaterialID: string;
+    PCF: number;
+    /**0：未申请，1：正在审核，2：审核通过，3：审核失败 */
+    status: number;
+  }
   export interface ResProject {
-    id: string; // 项目唯一标识
-    materialId: string; // 产品编号
-    materialName: string; // 项目时间范围
+    /**项目唯一标识 */
+    id: string;
+    /**用户编号 */
+    userName: string;
+    /**产品编号 */
+    productId: string;
+    /**项目开始时间 */
+    projectStart: string;
+    /**项目结束时间 */
+    projectEnd: string;
+    /**外购产品对应PCF序列 */
+    outPCFs: outPCF[];
+  }
+}
+
+/**数据请求记录接口 */
+export namespace PCFrequest {
+  export interface ResPCFrequest {
+    /**请求唯一标识 */
+    id: string;
+    /**请求发起方编号 */
+    startUser: string;
+    /**请求接收方编号 */
+    endUser: string;
+    /**该数据请求对应的项目编号 */
+    projectId: string;
+    /**申请获取PCF的外购产品MPpair编号 */
+    MPpairId: string;
+    /**申请时间 */
+    requestTime: string;
+    /**1代表接受，2代表拒绝 */
+    status?: number;
+  }
+}
+
+/**材料与产品的对应关系 */
+export namespace MPpair {
+  export interface ResMPpair {
+    /**请求唯一标识 */
+    id: string;
+    /**材料id */
+    materialId: string;
+    /**产品id */
+    productId: string;
   }
 }
 

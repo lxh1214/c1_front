@@ -10,8 +10,23 @@ import {
   ProductTree,
   Allocation,
   FlowChart,
-  ProcessNode
+  ProcessNode,
+  User,
+  Project,
+  MPpair,
+  PCFrequest
 } from "@/api/interface";
+
+export const userList = ref<Partial<User.ResUser>[]>([
+  {
+    userName: "admin",
+    password: "123456"
+  },
+  {
+    userName: "user",
+    password: "123456"
+  }
+]);
 
 export const processList = ref<Partial<Process.ResProcess>[]>([
   {
@@ -215,7 +230,8 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     productName: "高压开关柜",
     description: "用于电力系统中高压设备的控制和保护。",
     createTime: "2023-12-01 10:00:00",
-    treeId: "1" // 关联的产品结构树 ID
+    treeId: "1", // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
     id: "2",
@@ -223,7 +239,8 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     productName: "中压开关柜",
     description: "适用于电力系统中的中压设备，提供安全稳定的运行保障。",
     createTime: "2023-12-02 11:30:00",
-    treeId: "2" // 关联的产品结构树 ID
+    treeId: "2", // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
     id: "3",
@@ -231,11 +248,39 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     productName: "低压开关柜",
     description: "广泛应用于配电系统中的低压设备，支持定制化功能。",
     createTime: "2023-12-03 14:00:00",
-    treeId: "3" // 关联的产品结构树 ID
+    treeId: "3", // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "4",
+    productId: "P004",
+    productName: "绝缘板",
+    description: "隔离电流、防止漏电、提高设备安全性。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "2", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "5",
+    productId: "P005",
+    productName: "螺钉",
+    description: "固定作用。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "3", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "6",
+    productId: "P006",
+    productName: "废钢",
+    description: "主要原材料。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "4", // 关联的产品结构树 ID
+    owner: "user"
   }
 ]);
 
-// 产品结构树
+/**产品结构树 */
 export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
   {
     id: "1",
@@ -254,10 +299,51 @@ export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
       { source: "-1", target: "2" },
       { source: "1", target: "6" }
     ]
+  },
+  {
+    id: "2",
+    treeId: "T002",
+    treeType: "1", // 产品结构树类型，1为零部件，2为产品
+    node: [
+      { index: "-1", position: { x: 100, y: 100 } },
+      { index: "16", position: { x: 92, y: 300 } }
+    ],
+    edge: [{ source: "-1", target: "16" }]
+  },
+  {
+    id: "3",
+    treeId: "T003",
+    treeType: "1", // 产品结构树类型，1为零部件，2为产品
+    node: [
+      { index: "-1", position: { x: 100, y: 100 } },
+      { index: "6", position: { x: 92, y: 300 } }
+    ],
+    edge: [{ source: "-1", target: "6" }]
+  },
+  {
+    id: "4",
+    treeId: "T004",
+    treeType: "1", // 产品结构树类型，1为零部件，2为产品
+    node: [{ index: "-1", position: { x: 100, y: 100 } }],
+    edge: []
   }
 ]);
 
-//物料，自制物料需要注明原材料，外购物料需要注明供应商
+export const projectList = ref<Partial<Project.ResProject>[]>([
+  {
+    id: "1",
+    userName: "admin",
+    productId: "1",
+    projectStart: "2025-1-1",
+    projectEnd: "2025-2-1",
+    outPCFs: [
+      { outMaterialID: "5", PCF: 256, status: 2 },
+      { outMaterialID: "2", PCF: 0, status: 1 },
+      { outMaterialID: "6", PCF: 0, status: 0 }
+    ]
+  }
+]);
+
 export const materialList = ref<Partial<Material.ResMaterial>[]>([
   {
     id: "1",
@@ -267,7 +353,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     sourceType: 1, // 自制
     processIds: ["5", "4", "3"], // 关联的工艺流程ID
     createTime: "2023-12-01 10:00:00",
-    treeId: "3" // 关联的产品结构树 ID
+    treeId: "3", // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
     id: "2",
@@ -277,7 +364,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialType: 1, // 零件
     sourceType: 2, // 外购
     createTime: "2023-12-02 11:30:00",
-    status: 1 //状态1同意2正在审核3未通过4未发送
+    status: 1, // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
     id: "3",
@@ -287,7 +375,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialType: 2, // 部件
     sourceType: 2, // 外购
     createTime: "2023-12-03 14:00:00",
-    status: 2 //状态1同意2正在审核3未通过4未发送
+    status: 2, // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
     id: "4",
@@ -297,7 +386,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     sourceType: 1, // 自制
     processIds: ["1", "2"],
     createTime: "2023-12-04 15:00:00",
-    treeId: "2" // 关联的产品结构树 ID
+    treeId: "2", // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
     id: "5",
@@ -307,7 +397,9 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialType: 3, // 原材料
     sourceType: 2, // 外购
     createTime: "2023-12-05 16:00:00",
-    status: 3 //状态1同意2正在审核3未通过4未发送
+    status: 3, // 关联的产品结构树 ID
+    treeId: "2", // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
     id: "6",
@@ -317,7 +409,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialType: 3, // 部件
     sourceType: 2, // 外购
     createTime: "2023-12-03 18:00:00",
-    status: 4 //状态1同意2正在审核3未通过4未发送
+    status: 4, // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
     id: "7",
@@ -327,8 +420,118 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialType: 3, // 部件
     sourceType: 2, // 外购
     createTime: "2023-12-07 18:00:00",
-    status: 1 //状态1同意2正在审核3未通过4未发送
+    status: 1, // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "8",
+    materialId: "M008",
+    materialName: "钢管",
+    materialType: 3, // 原材料
+    sourceType: 1, // 自制
+    processIds: ["6", "7", "8"],
+    createTime: "2023-12-06 08:00:00",
+    treeId: "4", // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "9",
+    materialId: "M009",
+    materialName: "电缆",
+    materialType: 1, // 零件
+    sourceType: 1, // 自制
+    processIds: ["2", "3", "5"],
+    createTime: "2023-12-08 09:15:00",
+    treeId: "5", // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "10",
+    materialId: "M010",
+    materialName: "玻璃",
+    materialType: 2, // 部件
+    sourceType: 1, // 自制
+    processIds: ["3", "4"],
+    createTime: "2023-12-09 10:45:00",
+    treeId: "6", // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "11",
+    materialId: "M011",
+    materialName: "钣金",
+    materialType: 3, // 原材料
+    sourceType: 1, // 自制
+    processIds: ["2", "5"],
+    createTime: "2023-12-10 11:30:00",
+    treeId: "7", // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "12",
+    materialId: "M012",
+    materialName: "硅胶",
+    supplierId: "4",
+    materialType: 3, // 原材料
+    sourceType: 2, // 外购
+    createTime: "2023-12-11 13:00:00",
+    status: 2, // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "13",
+    materialId: "M013",
+    materialName: "水泥",
+    supplierId: "5",
+    materialType: 3, // 原材料
+    sourceType: 2, // 外购
+    createTime: "2023-12-12 14:30:00",
+    status: 3, // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "14",
+    materialId: "M014",
+    materialName: "钛合金",
+    materialType: 3, // 原材料
+    sourceType: 1, // 自制
+    processIds: ["4", "5", "6"],
+    createTime: "2023-12-13 16:00:00",
+    treeId: "8", // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "15",
+    materialId: "M015",
+    materialName: "铜线",
+    materialType: 2, // 部件
+    sourceType: 2, // 外购
+    supplierId: "7",
+    createTime: "2023-12-14 17:30:00",
+    status: 4, // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "16",
+    materialId: "M016",
+    materialName: "环氧树脂",
+    materialType: 3, // 原材料
+    sourceType: 2, // 外购
+    supplierId: "4",
+    createTime: "2023-12-14 17:30:00",
+    status: 4, // 关联的产品结构树 ID
+    owner: "user"
   }
+]);
+export const MPpairList = ref<Partial<MPpair.ResMPpair>[]>([
+  { id: "1", materialId: "5", productId: "4" },
+  { id: "2", materialId: "2", productId: "5" },
+  { id: "3", materialId: "6", productId: "6" }
+]);
+
+export const PCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([
+  { id: "1", startUser: "user", endUser: "admin", projectId: "1", MPpairId: "1", requestTime: "2022-01-01" },
+  { id: "2", startUser: "admin", endUser: "user", projectId: "1", MPpairId: "2", requestTime: "2022-01-01" }
 ]);
 
 export const allocationList = ref<Partial<Allocation.AllocationList>[]>([

@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="产品列表" :columns="columns" :data="productList">
+    <ProTable ref="proTable" title="产品列表" :columns="columns" :data="productList_out">
       <!-- 表格 header 按钮 -->
       <template #tableHeader="scope">
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增产品</el-button>
@@ -38,11 +38,18 @@ import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
 
 const router = useRouter();
 const proTable = ref<ProTableInstance>();
+const userName = ref("");
 const toDetail_structure = (row: any) => {
   router.push({
     path: `/basicData/productConfig/product/detail_structure/${row.productId}`
   });
 };
+
+const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+if (userInfo.userName) {
+  userName.value = userInfo.userName;
+}
+const productList_out = productList.value.filter(item => item.owner === userName.value);
 
 // 在 methods 中添加跳转方法
 const handleProcessClick = (row: any) => {
