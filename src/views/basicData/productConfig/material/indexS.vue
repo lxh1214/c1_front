@@ -16,6 +16,7 @@
       <template #operation="scope">
         <el-button type="primary" link :icon="EditPen" @click="toDetail(scope.row)">工艺流程</el-button>
         <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="toDetail_structure(scope.row)">物料结构</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
@@ -176,5 +177,11 @@ const openDrawerStatic = (title: string, row: Partial<Material.ResMaterial> = {}
     row: { ...row } // 静态模式下仅操作此行数据
   };
   drawerRef.value?.acceptParams(params);
+};
+
+const toDetail_structure = (row: any) => {
+  router.push({
+    path: `/basicData/productConfig/material/detail_structure/${row.materialId}`
+  });
 };
 </script>

@@ -9,7 +9,7 @@
       </div>
       <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
-    <ProTable ref="proTable" title="自制物料列表" :columns="columns" :data="selfMaterialList">
+    <ProTable ref="proTable" title="外购物料列表" :columns="columns" :data="selfMaterialList">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
@@ -19,7 +19,7 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">工艺流程建模</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">请求外部数据</el-button>
       </template>
     </ProTable>
     <ImportExcel ref="dialogRef" />
@@ -52,11 +52,7 @@ const changeFilter = (val: typeof filterResult.value) => {
     });
   }
 };
-// const toDetail = (row: any) => {
-//   router.push({
-//     path: `/basicData/productConfig/material/detail/${row.id}`
-//   });
-// };
+
 const selfMaterialList = ref<Partial<Material.ResMaterial>[]>([
   {
     id: "1",
@@ -97,7 +93,7 @@ const filterData = [
   }
 ];
 
-const steps = ["产品层次结构建模", "工艺流程建模"];
+const steps = ["外购部件PCF请求", "工艺流程建模"];
 
 // 上一步
 const goToPreviousStep = () => {
@@ -106,7 +102,7 @@ const goToPreviousStep = () => {
 
 // 下一步
 const goToNextStep = () => {
-  router.push(`/lca/inventory/productIndex/${projectId}`);
+  router.push(`/lca/impact/index/${projectId}`);
 };
 // 监听过滤器的变化
 

@@ -86,11 +86,11 @@ const filterData = [
   }
 ];
 
-const steps = ["产品层次结构建模", "工艺流程建模"];
+const steps = ["外购部件PCF请求", "工艺流程建模"];
 
 // 上一步
 const goToPreviousStep = () => {
-  router.push(`/lca/inventory/materialIndex/${projectId}`);
+  router.push(`/lca/inventory/structureTree/${projectId}`);
 };
 
 // 下一步

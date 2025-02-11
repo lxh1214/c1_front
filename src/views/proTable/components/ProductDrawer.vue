@@ -36,7 +36,7 @@
 import { ref, reactive } from "vue";
 import { ElMessage, FormInstance } from "element-plus";
 import { Product } from "@/api/interface";
-import { productList } from "@/assets/mock/mockData";
+import { productList, productTree } from "@/assets/mock/mockData";
 
 const rules = reactive({
   productId: [{ required: true, message: "请输入产品编号", trigger: "blur" }], // 产品编号
@@ -85,6 +85,18 @@ const handleSubmit = () => {
       if (drawerProps.value.title === "新增") {
         drawerProps.value.row.id = Date.now().toString();
         drawerProps.value.row.createTime = formatDate(new Date());
+        // productTree新增树根
+        let maxId = productTree.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
+        let newId = (maxId + 1).toString();
+        let treeId = `T00${newId}`;
+        productTree.value.push({
+          id: newId,
+          treeId: treeId,
+          treeType: "2",
+          node: [{ index: "-1", position: { x: 100, y: 100 } }],
+          edge: []
+        });
+        drawerProps.value.row.treeId = newId;
         productList.value.push({ ...drawerProps.value.row });
       }
       //静态数组编辑数据

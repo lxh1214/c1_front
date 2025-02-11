@@ -7,7 +7,7 @@ import {
   Supplier,
   Product,
   Material,
-  Product_Tree,
+  ProductTree,
   Allocation,
   FlowChart,
   ProcessNode
@@ -195,6 +195,15 @@ export const supplierList = ref<Partial<Supplier.ResSupplier>[]>([
     contactEmail: "15723412@qq.com",
     contactPhone: "15459823686",
     createTime: "2023-12-05 16:00:00"
+  },
+  {
+    id: "6",
+    supplierLicense: "94120000ODZGDNL4",
+    supplierName: "永济钢铁回收处理厂",
+    contactName: "张明",
+    contactEmail: "89227243@qq.com",
+    contactPhone: "13478546211",
+    createTime: "2023-12-05 16:01:00"
   }
 ]);
 
@@ -227,86 +236,28 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
 ]);
 
 // 产品结构树
-export const productTree = ref<Partial<Product_Tree.ResProduct_Tree>[]>([
+export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
   {
     id: "1",
     treeId: "T001",
-    tree: {
-      index: "-1",
-      children: [
-        {
-          index: "1"
-        },
-        {
-          index: "5"
-        },
-        {
-          index: "4",
-          children: [
-            {
-              index: "2"
-            },
-            {
-              index: "3"
-            }
-          ]
-        }
-      ]
-    }
-  },
-  {
-    id: "2",
-    treeId: "T002",
-    tree: {
-      index: "-1",
-      children: [
-        {
-          index: "1",
-          children: [
-            {
-              index: "4",
-              children: [
-                {
-                  index: "5"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          index: "2"
-        },
-        {
-          index: "3"
-        }
-      ]
-    }
-  },
-  {
-    id: "3",
-    treeId: "T003",
-    tree: {
-      index: "-1",
-      children: [
-        {
-          index: "1",
-          children: [
-            {
-              index: "4",
-              children: [
-                {
-                  index: "5"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
+    treeType: "2", // 产品结构树类型，1为零部件，2为产品
+    node: [
+      { index: "-1", position: { x: 100, y: 100 } },
+      { index: "1", position: { x: 300, y: 300 } },
+      { index: "5", position: { x: -50, y: 300 } },
+      { index: "2", position: { x: 125, y: 300 } },
+      { index: "6", position: { x: 300, y: 500 } }
+    ],
+    edge: [
+      { source: "-1", target: "1" },
+      { source: "-1", target: "5" },
+      { source: "-1", target: "2" },
+      { source: "1", target: "6" }
+    ]
   }
 ]);
 
-//物料
+//物料，自制物料需要注明原材料，外购物料需要注明供应商
 export const materialList = ref<Partial<Material.ResMaterial>[]>([
   {
     id: "1",
@@ -315,7 +266,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialType: 3, // 原材料
     sourceType: 1, // 自制
     processIds: ["5", "4", "3"], // 关联的工艺流程ID
-    createTime: "2023-12-01 10:00:00"
+    createTime: "2023-12-01 10:00:00",
+    treeId: "3" // 关联的产品结构树 ID
   },
   {
     id: "2",
@@ -324,7 +276,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     supplierId: "1",
     materialType: 1, // 零件
     sourceType: 2, // 外购
-    createTime: "2023-12-02 11:30:00"
+    createTime: "2023-12-02 11:30:00",
+    status: 1 //状态1同意2正在审核3未通过4未发送
   },
   {
     id: "3",
@@ -333,7 +286,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     supplierId: "2",
     materialType: 2, // 部件
     sourceType: 2, // 外购
-    createTime: "2023-12-03 14:00:00"
+    createTime: "2023-12-03 14:00:00",
+    status: 2 //状态1同意2正在审核3未通过4未发送
   },
   {
     id: "4",
@@ -342,7 +296,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialType: 2, // 部件
     sourceType: 1, // 自制
     processIds: ["1", "2"],
-    createTime: "2023-12-04 15:00:00"
+    createTime: "2023-12-04 15:00:00",
+    treeId: "2" // 关联的产品结构树 ID
   },
   {
     id: "5",
@@ -351,7 +306,28 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     supplierId: "3",
     materialType: 3, // 原材料
     sourceType: 2, // 外购
-    createTime: "2023-12-05 16:00:00"
+    createTime: "2023-12-05 16:00:00",
+    status: 3 //状态1同意2正在审核3未通过4未发送
+  },
+  {
+    id: "6",
+    materialId: "M006",
+    materialName: "废钢",
+    supplierId: "6",
+    materialType: 3, // 部件
+    sourceType: 2, // 外购
+    createTime: "2023-12-03 18:00:00",
+    status: 4 //状态1同意2正在审核3未通过4未发送
+  },
+  {
+    id: "7",
+    materialId: "M007",
+    materialName: "灰白油漆",
+    supplierId: "6",
+    materialType: 3, // 部件
+    sourceType: 2, // 外购
+    createTime: "2023-12-07 18:00:00",
+    status: 1 //状态1同意2正在审核3未通过4未发送
   }
 ]);
 
