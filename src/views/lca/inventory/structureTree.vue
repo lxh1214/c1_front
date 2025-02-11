@@ -70,13 +70,13 @@
   </div>
 </template>
 
-<script lang="ts" setup>
+<script lang="tsx" setup name="useProtable">
 import { onMounted, ref } from "vue";
 import { VueFlow, type Node, type Edge, useVueFlow } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
 import { productTree, materialList, productList, projectList, PCFrequestList, MPpairList } from "@/assets/mock/mockData";
 import { computed } from "vue";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
 import productNode_homeMade from "@/views/proTable/components/productNode_homeMade.vue";
 import productNode_outBuy from "@/views/proTable/components/productNode_outBuy.vue";
 import productNode_outBuy1 from "@/views/proTable/components/productNode_outbuy1.vue";
@@ -93,8 +93,9 @@ interface Memo {
 
 const steps = ref(["外购部件PCF请求", "工艺流程建模"]);
 const router = useRouter();
+const route = useRoute();
 /**当前指定的project编号 */
-const currentProjectId = "1";
+const currentProjectId = route.params.projectId;
 const project = computed(() => projectList.value.find(item => item.id === currentProjectId));
 /**项目对应产品 */
 const product = computed(() => productList.value.find(item => item.id === project.value?.productId));
@@ -170,11 +171,11 @@ const InformationWindowRef = ref<InstanceType<typeof Structure_Information> | nu
 const OutMaterialWindowRef = ref<InstanceType<typeof OutMaterial_Information> | null>(null);
 
 const goToPreviousStep = () => {
-  router.push("/lca/purposeScope");
+  router.push(`/lca/purposeScope/${currentProjectId}`);
 };
 /**下一步跳转 */
 const goToNextStep = () => {
-  router.push("/lca/inventory/materialIndex");
+  router.push(`/lca/inventory/materialIndex/${currentProjectId}`);
 };
 /**管理按钮事件 */
 function handleMemo(memo: any) {

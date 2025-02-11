@@ -452,53 +452,15 @@ select {
 .vue-flow__node-default {
   padding: 20px;
   background: #e6f5f3;
-  border: 2px solid var(--el-color-primary);
+  border: 1px solid var(--el-color-primary);
   border-radius: 8px;
   box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
   transition: all 0.3s ease;
-}
-.vue-flow__node-default:hover {
-  box-shadow: 0 4px 16px 0 rgb(0 0 0 / 20%);
-  transform: translateY(-2px);
 }
 .node-label {
   display: block;
   font-size: 13px;
   font-weight: 600;
   color: var(--el-color-primary);
-}
-.custom-dialog {
-  border-radius: 8px;
-}
-.custom-dialog :deep(.el-dialog__header) {
-  padding: 20px;
-  margin: 0;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-}
-.custom-dialog :deep(.el-dialog__title) {
-  font-size: 16px;
-  font-weight: 600;
-}
-.custom-dialog :deep(.el-dialog__body) {
-  padding: 20px;
-}
-.custom-dialog :deep(.el-dialog__footer) {
-  padding: 10px 20px 20px;
-  border-top: 1px solid var(--el-border-color-lighter);
-}
-.custom-dialog :deep(.el-table) {
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 4px;
-}
-.custom-dialog :deep(.el-input__wrapper) {
-  box-shadow: 0 0 0 1px var(--el-border-color);
-}
-.custom-dialog :deep(.el-input__wrapper:hover) {
-  box-shadow: 0 0 0 1px var(--el-color-primary);
-}
-.dialog-footer {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
 }
 </style>
