@@ -4,7 +4,7 @@
       <el-form-item label="输入PCF值" class="input-item">
         <el-input v-model="inputValue" placeholder="请输入PCF值" type="number">
           <template #suffix>
-            <span>CO₂e</span>
+            <span>kgCO₂eq</span>
             <!-- 这里添加单位 -->
           </template>
         </el-input>

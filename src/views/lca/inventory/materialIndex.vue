@@ -110,7 +110,7 @@ const goToNextStep = () => {
 const proTable = ref<ProTableInstance>();
 
 const goToModal = (row: any) => {
-  let typeId = 1; // 默认值为2（产品建模）
+  let typeId = 2; // 默认值为2（产品建模）
   router.push({
     path: `/lca/inventory/processFlow/${projectId}/${typeId}/${row.id}`
   });

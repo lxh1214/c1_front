@@ -73,7 +73,7 @@ const route = useRoute();
 const router = useRouter();
 const productId = route.params.id as string;
 // 根据productID找到对应的产品
-const product = computed(() => productList.value.find(item => item.productId === productId));
+const product = computed(() => productList.value.find(item => item.id === productId));
 /**产品结构树 */
 const tree = computed(() => productTree.value.find(item => item.id === product.value?.treeId));
 // type TreeType = typeof tree;

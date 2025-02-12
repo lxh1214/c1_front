@@ -33,7 +33,7 @@ import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, View, Setting } from "@element-plus/icons-vue";
-import { materialList } from "@/assets/mock/mockData";
+import { materialList, MPpairList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialS from "@/views/proTable/components/MaterialS.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
@@ -180,8 +180,18 @@ const openDrawerStatic = (title: string, row: Partial<Material.ResMaterial> = {}
 };
 
 const toDetail_structure = (row: any) => {
-  router.push({
-    path: `/basicData/productConfig/material/detail_structure/${row.materialId}`
-  });
+  // 将materialID转化为productID
+  console.log(row.id);
+  let MP = MPpairList.value.find(node => node.materialId === row.id);
+  if (MP)
+    router.push({
+      path: `/basicData/productConfig/product/detail_structure/${MP.productId}`
+    });
+  else {
+    ElMessage({
+      type: "error",
+      message: "该产品未设计结构树!"
+    });
+  }
 };
 </script>

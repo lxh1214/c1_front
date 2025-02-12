@@ -238,6 +238,7 @@ const processTotalCF = computed(() => {
   return processData.value.map((process: { inputNodes: any[]; process: { processName: any } }) => {
     const inputCFs = process.inputNodes.map(input => getNodeCF(input.inputType) || 0);
     const total = inputCFs.reduce((sum: number, cf: number) => sum + cf, 0);
+    console.log("name:", process.process.processName, "value:", Number(total.toFixed(2)));
     return {
       name: process.process.processName,
       value: Number(total.toFixed(2))

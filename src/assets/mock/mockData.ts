@@ -234,24 +234,6 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     owner: "admin"
   },
   {
-    id: "2",
-    productId: "P002",
-    productName: "中压开关柜",
-    description: "适用于电力系统中的中压设备，提供安全稳定的运行保障。",
-    createTime: "2023-12-02 11:30:00",
-    treeId: "2", // 关联的产品结构树 ID
-    owner: "admin"
-  },
-  {
-    id: "3",
-    productId: "P003",
-    productName: "低压开关柜",
-    description: "广泛应用于配电系统中的低压设备，支持定制化功能。",
-    createTime: "2023-12-03 14:00:00",
-    treeId: "3", // 关联的产品结构树 ID
-    owner: "admin"
-  },
-  {
     id: "4",
     productId: "P004",
     productName: "绝缘板",
@@ -277,6 +259,15 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     createTime: "2023-12-03 14:00:00",
     treeId: "4", // 关联的产品结构树 ID
     owner: "user"
+  },
+  {
+    id: "7",
+    productId: "P007",
+    productName: "钢板",
+    description: "主要原材料。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "5", // 关联的产品结构树 ID
+    owner: "admin"
   }
 ]);
 
@@ -326,6 +317,16 @@ export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
     treeType: "1", // 产品结构树类型，1为零部件，2为产品
     node: [{ index: "-1", position: { x: 100, y: 100 } }],
     edge: []
+  },
+  {
+    id: "5",
+    treeId: "T005",
+    treeType: "1", // 产品结构树类型，1为零部件，2为产品
+    node: [
+      { index: "-1", position: { x: 100, y: 100 } },
+      { index: "6", position: { x: 92, y: 300 } }
+    ],
+    edge: [{ source: "-1", target: "6" }]
   }
 ]);
 
@@ -337,9 +338,9 @@ export const projectList = ref<Partial<Project.ResProject>[]>([
     projectStart: "2025-1-1",
     projectEnd: "2025-2-1",
     outPCFs: [
-      { outMaterialID: "5", PCF: 256, status: 2 },
-      { outMaterialID: "2", PCF: 0, status: 1 },
-      { outMaterialID: "6", PCF: 0, status: 0 }
+      { outMaterialID: "5", PCF: 321, status: 2 },
+      { outMaterialID: "2", PCF: 123, status: 1 },
+      { outMaterialID: "6", PCF: 123, status: 0 }
     ]
   }
 ]);
@@ -424,39 +425,6 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     owner: "admin"
   },
   {
-    id: "8",
-    materialId: "M008",
-    materialName: "钢管",
-    materialType: 3, // 原材料
-    sourceType: 1, // 自制
-    processIds: ["6", "7", "8"],
-    createTime: "2023-12-06 08:00:00",
-    treeId: "4", // 关联的产品结构树 ID
-    owner: "admin"
-  },
-  {
-    id: "9",
-    materialId: "M009",
-    materialName: "电缆",
-    materialType: 1, // 零件
-    sourceType: 1, // 自制
-    processIds: ["2", "3", "5"],
-    createTime: "2023-12-08 09:15:00",
-    treeId: "5", // 关联的产品结构树 ID
-    owner: "admin"
-  },
-  {
-    id: "10",
-    materialId: "M010",
-    materialName: "玻璃",
-    materialType: 2, // 部件
-    sourceType: 1, // 自制
-    processIds: ["3", "4"],
-    createTime: "2023-12-09 10:45:00",
-    treeId: "6", // 关联的产品结构树 ID
-    owner: "admin"
-  },
-  {
     id: "11",
     materialId: "M011",
     materialName: "钣金",
@@ -526,7 +494,8 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
 export const MPpairList = ref<Partial<MPpair.ResMPpair>[]>([
   { id: "1", materialId: "5", productId: "4" },
   { id: "2", materialId: "2", productId: "5" },
-  { id: "3", materialId: "6", productId: "6" }
+  { id: "3", materialId: "6", productId: "6" },
+  { id: "4", materialId: "1", productId: "7" }
 ]);
 
 export const PCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([

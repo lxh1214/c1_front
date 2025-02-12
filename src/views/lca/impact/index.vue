@@ -282,7 +282,6 @@ onMounted(() => {
   } else {
     // 如果没有找到本地存储的数据，从 flowChartList 中查找
     const productFlowChart = flowChartList.value.find(flow => flow.projectId === projectId && flow.objectType === "2");
-
     if (productFlowChart && productFlowChart.nodes) {
       processData.value = productFlowChart.nodes;
       console.log("从 flowChartList 加载节点数据:", processData.value);
