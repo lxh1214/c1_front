@@ -339,9 +339,8 @@
           ]
         },
         {
-          "path": "/lca/impact/index/:id",
+          "path": "/lca/impact",
           "name": "impact",
-          "component": "/lca/impact/index",
           "meta": {
             "icon": "Menu",
             "title": "影响评价",
@@ -349,11 +348,12 @@
             "isHide": false,
             "isFull": false,
             "isAffix": false,
-            "isKeepAlive": true
+            "isKeepAlive": true,
+            "activeMenu": "/lca/impact"
           },
           "children": [
             {
-              "path": "/lca/impact/index/:id",
+              "path": "/lca/impact/index/:projectId",
               "name": "impactIndex",
               "component": "/lca/impact/index",
               "meta": {
@@ -368,7 +368,7 @@
               }
             },
             {
-              "path": "/lca/impact/dataResults/:id",
+              "path": "/lca/impact/dataResults/:projectId",
               "name": "dataResults",
               "component": "/lca/impact/dataResults",
               "meta": {

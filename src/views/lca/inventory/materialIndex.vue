@@ -19,7 +19,7 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">请求外部数据</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">工艺流程建模</el-button>
       </template>
     </ProTable>
     <ImportExcel ref="dialogRef" />

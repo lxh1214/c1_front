@@ -12,16 +12,18 @@
     <el-dialog
       v-model="isModalOpen"
       title="添加工艺流程节点"
-      width="900px"
+      width="852px"
       destroy-on-close
       :close-on-click-modal="false"
       :close-on-press-escape="false"
       class="custom-dialog"
+      @close="search = ''"
     >
       <el-table
         :data="filterTableData"
         style="width: 100%"
         max-height="400px"
+        border
         :header-cell-style="{
           background: '#f5f7fa',
           color: '#606266',
@@ -32,9 +34,13 @@
           height: '45px'
         }"
       >
-        <el-table-column label="工艺ID" prop="processId" align="center" />
-        <el-table-column label="工艺名称" prop="processName" align="center" />
-        <el-table-column label="描述" prop="description" align="center" />
+        <el-table-column prop="processId" label="工艺ID" align="center" width="120" />
+        <el-table-column prop="processName" label="工艺名称" align="center" width="150" />
+        <el-table-column prop="description" label="描述" align="center" width="400" show-overflow-tooltip>
+          <template #default="scope">
+            {{ scope.row.description?.slice(0, 50) }}{{ scope.row.description?.length > 50 ? "..." : "" }}
+          </template>
+        </el-table-column>
         <el-table-column align="center" width="150">
           <template #header>
             <el-input v-model="search" size="small" placeholder="请输入工艺名称" clearable :prefix-icon="Search" />
@@ -245,7 +251,14 @@ const deleteNode = (nodeId: string) => {
       target: targetEdge.target,
       type: "smoothstep",
       animated: true,
-      markerEnd: MarkerType.Arrow
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: "#999999"
+      },
+      style: {
+        stroke: "#999999",
+        strokeWidth: 2
+      }
     });
   }
 
@@ -335,7 +348,14 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
     target: newNodeId,
     type: "smoothstep",
     animated: true,
-    markerEnd: MarkerType.Arrow
+    markerEnd: {
+      type: MarkerType.ArrowClosed,
+      color: "#999999"
+    },
+    style: {
+      stroke: "#999999",
+      strokeWidth: 2
+    }
   });
 
   // 将原来的下游节点与新节点重新连接
@@ -346,7 +366,14 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
       target: targetId,
       type: "smoothstep",
       animated: true,
-      markerEnd: MarkerType.Arrow
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: "#999999"
+      },
+      style: {
+        stroke: "#999999",
+        strokeWidth: 2
+      }
     });
   });
 

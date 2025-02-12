@@ -12,7 +12,7 @@
 
     <div class="table-container">
       <div class="table-header">
-        <span class="table-title">物料清单</span>
+        <span class="table-title">工艺流程清单</span>
       </div>
       <el-table :data="processData" style="width: 100%" border>
         <!-- 单元过程 -->
@@ -182,7 +182,7 @@ const getEmissionSourceLabel = (type: number) => {
 
 // 上一步跳转
 const goToPreviousStep = () => {
-  router.push(`/lca/impact/index/${route.params.id}`);
+  router.push(`/lca/impact/index/${route.params.projectId}`);
 };
 
 // 下一步跳转
@@ -191,12 +191,12 @@ const goToNextStep = () => {
 };
 
 onMounted(() => {
-  const projectId = route.params.id as string;
+  const projectId = route.params.projectId as string;
   console.log("组件挂载 - 开始加载数据");
   console.log("路由参数 projectId:", projectId);
 
   // 先从 localStorage 中查找流程图数据
-  const key = `flowChart_${projectId}_2_${route.params.id}`;
+  const key = `flowChart_${projectId}_2_${route.params.projectId}`;
   const savedFlowChart = localStorage.getItem(key);
 
   if (savedFlowChart) {
@@ -222,7 +222,7 @@ onMounted(() => {
 
 // 监听路由变化
 watch(
-  () => route.params.id,
+  () => route.params.projectId,
   newProjectId => {
     if (newProjectId) {
       const productFlowChart = flowChartList.value.find(flow => flow.projectId === newProjectId && flow.objectType === "2");

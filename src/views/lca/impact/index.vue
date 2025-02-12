@@ -12,9 +12,9 @@
 
     <div class="table-container">
       <div class="table-header">
-        <span class="table-title">物料清单</span>
+        <span class="table-title">工艺流程清单</span>
         <div class="header-buttons">
-          <el-button type="primary" link :icon="Setting" @click="openCalcParamsWindow">计算参数配置</el-button>
+          <el-button type="primary" link :icon="Setting" @click="openCalcParamsWindow">选择碳排放因子</el-button>
         </div>
       </div>
       <el-table :data="processData" style="width: 100%" border>
@@ -113,49 +113,31 @@
     <!-- 计算参数配置弹窗 -->
     <el-dialog
       v-model="calcParamsVisible"
-      title="计算参数配置"
+      title="选择碳排放因子"
       :width="'70%'"
       class="calc-params-dialog"
       :close-on-click-modal="false"
     >
-      <el-tabs v-model="activeCalcTab">
-        <!-- 选择计算方法 tab -->
-        <el-tab-pane label="选择计算方法" name="method">
-          <div class="method-select">
-            <el-form label-width="120px">
-              <el-form-item label="计算方法">
-                <el-select v-model="selectedMethod" placeholder="请选择计算方法">
-                  <el-option label="IPCC法" value="IPCC" />
-                </el-select>
-              </el-form-item>
-            </el-form>
-          </div>
-        </el-tab-pane>
-
-        <!-- 选择碳排因子 tab -->
-        <el-tab-pane label="选择碳排因子" name="factors">
-          <el-table :data="energyFactors" border>
-            <el-table-column label="能源类型" width="500">
-              <template #default="{ row }">
-                {{ row.label }}
-              </template>
-            </el-table-column>
-            <el-table-column label="碳排放因子" min-width="200">
-              <template #default="{ row }">
-                <div class="factor-select">
-                  <span v-if="row.selectedFactor" class="selected-factor">
-                    {{ formatFactorLabel(getSelectedFactorDetails(row.selectedFactor)) }}
-                  </span>
-                  <span v-else class="no-factor">未选择</span>
-                  <el-button type="primary" link @click="openFactorDialog(row)">
-                    {{ row.selectedFactor ? "修改" : "选择" }}
-                  </el-button>
-                </div>
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-tab-pane>
-      </el-tabs>
+      <el-table :data="energyFactors" border>
+        <el-table-column label="能源类型" width="500">
+          <template #default="{ row }">
+            {{ row.label }}
+          </template>
+        </el-table-column>
+        <el-table-column label="碳排放因子" min-width="200">
+          <template #default="{ row }">
+            <div class="factor-select">
+              <span v-if="row.selectedFactor" class="selected-factor">
+                {{ formatFactorLabel(getSelectedFactorDetails(row.selectedFactor)) }}
+              </span>
+              <span v-else class="no-factor">未选择</span>
+              <el-button type="primary" link @click="openFactorDialog(row)">
+                {{ row.selectedFactor ? "修改" : "选择" }}
+              </el-button>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
 
       <template #footer>
         <span class="dialog-footer">
@@ -224,8 +206,6 @@ const steps = ref(["选择碳排放因子", "碳足迹计算结果"]);
 
 // 计算参数配置相关
 const calcParamsVisible = ref(false);
-const activeCalcTab = ref("method");
-const selectedMethod = ref("IPCC");
 
 // 能源类型和对应的因子
 const energyFactors = ref([
@@ -255,20 +235,11 @@ const goToPreviousStep = () => {
 
 // 下一步跳转
 const goToNextStep = () => {
-  // 1. 检查计算方法是否已选择
-  if (!selectedMethod.value) {
-    ElMessage.warning("请先选择计算方法");
-    calcParamsVisible.value = true;
-    activeCalcTab.value = "method";
-    return;
-  }
-
   // 2. 检查所有能源类型是否都选择了碳排因子
   const unselectedFactors = energyFactors.value.filter(factor => !factor.selectedFactor);
   if (unselectedFactors.length > 0) {
     ElMessage.warning(`请为以下能源类型选择碳排因子：${unselectedFactors.map(f => f.label).join("、")}`);
     calcParamsVisible.value = true;
-    activeCalcTab.value = "factors";
     return;
   }
 
@@ -295,12 +266,12 @@ const goToNextStep = () => {
 };
 
 onMounted(() => {
-  const projectId = route.params.id as string;
+  const projectId = route.params.projectId as string;
   console.log("组件挂载 - 开始加载数据");
   console.log("路由参数 projectId:", projectId);
 
   // 先从 localStorage 中查找流程图数据
-  const flowKey = `flowChart_${projectId}_2_${route.params.id}`;
+  const flowKey = `flowChart_${projectId}_2_${route.params.projectId}`;
   const savedFlowChart = localStorage.getItem(flowKey);
 
   if (savedFlowChart) {
@@ -388,7 +359,6 @@ const handleFactorChange = (row: any) => {
 
 // 保存计算参数
 const saveCalcParams = () => {
-  console.log("保存的计算方法:", selectedMethod.value);
   console.log("保存的因子配置:", energyFactors.value);
   calcParamsVisible.value = false;
 };

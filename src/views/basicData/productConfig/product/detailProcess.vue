@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { VueFlow, useVueFlow, Position, MarkerType } from "@vue-flow/core";
 import { processNodeList, equipmentList } from "@/assets/mock/mockData";
 import type { ProcessNode } from "@/api/interface/index";
@@ -7,7 +7,7 @@ import type { Node, Edge } from "@vue-flow/core";
 import { useRoute } from "vue-router";
 import "@vue-flow/core/dist/style.css";
 import FlowProcessNode from "@/components/ProcessNode/index.vue";
-import { Operation, Connection, Document } from "@element-plus/icons-vue";
+import { Operation, Connection, Document, Search, CirclePlus } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 
 // 初始化 VueFlow
@@ -38,6 +38,19 @@ const currentNodeData = ref<any>(null);
 const equipmentDialogVisible = ref(false);
 const currentNodeId = ref<string>("");
 const currentProcessId = ref<string>("");
+const searchEquipment = ref(""); // 添加设备搜索关键字
+
+// 监听对话框关闭事件
+const handleDialogClose = () => {
+  searchEquipment.value = ""; // 清空搜索框
+};
+
+// 添加设备过滤计算属性
+const filteredEquipmentList = computed(() =>
+  equipmentList.value.filter(
+    data => !searchEquipment.value || data.equipmentName?.toLowerCase().includes(searchEquipment.value.toLowerCase())
+  )
+);
 
 // 计算节点顺序
 const calculateNodeOrder = (nodes: Node[]) => {
@@ -177,7 +190,7 @@ const onDrop = (event: DragEvent) => {
     id: processData.nodeId,
     type: "custom",
     position: {
-      x: event.offsetX - 95,
+      x: event.offsetX - 355,
       y: event.offsetY - 45
     },
     data: {
@@ -471,23 +484,56 @@ const handleSelectEquipment = (equipment: any) => {
       </div>
     </el-dialog>
 
-    <!-- 添加设备选择对话框 -->
-    <el-dialog v-model="equipmentDialogVisible" title="选择设备" width="80%" :close-on-click-modal="false" destroy-on-close>
-      <el-table :data="equipmentList" style="width: 100%">
+    <!-- 设备选择对话框 -->
+    <el-dialog
+      v-model="equipmentDialogVisible"
+      title="选择设备"
+      width="1355px"
+      destroy-on-close
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+      class="custom-dialog"
+      @close="handleDialogClose"
+    >
+      <el-table
+        :data="filteredEquipmentList"
+        style="width: 100%"
+        max-height="400px"
+        border
+        :header-cell-style="{
+          background: '#f5f7fa',
+          color: '#606266',
+          height: '50px',
+          fontWeight: 600
+        }"
+        :cell-style="{
+          height: '45px'
+        }"
+      >
         <el-table-column prop="equipmentId" label="设备编号" width="120" />
         <el-table-column prop="equipmentName" label="设备名称" width="150" />
         <el-table-column prop="ratedPower" label="额定功率" width="120">
           <template #default="scope"> {{ scope.row.ratedPower }}kW </template>
         </el-table-column>
-        <el-table-column prop="functionDescription" label="功能描述" />
-        <el-table-column prop="safetyInstructions" label="操作文本" />
+        <el-table-column prop="functionDescription" label="功能描述" width="300" show-overflow-tooltip />
+        <el-table-column prop="safetyInstructions" label="操作文本" width="300" show-overflow-tooltip />
         <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column fixed="right" label="操作" width="120">
+        <el-table-column align="center" width="150">
+          <template #header>
+            <el-input v-model="searchEquipment" size="small" placeholder="请输入设备名称" clearable :prefix-icon="Search" />
+          </template>
           <template #default="scope">
-            <el-button type="primary" link @click="handleSelectEquipment(scope.row)"> 选择 </el-button>
+            <el-button type="primary" link :icon="CirclePlus" @click="handleSelectEquipment(scope.row)"> 选择 </el-button>
           </template>
         </el-table-column>
       </el-table>
+
+      <template #footer>
+        <div class="dialog-footer" style="padding-top: 10px">
+          <el-button @click="equipmentDialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="equipmentDialogVisible = false">确定</el-button>
+        </div>
+      </template>
     </el-dialog>
   </div>
 </template>

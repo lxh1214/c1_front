@@ -269,7 +269,14 @@ const addInputNode = () => {
       target: currentNodeId.value || "",
       sourceHandle: "right",
       targetHandle: "left",
-      markerEnd: MarkerType.Arrow
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: "#999999"
+      },
+      style: {
+        stroke: "#999999",
+        strokeWidth: 1
+      }
     };
 
     edges.value.push(newEdge);
@@ -364,7 +371,14 @@ const addOutputNode = () => {
       target: newNodeId,
       sourceHandle: "right",
       targetHandle: "left",
-      markerEnd: MarkerType.Arrow
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: "#999999"
+      },
+      style: {
+        stroke: "#999999",
+        strokeWidth: 1
+      }
     };
 
     // 将新连线添加到边列表
@@ -432,7 +446,14 @@ const initializeNodesAndEdges = () => {
       id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
       source: newNodes[index].id,
       target: newNodes[index + 1].id,
-      markerEnd: MarkerType.Arrow,
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: "#999999"
+      },
+      style: {
+        stroke: "#999999",
+        strokeWidth: 1
+      },
       sourceHandle: "bottom",
       targetHandle: "top"
     }));
@@ -480,7 +501,14 @@ const initializeNodesAndEdges = () => {
       id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
       source: newNodes[index].id,
       target: newNodes[index + 1].id,
-      markerEnd: MarkerType.Arrow,
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: "#999999"
+      },
+      style: {
+        stroke: "#999999",
+        strokeWidth: 1
+      },
       sourceHandle: "bottom",
       targetHandle: "top"
     }));
@@ -544,7 +572,14 @@ const initializeNodesAndEdges = () => {
               target: defaultNode.id,
               sourceHandle: "right",
               targetHandle: "left",
-              markerEnd: { type: MarkerType.ArrowClosed }
+              markerEnd: {
+                type: MarkerType.ArrowClosed,
+                color: "#999999"
+              },
+              style: {
+                stroke: "#999999",
+                strokeWidth: 1
+              }
             });
           }
         );
@@ -584,7 +619,14 @@ const initializeNodesAndEdges = () => {
               target: outputNode.id,
               sourceHandle: "right",
               targetHandle: "left",
-              markerEnd: { type: MarkerType.ArrowClosed }
+              markerEnd: {
+                type: MarkerType.ArrowClosed,
+                color: "#999999"
+              },
+              style: {
+                stroke: "#999999",
+                strokeWidth: 1
+              }
             });
           }
         );

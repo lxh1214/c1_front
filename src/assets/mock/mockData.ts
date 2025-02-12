@@ -614,6 +614,141 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
         ]
       }
     ]
+  },
+  {
+    productId: "2",
+    productName: "中压开关柜",
+    nodes: [
+      {
+        nodeId: "1",
+        order: 1,
+        process: {
+          id: "4",
+          processId: "GX004",
+          processName: "切割",
+          description: "这是一个切割工序",
+          createTime: "2023-12-04 10:00:00"
+        },
+        equipment: {
+          id: "4",
+          equipmentId: "EQ004",
+          equipmentName: "激光切割机",
+          ratedPower: 45,
+          functionDescription: "激光切割机用于精密切割金属板材，提供高精度的切割效果。",
+          safetyInstructions: "操作前检查激光器状态，确保防护罩完好，工作区域无易燃物品。",
+          createTime: "2023-12-04 09:00:00"
+        },
+        materials: [
+          {
+            id: "6",
+            materialId: "M006",
+            materialName: "铜板",
+            materialType: 3,
+            sourceType: 1,
+            createTime: "2023-12-06 10:00:00"
+          }
+        ]
+      },
+      {
+        nodeId: "2",
+        order: 2,
+        process: {
+          id: "5",
+          processId: "GX005",
+          processName: "弯折",
+          description: "这是一个弯折工序",
+          createTime: "2023-12-05 11:00:00"
+        },
+        equipment: {
+          id: "5",
+          equipmentId: "EQ005",
+          equipmentName: "数控折弯机",
+          ratedPower: 40,
+          functionDescription: "数控折弯机用于金属板材的精确弯折，可实现多角度弯折。",
+          safetyInstructions: "确保工件固定牢固，检查液压系统压力正常，注意手部安全。",
+          createTime: "2023-12-05 10:00:00"
+        },
+        materials: []
+      }
+    ]
+  },
+  {
+    productId: "3",
+    productName: "低压开关柜",
+    nodes: [
+      {
+        nodeId: "1",
+
+        process: {
+          id: "6",
+          processId: "GX006",
+          processName: "冲压",
+          description: "这是一个冲压工序",
+          createTime: "2023-12-06 10:00:00"
+        },
+        equipment: {
+          id: "6",
+          equipmentId: "EQ006",
+          equipmentName: "液压冲床",
+          ratedPower: 55,
+          functionDescription: "液压冲床用于金属板材的冲压成型，可实现快速批量生产。",
+          safetyInstructions: "检查安全防护装置，确保模具安装正确，严格遵守操作规程。",
+          createTime: "2023-12-06 09:00:00"
+        },
+        materials: [
+          {
+            id: "7",
+            materialId: "M007",
+            materialName: "不锈钢板",
+            materialType: 3,
+            sourceType: 1,
+            createTime: "2023-12-07 10:00:00"
+          }
+        ]
+      },
+      {
+        nodeId: "2",
+        order: 2,
+        process: {
+          id: "7",
+          processId: "GX007",
+          processName: "组装",
+          description: "这是一个组装工序",
+          createTime: "2023-12-07 11:00:00"
+        },
+        equipment: {
+          id: "7",
+          equipmentId: "EQ007",
+          equipmentName: "自动组装线",
+          ratedPower: 65,
+          functionDescription: "自动组装线用于配电箱的自动化组装，提高生产效率。",
+          safetyInstructions: "确保各工位运行正常，检查传送带状态，注意安全距离。",
+          createTime: "2023-12-07 10:00:00"
+        },
+        materials: []
+      },
+      {
+        nodeId: "3",
+        order: 3,
+        process: {
+          id: "8",
+          processId: "GX008",
+          processName: "测试",
+          description: "这是一个电气测试工序",
+          createTime: "2023-12-08 11:00:00"
+        },
+        equipment: {
+          id: "8",
+          equipmentId: "EQ008",
+          equipmentName: "电气测试台",
+          ratedPower: 30,
+          functionDescription: "电气测试台用于配电箱的电气性能测试，确保产品质量。",
+          safetyInstructions: "测试前检查绝缘情况，确保接地良好，按规程进行测试。",
+          createTime: "2023-12-08 10:00:00"
+        },
+        materials: []
+      }
+    ]
   }
 ]);
 
