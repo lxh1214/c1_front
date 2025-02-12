@@ -14,9 +14,9 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
+        <el-button type="primary" link :icon="Setting" @click="toDetail_structure(scope.row)">物料结构</el-button>
         <el-button type="primary" link :icon="EditPen" @click="toDetail(scope.row)">工艺流程</el-button>
         <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看</el-button>
-        <el-button type="primary" link :icon="EditPen" @click="toDetail_structure(scope.row)">物料结构</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
@@ -32,7 +32,7 @@ import { Material } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
+import { CirclePlus, Delete, EditPen, View, Setting } from "@element-plus/icons-vue";
 import { materialList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialS from "@/views/proTable/components/MaterialS.vue";
@@ -111,7 +111,7 @@ const columns: ColumnProps<Material.ResMaterial>[] = [
       defaultValue: ["2023-01-01 00:00:00", "2023-12-31 23:59:59"]
     }
   },
-  { prop: "operation", label: "操作", fixed: "right", width: 400 } // 操作列
+  { prop: "operation", label: "操作", fixed: "right", width: 500 } // 操作列
 ];
 
 //删除静态数组

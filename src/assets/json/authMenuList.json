@@ -204,9 +204,9 @@
           }
         },
         {
-          "path": "/basicData/process",
-          "name": "process",
-          "component": "/basicData/process/index",
+          "path": "/basicData/PCFrequests",
+          "name": "PCFrequests",
+          "component": "/basicData/PCFrequests/index",
           "meta": {
             "icon": "Menu",
             "title": "PCF请求数据管理",
@@ -341,6 +341,7 @@
         {
           "path": "/lca/impact",
           "name": "impact",
+          "redirect": "/lca/impact/index/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "影响评价",
