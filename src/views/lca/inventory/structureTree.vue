@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container" style="height: 100vh; display: flex; flex-direction: column">
+  <div class="app-container" style="display: flex; flex-direction: column; height: 100vh">
     <!-- Header 区域 -->
     <div class="header">
       <button class="nav-button" @click="goToPreviousStep">上一步</button>
@@ -11,7 +11,7 @@
       <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
     <!-- 主内容区域，分为左侧的侧边栏和右侧的主工作区 -->
-    <div class="content" style="flex: 1; display: flex; overflow: hidden">
+    <div class="content" style="display: flex; flex: 1; overflow: hidden">
       <!-- 左侧侧边栏，占约1/5宽度 -->
       <aside class="sidebar">
         <div v-for="(memo, index) in memos" :key="index" class="memo-item">
@@ -27,7 +27,7 @@
       <OutMaterial_Information ref="OutMaterialWindowRef" />
 
       <!-- 右侧主工作区 -->
-      <div class="flow-container" style="flex: 1; position: relative; overflow: hidden">
+      <div class="flow-container" style="position: relative; flex: 1; overflow: hidden">
         <!-- 可根据需求调整 Structure_Information 的位置 -->
         <Structure_Information ref="InformationWindowRef" />
         <!-- 删除模态框 -->
@@ -467,71 +467,65 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
 
 <style lang="scss">
 .sidebar {
-  width: 20%;
-  min-width: 180px;
-  max-width: 300px;
-  border-right: 1px solid #e0e0e0;
-  padding: 20px;
   box-sizing: border-box;
-  background-color: #f4f6f8;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   display: flex;
   flex-direction: column;
   gap: 15px;
+  width: 20%;
+  min-width: 180px;
+  max-width: 300px;
+  padding: 20px;
   overflow-y: auto;
+  background-color: #f4f6f8;
+  border-right: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
 }
 
 /* 侧边栏卡片内容 */
 .sidebar .memo-item {
   padding: 12px 16px;
-  background-color: #ffffff;
-  border-radius: 8px;
-  border: 1px solid #ddd;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-  cursor: pointer;
-  transition: background-color 0.3s;
   margin-bottom: 3px; /* 每个条目之间的间隔 */
+  cursor: pointer;
+  background-color: #ffffff;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 10%);
+  transition: background-color 0.3s;
 }
-
 .sidebar .memo-item:hover {
   background-color: #e6f5f3;
 }
 .sidebar .memo-name {
+  margin-bottom: 10px; /* Name与下方内容的间隔 */
   font-size: 16px;
   font-weight: bold;
-  margin-bottom: 10px; /* Name与下方内容的间隔 */
 }
-
 .sidebar .memo-content {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
 }
-
 .sidebar .memo-status {
   flex: 1;
   padding-right: 10px;
   font-size: 14px;
 }
-
 .sidebar .memo-button {
   padding: 6px 12px;
-  background-color: #009688;
   color: white;
+  cursor: pointer;
+  background-color: #009688;
   border: none;
   border-radius: 5px;
-  cursor: pointer;
   transition: background-color 0.3s;
 }
-
 .sidebar .memo-button:hover {
   background-color: #007d6a;
 }
-
 .flow-container {
-  flex: 1;
   position: relative;
+  flex: 1;
   overflow: hidden;
 }
 .steps-container {
@@ -540,7 +534,6 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
   width: 80%;
   padding: 0 20px;
 }
-
 .step-box {
   position: relative;
   flex: 1;
@@ -572,7 +565,6 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
   content: "→";
   transform: translateY(-50%);
 }
-
 .step-box:last-child::after {
   visibility: hidden;
 }
@@ -585,7 +577,6 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
   border: none;
   border-radius: 5px;
   transition: background-color 0.3s;
-
   &:hover {
     background-color: #007d6a;
   }
@@ -599,7 +590,6 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
   border-bottom: 1px solid #dddddd;
   border-radius: 8px;
 }
-
 .header-buttons {
   display: flex;
   gap: 10px; /* 按钮之间的间距 */
@@ -637,17 +627,17 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
   background: rgb(0 0 0 / 50%);
 }
 .modal-content {
+  z-index: 9999;
   width: 400px;
   max-width: 90%;
-  z-index: 9999;
   padding: 20px;
   background-color: white;
   border-radius: 8px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
 }
 select {
-  width: 100%;
   z-index: 10000;
+  width: 100%;
   padding: 8px;
   margin: 10px 0;
   border: 1px solid #cccccc;
@@ -683,28 +673,25 @@ button:hover {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  background-color: #2d3748;
   padding: 8px;
+  background-color: #2d3748;
   border-radius: 8px;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 10px rgb(0 0 0 / 50%);
 }
-
 .vue-flow__node-toolbar button {
-  background: #4a5568;
+  padding: 0.5rem;
   color: white;
-  border: none;
-  padding: 0.5rem 0.5rem;
-  border-radius: 8px;
   cursor: pointer;
+  background: #4a5568;
+  border: none;
+  border-radius: 8px;
 }
 .vue-flow__node-toolbar button.selected {
-  background: #2563eb;
+  background: #009688;
 }
-
 .vue-flow__node-toolbar button:hover {
-  background: #2563eb;
+  background: #009688;
 }
-
 .vue-flow__node-productNode_homeMade {
   padding: 20px 24px;
   color: #009688;

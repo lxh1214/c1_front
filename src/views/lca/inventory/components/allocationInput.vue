@@ -123,22 +123,46 @@
       >
         <template v-if="activeTab === 'total'">
           <el-form-item label="水能" prop="waterUsage">
-            <el-input v-model="formData.waterUsage" placeholder="请输入用水量" style="width: 300px">
+            <el-input
+              v-model="formData.waterUsage"
+              type="number"
+              placeholder="请输入用水量"
+              style="width: 300px"
+              @input="validateNumber('waterUsage')"
+            >
               <template #append>m³</template>
             </el-input>
           </el-form-item>
           <el-form-item label="天然气" prop="gasUsage">
-            <el-input v-model="formData.gasUsage" placeholder="请输入用气量">
+            <el-input
+              v-model="formData.gasUsage"
+              type="number"
+              placeholder="请输入用气量"
+              style="width: 300px"
+              @input="validateNumber('gasUsage')"
+            >
               <template #append>m³</template>
             </el-input>
           </el-form-item>
           <el-form-item label="柴油" prop="oilUsage">
-            <el-input v-model="formData.oilUsage" placeholder="请输入用油量">
+            <el-input
+              v-model="formData.oilUsage"
+              type="number"
+              placeholder="请输入用油量"
+              style="width: 300px"
+              @input="validateNumber('oilUsage')"
+            >
               <template #append>L</template>
             </el-input>
           </el-form-item>
           <el-form-item label="电能" prop="electricityUsage">
-            <el-input v-model="formData.electricityUsage" placeholder="请输入用电量">
+            <el-input
+              v-model="formData.electricityUsage"
+              type="number"
+              placeholder="请输入用电量"
+              style="width: 300px"
+              @input="validateNumber('electricityUsage')"
+            >
               <template #append>kWh</template>
             </el-input>
           </el-form-item>
@@ -147,9 +171,11 @@
           <el-form-item v-for="col in currentTabColumns" :key="col.prop" :label="col.label" :prop="col.prop">
             <el-input
               v-model="formData[col.prop]"
+              :type="isNumericField(col.prop) ? 'number' : 'text'"
               :placeholder="`请输入${col.label}`"
               :readonly="isReadOnlyField(activeTab, col.prop)"
               style="width: 300px"
+              @input="isNumericField(col.prop) ? validateNumber(col.prop) : null"
             />
           </el-form-item>
         </template>
@@ -189,6 +215,22 @@ const emit = defineEmits(["close", "save"]);
 const currentStep = ref(0);
 const selectedLayer = ref("");
 const activeTab = ref("total");
+
+// 定义 formData 的类型
+interface FormData {
+  waterUsage: string;
+  gasUsage: string;
+  oilUsage: string;
+  electricityUsage: string;
+  [key: string]: string; // 允许其他动态字段
+}
+
+const formData = ref<FormData>({
+  waterUsage: "",
+  gasUsage: "",
+  oilUsage: "",
+  electricityUsage: ""
+});
 
 // 重置所有状态
 const resetAllStates = () => {
@@ -308,7 +350,6 @@ const visibleTabs = computed(() => {
 
 const inputDialogVisible = ref(false);
 const formRef = ref<FormInstance>();
-const formData = ref<Record<string, string>>({});
 
 // 表单校验规则
 const generateRules = (tabName: string) => {
@@ -346,7 +387,12 @@ const currentTabColumns = computed(() => {
 
 // 打开添加对话框
 const openAddDialog = () => {
-  formData.value = {};
+  formData.value = {
+    waterUsage: "",
+    gasUsage: "",
+    oilUsage: "",
+    electricityUsage: ""
+  };
   isEdit.value = false;
   editingRow.value = null;
   inputDialogVisible.value = true;
@@ -575,6 +621,12 @@ const saveData = () => {
     processLevel: tableData.value.process
   };
   emit("save", data);
+
+  // 显示保存成功的消息
+  ElMessage({
+    type: "success",
+    message: "保存成功"
+  });
 };
 
 // 关闭对话框
@@ -641,6 +693,36 @@ const isReadOnlyField = (tabName: string, fieldName: string) => {
   }
   return false;
 };
+
+// 判断字段是否为需要数字校验的字段
+const isNumericField = (fieldName: string) => {
+  const numericFields = [
+    "directEnergy",
+    "indirectEnergy",
+    "productTime",
+    "totalTime",
+    "complexity",
+    "totalComplexity",
+    "productQuantity",
+    "totalProductQuantity",
+    "estimatedEnergy",
+    "totalEstimatedEnergy",
+    "processTime",
+    "totalProcessTime",
+    "processCount",
+    "totalProcessCount"
+  ];
+  return numericFields.includes(fieldName);
+};
+
+// 添加数字验证方法
+const validateNumber = (field: string) => {
+  if (isNaN(Number(formData.value[field]))) {
+    formData.value[field] = formData.value[field].replace(/[^0-9.]/g, "");
+  }
+  // 移除开头的零
+  formData.value[field] = formData.value[field].replace(/^0+(?=\d)/, "");
+};
 </script>
 
 <style scoped>
@@ -658,16 +740,16 @@ const isReadOnlyField = (tabName: string, fieldName: string) => {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 20px;
+  padding: 5px;
 }
 .steps-container {
   display: flex;
   justify-content: center;
   width: 100%;
-  padding: 20px 0;
+  padding: 5px 0;
 }
 .steps-wrapper {
-  margin-bottom: 30px;
+  margin-bottom: 15px;
 }
 .step-content {
   display: flex;
@@ -679,15 +761,15 @@ const isReadOnlyField = (tabName: string, fieldName: string) => {
   flex: 1;
   flex-direction: column;
   align-items: center;
-  padding: 20px;
+  padding: 5px;
 }
 .selection-title {
-  margin-bottom: 24px;
+  margin-bottom: 10px;
   text-align: center;
 }
 .selection-title h3 {
-  margin-bottom: 8px;
-  font-size: 24px;
+  margin-bottom: 5px;
+  font-size: 20px;
   color: #303133;
 }
 .selection-desc {
@@ -697,15 +779,16 @@ const isReadOnlyField = (tabName: string, fieldName: string) => {
 .layer-options {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
   max-width: 600px;
+  margin-top: 5px;
 }
 .layer-option {
   position: relative;
   display: flex;
   align-items: center;
-  padding: 12px 16px;
+  padding: 8px 12px;
   cursor: pointer;
   background: #ffffff;
   border: 1px solid #e6f5f3;
@@ -725,8 +808,8 @@ const isReadOnlyField = (tabName: string, fieldName: string) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   margin-right: 20px;
   background: #e6f5f3;
   border-radius: 8px;
@@ -735,7 +818,7 @@ const isReadOnlyField = (tabName: string, fieldName: string) => {
   flex: 1;
 }
 .layer-info h4 {
-  margin-bottom: 15px;
+  margin-bottom: 8px;
   font-size: 15px;
   color: #303133;
 }
@@ -757,7 +840,7 @@ const isReadOnlyField = (tabName: string, fieldName: string) => {
   display: flex;
   gap: 10px;
   justify-content: flex-end;
-  margin-top: 20px;
+  margin-top: 10px;
 }
 .table-container {
   flex: 1;

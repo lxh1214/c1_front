@@ -18,7 +18,11 @@
           </el-select>
         </el-form-item>
         <el-form-item label="消耗量" prop="consumption" :label-width="formLabelWidth">
-          <el-input v-model="inputForm.consumption" placeholder="请输入消耗量" />
+          <el-input
+            v-model="inputForm.consumption"
+            placeholder="请输入消耗量"
+            @input="validateNumber('consumption', inputForm)"
+          />
         </el-form-item>
         <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
           <el-select v-model="inputForm.unit" placeholder="请选择单位">
@@ -46,7 +50,7 @@
           <el-input v-model="outputForm.label" placeholder="请输入输出名称" />
         </el-form-item>
         <el-form-item label="数量" prop="amount" :label-width="formLabelWidth">
-          <el-input v-model="outputForm.amount" placeholder="请输入数量" />
+          <el-input v-model="outputForm.amount" placeholder="请输入数量" @input="validateNumber('amount', outputForm)" />
         </el-form-item>
         <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
           <el-select v-model="outputForm.unit" placeholder="请选择单位">
@@ -1046,6 +1050,15 @@ watch(
     }
   }
 );
+
+// 添加数字验证方法
+const validateNumber = (field: string, formData: any) => {
+  if (isNaN(Number(formData[field]))) {
+    formData[field] = formData[field].replace(/[^0-9.]/g, "");
+  }
+  // 移除开头的零
+  formData[field] = formData[field].replace(/^0+(?=\d)/, "");
+};
 </script>
 
 <style>

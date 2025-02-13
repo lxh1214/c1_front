@@ -225,19 +225,19 @@ export namespace MPpair {
 export namespace Allocation {
   // 总能耗数据结构
   export interface TotalEnergy {
-    waterUsage: number; // 总用水量
-    gasUsage: number; // 总天然气量
-    oilUsage: number; // 总油量
-    electricityUsage: number; // 总电量
+    waterUsage: string; // 总用水量
+    gasUsage: string; // 总天然气量
+    oilUsage: string; // 总油量
+    electricityUsage: string; // 总电量
   }
 
   // 组织层数据结构
   export interface OrganizationLevel {
     organizationName: string; // 生产制造商名称
-    directEnergy: number; // 直接能耗
-    indirectEnergy: number; // 间接能耗
-    productTime: number; // 单产品时长
-    totalTime: number; // 总加工时长
+    directEnergy: string; // 直接能耗
+    indirectEnergy: string; // 间接能耗
+    productTime: string; // 单产品时长
+    totalTime: string; // 总加工时长
   }
 
   // 产线层数据结构
@@ -245,26 +245,26 @@ export namespace Allocation {
     lineName: string; // 产线名称
     complexity: string; // 产线复杂度
     totalComplexity: string; // 所有产线复杂度
-    productQuantity: number; // 产品产量
-    totalProductQuantity: number; // 所有产品产量
+    productQuantity: string; // 产品产量
+    totalProductQuantity: string; // 所有产品产量
   }
 
   // 设备层数据结构
   export interface EquipmentLevel {
     equipmentName: string; // 设备名称
     productionLine: string; // 所处产线
-    estimatedEnergy: number; // 设备预计能耗
-    totalEstimatedEnergy: number; // 所有设备预计能耗
+    estimatedEnergy: string; // 设备预计能耗
+    totalEstimatedEnergy: string; // 所有设备预计能耗
   }
 
   // 工艺层数据结构
   export interface ProcessLevel {
     processName: string; // 特征工艺
     equipment: string; // 所属设备
-    processTime: number; // 特征工艺时长
-    totalProcessTime: number; // 所有特征工艺加工时长
-    processCount: number; // 特征工艺加工次数
-    totalProcessCount: number; // 所有特征工艺加工次数
+    processTime: string; // 特征工艺时长
+    totalProcessTime: string; // 所有特征工艺加工时长
+    processCount: string; // 特征工艺加工次数
+    totalProcessCount: string; // 所有特征工艺加工次数
   }
 
   // 分配数据主结构
