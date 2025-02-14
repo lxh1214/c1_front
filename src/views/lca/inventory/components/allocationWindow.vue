@@ -50,7 +50,12 @@
             </div>
           </el-tab-pane>
           <el-tab-pane v-if="showTabs.productionLine" label="产线层" name="productionLine">
-            <el-table v-if="currentAllocation?.productionLineLevel?.length" :data="currentAllocation.productionLineLevel" border>
+            <el-table
+              v-if="currentAllocation?.productionLineLevel?.length"
+              :data="currentAllocation.productionLineLevel"
+              border
+              class="allocation-table"
+            >
               <el-table-column prop="lineName" label="产线名称" />
               <el-table-column prop="complexity" label="产线复杂度" />
               <el-table-column prop="totalComplexity" label="所有产线复杂度" />
@@ -60,7 +65,12 @@
             <el-empty v-else description="暂无数据" />
           </el-tab-pane>
           <el-tab-pane v-if="showTabs.equipment" label="设备层" name="equipment">
-            <el-table v-if="currentAllocation?.equipmentLevel?.length" :data="currentAllocation.equipmentLevel" border>
+            <el-table
+              v-if="currentAllocation?.equipmentLevel?.length"
+              :data="currentAllocation.equipmentLevel"
+              border
+              class="allocation-table"
+            >
               <el-table-column prop="equipmentName" label="设备名称" />
               <el-table-column prop="productionLine" label="所属产线" />
               <el-table-column prop="estimatedEnergy" label="设备预计能耗" />
@@ -69,7 +79,12 @@
             <el-empty v-else description="暂无数据" />
           </el-tab-pane>
           <el-tab-pane v-if="showTabs.process" label="工艺层" name="process">
-            <el-table v-if="currentAllocation?.processLevel?.length" :data="currentAllocation.processLevel" border>
+            <el-table
+              v-if="currentAllocation?.processLevel?.length"
+              :data="currentAllocation.processLevel"
+              border
+              class="allocation-table"
+            >
               <el-table-column prop="processName" label="特征工艺" />
               <el-table-column prop="equipment" label="所属设备" />
               <el-table-column prop="processTime" label="特征工艺加工时长" />
@@ -109,7 +124,7 @@ import { ref, computed } from "vue";
 import { allocationList } from "@/assets/mock/mockData";
 import AllocationInput from "./allocationInput.vue";
 import { ElMessageBox } from "element-plus";
-// import type { Allocation } from "@/api/interface";
+import type { Allocation } from "@/api/interface";
 
 interface DialogParams {
   projectId: string;
@@ -129,14 +144,7 @@ const currentParams = ref<DialogParams>({
 // 当前选中的层次
 const activeLevel = ref("");
 
-const currentAllocation = computed(() => {
-  return allocationList.value.find(
-    item =>
-      item.projectId === currentParams.value.projectId &&
-      item.objectId === currentParams.value.id &&
-      item.objectType === currentParams.value.typeId
-  );
-});
+const currentAllocation = ref<Allocation.AllocationList | null>(null);
 
 // 控制显示哪些 Tab
 const showTabs = computed(() => {
@@ -183,10 +191,10 @@ const totalEnergyData = computed(() => {
   if (!totalEnergy) return [];
 
   return [
-    { name: "用水量", value: totalEnergy.waterUsage, unit: "m³" },
-    { name: "用气量", value: totalEnergy.gasUsage, unit: "m³" },
-    { name: "用油量", value: totalEnergy.oilUsage, unit: "L" },
-    { name: "用电量", value: totalEnergy.electricityUsage, unit: "kWh" }
+    { name: "水能", value: totalEnergy.waterUsage, unit: "m³" },
+    { name: "天然气", value: totalEnergy.gasUsage, unit: "m³" },
+    { name: "柴油", value: totalEnergy.oilUsage, unit: "L" },
+    { name: "电能", value: totalEnergy.electricityUsage, unit: "kWh" }
   ];
 });
 
@@ -231,6 +239,17 @@ const handleInputSave = (data: any) => {
     allocationList.value.push(data);
   }
 
+  // 只保存当前分配数据到 localStorage，使用唯一的 key
+  const key = `allocation_${currentParams.value.projectId}_${currentParams.value.typeId}_${currentParams.value.id}`;
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (error) {
+    console.error(`保存分配数据 ${key} 到 localStorage 失败:`, error);
+  }
+
+  // 更新当前显示的数据
+  currentAllocation.value = { ...data } as Allocation.AllocationList;
+
   isInputMode.value = false;
   activeLevel.value = "total"; // 重置为总用量 tab
 };
@@ -241,6 +260,26 @@ const openDialog = (params: DialogParams) => {
   isInputMode.value = false;
   dialogVisible.value = true;
   activeLevel.value = getFirstVisibleTab.value;
+
+  // 尝试从 localStorage 中查找数据
+  const key = `allocation_${params.projectId}_${params.typeId}_${params.id}`;
+  const savedData = localStorage.getItem(key);
+
+  if (savedData) {
+    currentAllocation.value = JSON.parse(savedData) as Allocation.AllocationList;
+    console.log("从 localStorage 加载数据:", currentAllocation.value);
+  } else {
+    const allocation = allocationList.value.find(
+      item => item.projectId === params.projectId && item.objectId === params.id && item.objectType === params.typeId
+    );
+
+    if (allocation) {
+      currentAllocation.value = { ...allocation } as Allocation.AllocationList;
+      console.log("从 allocationList 加载数据:", currentAllocation.value);
+    } else {
+      console.warn("未找到匹配的分配数据");
+    }
+  }
 };
 
 // 暴露方法给父组件

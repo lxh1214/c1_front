@@ -34,14 +34,20 @@ import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { EditPen } from "@element-plus/icons-vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
+
 const router = useRouter();
+const route = useRoute();
+
+// 从路由参数中获取 projectId
+const projectId = route.params.projectId;
+
 const filterResult = ref({ state: "2" });
 const changeFilter = (val: typeof filterResult.value) => {
   filterResult.value = val;
   if (val.state === "1") {
     router.push({
-      path: "/lca/inventory/materialIndex"
+      path: `/lca/inventory/materialIndex/${projectId}`
     });
   }
 };
@@ -56,7 +62,7 @@ const productList = ref<Partial<Product.ResProduct>[]>([
     productId: "P001",
     productName: "高压开关柜",
     description: "用于电力系统中高压设备的控制和保护。",
-    processIds: ["1", "2"], // 关联的工艺流程ID
+    // processIds: ["1", "2"], // 关联的工艺流程ID
     createTime: "2023-12-01 10:00:00"
   }
 ]);
@@ -80,16 +86,16 @@ const filterData = [
   }
 ];
 
-const steps = ["产品层次结构建模", "工艺流程建模"];
+const steps = ["外购部件PCF请求", "工艺流程建模"];
 
 // 上一步
 const goToPreviousStep = () => {
-  router.push("/lca/inventory/materialIndex");
+  router.push(`/lca/inventory/structureTree/${projectId}`);
 };
 
 // 下一步
 const goToNextStep = () => {
-  router.push("/lca/inventory/materialIndex");
+  router.push(`/lca/impact/index/${projectId}`);
 };
 
 // 监听过滤器的变化
@@ -98,11 +104,9 @@ const goToNextStep = () => {
 const proTable = ref<ProTableInstance>();
 
 const goToModal = (row: any) => {
-  const projectId = "1"; // 当前项目ID（你需要从上下文或 props 获取）
-  const id = row.id; // 物料或产品的ID
   let typeId = 2; // 默认值为2（产品建模）
   router.push({
-    path: `/lca/inventory/processFlow/${projectId}/${typeId}/${id}`
+    path: `/lca/inventory/processFlow/${projectId}/${typeId}/${row.id}`
   });
 };
 // 表格配置项
@@ -128,6 +132,7 @@ const columns: ColumnProps<Product.ResProduct>[] = [
   align-items: center;
   justify-content: space-between;
   padding: 10px 20px;
+  margin-bottom: 20px;
   background-color: #ffffff;
   border-bottom: 1px solid #dddddd;
   border-radius: 8px;

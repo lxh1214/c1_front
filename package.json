@@ -35,6 +35,7 @@
     "commit": "git add -A && czg && git push"
   },
   "dependencies": {
+    "@dagrejs/dagre": "^1.1.4",
     "@element-plus/icons-vue": "^2.1.0",
     "@vue-flow/background": "^1.3.2",
     "@vue-flow/core": "^1.42.0",

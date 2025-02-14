@@ -44,13 +44,20 @@ export namespace Login {
   }
 }
 
+export namespace User {
+  export interface ResUser {
+    userName: string;
+    password: string;
+  }
+}
+
 //工艺管理模块
 export namespace Process {
   export interface ResProcess {
     id: string; // ID
     processId: string; // 工序ID
     processName: string; // 工序名称
-    equipmentId: string; // 设备名称
+    // equipmentId: string; // 设备名称
     description: string; // 描述
     createTime: string; // 创建时间
   }
@@ -66,6 +73,7 @@ export namespace Equipment {
     functionDescription: string; // 功能描述
     safetyInstructions: string; // 操作文本
     createTime?: string; // 创建时间
+    owner?: string;
   }
 }
 
@@ -103,29 +111,43 @@ export namespace Product {
     productId: string; // 产品编号
     productName: string; // 产品名称
     description: string; // 产品描述
-    processIds: string[]; // 关联的工艺流程ID数组
     createTime?: string; // 创建时间
     treeId: string; //对应的产品结构树id
+    owner?: string;
   }
 }
 
 //产品结构树
-export namespace Product_Tree {
+export namespace ProductTree {
   // 定义树节点接口
   export interface TreeNode {
     index: string; // 节点索引值
     children?: TreeNode[]; // 可选的子节点数组
   }
 
+  // 定义边的接口
+  export interface Edge {
+    source: string; // 边的起点节点号
+    target: string; // 边的终点节点号
+  }
+
+  // 定义节点的接口
+  export interface Node {
+    index: string; // 节点索引值
+    position: { x: number; y: number }; // 节点的位置
+  }
+
   // 定义响应数据的接口，其中包含树的标识符和根节点
   export interface ResProduct_Tree {
     id: string; // 树的标识符
-    treeId: string;
-    tree: TreeNode; // 树的根节点
+    treeId: string; // 树的ID
+    treeType: string; // 树的类型
+    node: Node[]; // 节点数组
+    edge: Edge[]; // 边数组
   }
 }
 
-// 物料管理模块
+/**物料管理模块接口 */
 export namespace Material {
   export interface ResMaterial {
     id: string; // 物料唯一标识
@@ -136,6 +158,66 @@ export namespace Material {
     sourceType: number; // 来源类型（自制、外购）
     processIds?: string[]; // 关联的工艺流程ID数组
     createTime?: string; // 创建时间
+    treeId?: string; //对应的物料结构树id
+    status?: number;
+    owner?: string;
+  }
+}
+
+/**物料管理模块接口 */
+export namespace Project {
+  export interface outPCF {
+    /**project中涉及到的外购物料id（material编号） */
+    outMaterialID: string;
+    PCF: number;
+    /**0：未申请，1：正在审核，2：审核通过，3：审核失败 */
+    status: number;
+  }
+  export interface ResProject {
+    /**项目唯一标识 */
+    id: string;
+    /**用户编号 */
+    userName: string;
+    /**产品编号 */
+    productId: string;
+    /**项目开始时间 */
+    projectStart: string;
+    /**项目结束时间 */
+    projectEnd: string;
+    /**外购产品对应PCF序列 */
+    outPCFs: outPCF[];
+  }
+}
+
+/**数据请求记录接口 */
+export namespace PCFrequest {
+  export interface ResPCFrequest {
+    /**请求唯一标识 */
+    id: string;
+    /**请求发起方编号 */
+    startUser: string;
+    /**请求接收方编号 */
+    endUser: string;
+    /**该数据请求对应的项目编号 */
+    projectId: string;
+    /**申请获取PCF的外购产品MPpair编号 */
+    MPpairId: string;
+    /**申请时间 */
+    requestTime: string;
+    /**1代表接受，2代表拒绝 */
+    status?: number;
+  }
+}
+
+/**材料与产品的对应关系 */
+export namespace MPpair {
+  export interface ResMPpair {
+    /**请求唯一标识 */
+    id: string;
+    /**材料id */
+    materialId: string;
+    /**产品id */
+    productId: string;
   }
 }
 
@@ -143,19 +225,19 @@ export namespace Material {
 export namespace Allocation {
   // 总能耗数据结构
   export interface TotalEnergy {
-    waterUsage: number; // 总用水量
-    gasUsage: number; // 总天然气量
-    oilUsage: number; // 总油量
-    electricityUsage: number; // 总电量
+    waterUsage: string; // 总用水量
+    gasUsage: string; // 总天然气量
+    oilUsage: string; // 总油量
+    electricityUsage: string; // 总电量
   }
 
   // 组织层数据结构
   export interface OrganizationLevel {
     organizationName: string; // 生产制造商名称
-    directEnergy: number; // 直接能耗
-    indirectEnergy: number; // 间接能耗
-    productTime: number; // 单产品时长
-    totalTime: number; // 总加工时长
+    directEnergy: string; // 直接能耗
+    indirectEnergy: string; // 间接能耗
+    productTime: string; // 单产品时长
+    totalTime: string; // 总加工时长
   }
 
   // 产线层数据结构
@@ -163,26 +245,26 @@ export namespace Allocation {
     lineName: string; // 产线名称
     complexity: string; // 产线复杂度
     totalComplexity: string; // 所有产线复杂度
-    productQuantity: number; // 产品产量
-    totalProductQuantity: number; // 所有产品产量
+    productQuantity: string; // 产品产量
+    totalProductQuantity: string; // 所有产品产量
   }
 
   // 设备层数据结构
   export interface EquipmentLevel {
     equipmentName: string; // 设备名称
     productionLine: string; // 所处产线
-    estimatedEnergy: number; // 设备预计能耗
-    totalEstimatedEnergy: number; // 所有设备预计能耗
+    estimatedEnergy: string; // 设备预计能耗
+    totalEstimatedEnergy: string; // 所有设备预计能耗
   }
 
   // 工艺层数据结构
   export interface ProcessLevel {
     processName: string; // 特征工艺
     equipment: string; // 所属设备
-    processTime: number; // 特征工艺时长
-    totalProcessTime: number; // 所有特征工艺加工时长
-    processCount: number; // 特征工艺加工次数
-    totalProcessCount: number; // 所有特征工艺加工次数
+    processTime: string; // 特征工艺时长
+    totalProcessTime: string; // 所有特征工艺加工时长
+    processCount: string; // 特征工艺加工次数
+    totalProcessCount: string; // 所有特征工艺加工次数
   }
 
   // 分配数据主结构
@@ -250,7 +332,7 @@ export namespace ProcessNode {
     nodeId: string; // 工艺节点ID
     order?: number; // 节点顺序
     process: Process.ResProcess; // 工艺信息
-    equipment: Equipment.ResEquipment; // 设备信息
+    equipment?: Equipment.ResEquipment; // 设备信息
     materials: Material.ResMaterial[]; // 物料信息
   }
 }

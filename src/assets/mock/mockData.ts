@@ -7,18 +7,33 @@ import {
   Supplier,
   Product,
   Material,
-  Product_Tree,
+  ProductTree,
   Allocation,
   FlowChart,
-  ProcessNode
+  ProcessNode,
+  User,
+  Project,
+  MPpair,
+  PCFrequest
 } from "@/api/interface";
+
+export const userList = ref<Partial<User.ResUser>[]>([
+  {
+    userName: "admin",
+    password: "123456"
+  },
+  {
+    userName: "user",
+    password: "123456"
+  }
+]);
 
 export const processList = ref<Partial<Process.ResProcess>[]>([
   {
     id: "1",
     processId: "GX001",
     processName: "焊接",
-    equipmentId: "1",
+    // equipmentId: "1",
     description: "这是一个焊接工序",
     createTime: "2023-12-01 10:00:00"
   },
@@ -26,7 +41,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "2",
     processId: "GX002",
     processName: "装配",
-    equipmentId: "2",
+    // equipmentId: "2",
     description: "这是一个装配工序",
     createTime: "2023-12-02 11:30:00"
   },
@@ -34,7 +49,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "3",
     processId: "GX003",
     processName: "喷涂",
-    equipmentId: "3",
+    // equipmentId: "3",
     description: "这是一个喷涂工序",
     createTime: "2023-12-03 14:00:00"
   },
@@ -42,7 +57,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "4",
     processId: "GX004",
     processName: "打磨",
-    equipmentId: "4",
+    // equipmentId: "4",
     description: "这是一个表面打磨工序，用于提高零件表面光滑度。",
     createTime: "2023-12-04 09:00:00"
   },
@@ -50,7 +65,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "5",
     processId: "GX005",
     processName: "检测",
-    equipmentId: "5",
+    // equipmentId: "5",
     description: "这是一个质量检测工序，用于确保产品符合要求。",
     createTime: "2023-12-05 16:00:00"
   }
@@ -195,6 +210,15 @@ export const supplierList = ref<Partial<Supplier.ResSupplier>[]>([
     contactEmail: "15723412@qq.com",
     contactPhone: "15459823686",
     createTime: "2023-12-05 16:00:00"
+  },
+  {
+    id: "6",
+    supplierLicense: "94120000ODZGDNL4",
+    supplierName: "永济钢铁回收处理厂",
+    contactName: "张明",
+    contactEmail: "89227243@qq.com",
+    contactPhone: "13478546211",
+    createTime: "2023-12-05 16:01:00"
   }
 ]);
 
@@ -205,111 +229,122 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     productId: "P001",
     productName: "高压开关柜",
     description: "用于电力系统中高压设备的控制和保护。",
-    processIds: ["1", "2", "3", "4"], // 关联的工艺流程ID
     createTime: "2023-12-01 10:00:00",
-    treeId: "1" // 关联的产品结构树 ID
+    treeId: "1", // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
-    id: "2",
-    productId: "P002",
-    productName: "中压开关柜",
-    description: "适用于电力系统中的中压设备，提供安全稳定的运行保障。",
-    processIds: ["3", "4"], // 关联的工艺流程ID
-    createTime: "2023-12-02 11:30:00",
-    treeId: "2" // 关联的产品结构树 ID
-  },
-  {
-    id: "3",
-    productId: "P003",
-    productName: "低压开关柜",
-    description: "广泛应用于配电系统中的低压设备，支持定制化功能。",
-    processIds: ["5"], // 关联的工艺流程ID
+    id: "4",
+    productId: "P004",
+    productName: "绝缘板",
+    description: "隔离电流、防止漏电、提高设备安全性。",
     createTime: "2023-12-03 14:00:00",
-    treeId: "3" // 关联的产品结构树 ID
+    treeId: "2", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "5",
+    productId: "P005",
+    productName: "螺钉",
+    description: "固定作用。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "3", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "6",
+    productId: "P006",
+    productName: "废钢",
+    description: "主要原材料。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "4", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "7",
+    productId: "P007",
+    productName: "钢板",
+    description: "主要原材料。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "5", // 关联的产品结构树 ID
+    owner: "admin"
   }
 ]);
 
-// 产品结构树
-export const productTree = ref<Partial<Product_Tree.ResProduct_Tree>[]>([
+/**产品结构树 */
+export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
   {
     id: "1",
     treeId: "T001",
-    tree: {
-      index: "-1",
-      children: [
-        {
-          index: "1"
-        },
-        {
-          index: "5"
-        },
-        {
-          index: "4",
-          children: [
-            {
-              index: "2"
-            },
-            {
-              index: "3"
-            }
-          ]
-        }
-      ]
-    }
+    treeType: "2", // 产品结构树类型，1为零部件，2为产品
+    node: [
+      { index: "-1", position: { x: 100, y: 100 } },
+      { index: "1", position: { x: 300, y: 300 } },
+      { index: "5", position: { x: -50, y: 300 } },
+      { index: "2", position: { x: 125, y: 300 } },
+      { index: "6", position: { x: 300, y: 500 } }
+    ],
+    edge: [
+      { source: "-1", target: "1" },
+      { source: "-1", target: "5" },
+      { source: "-1", target: "2" },
+      { source: "1", target: "6" }
+    ]
   },
   {
     id: "2",
     treeId: "T002",
-    tree: {
-      index: "-1",
-      children: [
-        {
-          index: "1",
-          children: [
-            {
-              index: "4",
-              children: [
-                {
-                  index: "5"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          index: "2"
-        },
-        {
-          index: "3"
-        }
-      ]
-    }
+    treeType: "1", // 产品结构树类型，1为零部件，2为产品
+    node: [
+      { index: "-1", position: { x: 100, y: 100 } },
+      { index: "16", position: { x: 92, y: 300 } }
+    ],
+    edge: [{ source: "-1", target: "16" }]
   },
   {
     id: "3",
     treeId: "T003",
-    tree: {
-      index: "-1",
-      children: [
-        {
-          index: "1",
-          children: [
-            {
-              index: "4",
-              children: [
-                {
-                  index: "5"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
+    treeType: "1", // 产品结构树类型，1为零部件，2为产品
+    node: [
+      { index: "-1", position: { x: 100, y: 100 } },
+      { index: "6", position: { x: 92, y: 300 } }
+    ],
+    edge: [{ source: "-1", target: "6" }]
+  },
+  {
+    id: "4",
+    treeId: "T004",
+    treeType: "1", // 产品结构树类型，1为零部件，2为产品
+    node: [{ index: "-1", position: { x: 100, y: 100 } }],
+    edge: []
+  },
+  {
+    id: "5",
+    treeId: "T005",
+    treeType: "1", // 产品结构树类型，1为零部件，2为产品
+    node: [
+      { index: "-1", position: { x: 100, y: 100 } },
+      { index: "6", position: { x: 92, y: 300 } }
+    ],
+    edge: [{ source: "-1", target: "6" }]
   }
 ]);
 
-//物料
+export const projectList = ref<Partial<Project.ResProject>[]>([
+  {
+    id: "1",
+    userName: "admin",
+    productId: "1",
+    projectStart: "2025-1-1",
+    projectEnd: "2025-2-1",
+    outPCFs: [
+      { outMaterialID: "5", PCF: 321, status: 2 },
+      { outMaterialID: "2", PCF: 123, status: 1 },
+      { outMaterialID: "6", PCF: 123, status: 0 }
+    ]
+  }
+]);
+
 export const materialList = ref<Partial<Material.ResMaterial>[]>([
   {
     id: "1",
@@ -318,7 +353,9 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialType: 3, // 原材料
     sourceType: 1, // 自制
     processIds: ["5", "4", "3"], // 关联的工艺流程ID
-    createTime: "2023-12-01 10:00:00"
+    createTime: "2023-12-01 10:00:00",
+    treeId: "3", // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
     id: "2",
@@ -327,7 +364,9 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     supplierId: "1",
     materialType: 1, // 零件
     sourceType: 2, // 外购
-    createTime: "2023-12-02 11:30:00"
+    createTime: "2023-12-02 11:30:00",
+    status: 1, // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
     id: "3",
@@ -336,7 +375,9 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     supplierId: "2",
     materialType: 2, // 部件
     sourceType: 2, // 外购
-    createTime: "2023-12-03 14:00:00"
+    createTime: "2023-12-03 14:00:00",
+    status: 2, // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
     id: "4",
@@ -345,7 +386,9 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialType: 2, // 部件
     sourceType: 1, // 自制
     processIds: ["1", "2"],
-    createTime: "2023-12-04 15:00:00"
+    createTime: "2023-12-04 15:00:00",
+    treeId: "2", // 关联的产品结构树 ID
+    owner: "admin"
   },
   {
     id: "5",
@@ -354,8 +397,110 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     supplierId: "3",
     materialType: 3, // 原材料
     sourceType: 2, // 外购
-    createTime: "2023-12-05 16:00:00"
+    createTime: "2023-12-05 16:00:00",
+    status: 3, // 关联的产品结构树 ID
+    treeId: "2", // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "6",
+    materialId: "M006",
+    materialName: "废钢",
+    supplierId: "6",
+    materialType: 3, // 部件
+    sourceType: 2, // 外购
+    createTime: "2023-12-03 18:00:00",
+    status: 4, // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "7",
+    materialId: "M007",
+    materialName: "灰白油漆",
+    supplierId: "6",
+    materialType: 3, // 部件
+    sourceType: 2, // 外购
+    createTime: "2023-12-07 18:00:00",
+    status: 1, // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "11",
+    materialId: "M011",
+    materialName: "钣金",
+    materialType: 3, // 原材料
+    sourceType: 1, // 自制
+    processIds: ["2", "5"],
+    createTime: "2023-12-10 11:30:00",
+    treeId: "7", // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "12",
+    materialId: "M012",
+    materialName: "硅胶",
+    supplierId: "4",
+    materialType: 3, // 原材料
+    sourceType: 2, // 外购
+    createTime: "2023-12-11 13:00:00",
+    status: 2, // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "13",
+    materialId: "M013",
+    materialName: "水泥",
+    supplierId: "5",
+    materialType: 3, // 原材料
+    sourceType: 2, // 外购
+    createTime: "2023-12-12 14:30:00",
+    status: 3, // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "14",
+    materialId: "M014",
+    materialName: "钛合金",
+    materialType: 3, // 原材料
+    sourceType: 1, // 自制
+    processIds: ["4", "5", "6"],
+    createTime: "2023-12-13 16:00:00",
+    treeId: "8", // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "15",
+    materialId: "M015",
+    materialName: "铜线",
+    materialType: 2, // 部件
+    sourceType: 2, // 外购
+    supplierId: "7",
+    createTime: "2023-12-14 17:30:00",
+    status: 4, // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "16",
+    materialId: "M016",
+    materialName: "环氧树脂",
+    materialType: 3, // 原材料
+    sourceType: 2, // 外购
+    supplierId: "4",
+    createTime: "2023-12-14 17:30:00",
+    status: 4, // 关联的产品结构树 ID
+    owner: "user"
   }
+]);
+export const MPpairList = ref<Partial<MPpair.ResMPpair>[]>([
+  { id: "1", materialId: "5", productId: "4" },
+  { id: "2", materialId: "2", productId: "5" },
+  { id: "3", materialId: "6", productId: "6" },
+  { id: "4", materialId: "1", productId: "7" }
+]);
+
+export const PCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([
+  { id: "1", startUser: "user", endUser: "admin", projectId: "1", MPpairId: "1", requestTime: "2022-01-01" },
+  { id: "2", startUser: "admin", endUser: "user", projectId: "1", MPpairId: "2", requestTime: "2022-01-01" }
 ]);
 
 export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
@@ -366,25 +511,25 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     objectId: "1",
     objectType: "2", //产品
     totalEnergy: {
-      waterUsage: 10000,
-      gasUsage: 5000,
-      oilUsage: 2000,
-      electricityUsage: 300000
+      waterUsage: "10000",
+      gasUsage: "5000",
+      oilUsage: "2000",
+      electricityUsage: "300000"
     },
     organizationLevel: [
       {
         organizationName: "制造商A",
-        directEnergy: 150000,
-        indirectEnergy: 50000,
-        productTime: 5,
-        totalTime: 100
+        directEnergy: "150000",
+        indirectEnergy: "50000",
+        productTime: "5",
+        totalTime: "100"
       },
       {
         organizationName: "制造商B",
-        directEnergy: 80000,
-        indirectEnergy: 30000,
-        productTime: 4,
-        totalTime: 50
+        directEnergy: "80000",
+        indirectEnergy: "30000",
+        productTime: "4",
+        totalTime: "50"
       }
     ],
     productionLineLevel: [
@@ -392,33 +537,33 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
         lineName: "产线1",
         complexity: "中等",
         totalComplexity: "复杂",
-        productQuantity: 1000,
-        totalProductQuantity: 10000
+        productQuantity: "1000",
+        totalProductQuantity: "10000"
       },
       {
         lineName: "产线2",
         complexity: "简单",
         totalComplexity: "中等",
-        productQuantity: 500,
-        totalProductQuantity: 7000
+        productQuantity: "500",
+        totalProductQuantity: "7000"
       }
     ],
     equipmentLevel: [
       {
         equipmentName: "焊接设备1",
         productionLine: "产线1",
-        estimatedEnergy: 20000,
-        totalEstimatedEnergy: 100000
+        estimatedEnergy: "20000",
+        totalEstimatedEnergy: "100000"
       }
     ],
     processLevel: [
       {
         processName: "焊接",
         equipment: "焊接设备1",
-        processTime: 1.5,
-        totalProcessTime: 15,
-        processCount: 100,
-        totalProcessCount: 1000
+        processTime: "1.5",
+        totalProcessTime: "15",
+        processCount: "100",
+        totalProcessCount: "1000"
       }
     ]
   },
@@ -429,56 +574,56 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     objectId: "1",
     objectType: "1", //物料
     totalEnergy: {
-      waterUsage: 15000,
-      gasUsage: 7000,
-      oilUsage: 3000,
-      electricityUsage: 500000
+      waterUsage: "15000",
+      gasUsage: "7000",
+      oilUsage: "3000",
+      electricityUsage: "500000"
     },
     productionLineLevel: [
       {
         lineName: "产线A",
         complexity: "复杂",
         totalComplexity: "非常复杂",
-        productQuantity: 2000,
-        totalProductQuantity: 15000
+        productQuantity: "2000",
+        totalProductQuantity: "15000"
       },
       {
         lineName: "产线B",
         complexity: "简单",
         totalComplexity: "中等",
-        productQuantity: 1000,
-        totalProductQuantity: 7000
+        productQuantity: "1000",
+        totalProductQuantity: "7000"
       },
       {
         lineName: "产线C",
         complexity: "复杂",
         totalComplexity: "非常复杂",
-        productQuantity: 2000,
-        totalProductQuantity: 15000
+        productQuantity: "2000",
+        totalProductQuantity: "15000"
       }
     ],
     equipmentLevel: [
       {
         equipmentName: "组装设备Atest",
         productionLine: "产线A",
-        estimatedEnergy: 25000,
-        totalEstimatedEnergy: 150000
+        estimatedEnergy: "25000",
+        totalEstimatedEnergy: "150000"
       },
       {
         equipmentName: "组装设备Btest",
         productionLine: "产线B",
-        estimatedEnergy: 25000,
-        totalEstimatedEnergy: 150000
+        estimatedEnergy: "25000",
+        totalEstimatedEnergy: "150000"
       }
     ],
     processLevel: [
       {
         processName: "组装",
         equipment: "组装设备A",
-        processTime: 3,
-        totalProcessTime: 30,
-        processCount: 150,
-        totalProcessCount: 1500
+        processTime: "3",
+        totalProcessTime: "30",
+        processCount: "150",
+        totalProcessCount: "1500"
       }
     ]
   },
@@ -488,27 +633,27 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     startLayerId: "2", // 设备层
     objectId: "OBJ003",
     totalEnergy: {
-      waterUsage: 12000,
-      gasUsage: 6000,
-      oilUsage: 2500,
-      electricityUsage: 400000
+      waterUsage: "12000",
+      gasUsage: "6000",
+      oilUsage: "2500",
+      electricityUsage: "400000"
     },
     equipmentLevel: [
       {
         equipmentName: "喷涂设备B",
         productionLine: "产线B",
-        estimatedEnergy: 20000,
-        totalEstimatedEnergy: 120000
+        estimatedEnergy: "20000",
+        totalEstimatedEnergy: "120000"
       }
     ],
     processLevel: [
       {
         processName: "喷涂",
         equipment: "喷涂设备B",
-        processTime: 2.5,
-        totalProcessTime: 25,
-        processCount: 200,
-        totalProcessCount: 2000
+        processTime: "2.5",
+        totalProcessTime: "25",
+        processCount: "200",
+        totalProcessCount: "2000"
       }
     ]
   },
@@ -518,25 +663,25 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     startLayerId: "1", // 工艺层
     objectId: "OBJ004",
     totalEnergy: {
-      waterUsage: 13000,
-      gasUsage: 8000,
-      oilUsage: 3500,
-      electricityUsage: 450000
+      waterUsage: "13000",
+      gasUsage: "8000",
+      oilUsage: "3500",
+      electricityUsage: "450000"
     },
     processLevel: [
       {
         processName: "打磨",
         equipment: "打磨设备C",
-        processTime: 3.5,
-        totalProcessTime: 35,
-        processCount: 250,
-        totalProcessCount: 2500
+        processTime: "3.5",
+        totalProcessTime: "35",
+        processCount: "250",
+        totalProcessCount: "2500"
       }
     ]
   }
 ]);
 
-//基础数据管理产品工艺流程节点返回数据
+//产品工艺流程节点
 export const processNodeList = ref<ProcessNode.ProcessNode[]>([
   {
     productId: "1", // 流程图对应的产品id
@@ -549,7 +694,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           id: "1", // 工艺节点id
           processId: "GX001", // 工艺id
           processName: "焊接", // 工艺名称
-          equipmentId: "1", // 设备id
           description: "这是一个焊接工序", // 工艺描述
           createTime: "2023-12-01 10:00:00" // 工艺创建时间
         },
@@ -580,7 +724,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           id: "2", // 工艺节点id
           processId: "GX002", // 工艺id
           processName: "装配", // 工艺名称
-          equipmentId: "2", // 设备id
           description: "这是一个装配工序", // 工艺描述
           createTime: "2023-12-02 11:30:00" // 工艺创建时间
         },
@@ -619,7 +762,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           id: "3", // 工艺节点id
           processId: "GX003", // 工艺id
           processName: "喷涂", // 工艺名称
-          equipmentId: "3", // 设备id
           description: "这是一个喷涂工序", // 工艺描述
           createTime: "2023-12-03 14:00:00" // 工艺创建时间
         },
@@ -642,6 +784,141 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
             createTime: "2023-12-05 16:00:00"
           }
         ]
+      }
+    ]
+  },
+  {
+    productId: "2",
+    productName: "中压开关柜",
+    nodes: [
+      {
+        nodeId: "1",
+        order: 1,
+        process: {
+          id: "4",
+          processId: "GX004",
+          processName: "切割",
+          description: "这是一个切割工序",
+          createTime: "2023-12-04 10:00:00"
+        },
+        equipment: {
+          id: "4",
+          equipmentId: "EQ004",
+          equipmentName: "激光切割机",
+          ratedPower: 45,
+          functionDescription: "激光切割机用于精密切割金属板材，提供高精度的切割效果。",
+          safetyInstructions: "操作前检查激光器状态，确保防护罩完好，工作区域无易燃物品。",
+          createTime: "2023-12-04 09:00:00"
+        },
+        materials: [
+          {
+            id: "6",
+            materialId: "M006",
+            materialName: "铜板",
+            materialType: 3,
+            sourceType: 1,
+            createTime: "2023-12-06 10:00:00"
+          }
+        ]
+      },
+      {
+        nodeId: "2",
+        order: 2,
+        process: {
+          id: "5",
+          processId: "GX005",
+          processName: "弯折",
+          description: "这是一个弯折工序",
+          createTime: "2023-12-05 11:00:00"
+        },
+        equipment: {
+          id: "5",
+          equipmentId: "EQ005",
+          equipmentName: "数控折弯机",
+          ratedPower: 40,
+          functionDescription: "数控折弯机用于金属板材的精确弯折，可实现多角度弯折。",
+          safetyInstructions: "确保工件固定牢固，检查液压系统压力正常，注意手部安全。",
+          createTime: "2023-12-05 10:00:00"
+        },
+        materials: []
+      }
+    ]
+  },
+  {
+    productId: "3",
+    productName: "低压开关柜",
+    nodes: [
+      {
+        nodeId: "1",
+
+        process: {
+          id: "6",
+          processId: "GX006",
+          processName: "冲压",
+          description: "这是一个冲压工序",
+          createTime: "2023-12-06 10:00:00"
+        },
+        equipment: {
+          id: "6",
+          equipmentId: "EQ006",
+          equipmentName: "液压冲床",
+          ratedPower: 55,
+          functionDescription: "液压冲床用于金属板材的冲压成型，可实现快速批量生产。",
+          safetyInstructions: "检查安全防护装置，确保模具安装正确，严格遵守操作规程。",
+          createTime: "2023-12-06 09:00:00"
+        },
+        materials: [
+          {
+            id: "7",
+            materialId: "M007",
+            materialName: "不锈钢板",
+            materialType: 3,
+            sourceType: 1,
+            createTime: "2023-12-07 10:00:00"
+          }
+        ]
+      },
+      {
+        nodeId: "2",
+        order: 2,
+        process: {
+          id: "7",
+          processId: "GX007",
+          processName: "组装",
+          description: "这是一个组装工序",
+          createTime: "2023-12-07 11:00:00"
+        },
+        equipment: {
+          id: "7",
+          equipmentId: "EQ007",
+          equipmentName: "自动组装线",
+          ratedPower: 65,
+          functionDescription: "自动组装线用于配电箱的自动化组装，提高生产效率。",
+          safetyInstructions: "确保各工位运行正常，检查传送带状态，注意安全距离。",
+          createTime: "2023-12-07 10:00:00"
+        },
+        materials: []
+      },
+      {
+        nodeId: "3",
+        order: 3,
+        process: {
+          id: "8",
+          processId: "GX008",
+          processName: "测试",
+          description: "这是一个电气测试工序",
+          createTime: "2023-12-08 11:00:00"
+        },
+        equipment: {
+          id: "8",
+          equipmentId: "EQ008",
+          equipmentName: "电气测试台",
+          ratedPower: 30,
+          functionDescription: "电气测试台用于配电箱的电气性能测试，确保产品质量。",
+          safetyInstructions: "测试前检查绝缘情况，确保接地良好，按规程进行测试。",
+          createTime: "2023-12-08 10:00:00"
+        },
+        materials: []
       }
     ]
   }

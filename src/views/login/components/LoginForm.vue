@@ -30,14 +30,12 @@ import { HOME_URL } from "@/config";
 import { getTimeState } from "@/utils";
 import { Login } from "@/api/interface";
 import { ElNotification } from "element-plus";
-import { loginApi } from "@/api/modules/login";
 import { useUserStore } from "@/stores/modules/user";
 import { useTabsStore } from "@/stores/modules/tabs";
 import { useKeepAliveStore } from "@/stores/modules/keepAlive";
 import { initDynamicRouter } from "@/routers/modules/dynamicRouter";
 import { CircleClose, UserFilled } from "@element-plus/icons-vue";
 import type { ElForm } from "element-plus";
-import md5 from "js-md5";
 
 const router = useRouter();
 const userStore = useUserStore();
@@ -64,25 +62,51 @@ const login = (formEl: FormInstance | undefined) => {
     if (!valid) return;
     loading.value = true;
     try {
-      // 1.执行登录接口
-      const { data } = await loginApi({ ...loginForm, password: md5(loginForm.password) });
-      userStore.setToken(data.access_token);
+      // // 1.执行登录接口
+      // const { data } = await loginApi({ ...loginForm, password: md5(loginForm.password) });
+      // userStore.setToken(data.access_token);
 
-      // 2.添加动态路由
-      await initDynamicRouter();
+      // // 2.添加动态路由
+      // await initDynamicRouter();
 
-      // 3.清空 tabs、keepAlive 数据
-      tabsStore.closeMultipleTab();
-      keepAliveStore.setKeepAliveName();
+      // // 3.清空 tabs、keepAlive 数据
+      // tabsStore.closeMultipleTab();
+      // keepAliveStore.setKeepAliveName();
 
-      // 4.跳转到首页
-      router.push(HOME_URL);
-      ElNotification({
-        title: getTimeState(),
-        message: "欢迎登录 Geeker-Admin",
-        type: "success",
-        duration: 3000
-      });
+      // // 4.跳转到首页
+      // router.push(HOME_URL);
+      // ElNotification({
+      //   title: getTimeState(),
+      //   message: "欢迎登录 Geeker-Admin",
+      //   type: "success",
+      //   duration: 3000
+      // });
+      // 1.执行本地登录判定
+      const success = userStore.login(loginForm.username, loginForm.password);
+      if (success) {
+        // 2.添加动态路由
+        await initDynamicRouter();
+
+        // 3.清空 tabs、keepAlive 数据
+        tabsStore.closeMultipleTab();
+        keepAliveStore.setKeepAliveName();
+
+        // 4.跳转到首页
+        router.push(HOME_URL);
+        ElNotification({
+          title: getTimeState(),
+          message: "欢迎登录产品碳足迹评价系统",
+          type: "success",
+          duration: 3000
+        });
+      } else {
+        ElNotification({
+          title: "登录失败",
+          message: "用户名或密码错误",
+          type: "error",
+          duration: 3000
+        });
+      }
     } finally {
       loading.value = false;
     }
@@ -105,6 +129,8 @@ onMounted(() => {
     }
   };
 });
+// 加载本地存储的用户数据
+userStore.loadUserFromLocalStorage();
 </script>
 
 <style scoped lang="scss">

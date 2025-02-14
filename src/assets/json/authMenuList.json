@@ -101,6 +101,21 @@
               }
             },
             {
+              "path": "/basicData/productConfig/material/detail_structure/:id",
+              "name": "materialStructure",
+              "component": "/basicData/productConfig/material/detail_structure",
+              "meta": {
+                "icon": "Menu",
+                "title": "材料结构建模",
+                "activeMenu": "/basicData/productConfig/material",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
               "path": "/basicData/productConfig/product",
               "name": "product",
               "component": "/basicData/productConfig/product/index",
@@ -187,6 +202,20 @@
             "isAffix": false,
             "isKeepAlive": true
           }
+        },
+        {
+          "path": "/basicData/PCFrequests",
+          "name": "PCFrequests",
+          "component": "/basicData/PCFrequests/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "PCF请求数据管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
         }
       ]
     },
@@ -219,7 +248,7 @@
       },
       "children": [
         {
-          "path": "/lca/purposeScope",
+          "path": "/lca/purposeScope/:projectId",
           "name": "purposeScope",
           "component": "/lca/purposeScope/index",
           "meta": {
@@ -233,9 +262,9 @@
           }
         },
         {
-          "path": "/lca/inventory/",
+          "path": "/lca/inventory",
           "name": "inventory",
-          "redirect": "/lca/inventory/structureTree",
+          "redirect": "/lca/inventory/structureTree/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "清单分析",
@@ -243,16 +272,18 @@
             "isHide": false,
             "isFull": false,
             "isAffix": false,
-            "isKeepAlive": true
+            "isKeepAlive": true,
+            "activeMenu": "/lca/inventory"
           },
           "children": [
             {
-              "path": "/lca/inventory/structureTree",
+              "path": "/lca/inventory/structureTree/:projectId",
               "name": "structureTree",
               "component": "/lca/inventory/structureTree",
               "meta": {
                 "icon": "Menu",
-                "title": "产品层次结构建模",
+                "title": "外购部件PCF请求",
+                "activeMenu": "/lca/inventory",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -261,12 +292,13 @@
               }
             },
             {
-              "path": "/lca/inventory/materialIndex",
+              "path": "/lca/inventory/materialIndex/:projectId",
               "name": "materialIndex",
               "component": "/lca/inventory/materialIndex",
               "meta": {
                 "icon": "Menu",
                 "title": "物料工艺流程建模列表",
+                "activeMenu": "/lca/inventory",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -275,12 +307,13 @@
               }
             },
             {
-              "path": "/lca/inventory/productIndex",
+              "path": "/lca/inventory/productIndex/:projectId",
               "name": "productIndex",
               "component": "/lca/inventory/productIndex",
               "meta": {
                 "icon": "Menu",
                 "title": "产品工艺流程建模列表",
+                "activeMenu": "/lca/inventory",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -295,6 +328,7 @@
               "meta": {
                 "icon": "Menu",
                 "title": "工艺流程建模",
+                "activeMenu": "/lca/inventory",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -305,9 +339,9 @@
           ]
         },
         {
-          "path": "/lca/impact/:id",
+          "path": "/lca/impact",
           "name": "impact",
-          "component": "/lca/impact/index",
+          "redirect": "/lca/impact/index/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "影响评价",
@@ -315,8 +349,41 @@
             "isHide": false,
             "isFull": false,
             "isAffix": false,
-            "isKeepAlive": true
-          }
+            "isKeepAlive": true,
+            "activeMenu": "/lca/impact"
+          },
+          "children": [
+            {
+              "path": "/lca/impact/index/:projectId",
+              "name": "impactIndex",
+              "component": "/lca/impact/index",
+              "meta": {
+                "icon": "Menu",
+                "title": "评价结果",
+                "activeMenu": "/lca/impact",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/impact/dataResults/:projectId",
+              "name": "dataResults",
+              "component": "/lca/impact/dataResults",
+              "meta": {
+                "icon": "Menu",
+                "title": "数据结果",
+                "activeMenu": "/lca/impact",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            }
+          ]
         },
         {
           "path": "/lca/interpretation",

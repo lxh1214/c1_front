@@ -52,10 +52,10 @@
               <el-button type="primary" link :icon="CirclePlus" @click="addTotalEnergy" v-if="!hasTotalEnergy"> 添加 </el-button>
             </div>
             <el-table :data="totalEnergyData" border height="300">
-              <el-table-column prop="waterUsage" label="用水量(m³)" />
-              <el-table-column prop="gasUsage" label="用气量(m³)" />
-              <el-table-column prop="oilUsage" label="用油量(L)" />
-              <el-table-column prop="electricityUsage" label="用电量(kWh)" />
+              <el-table-column prop="waterUsage" label="水能(m³)" />
+              <el-table-column prop="gasUsage" label="天然气(m³)" />
+              <el-table-column prop="oilUsage" label="柴油(L)" />
+              <el-table-column prop="electricityUsage" label="电能(kWh)" />
               <el-table-column label="操作" width="170" fixed="right" align="center">
                 <template #default="scope">
                   <el-button type="primary" link :icon="EditPen" @click="handleEdit(scope.row, 'total')">修改</el-button>
@@ -68,14 +68,30 @@
           <!-- 动态生成其他层次的 Tab -->
           <el-tab-pane v-for="tab in visibleTabs" :key="tab.name" :label="tab.label" :name="tab.name">
             <div class="table-actions">
-              <el-button type="primary" link :icon="CirclePlus" @click="addRow(tab.name)">添加</el-button>
+              <el-button
+                v-if="tab.name !== 'equipment' && tab.name !== 'process'"
+                type="primary"
+                link
+                :icon="CirclePlus"
+                @click="addRow(tab.name)"
+              >
+                添加
+              </el-button>
             </div>
             <el-table :data="tableData[tab.name]" border height="300">
               <el-table-column v-for="col in tab.columns" :key="col.prop" :label="col.label" :prop="col.prop" />
               <el-table-column label="操作" width="170" fixed="right" align="center">
                 <template #default="scope">
-                  <el-button type="primary" link :icon="EditPen" @click="handleEdit(scope.row, tab.name)">修改</el-button>
-                  <el-button type="primary" link :icon="DeleteFilled" @click="removeRow(tab.name, scope.$index)">删除</el-button>
+                  <el-button type="primary" link :icon="EditPen" @click="handleEdit(scope.row, tab.name)"> 修改 </el-button>
+                  <el-button
+                    v-if="tab.name !== 'equipment' && tab.name !== 'process'"
+                    type="primary"
+                    link
+                    :icon="DeleteFilled"
+                    @click="removeRow(tab.name, scope.$index)"
+                  >
+                    删除
+                  </el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -90,33 +106,77 @@
     </div>
 
     <!-- 数据录入对话框 -->
-    <el-dialog v-model="inputDialogVisible" title="数据录入" width="500px" append-to-body>
-      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="150px" style="width: 90%; margin-top: 20px">
+    <el-dialog
+      v-model="inputDialogVisible"
+      :title="isEdit ? '修改数据' : '添加数据'"
+      width="650px"
+      @open="formRef?.clearValidate()"
+      class="allocation-input-dialog"
+    >
+      <el-form
+        ref="formRef"
+        :model="formData"
+        :rules="formRules"
+        label-width="180px"
+        style="width: 90%; margin: 20px auto"
+        :validate-on-rule-change="false"
+      >
         <template v-if="activeTab === 'total'">
-          <el-form-item label="用水量" prop="waterUsage">
-            <el-input v-model="formData.waterUsage" placeholder="请输入用水量">
+          <el-form-item label="水能" prop="waterUsage">
+            <el-input
+              v-model="formData.waterUsage"
+              type="number"
+              placeholder="请输入用水量"
+              style="width: 300px"
+              @input="validateNumber('waterUsage')"
+            >
               <template #append>m³</template>
             </el-input>
           </el-form-item>
-          <el-form-item label="用气量" prop="gasUsage">
-            <el-input v-model="formData.gasUsage" placeholder="请输入用气量">
+          <el-form-item label="天然气" prop="gasUsage">
+            <el-input
+              v-model="formData.gasUsage"
+              type="number"
+              placeholder="请输入用气量"
+              style="width: 300px"
+              @input="validateNumber('gasUsage')"
+            >
               <template #append>m³</template>
             </el-input>
           </el-form-item>
-          <el-form-item label="用油量" prop="oilUsage">
-            <el-input v-model="formData.oilUsage" placeholder="请输入用油量">
+          <el-form-item label="柴油" prop="oilUsage">
+            <el-input
+              v-model="formData.oilUsage"
+              type="number"
+              placeholder="请输入用油量"
+              style="width: 300px"
+              @input="validateNumber('oilUsage')"
+            >
               <template #append>L</template>
             </el-input>
           </el-form-item>
-          <el-form-item label="用电量" prop="electricityUsage">
-            <el-input v-model="formData.electricityUsage" placeholder="请输入用电量">
+          <el-form-item label="电能" prop="electricityUsage">
+            <el-input
+              v-model="formData.electricityUsage"
+              type="number"
+              placeholder="请输入用电量"
+              style="width: 300px"
+              @input="validateNumber('electricityUsage')"
+            >
               <template #append>kWh</template>
             </el-input>
           </el-form-item>
         </template>
         <template v-else>
           <el-form-item v-for="col in currentTabColumns" :key="col.prop" :label="col.label" :prop="col.prop">
-            <el-input v-model="formData[col.prop]" :placeholder="`请输入${col.label}`" />
+            <el-input
+              v-model="formData[col.prop]"
+              :type="isNumericField(col.prop) ? 'number' : 'text'"
+              :placeholder="`请输入${col.label}`"
+              :readonly="isReadOnlyField(activeTab, col.prop)"
+              style="width: 300px"
+              @input="isNumericField(col.prop) ? validateNumber(col.prop) : null"
+            />
           </el-form-item>
         </template>
       </el-form>
@@ -136,6 +196,7 @@ import type { TabConfig } from "./types";
 import { Edit, MessageBox, Box, Cpu, Tools, DeleteFilled, EditPen, CirclePlus } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import type { FormInstance } from "element-plus";
+import { processNodeList } from "@/assets/mock/mockData";
 
 interface Props {
   // 当前对象的类型和ID
@@ -154,6 +215,22 @@ const emit = defineEmits(["close", "save"]);
 const currentStep = ref(0);
 const selectedLayer = ref("");
 const activeTab = ref("total");
+
+// 定义 formData 的类型
+interface FormData {
+  waterUsage: string;
+  gasUsage: string;
+  oilUsage: string;
+  electricityUsage: string;
+  [key: string]: string; // 允许其他动态字段
+}
+
+const formData = ref<FormData>({
+  waterUsage: "",
+  gasUsage: "",
+  oilUsage: "",
+  electricityUsage: ""
+});
 
 // 重置所有状态
 const resetAllStates = () => {
@@ -174,6 +251,28 @@ watch(
   () => props.params,
   () => {
     resetAllStates();
+    // 获取工艺流程数据并初始化设备和工艺表格
+    const nodes = processNodeList.value.find(item => item.productId === props.params.id)?.nodes || [];
+
+    // 初始化设备层数据
+    tableData.value.equipment = nodes
+      .filter(node => node?.equipment?.equipmentName)
+      .map(node => ({
+        equipmentName: node.equipment?.equipmentName || "",
+        productionLine: "",
+        estimatedEnergy: "",
+        totalEstimatedEnergy: ""
+      }));
+
+    // 初始化工艺层数据
+    tableData.value.process = nodes.map(node => ({
+      processName: node.process.processName,
+      equipment: node.equipment?.equipmentName || "",
+      processTime: "",
+      totalProcessTime: "",
+      processCount: "",
+      totalProcessCount: ""
+    }));
   },
   { deep: true }
 );
@@ -251,16 +350,15 @@ const visibleTabs = computed(() => {
 
 const inputDialogVisible = ref(false);
 const formRef = ref<FormInstance>();
-const formData = ref<Record<string, string>>({});
 
 // 表单校验规则
 const generateRules = (tabName: string) => {
   if (tabName === "total") {
     return {
-      waterUsage: [{ required: true, message: "请输入用水量", trigger: ["submit"] }],
-      gasUsage: [{ required: true, message: "请输入用气量", trigger: ["submit"] }],
-      oilUsage: [{ required: true, message: "请输入用油量", trigger: ["submit"] }],
-      electricityUsage: [{ required: true, message: "请输入用电量", trigger: ["submit"] }]
+      waterUsage: [{ required: true, message: "请输入用水量", trigger: ["blur", "submit"] }],
+      gasUsage: [{ required: true, message: "请输入用气量", trigger: ["blur", "submit"] }],
+      oilUsage: [{ required: true, message: "请输入用油量", trigger: ["blur", "submit"] }],
+      electricityUsage: [{ required: true, message: "请输入用电量", trigger: ["blur", "submit"] }]
     };
   }
 
@@ -268,7 +366,13 @@ const generateRules = (tabName: string) => {
   if (!tab) return {};
 
   return tab.columns.reduce((rules, col) => {
-    rules[col.prop] = [{ required: true, message: `请输入${col.label}`, trigger: ["submit"] }];
+    // 对于设备层和工艺层，不设置 trigger，只在手动验证时触发
+    if (tabName === "equipment" || tabName === "process") {
+      rules[col.prop] = [{ required: true, message: `请输入${col.label}` }];
+    } else {
+      // 其他层级使用 blur 和 submit 触发
+      rules[col.prop] = [{ required: true, message: `请输入${col.label}`, trigger: ["blur", "submit"] }];
+    }
     return rules;
   }, {} as Record<string, any[]>);
 };
@@ -283,7 +387,12 @@ const currentTabColumns = computed(() => {
 
 // 打开添加对话框
 const openAddDialog = () => {
-  formData.value = {};
+  formData.value = {
+    waterUsage: "",
+    gasUsage: "",
+    oilUsage: "",
+    electricityUsage: ""
+  };
   isEdit.value = false;
   editingRow.value = null;
   inputDialogVisible.value = true;
@@ -301,17 +410,32 @@ watch(inputDialogVisible, newVal => {
   }
 });
 
+// 打开编辑对话框时重置表单验证状态
+const openEditDialog = (row: any, tabName: string) => {
+  isEdit.value = true;
+  editingRow.value = row;
+  activeTab.value = tabName;
+  formData.value = { ...row };
+  inputDialogVisible.value = true;
+  // 等待 DOM 更新后重置表单验证状态
+  nextTick(() => {
+    if (formRef.value) {
+      formRef.value.clearValidate();
+    }
+  });
+};
+
 // 确认添加数据
 const handleConfirmAdd = async () => {
   if (!formRef.value) return;
 
   try {
+    // 只在点击确定时进行验证
     await formRef.value.validate();
+
     if (isEdit.value) {
-      // 编辑模式：更新现有数据
       Object.assign(editingRow.value, formData.value);
     } else {
-      // 添加模式：新增数据
       if (activeTab.value === "total") {
         totalEnergyData.value.push({ ...formData.value });
       } else {
@@ -322,7 +446,10 @@ const handleConfirmAdd = async () => {
     isEdit.value = false;
     editingRow.value = null;
   } catch (error) {
-    console.error("表单验证失败:", error);
+    ElMessage({
+      type: "warning",
+      message: "请完善必填项"
+    });
   }
 };
 
@@ -347,12 +474,20 @@ const removeTotalEnergy = async (index: number) => {
 
 // 添加行数据
 const addRow = (tabName: string) => {
+  // 设备层和工艺层不允许添加
+  if (tabName === "equipment" || tabName === "process") {
+    return;
+  }
   activeTab.value = tabName;
   openAddDialog();
 };
 
 // 删除行数据
 const removeRow = async (tabName: string, index: number) => {
+  // 设备层和工艺层不允许删除
+  if (tabName === "equipment" || tabName === "process") {
+    return;
+  }
   try {
     await ElMessageBox.confirm("确认要删除该条数据吗？", "提示", {
       confirmButtonText: "确定",
@@ -367,18 +502,34 @@ const removeRow = async (tabName: string, index: number) => {
 
 // 下一步
 const nextStep = () => {
-  if (currentStep.value < 1) {
-    // 设置默认选中第一个可见的 tab
-    activeTab.value = "total";
-    currentStep.value++;
-  }
+  currentStep.value++;
+  // 选择层次后初始化设备和工艺数据
+  const nodes = processNodeList.value.find(item => item.productId === props.params.id)?.nodes || [];
+
+  // 初始化设备层数据
+  tableData.value.equipment = nodes
+    .filter(node => node?.equipment?.equipmentName)
+    .map(node => ({
+      equipmentName: node.equipment?.equipmentName || "",
+      productionLine: "",
+      estimatedEnergy: "",
+      totalEstimatedEnergy: ""
+    }));
+
+  // 初始化工艺层数据
+  tableData.value.process = nodes.map(node => ({
+    processName: node.process.processName,
+    equipment: node.equipment?.equipmentName || "",
+    processTime: "",
+    totalProcessTime: "",
+    processCount: "",
+    totalProcessCount: ""
+  }));
 };
 
 // 上一步
 const prevStep = () => {
-  if (currentStep.value > 0) {
-    currentStep.value--;
-  }
+  currentStep.value--;
 };
 
 // 保存数据
@@ -393,6 +544,36 @@ const saveData = () => {
     return;
   }
 
+  // 只有当选择的起始层次包含设备层时才检查设备层数据完整性
+  if (parseInt(selectedLayer.value) >= 2 && tableData.value.equipment.length > 0) {
+    const incompleteEquipment = tableData.value.equipment.find(
+      item => !item.productionLine || !item.estimatedEnergy || !item.totalEstimatedEnergy
+    );
+    if (incompleteEquipment) {
+      ElMessage({
+        type: "warning",
+        message: `设备"${incompleteEquipment.equipmentName}"的数据不完整，请填写所有必填项`
+      });
+      activeTab.value = "equipment";
+      return;
+    }
+  }
+
+  // 检查工艺层数据完整性
+  if (tableData.value.process.length > 0) {
+    const incompleteProcess = tableData.value.process.find(
+      item => !item.processTime || !item.totalProcessTime || !item.processCount || !item.totalProcessCount
+    );
+    if (incompleteProcess) {
+      ElMessage({
+        type: "warning",
+        message: `工艺"${incompleteProcess.processName}"的数据不完整，请填写所有必填项`
+      });
+      activeTab.value = "process";
+      return;
+    }
+  }
+
   const selectedLevel = parseInt(selectedLayer.value);
   const validationErrors = [];
 
@@ -402,7 +583,8 @@ const saveData = () => {
   if (selectedLevel >= 3 && tableData.value.productionLine.length === 0) {
     validationErrors.push("产线层");
   }
-  if (selectedLevel >= 2 && tableData.value.equipment.length === 0) {
+  // 只有当选择的起始层次包含设备层时才校验设备层数据
+  if (selectedLevel >= 2 && tableData.value.equipment.length === 0 && visibleTabs.value.some(tab => tab.name === "equipment")) {
     validationErrors.push("设备层");
   }
   if (tableData.value.process.length === 0) {
@@ -439,6 +621,12 @@ const saveData = () => {
     processLevel: tableData.value.process
   };
   emit("save", data);
+
+  // 显示保存成功的消息
+  ElMessage({
+    type: "success",
+    message: "保存成功"
+  });
 };
 
 // 关闭对话框
@@ -465,11 +653,7 @@ const isEdit = ref(false);
 const editingRow = ref<any>(null);
 
 const handleEdit = (row: any, tabName: string) => {
-  isEdit.value = true;
-  editingRow.value = row;
-  activeTab.value = tabName;
-  formData.value = { ...row };
-  inputDialogVisible.value = true;
+  openEditDialog(row, tabName);
 };
 
 const layers = [
@@ -498,6 +682,47 @@ const layers = [
     description: "生产工艺的能源分配数据"
   }
 ];
+
+// 判断字段是否只读
+const isReadOnlyField = (tabName: string, fieldName: string) => {
+  if (tabName === "equipment" && fieldName === "equipmentName") {
+    return true;
+  }
+  if (tabName === "process" && (fieldName === "processName" || fieldName === "equipment")) {
+    return true;
+  }
+  return false;
+};
+
+// 判断字段是否为需要数字校验的字段
+const isNumericField = (fieldName: string) => {
+  const numericFields = [
+    "directEnergy",
+    "indirectEnergy",
+    "productTime",
+    "totalTime",
+    "complexity",
+    "totalComplexity",
+    "productQuantity",
+    "totalProductQuantity",
+    "estimatedEnergy",
+    "totalEstimatedEnergy",
+    "processTime",
+    "totalProcessTime",
+    "processCount",
+    "totalProcessCount"
+  ];
+  return numericFields.includes(fieldName);
+};
+
+// 添加数字验证方法
+const validateNumber = (field: string) => {
+  if (isNaN(Number(formData.value[field]))) {
+    formData.value[field] = formData.value[field].replace(/[^0-9.]/g, "");
+  }
+  // 移除开头的零
+  formData.value[field] = formData.value[field].replace(/^0+(?=\d)/, "");
+};
 </script>
 
 <style scoped>
@@ -515,16 +740,16 @@ const layers = [
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 20px;
+  padding: 5px;
 }
 .steps-container {
   display: flex;
   justify-content: center;
   width: 100%;
-  padding: 20px 0;
+  padding: 5px 0;
 }
 .steps-wrapper {
-  margin-bottom: 30px;
+  margin-bottom: 15px;
 }
 .step-content {
   display: flex;
@@ -536,15 +761,15 @@ const layers = [
   flex: 1;
   flex-direction: column;
   align-items: center;
-  padding: 20px;
+  padding: 5px;
 }
 .selection-title {
-  margin-bottom: 24px;
+  margin-bottom: 10px;
   text-align: center;
 }
 .selection-title h3 {
-  margin-bottom: 8px;
-  font-size: 24px;
+  margin-bottom: 5px;
+  font-size: 20px;
   color: #303133;
 }
 .selection-desc {
@@ -554,15 +779,16 @@ const layers = [
 .layer-options {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
   max-width: 600px;
+  margin-top: 5px;
 }
 .layer-option {
   position: relative;
   display: flex;
   align-items: center;
-  padding: 12px 16px;
+  padding: 8px 12px;
   cursor: pointer;
   background: #ffffff;
   border: 1px solid #e6f5f3;
@@ -582,8 +808,8 @@ const layers = [
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   margin-right: 20px;
   background: #e6f5f3;
   border-radius: 8px;
@@ -592,7 +818,7 @@ const layers = [
   flex: 1;
 }
 .layer-info h4 {
-  margin-bottom: 15px;
+  margin-bottom: 8px;
   font-size: 15px;
   color: #303133;
 }
@@ -614,7 +840,7 @@ const layers = [
   display: flex;
   gap: 10px;
   justify-content: flex-end;
-  margin-top: 20px;
+  margin-top: 10px;
 }
 .table-container {
   flex: 1;
@@ -667,5 +893,17 @@ const layers = [
 }
 .custom-steps :deep(.el-step__icon-inner) {
   font-weight: bold;
+}
+.allocation-input-dialog :deep(.el-dialog__body) {
+  display: flex;
+  justify-content: center;
+  padding: 0 20px 30px;
+}
+.allocation-input-dialog :deep(.el-form-item__label) {
+  padding-right: 20px;
+  white-space: nowrap;
+}
+.allocation-input-dialog :deep(.el-input-group__append) {
+  padding: 0 10px;
 }
 </style>

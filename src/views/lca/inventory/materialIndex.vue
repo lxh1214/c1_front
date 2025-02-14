@@ -9,7 +9,7 @@
       </div>
       <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
-    <ProTable ref="proTable" title="自制物料列表" :columns="columns" :data="selfMaterialList">
+    <ProTable ref="proTable" title="外购物料列表" :columns="columns" :data="selfMaterialList">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
@@ -35,24 +35,24 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { EditPen } from "@element-plus/icons-vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import { materialType } from "@/utils/serviceDict";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
 
 const router = useRouter();
-const projectId = "1"; // 当前项目ID
+const route = useRoute();
+
+// 从路由参数中获取 projectId
+const projectId = route.params.projectId;
+
 const filterResult = ref({ state: "1" });
 const changeFilter = (val: typeof filterResult.value) => {
   filterResult.value = val;
   if (val.state === "2") {
     router.push({
-      path: "/lca/inventory/productIndex"
+      path: `/lca/inventory/productIndex/${projectId}`
     });
   }
 };
-// const toDetail = (row: any) => {
-//   router.push({
-//     path: `/basicData/productConfig/material/detail/${row.id}`
-//   });
-// };
+
 const selfMaterialList = ref<Partial<Material.ResMaterial>[]>([
   {
     id: "1",
@@ -93,16 +93,16 @@ const filterData = [
   }
 ];
 
-const steps = ["产品层次结构建模", "工艺流程建模"];
+const steps = ["外购部件PCF请求", "工艺流程建模"];
 
 // 上一步
 const goToPreviousStep = () => {
-  router.push("/lca/inventory");
+  router.push(`/lca/inventory/structureTree/${projectId}`);
 };
 
 // 下一步
 const goToNextStep = () => {
-  router.push(`/lca/impact/${projectId}`);
+  router.push(`/lca/impact/index/${projectId}`);
 };
 // 监听过滤器的变化
 
@@ -110,10 +110,9 @@ const goToNextStep = () => {
 const proTable = ref<ProTableInstance>();
 
 const goToModal = (row: any) => {
-  const id = row.id; // 物料或产品的ID
-  let typeId = 1; // 默认值为2（产品建模）
+  let typeId = 2; // 默认值为2（产品建模）
   router.push({
-    path: `/lca/inventory/processFlow/${projectId}/${typeId}/${id}`
+    path: `/lca/inventory/processFlow/${projectId}/${typeId}/${row.id}`
   });
 };
 
@@ -144,6 +143,7 @@ const columns: ColumnProps<Material.ResMaterial>[] = [
   align-items: center;
   justify-content: space-between;
   padding: 10px 20px;
+  margin-bottom: 20px; /* 添加底部间距 */
   background-color: #ffffff;
   border-bottom: 1px solid #dddddd;
   border-radius: 8px;
