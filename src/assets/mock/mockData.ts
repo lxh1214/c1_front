@@ -20,11 +20,13 @@ import {
 export const userList = ref<Partial<User.ResUser>[]>([
   {
     userName: "admin",
-    password: "123456"
+    password: "123456",
+    companyID: "1"
   },
   {
     userName: "user",
-    password: "123456"
+    password: "123456",
+    companyID: "6"
   }
 ]);
 
@@ -338,7 +340,7 @@ export const projectList = ref<Partial<Project.ResProject>[]>([
     projectStart: "2025-1-1",
     projectEnd: "2025-2-1",
     outPCFs: [
-      { outMaterialID: "5", PCF: 321, status: 2 },
+      { outMaterialID: "5", PCF: 321, status: 3 },
       { outMaterialID: "2", PCF: 123, status: 1 },
       { outMaterialID: "6", PCF: 123, status: 0 }
     ]

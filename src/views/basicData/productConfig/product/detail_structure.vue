@@ -1,6 +1,6 @@
 /** * 该代码用于描述产品的结构信息 */
 <template>
-  <div style="position: relative; height: 100vh">
+  <div style="position: relative; height: calc(73vh)">
     <div class="header">
       <button class="back-button" @click="back">返回</button>
       <span class="title">产品结构建模 / {{ rootname }}</span>

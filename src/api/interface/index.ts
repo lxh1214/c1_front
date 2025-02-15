@@ -48,6 +48,8 @@ export namespace User {
   export interface ResUser {
     userName: string;
     password: string;
+    /**所属企业编号 */
+    companyID: string;
   }
 }
 

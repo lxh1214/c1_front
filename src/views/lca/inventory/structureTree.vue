@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container" style="display: flex; flex-direction: column; height: 100vh">
+  <div class="app-container" style="display: flex; flex-direction: column; height: calc(80vh)">
     <!-- Header 区域 -->
     <div class="header">
       <button class="nav-button" @click="goToPreviousStep">上一步</button>
@@ -49,8 +49,6 @@
           :min-zoom="0.2"
           :max-zoom="4"
           @node-click="onNodeClick"
-          @connect-start="onConnect1"
-          @connect="onConnect2"
           style="height: 100%"
         >
           <Background color="white" />
@@ -72,18 +70,17 @@
 
 <script lang="tsx" setup name="useProtable">
 import { onMounted, ref } from "vue";
-import { VueFlow, type Node, type Edge, useVueFlow } from "@vue-flow/core";
+import { VueFlow, type Node, type Edge } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
 import { productTree, materialList, productList, projectList, PCFrequestList, MPpairList } from "@/assets/mock/mockData";
 import { computed } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import productNode_homeMade from "@/views/proTable/components/productNode_homeMade.vue";
-import productNode_outBuy from "@/views/proTable/components/productNode_outBuy.vue";
-import productNode_outBuy1 from "@/views/proTable/components/productNode_outbuy1.vue";
+import productNode_homeMade from "./components/productNode_homeMade.vue";
+import productNode_outBuy from "./components/productNode_outBuy.vue";
+import productNode_outBuy1 from "./components/productNode_outbuy1.vue";
 import Structure_Information from "./components/structure_Information.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import OutMaterial_Information from "./components/outMaterial_Information.vue";
-const { addEdges } = useVueFlow();
 interface Memo {
   name: string;
   status: string;
@@ -244,73 +241,6 @@ function handleMemo(memo: any) {
   } else if (PCF.status === 2) {
     openOutMaterialWindow(PCF);
   }
-}
-
-/**
- * 查询是否有环路
- * @param id1 起点
- * @param id2 终点
- */
-function hasCycle(id1: string, id2: string): boolean {
-  const graph = new Map<string, string[]>();
-
-  // 构建图的邻接表表示
-  edges.value.forEach(edge => {
-    if (!graph.has(edge.source)) {
-      graph.set(edge.source, []);
-    }
-    graph.get(edge.source)!.push(edge.target);
-  });
-
-  // 添加新的边
-  if (!graph.has(id1)) {
-    graph.set(id1, []);
-  }
-  graph.get(id1)!.push(id2);
-
-  const visited = new Set<string>();
-  const stack = new Set<string>();
-
-  function dfs(node: string): boolean {
-    if (stack.has(node)) return true; // 如果节点在当前路径中，说明存在回路
-    if (visited.has(node)) return false; // 如果节点已经访问过，且不在当前路径中，说明没有回路
-
-    visited.add(node);
-    stack.add(node);
-
-    const neighbors = graph.get(node) || [];
-    for (const neighbor of neighbors) {
-      if (dfs(neighbor)) return true;
-    }
-
-    stack.delete(node); // 回溯时移除节点
-    return false;
-  }
-
-  return dfs(id1);
-}
-
-/**
- * 边连接前触发函数
- * @param edge 添加的边
- */
-function onConnect1(edge: any) {
-  console.log("connected start:", edge);
-}
-/**
- * 边连接后触发函数
- * @param edge 添加的边
- */
-function onConnect2(edge: any) {
-  if (hasCycle(edge.source, edge.target)) {
-    ElMessage({
-      type: "warning",
-      message: "不能添加环路!"
-    });
-    return;
-  }
-  addEdges(edge);
-  console.log(edge.source, edge.target);
 }
 
 /**
