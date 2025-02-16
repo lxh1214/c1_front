@@ -194,7 +194,7 @@ import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import { Operation, Monitor, Setting } from "@element-plus/icons-vue";
 import { flowChartList, emissionFactorList } from "@/assets/mock/mockData";
-import { factorType, unitType, regionType } from "@/utils/serviceDict";
+import { factorType, unitType, regionType, IOUnitType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import { FlowChart } from "@/api/interface";
 import axios from "axios";
@@ -219,7 +219,7 @@ const energyFactors = ref([
 
 // 获取单位标签
 const getUnitLabel = (unitValue: number) => {
-  const unit = unitType.find(u => u.value === unitValue);
+  const unit = IOUnitType.find(u => u.value === unitValue);
   return unit ? unit.label : "";
 };
 

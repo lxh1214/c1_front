@@ -10,6 +10,21 @@
       <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
 
+    <!-- 添加产品信息和碳足迹容器 -->
+    <div class="info-card">
+      <div class="info-content-row">
+        <div class="product-name">
+          <span class="info-label">产品名称：</span>
+          <span class="info-value">{{ productName }}</span>
+        </div>
+        <div class="carbon-footprint">
+          <span class="info-label">总碳足迹：</span>
+          <span class="footprint-value">{{ 123 }}</span>
+          <span class="unit">kg/CO₂eq </span>
+        </div>
+      </div>
+    </div>
+
     <div class="table-container">
       <div class="table-header">
         <span class="table-title">工艺流程清单</span>
@@ -146,14 +161,13 @@
 import { ref, onMounted, watch, computed } from "vue";
 import * as echarts from "echarts";
 import { useEcharts } from "@/hooks/useEcharts";
-import { flowChartList } from "@/assets/mock/mockData";
+import { flowChartList, productList } from "@/assets/mock/mockData";
 import { IOUnitType, factorType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
-import { FlowChart } from "@/api/interface";
 
 const route = useRoute();
 const router = useRouter();
-const processData = ref<FlowChart.FlowChartNode[]>([]);
+const processData = ref<any[]>([]);
 const steps = ref(["选择碳排放因子", "碳足迹计算结果"]);
 const echartsRef = ref<HTMLElement>();
 
@@ -190,31 +204,43 @@ const goToNextStep = () => {
   router.push("/lca/interpretation");
 };
 
+// 获取流程图数据的方法
+const getFlowChartData = (projectId: string) => {
+  const key = `flowChart_${projectId}_2_${projectId}`;
+  const savedFlowChart = localStorage.getItem(key);
+
+  if (savedFlowChart) {
+    const flowChartData = JSON.parse(savedFlowChart);
+    processData.value = flowChartData.nodes || [];
+    return flowChartData;
+  }
+
+  const productFlowChart = flowChartList.value.find(flow => flow.projectId === projectId && flow.objectType === "2");
+
+  if (productFlowChart) {
+    processData.value = productFlowChart.nodes || [];
+    return productFlowChart;
+  }
+
+  return null;
+};
+
+// 获取产品名称
+const productName = computed(() => {
+  const flowChartData = getFlowChartData(route.params.projectId as string);
+  if (flowChartData) {
+    const product = productList.value.find(item => item.id === flowChartData.objectId);
+    return product ? product.productName : "未知产品";
+  }
+  return "未知产品";
+});
+
 onMounted(() => {
   const projectId = route.params.projectId as string;
   console.log("组件挂载 - 开始加载数据");
   console.log("路由参数 projectId:", projectId);
 
-  // 先从 localStorage 中查找流程图数据
-  const key = `flowChart_${projectId}_2_${route.params.projectId}`;
-  const savedFlowChart = localStorage.getItem(key);
-
-  if (savedFlowChart) {
-    // 如果找到本地存储的数据，直接使用
-    const flowChartData = JSON.parse(savedFlowChart);
-    processData.value = flowChartData.nodes;
-    console.log("从 localStorage 加载流程图数据:", processData.value);
-  } else {
-    // 如果没有找到本地存储的数据，从 flowChartList 中查找
-    const productFlowChart = flowChartList.value.find(flow => flow.projectId === projectId && flow.objectType === "2");
-
-    if (productFlowChart && productFlowChart.nodes) {
-      processData.value = productFlowChart.nodes;
-      console.log("从 flowChartList 加载节点数据:", processData.value);
-    } else {
-      console.warn("未找到匹配的流程图数据");
-    }
-  }
+  getFlowChartData(projectId);
 
   // 初始化图表
   initChart();
@@ -383,6 +409,7 @@ watch(processTotalCF, () => {
 }
 .table-container {
   padding: 20px;
+  margin-top: 20px;
   background-color: #ffffff;
   border-radius: 8px;
   box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
@@ -552,5 +579,50 @@ watch(processTotalCF, () => {
 .echarts {
   width: 100%;
   height: 400px;
+}
+.product-info-container {
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+  margin: 20px;
+  background-color: #f4f6f8;
+  border-radius: 8px;
+}
+.info-card {
+  padding: 16px 24px;
+  margin: 20px 0;
+  background-color: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 5%);
+}
+.info-content-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.product-name {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.info-label {
+  font-size: 15px;
+  color: #606266;
+}
+.info-value {
+  font-size: 16px;
+  font-weight: bold;
+  color: #303133;
+}
+.carbon-footprint {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.footprint-value {
+  font-size: 20px;
+  font-weight: bold;
+  color: #009688;
 }
 </style>

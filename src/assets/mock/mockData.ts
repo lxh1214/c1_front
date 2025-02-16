@@ -20,11 +20,13 @@ import {
 export const userList = ref<Partial<User.ResUser>[]>([
   {
     userName: "admin",
-    password: "123456"
+    password: "123456",
+    companyID: "1"
   },
   {
     userName: "user",
-    password: "123456"
+    password: "123456",
+    companyID: "6"
   }
 ]);
 
@@ -338,7 +340,7 @@ export const projectList = ref<Partial<Project.ResProject>[]>([
     projectStart: "2025-1-1",
     projectEnd: "2025-2-1",
     outPCFs: [
-      { outMaterialID: "5", PCF: 321, status: 2 },
+      { outMaterialID: "5", PCF: 321, status: 3 },
       { outMaterialID: "2", PCF: 123, status: 1 },
       { outMaterialID: "6", PCF: 123, status: 0 }
     ]
@@ -511,25 +513,25 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     objectId: "1",
     objectType: "2", //产品
     totalEnergy: {
-      waterUsage: 10000,
-      gasUsage: 5000,
-      oilUsage: 2000,
-      electricityUsage: 300000
+      waterUsage: "10000",
+      gasUsage: "5000",
+      oilUsage: "2000",
+      electricityUsage: "300000"
     },
     organizationLevel: [
       {
         organizationName: "制造商A",
-        directEnergy: 150000,
-        indirectEnergy: 50000,
-        productTime: 5,
-        totalTime: 100
+        directEnergy: "150000",
+        indirectEnergy: "50000",
+        productTime: "5",
+        totalTime: "100"
       },
       {
         organizationName: "制造商B",
-        directEnergy: 80000,
-        indirectEnergy: 30000,
-        productTime: 4,
-        totalTime: 50
+        directEnergy: "80000",
+        indirectEnergy: "30000",
+        productTime: "4",
+        totalTime: "50"
       }
     ],
     productionLineLevel: [
@@ -537,33 +539,33 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
         lineName: "产线1",
         complexity: "中等",
         totalComplexity: "复杂",
-        productQuantity: 1000,
-        totalProductQuantity: 10000
+        productQuantity: "1000",
+        totalProductQuantity: "10000"
       },
       {
         lineName: "产线2",
         complexity: "简单",
         totalComplexity: "中等",
-        productQuantity: 500,
-        totalProductQuantity: 7000
+        productQuantity: "500",
+        totalProductQuantity: "7000"
       }
     ],
     equipmentLevel: [
       {
         equipmentName: "焊接设备1",
         productionLine: "产线1",
-        estimatedEnergy: 20000,
-        totalEstimatedEnergy: 100000
+        estimatedEnergy: "20000",
+        totalEstimatedEnergy: "100000"
       }
     ],
     processLevel: [
       {
         processName: "焊接",
         equipment: "焊接设备1",
-        processTime: 1.5,
-        totalProcessTime: 15,
-        processCount: 100,
-        totalProcessCount: 1000
+        processTime: "1.5",
+        totalProcessTime: "15",
+        processCount: "100",
+        totalProcessCount: "1000"
       }
     ]
   },
@@ -574,56 +576,56 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     objectId: "1",
     objectType: "1", //物料
     totalEnergy: {
-      waterUsage: 15000,
-      gasUsage: 7000,
-      oilUsage: 3000,
-      electricityUsage: 500000
+      waterUsage: "15000",
+      gasUsage: "7000",
+      oilUsage: "3000",
+      electricityUsage: "500000"
     },
     productionLineLevel: [
       {
         lineName: "产线A",
         complexity: "复杂",
         totalComplexity: "非常复杂",
-        productQuantity: 2000,
-        totalProductQuantity: 15000
+        productQuantity: "2000",
+        totalProductQuantity: "15000"
       },
       {
         lineName: "产线B",
         complexity: "简单",
         totalComplexity: "中等",
-        productQuantity: 1000,
-        totalProductQuantity: 7000
+        productQuantity: "1000",
+        totalProductQuantity: "7000"
       },
       {
         lineName: "产线C",
         complexity: "复杂",
         totalComplexity: "非常复杂",
-        productQuantity: 2000,
-        totalProductQuantity: 15000
+        productQuantity: "2000",
+        totalProductQuantity: "15000"
       }
     ],
     equipmentLevel: [
       {
         equipmentName: "组装设备Atest",
         productionLine: "产线A",
-        estimatedEnergy: 25000,
-        totalEstimatedEnergy: 150000
+        estimatedEnergy: "25000",
+        totalEstimatedEnergy: "150000"
       },
       {
         equipmentName: "组装设备Btest",
         productionLine: "产线B",
-        estimatedEnergy: 25000,
-        totalEstimatedEnergy: 150000
+        estimatedEnergy: "25000",
+        totalEstimatedEnergy: "150000"
       }
     ],
     processLevel: [
       {
         processName: "组装",
         equipment: "组装设备A",
-        processTime: 3,
-        totalProcessTime: 30,
-        processCount: 150,
-        totalProcessCount: 1500
+        processTime: "3",
+        totalProcessTime: "30",
+        processCount: "150",
+        totalProcessCount: "1500"
       }
     ]
   },
@@ -633,27 +635,27 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     startLayerId: "2", // 设备层
     objectId: "OBJ003",
     totalEnergy: {
-      waterUsage: 12000,
-      gasUsage: 6000,
-      oilUsage: 2500,
-      electricityUsage: 400000
+      waterUsage: "12000",
+      gasUsage: "6000",
+      oilUsage: "2500",
+      electricityUsage: "400000"
     },
     equipmentLevel: [
       {
         equipmentName: "喷涂设备B",
         productionLine: "产线B",
-        estimatedEnergy: 20000,
-        totalEstimatedEnergy: 120000
+        estimatedEnergy: "20000",
+        totalEstimatedEnergy: "120000"
       }
     ],
     processLevel: [
       {
         processName: "喷涂",
         equipment: "喷涂设备B",
-        processTime: 2.5,
-        totalProcessTime: 25,
-        processCount: 200,
-        totalProcessCount: 2000
+        processTime: "2.5",
+        totalProcessTime: "25",
+        processCount: "200",
+        totalProcessCount: "2000"
       }
     ]
   },
@@ -663,19 +665,19 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     startLayerId: "1", // 工艺层
     objectId: "OBJ004",
     totalEnergy: {
-      waterUsage: 13000,
-      gasUsage: 8000,
-      oilUsage: 3500,
-      electricityUsage: 450000
+      waterUsage: "13000",
+      gasUsage: "8000",
+      oilUsage: "3500",
+      electricityUsage: "450000"
     },
     processLevel: [
       {
         processName: "打磨",
         equipment: "打磨设备C",
-        processTime: 3.5,
-        totalProcessTime: 35,
-        processCount: 250,
-        totalProcessCount: 2500
+        processTime: "3.5",
+        totalProcessTime: "35",
+        processCount: "250",
+        totalProcessCount: "2500"
       }
     ]
   }

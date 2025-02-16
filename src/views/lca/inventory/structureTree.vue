@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container" style="height: 100vh; display: flex; flex-direction: column">
+  <div class="app-container" style="display: flex; flex-direction: column; height: calc(80vh)">
     <!-- Header 区域 -->
     <div class="header">
       <button class="nav-button" @click="goToPreviousStep">上一步</button>
@@ -11,7 +11,7 @@
       <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
     <!-- 主内容区域，分为左侧的侧边栏和右侧的主工作区 -->
-    <div class="content" style="flex: 1; display: flex; overflow: hidden">
+    <div class="content" style="display: flex; flex: 1; overflow: hidden">
       <!-- 左侧侧边栏，占约1/5宽度 -->
       <aside class="sidebar">
         <div v-for="(memo, index) in memos" :key="index" class="memo-item">
@@ -27,7 +27,7 @@
       <OutMaterial_Information ref="OutMaterialWindowRef" />
 
       <!-- 右侧主工作区 -->
-      <div class="flow-container" style="flex: 1; position: relative; overflow: hidden">
+      <div class="flow-container" style="position: relative; flex: 1; overflow: hidden">
         <!-- 可根据需求调整 Structure_Information 的位置 -->
         <Structure_Information ref="InformationWindowRef" />
         <!-- 删除模态框 -->
@@ -49,8 +49,6 @@
           :min-zoom="0.2"
           :max-zoom="4"
           @node-click="onNodeClick"
-          @connect-start="onConnect1"
-          @connect="onConnect2"
           style="height: 100%"
         >
           <Background color="white" />
@@ -72,18 +70,17 @@
 
 <script lang="tsx" setup name="useProtable">
 import { onMounted, ref } from "vue";
-import { VueFlow, type Node, type Edge, useVueFlow } from "@vue-flow/core";
+import { VueFlow, type Node, type Edge } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
 import { productTree, materialList, productList, projectList, PCFrequestList, MPpairList } from "@/assets/mock/mockData";
 import { computed } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import productNode_homeMade from "@/views/proTable/components/productNode_homeMade.vue";
-import productNode_outBuy from "@/views/proTable/components/productNode_outBuy.vue";
-import productNode_outBuy1 from "@/views/proTable/components/productNode_outbuy1.vue";
+import productNode_homeMade from "./components/productNode_homeMade.vue";
+import productNode_outBuy from "./components/productNode_outBuy.vue";
+import productNode_outBuy1 from "./components/productNode_outbuy1.vue";
 import Structure_Information from "./components/structure_Information.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import OutMaterial_Information from "./components/outMaterial_Information.vue";
-const { addEdges } = useVueFlow();
 interface Memo {
   name: string;
   status: string;
@@ -247,73 +244,6 @@ function handleMemo(memo: any) {
 }
 
 /**
- * 查询是否有环路
- * @param id1 起点
- * @param id2 终点
- */
-function hasCycle(id1: string, id2: string): boolean {
-  const graph = new Map<string, string[]>();
-
-  // 构建图的邻接表表示
-  edges.value.forEach(edge => {
-    if (!graph.has(edge.source)) {
-      graph.set(edge.source, []);
-    }
-    graph.get(edge.source)!.push(edge.target);
-  });
-
-  // 添加新的边
-  if (!graph.has(id1)) {
-    graph.set(id1, []);
-  }
-  graph.get(id1)!.push(id2);
-
-  const visited = new Set<string>();
-  const stack = new Set<string>();
-
-  function dfs(node: string): boolean {
-    if (stack.has(node)) return true; // 如果节点在当前路径中，说明存在回路
-    if (visited.has(node)) return false; // 如果节点已经访问过，且不在当前路径中，说明没有回路
-
-    visited.add(node);
-    stack.add(node);
-
-    const neighbors = graph.get(node) || [];
-    for (const neighbor of neighbors) {
-      if (dfs(neighbor)) return true;
-    }
-
-    stack.delete(node); // 回溯时移除节点
-    return false;
-  }
-
-  return dfs(id1);
-}
-
-/**
- * 边连接前触发函数
- * @param edge 添加的边
- */
-function onConnect1(edge: any) {
-  console.log("connected start:", edge);
-}
-/**
- * 边连接后触发函数
- * @param edge 添加的边
- */
-function onConnect2(edge: any) {
-  if (hasCycle(edge.source, edge.target)) {
-    ElMessage({
-      type: "warning",
-      message: "不能添加环路!"
-    });
-    return;
-  }
-  addEdges(edge);
-  console.log(edge.source, edge.target);
-}
-
-/**
  * 节点点击事件
  * @param node 点击节点内容
  */
@@ -467,71 +397,65 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
 
 <style lang="scss">
 .sidebar {
-  width: 20%;
-  min-width: 180px;
-  max-width: 300px;
-  border-right: 1px solid #e0e0e0;
-  padding: 20px;
   box-sizing: border-box;
-  background-color: #f4f6f8;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   display: flex;
   flex-direction: column;
   gap: 15px;
+  width: 20%;
+  min-width: 180px;
+  max-width: 300px;
+  padding: 20px;
   overflow-y: auto;
+  background-color: #f4f6f8;
+  border-right: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
 }
 
 /* 侧边栏卡片内容 */
 .sidebar .memo-item {
   padding: 12px 16px;
-  background-color: #ffffff;
-  border-radius: 8px;
-  border: 1px solid #ddd;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-  cursor: pointer;
-  transition: background-color 0.3s;
   margin-bottom: 3px; /* 每个条目之间的间隔 */
+  cursor: pointer;
+  background-color: #ffffff;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 10%);
+  transition: background-color 0.3s;
 }
-
 .sidebar .memo-item:hover {
   background-color: #e6f5f3;
 }
 .sidebar .memo-name {
+  margin-bottom: 10px; /* Name与下方内容的间隔 */
   font-size: 16px;
   font-weight: bold;
-  margin-bottom: 10px; /* Name与下方内容的间隔 */
 }
-
 .sidebar .memo-content {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
 }
-
 .sidebar .memo-status {
   flex: 1;
   padding-right: 10px;
   font-size: 14px;
 }
-
 .sidebar .memo-button {
   padding: 6px 12px;
-  background-color: #009688;
   color: white;
+  cursor: pointer;
+  background-color: #009688;
   border: none;
   border-radius: 5px;
-  cursor: pointer;
   transition: background-color 0.3s;
 }
-
 .sidebar .memo-button:hover {
   background-color: #007d6a;
 }
-
 .flow-container {
-  flex: 1;
   position: relative;
+  flex: 1;
   overflow: hidden;
 }
 .steps-container {
@@ -540,7 +464,6 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
   width: 80%;
   padding: 0 20px;
 }
-
 .step-box {
   position: relative;
   flex: 1;
@@ -572,7 +495,6 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
   content: "→";
   transform: translateY(-50%);
 }
-
 .step-box:last-child::after {
   visibility: hidden;
 }
@@ -585,7 +507,6 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
   border: none;
   border-radius: 5px;
   transition: background-color 0.3s;
-
   &:hover {
     background-color: #007d6a;
   }
@@ -599,7 +520,6 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
   border-bottom: 1px solid #dddddd;
   border-radius: 8px;
 }
-
 .header-buttons {
   display: flex;
   gap: 10px; /* 按钮之间的间距 */
@@ -637,17 +557,17 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
   background: rgb(0 0 0 / 50%);
 }
 .modal-content {
+  z-index: 9999;
   width: 400px;
   max-width: 90%;
-  z-index: 9999;
   padding: 20px;
   background-color: white;
   border-radius: 8px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
 }
 select {
-  width: 100%;
   z-index: 10000;
+  width: 100%;
   padding: 8px;
   margin: 10px 0;
   border: 1px solid #cccccc;
@@ -683,28 +603,25 @@ button:hover {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  background-color: #2d3748;
   padding: 8px;
+  background-color: #2d3748;
   border-radius: 8px;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 10px rgb(0 0 0 / 50%);
 }
-
 .vue-flow__node-toolbar button {
-  background: #4a5568;
+  padding: 0.5rem;
   color: white;
-  border: none;
-  padding: 0.5rem 0.5rem;
-  border-radius: 8px;
   cursor: pointer;
+  background: #4a5568;
+  border: none;
+  border-radius: 8px;
 }
 .vue-flow__node-toolbar button.selected {
-  background: #2563eb;
+  background: #009688;
 }
-
 .vue-flow__node-toolbar button:hover {
-  background: #2563eb;
+  background: #009688;
 }
-
 .vue-flow__node-productNode_homeMade {
   padding: 20px 24px;
   color: #009688;
