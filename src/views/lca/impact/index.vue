@@ -197,6 +197,7 @@ import { flowChartList, emissionFactorList } from "@/assets/mock/mockData";
 import { factorType, unitType, regionType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import { FlowChart } from "@/api/interface";
+import axios from "axios";
 
 const projectId = "1"; // 当前项目ID
 const route = useRoute();
@@ -261,6 +262,53 @@ const goToNextStep = () => {
     ElMessage.error("保存计算参数失败");
     return;
   }
+
+  const queryKey = `flowChart_${projectId}_2_${projectId}`;
+  const savedFlowChart = localStorage.getItem(queryKey) as string;
+  const flowChartData = JSON.parse(savedFlowChart);
+  const result: { [key: string]: number } = {};
+
+  flowChartData.nodes.forEach((node: any) => {
+    node.inputNodes.forEach((inputNode: any) => {
+      const inputType = inputNode.inputType;
+      const inputConsumption = parseInt(inputNode.inputConsumption);
+
+      if (result[inputType]) {
+        result[inputType] += inputConsumption;
+      } else {
+        result[inputType] = inputConsumption;
+      }
+    });
+  });
+
+  const queryPcfKey = "PCF_values";
+  const savedPcf = localStorage.getItem(queryPcfKey) as string;
+  const Pcf = JSON.parse(savedPcf);
+  const totalPCFvalue = Pcf.reduce((total: any, material: any) => {
+  //将 PCFvalue 转换为数字并累加
+  return total + parseFloat(material.PCFvalue);
+  }, 0);
+  const paramsData = {
+        dianValue: result["1"].toString(),
+        shuiValue: result["2"].toString(),
+        qiValue: result["3"].toString(),
+        youValue: result["4"].toString(),
+        dianFactor: "0.5568",
+        shuiFactor: "0.5992",
+        qiFactor: "2.146",
+        youFactor: "2.86",
+        materPcf: totalPCFvalue.toString(),
+      };
+    
+  const resData = {
+    pcfTotal:"",
+  }
+  axios.post('http://localhost:9000/calculatePcf',paramsData).then((res) => {
+    console.log(res.data);
+    resData.pcfTotal = res.data.TotalPcf;
+  });
+  const pcfKey = `pcfData_${projectId}`;
+  localStorage.setItem(pcfKey, JSON.stringify(resData));
 
   router.push(`/lca/impact/dataResults/${projectId}`);
 };
