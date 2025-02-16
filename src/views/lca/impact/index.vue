@@ -306,9 +306,9 @@ const goToNextStep = () => {
   axios.post('http://localhost:9000/calculatePcf',paramsData).then((res) => {
     console.log(res.data);
     resData.pcfTotal = res.data.TotalPcf;
+    const pcfKey = `pcfData_${projectId}`;
+    localStorage.setItem(pcfKey, JSON.stringify(resData));
   });
-  const pcfKey = `pcfData_${projectId}`;
-  localStorage.setItem(pcfKey, JSON.stringify(resData));
 
   router.push(`/lca/impact/dataResults/${projectId}`);
 };
