@@ -19,7 +19,7 @@
         </div>
         <div class="carbon-footprint">
           <span class="info-label">总碳足迹：</span>
-          <span class="footprint-value">{{ 123 }}</span>
+          <span class="footprint-value">{{ totalPcf }}</span>
           <span class="unit">kg/CO₂eq </span>
         </div>
       </div>
@@ -233,6 +233,15 @@ const productName = computed(() => {
     return product ? product.productName : "未知产品";
   }
   return "未知产品";
+});
+
+//获取总碳足迹值
+const totalPcf = computed(() => {
+  const projectId = route.params.projectId as string;
+  const key = `pcfData_${projectId}`;
+  const savedPcfData = localStorage.getItem(key) as string;
+  const pcfData = JSON.parse(savedPcfData)
+  return pcfData.pcfTotal
 });
 
 onMounted(() => {
