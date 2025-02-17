@@ -143,7 +143,7 @@ import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
 import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
 import { Document, CirclePlus, Edit, DataLine, Monitor, Operation } from "@element-plus/icons-vue";
 import { factorType, IOUnitType, outputType } from "@/utils/serviceDict";
-import { materialList, processList, flowChartList, processNodeList } from "@/assets/mock/mockData";
+import { materialList, processList, flowChartList, processNodeList, energyAllocationResponse } from "@/assets/mock/mockData";
 import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
 import { FlowChart } from "@/api/interface";
@@ -522,12 +522,12 @@ const initializeNodesAndEdges = () => {
   }
 
   // 先从 localStorage 中查找流程图数据
-  const key = `flowChart_${projectId}_${typeId}_${id}`;
+  const key = `flowChart_${projectId}_${typeId}`;
   const savedFlowChart = localStorage.getItem(key);
   let existingFlowChart;
 
   if (savedFlowChart) {
-    // 如果找到本地存储的数据，使用它
+    // 如果找到本地存储的数据，使用localstorage
     existingFlowChart = JSON.parse(savedFlowChart);
     console.log("从 localStorage 加载流程图数据:", existingFlowChart);
   } else {
@@ -571,7 +571,7 @@ const initializeNodesAndEdges = () => {
 
             // 添加连接边
             edges.value.push({
-              id: `e-${inputNode.id}-${defaultNode.id}`,
+              id: `e${inputNode.id}-${defaultNode.id}`,
               source: inputNode.id,
               target: defaultNode.id,
               sourceHandle: "right",
@@ -618,7 +618,7 @@ const initializeNodesAndEdges = () => {
 
             // 添加连接边
             edges.value.push({
-              id: `e-${defaultNode.id}-${outputNode.id}`,
+              id: `e${defaultNode.id}-${outputNode.id}`,
               source: defaultNode.id,
               target: outputNode.id,
               sourceHandle: "right",
@@ -705,18 +705,126 @@ const handleDataSourceSelect = (sourceType: string) => {
       openInputModal();
       break;
     case "database":
-      // TODO: 实现数据库获取逻辑
       ElMessage.info("数据库获取功能开发中");
       break;
     case "iot":
-      // TODO: 实现物联网设备获取逻辑
       ElMessage.info("物联网设备获取功能开发中");
       break;
     case "allocation":
-      // TODO: 实现分配获取逻辑
-      ElMessage.info("分配获取功能开发中");
+      handleAllocationData();
       break;
   }
+};
+
+// 添加处理分配数据的方法
+const handleAllocationData = () => {
+  const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
+
+  if (!currentNode) {
+    ElMessage.error("未找到对应的节点！");
+    return;
+  }
+
+  // 查找对应工艺的分配数据
+  const allocationData = energyAllocationResponse.value.find(item => item.processName === currentNode.data.label);
+  console.log("找到的分配数据:", allocationData);
+
+  if (!allocationData) {
+    ElMessage.warning("未找到该工艺的分配数据");
+    return;
+  }
+
+  // 检查是否存在输入节点
+  const existingInputEdges = edges.value.filter(
+    edge => edge.target === currentNodeId.value && nodes.value.find(node => node.id === edge.source)?.type === "output"
+  );
+  console.log("现有的输入边:", existingInputEdges);
+
+  if (existingInputEdges.length > 0) {
+    ElMessageBox.confirm("该节点已有输入数据，分配获取将清空现有输入节点，是否继续？", "警告", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    })
+      .then(() => {
+        // 使用 filter 方法一次性更新边和节点
+        const edgesToRemove = new Set(existingInputEdges.map(edge => edge.id));
+        const nodesToRemove = new Set(existingInputEdges.map(edge => edge.source));
+
+        edges.value = edges.value.filter(edge => !edgesToRemove.has(edge.id));
+        nodes.value = nodes.value.filter(node => !nodesToRemove.has(node.id));
+
+        console.log("删除后的边:", edges.value);
+        console.log("删除后的节点:", nodes.value);
+
+        // 添加新的分配数据节点
+        addAllocationNodes(currentNode, allocationData);
+      })
+      .catch(() => {
+        // 用户取消操作
+        return;
+      });
+  } else {
+    // 直接添加新的分配数据节点
+    addAllocationNodes(currentNode, allocationData);
+  }
+};
+
+// 添加分配数据节点的方法
+const addAllocationNodes = (currentNode: Node, allocationData: any) => {
+  console.log("开始添加分配节点，当前节点:", currentNode);
+  console.log("分配数据:", allocationData);
+
+  allocationData.allocationInput.forEach((input: any, index: number) => {
+    const newNodeX = currentNode.position.x - 300;
+    const yOffset = 40;
+
+    let newNodePosition = {
+      x: newNodeX,
+      y: currentNode.position.y + index * yOffset
+    };
+
+    const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
+    console.log("新节点ID:", newNodeId);
+
+    const newNode: Node = {
+      id: newNodeId,
+      type: "output",
+      data: {
+        label: input.inputType,
+        toolbarPosition: Position.Left,
+        consumption: input.inputConsumption,
+        unit: input.inputUnit
+      },
+      position: newNodePosition
+    };
+    console.log("创建的新节点:", newNode);
+
+    nodes.value.push(newNode);
+    console.log("添加节点后的所有节点:", nodes.value);
+
+    const newEdge: Edge = {
+      id: `e${newNodeId}-${currentNodeId.value}`,
+      source: newNodeId,
+      target: currentNodeId.value || "",
+      sourceHandle: "right",
+      targetHandle: "left",
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: "#999999"
+      },
+      style: {
+        stroke: "#999999",
+        strokeWidth: 1
+      }
+    };
+    console.log("创建的新边:", newEdge);
+
+    edges.value.push(newEdge);
+    console.log("添加边后的所有边:", edges.value);
+  });
+
+  ElMessage.success("分配数据添加成功！");
 };
 
 const handleToolbarAction = (action: string, nodeId: string, type: string) => {
@@ -831,8 +939,8 @@ const save = () => {
       flowChartList.value.push(flowChartData as FlowChart.ResFlowChart);
     }
 
-    // 只保存当前流程图数据到 localStorage
-    const key = `flowChart_${projectId}_${typeId}_${id}`;
+    // 保存当前流程图数据到 localStorage
+    const key = `flowChart_${projectId}_${typeId}`;
     localStorage.setItem(key, JSON.stringify(flowChartData));
     ElMessage({
       type: "success",
@@ -846,7 +954,6 @@ const save = () => {
     });
   }
 };
-
 const deleteInputNode = (nodeId: string) => {
   const nodeToDelete = nodes.value.find(node => node.id === nodeId);
   if (!nodeToDelete) {

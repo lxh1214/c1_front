@@ -90,7 +90,7 @@
                 <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="consumption-container">
                   <div class="consumption-item">
                     <span class="amount">{{ input.inputConsumption || "-" }}</span>
-                    <span class="unit">{{ getUnitLabel(input.inputUnit) || "-" }}</span>
+                    <span class="unit">{{ getIOUnitLabel(input.inputUnit) || "-" }}</span>
                   </div>
                   <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
                 </div>
@@ -99,7 +99,7 @@
                 <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="consumption-container">
                   <div class="consumption-item">
                     <span class="amount">{{ output.outputConsumption || "-" }}</span>
-                    <span class="unit">{{ getUnitLabel(output.outputUnit) || "-" }}</span>
+                    <span class="unit">{{ getIOUnitLabel(output.outputUnit) || "-" }}</span>
                   </div>
                   <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
                 </div>
@@ -166,7 +166,7 @@
           <el-table-column prop="factorValue" label="因子数值" width="120" />
           <el-table-column label="因子单位" width="120">
             <template #default="{ row: factor }">
-              {{ getUnitLabel(factor.factorUnit) }}
+              {{ getFactorUnitLabel(factor.factorUnit) }}
             </template>
           </el-table-column>
           <el-table-column label="地域代表性" width="130">
@@ -217,8 +217,14 @@ const energyFactors = ref([
   }))
 ]);
 
-// 获取单位标签
-const getUnitLabel = (unitValue: number) => {
+// 获取因子单位标签
+const getFactorUnitLabel = (unitValue: number) => {
+  const unit = unitType.find(u => u.value === unitValue);
+  return unit ? unit.label : "";
+};
+
+// 获取输入输出单位标签
+const getIOUnitLabel = (unitValue: number) => {
   const unit = IOUnitType.find(u => u.value === unitValue);
   return unit ? unit.label : "";
 };
@@ -250,7 +256,8 @@ const goToNextStep = () => {
     projectId,
     ...energyFactors.value.map(factor => ({
       factorType: factor.energyType,
-      factorId: factor.selectedFactor
+      factorId: factor.selectedFactor,
+      factorValue: getSelectedFactorDetails(factor.selectedFactor||"")?.factorValue 
     }))
   ];
 
@@ -263,15 +270,34 @@ const goToNextStep = () => {
     return;
   }
 
-  const queryKey = `flowChart_${projectId}_2_${projectId}`;
+  const queryKey = `flowChart_${projectId}_2`;
   const savedFlowChart = localStorage.getItem(queryKey) as string;
   const flowChartData = JSON.parse(savedFlowChart);
+
   const result: { [key: string]: number } = {};
 
+  // 创建因子类型到因子值的映射
+  const factorValueMap = new Map();
+  energyFactors.value.forEach(factor => {
+    const factorDetails = getSelectedFactorDetails(factor.selectedFactor || "");
+    if (factorDetails) {
+      factorValueMap.set(factor.energyType, factorDetails.factorValue);
+    }
+  });
+  
+  console.log("因子值映射:", Object.fromEntries(factorValueMap));
+
+  // 遍历节点计算 PCF
   flowChartData.nodes.forEach((node: any) => {
     node.inputNodes.forEach((inputNode: any) => {
       const inputType = inputNode.inputType;
-      const inputConsumption = parseInt(inputNode.inputConsumption);
+      const inputConsumption = parseFloat(inputNode.inputConsumption);
+      const factorValue = factorValueMap.get(inputType);
+      
+      // 计算该输入节点的 PCF
+      if (factorValue) {
+        inputNode.inputPCF = (inputConsumption * parseFloat(factorValue)).toFixed(2);
+      }
 
       if (result[inputType]) {
         result[inputType] += inputConsumption;
@@ -281,29 +307,38 @@ const goToNextStep = () => {
     });
   });
 
+  // 更新 localStorage
+  localStorage.setItem(queryKey, JSON.stringify(flowChartData));
+
   const queryPcfKey = "PCF_values";
-  const savedPcf = localStorage.getItem(queryPcfKey) as string;
-  const Pcf = JSON.parse(savedPcf);
-  const totalPCFvalue = Pcf.reduce((total: any, material: any) => {
-  //将 PCFvalue 转换为数字并累加
-  return total + parseFloat(material.PCFvalue);
-  }, 0);
+  const savedPcf = localStorage.getItem(queryPcfKey);
+  let totalPCFvalue = 0;
+  if (savedPcf) {
+    const Pcf = JSON.parse(savedPcf);
+    totalPCFvalue = Pcf.reduce((total: any, material: any) => {
+      //将 PCFvalue 转换为数字并累加
+      return total + parseFloat(material.PCFvalue);
+    }, 0);
+  } else {
+    console.warn('未找到PCF数据，使用默认值0');
+  }
+
   const paramsData = {
-        dianValue: result["1"].toString(),
-        shuiValue: result["2"].toString(),
-        qiValue: result["3"].toString(),
-        youValue: result["4"].toString(),
-        dianFactor: "0.5568",
-        shuiFactor: "0.5992",
-        qiFactor: "2.146",
-        youFactor: "2.86",
-        materPcf: totalPCFvalue.toString(),
-      };
+    dianValue: result["1"]?.toString() || "0",
+    shuiValue: result["2"]?.toString() || "0",
+    qiValue: result["3"]?.toString() || "0",
+    youValue: result["4"]?.toString() || "0",
+    dianFactor: "0.5568",
+    shuiFactor: "0.5992",
+    qiFactor: "2.146",
+    youFactor: "2.86",
+    materPcf: totalPCFvalue.toString()
+  };
     
   const resData = {
     pcfTotal:"",
   }
-  axios.post('http://localhost:9000/calculatePcf',paramsData).then((res) => {
+  axios.post('http://192.168.142.129:8888/api/carbon/calculatePcf',paramsData).then((res) => {
     console.log(res.data);
     resData.pcfTotal = res.data.TotalPcf;
     const pcfKey = `pcfData_${projectId}`;
@@ -319,7 +354,7 @@ onMounted(() => {
   console.log("路由参数 projectId:", projectId);
 
   // 先从 localStorage 中查找流程图数据
-  const flowKey = `flowChart_${projectId}_2_${route.params.projectId}`;
+  const flowKey = `flowChart_${projectId}_2`;
   const savedFlowChart = localStorage.getItem(flowKey);
 
   if (savedFlowChart) {

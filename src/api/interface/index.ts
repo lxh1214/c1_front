@@ -339,6 +339,23 @@ export namespace ProcessNode {
   }
 }
 
+export namespace EnergyAllocation {
+  export interface EnergyAllocationRequest {
+    projectId: string; // 项目ID
+    processName: string; // 工艺名称
+  }
+  export interface AllocationInput {
+    inputType: number; // 输入类型
+    inputConsumption: string; // 能耗值
+    inputUnit: number; // 单位（可以是枚举值，或数字类型）
+  }
+
+  export interface EnergyAllocationResponse {
+    processName: string; // 工艺名称
+    allocationInput: AllocationInput[]; // 输入能耗分配
+  }
+}
+
 // 用户管理模块
 export namespace User {
   export interface ReqUserParams extends ReqPage {

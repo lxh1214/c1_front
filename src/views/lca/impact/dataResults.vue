@@ -19,8 +19,8 @@
         </div>
         <div class="carbon-footprint">
           <span class="info-label">总碳足迹：</span>
-          <span class="footprint-value">{{ totalPcf }}</span>
-          <span class="unit">kg/CO₂eq </span>
+         <span class="footprint-value">{{ totalPcf }}</span>
+          <span class="unit">kgCO₂eq </span>
         </div>
       </div>
     </div>
@@ -127,7 +127,7 @@
               <template v-if="row.inputNodes && row.inputNodes.length">
                 <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="consumption-container">
                   <div class="consumption-item">
-                    <span class="amount">{{ getNodeCF(input.inputType) }}</span>
+                    <span class="amount">{{ getNodeCF(input) }}</span>
                     <span class="unit">kgCO2eq</span>
                   </div>
                   <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
@@ -136,7 +136,7 @@
               <template v-if="row.outputNodes && row.outputNodes.length">
                 <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="consumption-container">
                   <div class="consumption-item">
-                    <span class="amount">{{ getNodeCF(output.outputName) }}</span>
+                    <span class="amount">{{ getNodeCF(output) }}</span>
                     <span class="unit">kgCO2eq</span>
                   </div>
                   <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
@@ -171,15 +171,9 @@ const processData = ref<any[]>([]);
 const steps = ref(["选择碳排放因子", "碳足迹计算结果"]);
 const echartsRef = ref<HTMLElement>();
 
-// 存储每个输入节点的碳足迹值
-const nodeCFMap = ref(new Map<string, number>());
-
-// 获取或生成节点的碳足迹值
-const getNodeCF = (nodeId: string) => {
-  if (!nodeCFMap.value.has(nodeId)) {
-    nodeCFMap.value.set(nodeId, Number((Math.random() * 100 + 100).toFixed(2)));
-  }
-  return nodeCFMap.value.get(nodeId);
+// 获取节点的碳足迹值
+const getNodeCF = (node: any) => {
+  return node.inputPCF || node.outputPCF || "0";
 };
 
 // 获取单位标签
@@ -204,9 +198,9 @@ const goToNextStep = () => {
   router.push("/lca/interpretation");
 };
 
-// 获取流程图数据的方法
+// 获取产品流程图数据的方法
 const getFlowChartData = (projectId: string) => {
-  const key = `flowChart_${projectId}_2_${projectId}`;
+  const key = `flowChart_${projectId}_2`;
   const savedFlowChart = localStorage.getItem(key);
 
   if (savedFlowChart) {
@@ -214,7 +208,7 @@ const getFlowChartData = (projectId: string) => {
     processData.value = flowChartData.nodes || [];
     return flowChartData;
   }
-
+//localstorage没有就从flowChartList中获取产品流程图数据
   const productFlowChart = flowChartList.value.find(flow => flow.projectId === projectId && flow.objectType === "2");
 
   if (productFlowChart) {
@@ -225,7 +219,7 @@ const getFlowChartData = (projectId: string) => {
   return null;
 };
 
-// 获取产品名称
+// 从productList中获取产品名称
 const productName = computed(() => {
   const flowChartData = getFlowChartData(route.params.projectId as string);
   if (flowChartData) {
@@ -234,16 +228,23 @@ const productName = computed(() => {
   }
   return "未知产品";
 });
-
 //获取总碳足迹值
 const totalPcf = computed(() => {
   const projectId = route.params.projectId as string;
   const key = `pcfData_${projectId}`;
-  const savedPcfData = localStorage.getItem(key) as string;
-  const pcfData = JSON.parse(savedPcfData)
-  return pcfData.pcfTotal
+  const savedPcfData = localStorage.getItem(key);
+  
+  // 如果没有数据，返回默认值
+  if (!savedPcfData) {
+    return "0";
+  }
+  try {
+    const pcfData = JSON.parse(savedPcfData);
+    return pcfData?.pcfTotal || "0";  
+  } catch (error) {
+    return "0";
+  }
 });
-
 onMounted(() => {
   const projectId = route.params.projectId as string;
   console.log("组件挂载 - 开始加载数据");
@@ -255,24 +256,22 @@ onMounted(() => {
   initChart();
 });
 
-// 监听路由变化
-watch(
-  () => route.params.projectId,
-  newProjectId => {
-    if (newProjectId) {
-      const productFlowChart = flowChartList.value.find(flow => flow.projectId === newProjectId && flow.objectType === "2");
-      if (productFlowChart && productFlowChart.nodes) {
-        processData.value = productFlowChart.nodes;
-      }
-    }
-  }
-);
-
 // 计算每个工艺的总碳足迹
 const processTotalCF = computed(() => {
-  return processData.value.map((process: { inputNodes: any[]; process: { processName: any } }) => {
-    const inputCFs = process.inputNodes.map(input => getNodeCF(input.inputType) || 0);
-    const total = inputCFs.reduce((sum: number, cf: number) => sum + cf, 0);
+  return processData.value.map((process: { inputNodes: any[]; outputNodes: any[]; process: { processName: any } }) => {
+    // 计算输入节点的碳排放总和
+    const inputTotal = process.inputNodes.reduce((sum: number, input: any) => {
+      return sum + (parseFloat(getNodeCF(input)) || 0);
+    }, 0);
+    
+    // 计算输出节点的碳排放总和
+    const outputTotal = process.outputNodes.reduce((sum: number, output: any) => {
+      return sum + (parseFloat(getNodeCF(output)) || 0);
+    }, 0);
+    
+    // 总碳排放为输入和输出的总和
+    const total = inputTotal + outputTotal;
+
     console.log("name:", process.process.processName, "value:", Number(total.toFixed(2)));
     return {
       name: process.process.processName,
