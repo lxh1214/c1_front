@@ -200,11 +200,14 @@ const fetchProcessIds = (typeId: string, currentId: string) => {
     const processData = processNodeList.value.find(item => item.productId === currentId);
     if (processData) {
       materialOrProductName.value = processData.productName || ""; // 获取产品名称
+      
+      // 存储产品名称到 localStorage
+      const projectId = route.params.projectId; // 获取项目ID
+      localStorage.setItem(`productName_${projectId}`, materialOrProductName.value); // 存储产品名称
     } else {
       materialOrProductName.value = ""; // 没找到产品时清空名称
     }
   }
-  // 如果 typeId 是其他类型，可以根据需要添加其他逻辑
 };
 
 const inputRules = reactive({
@@ -738,7 +741,6 @@ const handleAllocationData = () => {
   const existingInputEdges = edges.value.filter(
     edge => edge.target === currentNodeId.value && nodes.value.find(node => node.id === edge.source)?.type === "output"
   );
-  console.log("现有的输入边:", existingInputEdges);
 
   if (existingInputEdges.length > 0) {
     ElMessageBox.confirm("该节点已有输入数据，分配获取将清空现有输入节点，是否继续？", "警告", {

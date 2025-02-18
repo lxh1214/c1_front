@@ -30,47 +30,90 @@ export const userList = ref<Partial<User.ResUser>[]>([
     companyID: "6"
   }
 ]);
-
 export const processList = ref<Partial<Process.ResProcess>[]>([
   {
     id: "1",
     processId: "GX001",
     processName: "焊接",
-    // equipmentId: "1",
-    description: "这是一个焊接工序",
+    description: "该工序使用自动化焊接设备进行金属部件的焊接，保证焊接接头的高强度与稳定性，适用于高要求的结构件。",
     createTime: "2023-12-01 10:00:00"
   },
   {
     id: "2",
     processId: "GX002",
-    processName: "装配",
-    // equipmentId: "2",
-    description: "这是一个装配工序",
+    processName: "喷涂",
+    description: "该工序使用自动化喷涂设备对工件表面进行涂层处理，提高产品的防腐蚀性能和外观质量，确保涂层均匀和附着力。",
     createTime: "2023-12-02 11:30:00"
   },
   {
     id: "3",
     processId: "GX003",
-    processName: "喷涂",
-    // equipmentId: "3",
-    description: "这是一个喷涂工序",
+    processName: "激光",
+    description: "此工序利用高精度激光切割机进行金属材料的精密切割，确保切割边缘平滑且无毛刺，适用于复杂形状和精细加工。",
     createTime: "2023-12-03 14:00:00"
   },
   {
     id: "4",
     processId: "GX004",
-    processName: "打磨",
-    // equipmentId: "4",
-    description: "这是一个表面打磨工序，用于提高零件表面光滑度。",
+    processName: "低压",
+    description: "低压加工工序用于控制设备内的电流和电压，确保设备在低压环境下稳定运行，避免过载现象，常用于电气部件的安全测试。",
     createTime: "2023-12-04 09:00:00"
   },
   {
     id: "5",
     processId: "GX005",
-    processName: "检测",
-    // equipmentId: "5",
-    description: "这是一个质量检测工序，用于确保产品符合要求。",
+    processName: "弯曲",
+    description: "金属弯曲成型工序通过液压机和模具对金属材料进行弯曲，确保产品达到所需的角度和尺寸，适用于钢板、铝合金等金属材料的成型。",
     createTime: "2023-12-05 16:00:00"
+  },
+  {
+    id: "6",
+    processId: "GX006",
+    processName: "备料",
+    description: "备料工序包括原材料的检验、切割、整理和分配，确保每个工序使用的材料符合规格要求，且按时供应到生产线。",
+    createTime: "2023-12-06 10:00:00"
+  },
+  {
+    id: "7",
+    processId: "GX007",
+    processName: "塔冲",
+    description: "塔式冲压工序使用冲压机对金属板材进行成型，适用于高效批量生产，确保零件形状的准确性和一致性，广泛应用于汽车、家电等行业。",
+    createTime: "2023-12-07 11:00:00"
+  },
+  {
+    id: "8",
+    processId: "GX008",
+    processName: "装配",
+    description: "在装配工序中，各种机械部件按图纸要求进行组装，确保零部件的精准配合和功能正常，使用自动化装配线以提高生产效率。",
+    createTime: "2023-12-08 11:00:00"
+  },
+  {
+    id: "9",
+    processId: "GX009",
+    processName: "油箱制作",
+    description: "油箱制作工序包括金属板材的冲压和焊接，通过精确的工艺确保油箱的密封性和结构强度，广泛应用于汽车、航空等行业。",
+    createTime: "2023-12-09 11:00:00"
+  },
+  {
+    id: "10",
+    processId: "GX010",
+    processName: "铁芯制作",
+    description: "铁芯制作工序通过冲压和切割工艺将金属材料加工成所需形状，确保铁芯的磁性性能，广泛应用于电机、变压器等设备。",
+    createTime: "2023-12-10 11:00:00"
+  },
+  {
+    id: "11",
+    processId: "GX011",
+    processName: "线圈制作",
+    description: "线圈制作工序包括绕制和绝缘处理，确保线圈的电气性能和机械强度，广泛应用于变压器、电机等行业。",
+    createTime: "2023-12-11 11:00:00"
+  },
+  {
+    id: "12",
+    processId: "GX012",
+    processName: "引线制作",
+    description: "引线制作工序通过精密的焊接技术将导线连接到元件上，确保电流传导的稳定性和安全性，常用于电子元件的组装中。",
+    createTime: "2023-12-12 11:00:00"
   }
 ]);
 
@@ -270,6 +313,15 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     description: "主要原材料。",
     createTime: "2023-12-03 14:00:00",
     treeId: "5", // 关联的产品结构树 ID
+    owner: "admin"
+  },
+  {
+    id: "8",
+    productId: "P008",
+    productName: "变压器",
+    description: "变压器是电力系统中重要的电气设备，用于电压的升降和电流的传输。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "6", // 关联的产品结构树 ID
     owner: "admin"
   }
 ]);
@@ -492,7 +544,133 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     createTime: "2023-12-14 17:30:00",
     status: 4, // 关联的产品结构树 ID
     owner: "user"
-  }
+  },
+  {
+    id: "17",
+    materialId: "ML017",
+    materialName: "主母线隔板",
+    materialType: 2,
+    sourceType: 1,
+    processIds: ["3", "4"], // 激光、低压
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "18", //高压开关柜
+    materialId: "ML018",
+    materialName: "灯罩垫块",
+    materialType: 2,
+    sourceType: 1,
+    processIds: ["3", "1", "2", "4"], // 激光、焊接、喷涂、低压
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "19",//高压开关柜
+    materialId: "ML019",
+    materialName: "传动条加强条",
+    materialType: 2,
+    sourceType: 1,
+    processIds: ["3", "1", "4"], // 激光、焊接、低压
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "20",//高压开关柜
+    materialId: "ML020",
+    materialName: "灯单盖板",
+    materialType: 2,
+    sourceType: 1,
+    processIds: ["3", "5", "4"], // 激光、弯曲、低压
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "21",//高压开关柜
+    materialId: "ML021",
+    materialName: "五防底座",
+    materialType: 2,
+    sourceType: 1,
+    processIds: ["3", "5", "4"], // 激光、弯曲、低压
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "22",//高压开关柜
+    materialId: "ML022",
+    materialName: "五防盖板",
+    materialType: 2,
+    sourceType: 1,
+    processIds: ["3", "5", "4"], // 激光、弯曲、低压
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "23",//变压器
+    materialId: "ML023",
+    materialName: "硅钢片",
+    materialType: 2,
+    sourceType: 1,
+    processIds: ["10"],
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "24",//变压器
+    materialId: "ML024",
+    materialName: "电磁线",
+    materialType: 2,
+    sourceType: 1,
+    processIds: ["11"],
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "25",//变压器
+    materialId: "ML025",
+    materialName: "绝缘件",
+    materialType: 2,
+    sourceType: 1,
+    processIds: ["12"], 
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "26",//变压器
+    materialId: "ML026",
+    materialName: "变压器油",
+    materialType: 2,
+    sourceType: 1,
+    processIds: ["9"],
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "27",//变压器
+    materialId: "ML027",
+    materialName: "铁芯",
+    materialType: 3,
+    sourceType: 2,
+    supplierId: "4",
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "28",//变压器
+    materialId: "ML028",
+    materialName: "线圈",
+    materialType: 3,
+    sourceType: 2,
+    supplierId: "4",
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "29",//变压器
+    materialId: "ML029",
+    materialName: "绝缘件",
+    materialType: 3,
+    sourceType: 2,
+    supplierId: "4",
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "30",//变压器
+    materialId: "ML030",
+    materialName: "油箱",
+    materialType: 3,
+    sourceType: 2,
+    supplierId: "4",
+    createTime: "2023-12-01 10:00:00"
+  },
 ]);
 export const MPpairList = ref<Partial<MPpair.ResMPpair>[]>([
   { id: "1", materialId: "5", productId: "4" },
@@ -719,239 +897,316 @@ export const energyAllocationResponse = ref<EnergyAllocation.EnergyAllocationRes
 //产品工艺流程节点
 export const processNodeList = ref<ProcessNode.ProcessNode[]>([
   {
-    productId: "1", // 流程图对应的产品id
+    productId: "1",
     productName: "高压开关柜",
     nodes: [
       {
-        nodeId: "1", // 工艺节点ID
-        order: 1, //点击save后传入order，请求时没有
+        nodeId: "1",
         process: {
-          id: "1", // 工艺节点id
-          processId: "GX001", // 工艺id
-          processName: "焊接", // 工艺名称
-          description: "这是一个焊接工序", // 工艺描述
-          createTime: "2023-12-01 10:00:00" // 工艺创建时间
-        },
-        equipment: {
-          id: "1", // 设备id
-          equipmentId: "EQ001", // 设备id
-          equipmentName: "焊接机", // 设备名称
-          ratedPower: 50, // 设备功率
-          functionDescription: "焊接机器人主要用于金属焊接工序，提升焊接效率和焊接精度。",
-          safetyInstructions: "在操作前，确保焊接电流、电压设置正确，检查防护罩和焊接头是否完好无损。",
-          createTime: "2023-12-01 09:00:00"
+          id: "3",
+          processId: "GX003",
+          processName: "激光",
+          description: "此工序利用高精度激光切割机进行金属材料的精密切割，确保切割边缘平滑且无毛刺，适用于复杂形状和精细加工。",
+          createTime: "2023-12-03 14:00:00"
         },
         materials: [
           {
-            id: "1",
-            materialId: "M001",
-            materialName: "钢板",
-            materialType: 3, // 原材料
-            sourceType: 1, // 自制
+            id: "17",
+            materialId: "ML017",
+            materialName: "主母线隔板",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "1",
+            processIds: ["3", "4"],
+            createTime: "2023-12-01 10:00:00"
+          },
+          {
+            id: "18",
+            materialId: "ML018",
+            materialName: "灯罩垫块",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "2",
+            processIds: ["3", "1", "2", "4"],
+            createTime: "2023-12-01 10:00:00"
+          },
+          {
+            id: "19",
+            materialId: "ML019",
+            materialName: "传动条加强条",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "3",
+            processIds: ["3", "1", "4"],
+            createTime: "2023-12-01 10:00:00"
+          },
+          {
+            id: "20",
+            materialId: "ML020",
+            materialName: "灯单盖板",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "4",
+            processIds: ["3", "5", "4"],
+            createTime: "2023-12-01 10:00:00"
+          },
+          {
+            id: "21",
+            materialId: "ML021",
+            materialName: "五防底座",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "1",
+            processIds: ["3", "5", "4"],
+            createTime: "2023-12-01 10:00:00"
+          },
+          {
+            id: "22",
+            materialId: "ML022",
+            materialName: "五防盖板",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "2",
+            processIds: ["3", "5", "4"],
             createTime: "2023-12-01 10:00:00"
           }
         ]
       },
       {
-        nodeId: "2", // 工艺节点ID
-        order: 2, //点击save后传入order，请求时没有
+        nodeId: "2",
         process: {
-          id: "2", // 工艺节点id
-          processId: "GX002", // 工艺id
-          processName: "装配", // 工艺名称
-          description: "这是一个装配工序", // 工艺描述
-          createTime: "2023-12-02 11:30:00" // 工艺创建时间
-        },
-        equipment: {
-          id: "2", // 设备id
-          equipmentId: "EQ002", // 设备id
-          equipmentName: "组装机", // 设备名称
-          ratedPower: 60, // 设备功率
-          functionDescription: "组装机器人用于提高装配效率和精度。",
-          safetyInstructions: "检查机械臂是否正常，确保电气系统和机械系统工作正常。",
-          createTime: "2023-12-02 10:30:00"
-        },
-        materials: [
-          // {
-          //   id: "3",
-          //   materialId: "M003",
-          //   materialName: "支架",
-          //   materialType: 2, // 部件
-          //   sourceType: 1, // 自制
-          //   createTime: "2023-12-03 14:00:00"
-          // },
-          // {
-          //   id: "4",
-          //   materialId: "M004",
-          //   materialName: "铝合金框架",
-          //   materialType: 2, // 部件
-          //   sourceType: 1, // 自制
-          //   createTime: "2023-12-04 15:00:00"
-          // }
-        ]
-      },
-      {
-        nodeId: "3", // 工艺节点ID
-        order: 3, //点击save后传入order，请求时没有
-        process: {
-          id: "3", // 工艺节点id
-          processId: "GX003", // 工艺id
-          processName: "喷涂", // 工艺名称
-          description: "这是一个喷涂工序", // 工艺描述
-          createTime: "2023-12-03 14:00:00" // 工艺创建时间
-        },
-        equipment: {
-          id: "3", // 设备id
-          equipmentId: "EQ003", // 设备id
-          equipmentName: "涂装设备", // 设备名称
-          ratedPower: 35, // 设备功率
-          functionDescription: "涂装设备用于对零件表面进行喷涂处理，提高零件的抗腐蚀能力和美观性。",
-          safetyInstructions: "在操作前，确保涂料符合工艺要求，检查喷枪、涂料输送系统是否工作正常，确保防护措施到位。",
-          createTime: "2023-12-03 14:00:00"
+          id: "5",
+          processId: "GX005",
+          processName: "弯曲",
+          description: "金属弯曲成型工序通过液压机和模具对金属材料进行弯曲，确保产品达到所需的角度和尺寸，适用于钢板、铝合金等金属材料的成型。",
+          createTime: "2023-12-05 16:00:00"
         },
         materials: [
           {
-            id: "5",
-            materialId: "M005",
-            materialName: "绝缘板",
-            materialType: 3, // 原材料
-            sourceType: 1, // 自制
-            createTime: "2023-12-05 16:00:00"
+            id: "20",
+            materialId: "ML020",
+            materialName: "灯单盖板",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "4",
+            processIds: ["3", "5", "4"],
+            createTime: "2023-12-01 10:00:00"
           }
         ]
-      }
-    ]
-  },
-  {
-    productId: "2",
-    productName: "中压开关柜",
-    nodes: [
+      },
       {
-        nodeId: "1",
-        order: 1,
+        nodeId: "3",
+        process: {
+          id: "1",
+          processId: "GX001",
+          processName: "焊接",
+          description: "该工序使用自动化焊接设备进行金属部件的焊接，保证焊接接头的高强度与稳定性，适用于高要求的结构件。",
+          createTime: "2023-12-01 10:00:00"
+        },
+        materials: [
+          {
+            id: "18",
+            materialId: "ML018",
+            materialName: "灯罩垫块",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "2",
+            processIds: ["3", "1", "2", "4"],
+            createTime: "2023-12-01 10:00:00"
+          },
+          {
+            id: "19",
+            materialId: "ML019",
+            materialName: "传动条加强条",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "3",
+            processIds: ["3", "1", "4"],
+            createTime: "2023-12-01 10:00:00"
+          }
+        ]
+      },
+      {
+        nodeId: "4",
         process: {
           id: "4",
           processId: "GX004",
-          processName: "切割",
-          description: "这是一个切割工序",
-          createTime: "2023-12-04 10:00:00"
-        },
-        equipment: {
-          id: "4",
-          equipmentId: "EQ004",
-          equipmentName: "激光切割机",
-          ratedPower: 45,
-          functionDescription: "激光切割机用于精密切割金属板材，提供高精度的切割效果。",
-          safetyInstructions: "操作前检查激光器状态，确保防护罩完好，工作区域无易燃物品。",
+          processName: "低压",
+          description: "低压加工工序用于控制设备内的电流和电压，确保设备在低压环境下稳定运行，避免过载现象，常用于电气部件的安全测试。",
           createTime: "2023-12-04 09:00:00"
         },
         materials: [
           {
-            id: "6",
-            materialId: "M006",
-            materialName: "铜板",
-            materialType: 3,
+            id: "17",
+            materialId: "ML017",
+            materialName: "主母线隔板",
+            materialType: 2,
             sourceType: 1,
-            createTime: "2023-12-06 10:00:00"
+            supplierId: "1",
+            processIds: ["3", "4"],
+            createTime: "2023-12-01 10:00:00"
+          },
+          {
+            id: "18",
+            materialId: "ML018",
+            materialName: "灯罩垫块",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "2",
+            processIds: ["3", "1", "2", "4"],
+            createTime: "2023-12-01 10:00:00"
+          },
+          {
+            id: "19",
+            materialId: "ML019",
+            materialName: "传动条加强条",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "3",
+            processIds: ["3", "1", "4"],
+            createTime: "2023-12-01 10:00:00"
+          },
+          {
+            id: "20",
+            materialId: "ML020",
+            materialName: "灯单盖板",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "4",
+            processIds: ["3", "5", "4"],
+            createTime: "2023-12-01 10:00:00"
+          },
+          {
+            id: "21",
+            materialId: "ML021",
+            materialName: "五防底座",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "1",
+            processIds: ["3", "5", "4"],
+            createTime: "2023-12-01 10:00:00"
+          },
+          {
+            id: "22",
+            materialId: "ML022",
+            materialName: "五防盖板",
+            materialType: 2,
+            sourceType: 1,
+            supplierId: "2",
+            processIds: ["3", "5", "4"],
+            createTime: "2023-12-01 10:00:00"
           }
         ]
       },
       {
-        nodeId: "2",
-        order: 2,
+        nodeId: "5",
         process: {
-          id: "5",
-          processId: "GX005",
-          processName: "弯折",
-          description: "这是一个弯折工序",
-          createTime: "2023-12-05 11:00:00"
-        },
-        equipment: {
-          id: "5",
-          equipmentId: "EQ005",
-          equipmentName: "数控折弯机",
-          ratedPower: 40,
-          functionDescription: "数控折弯机用于金属板材的精确弯折，可实现多角度弯折。",
-          safetyInstructions: "确保工件固定牢固，检查液压系统压力正常，注意手部安全。",
-          createTime: "2023-12-05 10:00:00"
+          id: "8",
+          processId: "GX008",
+          processName: "装配",
+          description: "在装配工序中，各种机械部件按图纸要求进行组装，确保零部件的精准配合和功能正常，使用自动化装配线以提高生产效率。",
+          createTime: "2023-12-08 11:00:00"
         },
         materials: []
       }
     ]
   },
   {
-    productId: "3",
-    productName: "低压开关柜",
+    productId: "8",
+    productName: "变压器",
     nodes: [
       {
         nodeId: "1",
-
         process: {
-          id: "6",
-          processId: "GX006",
-          processName: "冲压",
-          description: "这是一个冲压工序",
-          createTime: "2023-12-06 10:00:00"
-        },
-        equipment: {
-          id: "6",
-          equipmentId: "EQ006",
-          equipmentName: "液压冲床",
-          ratedPower: 55,
-          functionDescription: "液压冲床用于金属板材的冲压成型，可实现快速批量生产。",
-          safetyInstructions: "检查安全防护装置，确保模具安装正确，严格遵守操作规程。",
-          createTime: "2023-12-06 09:00:00"
+          id: "9",
+          processId: "GX009",
+          processName: "油箱制作",
+          description: "油箱制作工序包括金属板材的冲压和焊接，通过精确的工艺确保油箱的密封性和结构强度，广泛应用于汽车、航空等行业。",
+          createTime: "2023-12-09 11:00:00"
         },
         materials: [
           {
-            id: "7",
-            materialId: "M007",
-            materialName: "不锈钢板",
-            materialType: 3,
+            id: "26",
+            materialId: "ML026",
+            materialName: "变压器油",
+            materialType: 2,
             sourceType: 1,
-            createTime: "2023-12-07 10:00:00"
+            processIds: ["9"],
+            createTime: "2023-12-01 10:00:00"
           }
         ]
       },
       {
         nodeId: "2",
-        order: 2,
         process: {
-          id: "7",
-          processId: "GX007",
-          processName: "组装",
-          description: "这是一个组装工序",
-          createTime: "2023-12-07 11:00:00"
+          id: "10",
+          processId: "GX010",
+          processName: "铁芯制作",
+          description: "铁芯制作工序通过冲压和切割工艺将金属材料加工成所需形状，确保铁芯的磁性性能，广泛应用于电机、变压器等设备。",
+          createTime: "2023-12-10 11:00:00"
         },
-        equipment: {
-          id: "7",
-          equipmentId: "EQ007",
-          equipmentName: "自动组装线",
-          ratedPower: 65,
-          functionDescription: "自动组装线用于配电箱的自动化组装，提高生产效率。",
-          safetyInstructions: "确保各工位运行正常，检查传送带状态，注意安全距离。",
-          createTime: "2023-12-07 10:00:00"
-        },
-        materials: []
+        materials: [
+          {
+            id: "23",
+            materialId: "ML023",
+            materialName: "硅钢片",
+            materialType: 2,
+            sourceType: 1,
+            processIds: ["10"],
+            createTime: "2023-12-01 10:00:00"
+          }
+        ]
       },
       {
         nodeId: "3",
-        order: 3,
+        process: {
+          id: "11",
+          processId: "GX011",
+          processName: "线圈制作",
+          description: "线圈制作工序包括绕制和绝缘处理，确保线圈的电气性能和机械强度，广泛应用于变压器、电机等行业。",
+          createTime: "2023-12-11 11:00:00"
+        },
+        materials: [
+          {
+            id: "24",
+            materialId: "ML024",
+            materialName: "电磁线",
+            materialType: 2,
+            sourceType: 1,
+            processIds: ["11"],
+            createTime: "2023-12-01 10:00:00"
+          }
+        ]
+      },
+      {
+        nodeId: "4",
+        process: {
+          id: "12",
+          processId: "GX012",
+          processName: "引线制作",
+          description: "引线制作工序通过精密的焊接技术将导线连接到元件上，确保电流传导的稳定性和安全性，常用于电子元件的组装中。",
+          createTime: "2023-12-12 11:00:00"
+        },
+        materials: [
+          {
+            id: "25",
+            materialId: "ML025",
+            materialName: "绝缘件",
+            materialType: 2,
+            sourceType: 1,
+            processIds: ["12"],
+            createTime: "2023-12-01 10:00:00"
+          }
+        ]
+      },
+      {
+        nodeId: "5",
         process: {
           id: "8",
           processId: "GX008",
-          processName: "测试",
-          description: "这是一个电气测试工序",
+          processName: "装配",
+          description: "在装配工序中，各种机械部件按图纸要求进行组装，确保零部件的精准配合和功能正常，使用自动化装配线以提高生产效率。",
           createTime: "2023-12-08 11:00:00"
-        },
-        equipment: {
-          id: "8",
-          equipmentId: "EQ008",
-          equipmentName: "电气测试台",
-          ratedPower: 30,
-          functionDescription: "电气测试台用于配电箱的电气性能测试，确保产品质量。",
-          safetyInstructions: "测试前检查绝缘情况，确保接地良好，按规程进行测试。",
-          createTime: "2023-12-08 10:00:00"
         },
         materials: []
       }

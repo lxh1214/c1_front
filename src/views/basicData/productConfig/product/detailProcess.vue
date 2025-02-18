@@ -149,8 +149,15 @@ onMounted(() => {
 // 处理节点拖拽开始
 const onDragStart = (event: DragEvent, process: any) => {
   if (event.dataTransfer) {
-    event.dataTransfer.setData("application/processNode", JSON.stringify(process));
+    // 设置拖拽数据和效果
     event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("application/processNode", JSON.stringify(process));
+    
+    // 设置拖拽图像，使其以节点中心为基准点
+    const dragEl = event.target as HTMLElement;
+    if (dragEl) {
+      event.dataTransfer.setDragImage(dragEl, dragEl.offsetWidth / 2, dragEl.offsetHeight / 2);
+    }
   }
   isDragging.value = true;
 };
@@ -176,7 +183,7 @@ const onDragLeave = () => {
 };
 
 // 处理节点放置
-const onDrop = (event: DragEvent) => {
+const onDrop = async (event: DragEvent) => {
   event.preventDefault();
   const processData = JSON.parse(event.dataTransfer?.getData("application/processNode") || "{}");
 
@@ -185,13 +192,26 @@ const onDrop = (event: DragEvent) => {
     return;
   }
 
+  // 获取画布容器的位置信息
+  const reactFlowBounds = document.querySelector('.vue-flow')?.getBoundingClientRect();
+  if (!reactFlowBounds) return;
+
+  // 获取 VueFlow 实例
+  const { project } = useVueFlow();
+
+  // 计算相对于画布的位置
+  const position = project({
+    x: event.clientX - reactFlowBounds.left,
+    y: event.clientY - reactFlowBounds.top
+  });
+
   // 创建新节点
   const newNode = {
     id: processData.nodeId,
     type: "custom",
     position: {
-      x: event.offsetX - 355,
-      y: event.offsetY - 45
+      x: position.x - 75,  // 75 是节点宽度的一半
+      y: position.y - 25   // 25 是节点高度的一半
     },
     data: {
       ...processData,
@@ -429,7 +449,8 @@ const handleSelectEquipment = (equipment: any) => {
         <!-- 工艺信息 -->
         <div class="detail-section">
           <h3 class="section-title">工艺信息</h3>
-          <el-descriptions border :column="2">
+          <div v-if="!currentNodeData?.process">暂无工艺数据</div>
+          <el-descriptions v-else :column="1" border>
             <el-descriptions-item label="工艺名称">
               {{ currentNodeData.process.processName }}
             </el-descriptions-item>
@@ -445,7 +466,8 @@ const handleSelectEquipment = (equipment: any) => {
         <!-- 设备信息 -->
         <div class="detail-section">
           <h3 class="section-title">设备信息</h3>
-          <el-descriptions border :column="2">
+          <div v-if="!currentNodeData?.equipment">暂无设备数据</div>
+          <el-descriptions v-else :column="1" border>
             <el-descriptions-item label="设备名称">
               {{ currentNodeData.equipment.equipmentName }}
             </el-descriptions-item>
@@ -465,20 +487,49 @@ const handleSelectEquipment = (equipment: any) => {
         <!-- 物料信息 -->
         <div class="detail-section">
           <h3 class="section-title">物料信息</h3>
-          <el-table :data="currentNodeData.materials" border style="width: 100%">
-            <el-table-column prop="materialId" label="物料编号" width="120" />
-            <el-table-column prop="materialName" label="物料名称" width="150" />
-            <el-table-column prop="materialType" label="物料类型" width="120">
+          <div v-if="!currentNodeData?.materials?.length">暂无物料数据</div>
+          <el-table 
+            v-else 
+            :data="currentNodeData.materials" 
+            border 
+            style="width: 100%"
+            :header-cell-style="{
+              background: '#f5f7fa',
+              color: '#606266',
+              height: '50px',
+              fontWeight: 600
+            }"
+            :cell-style="{
+              height: '45px'
+            }"
+          >
+            <el-table-column prop="materialId" label="物料编号" min-width="120" />
+            <el-table-column prop="materialName" label="物料名称" min-width="150" />
+            <el-table-column 
+              prop="materialType" 
+              label="物料类型" 
+              min-width="120"
+            >
               <template #default="scope">
                 {{ scope.row.materialType === 2 ? "部件" : "原材料" }}
               </template>
             </el-table-column>
-            <el-table-column prop="sourceType" label="来源类型">
+            <el-table-column 
+              prop="sourceType" 
+              label="来源类型"
+              min-width="120"
+            >
               <template #default="scope">
                 {{ scope.row.sourceType === 1 ? "自制" : "外购" }}
               </template>
             </el-table-column>
-            <el-table-column prop="createTime" label="创建时间" width="180" />
+            <el-table-column 
+              prop="createTime" 
+              label="创建时间" 
+              width="180" 
+              fixed="right"
+              class-name="create-time-column"
+            />
           </el-table>
         </div>
       </div>
@@ -700,5 +751,27 @@ const handleSelectEquipment = (equipment: any) => {
 :deep(.el-descriptions__label) {
   font-weight: 600;
   color: var(--el-text-color-primary);
+}
+:deep(.el-table) {
+  --el-table-border-color: var(--el-border-color-lighter);
+  --el-table-header-bg-color: #f5f7fa;
+}
+:deep(.create-time-column) {
+  position: sticky !important;
+  right: 0;
+  background-color: var(--el-table-bg-color);
+  border-left: 1px solid var(--el-table-border-color);
+}
+:deep(.create-time-column .cell) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-details .detail-section > div:not(.section-title, .el-descriptions, .el-table) {
+  padding: 16px;
+  color: var(--el-text-color-secondary);
+  text-align: center;
+  background-color: var(--el-bg-color-page);
+  border-radius: 4px;
 }
 </style>
