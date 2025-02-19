@@ -529,7 +529,7 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialName: "铜线",
     materialType: 2, // 部件
     sourceType: 2, // 外购
-    supplierId: "7",
+    supplierId: "6",
     createTime: "2023-12-14 17:30:00",
     status: 4, // 关联的产品结构树 ID
     owner: "admin"
@@ -603,72 +603,72 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     id: "23",//变压器
     materialId: "ML023",
     materialName: "硅钢片",
-    materialType: 2,
-    sourceType: 1,
-    processIds: ["10"],
+    materialType: 3,
+    sourceType: 2,
+     supplierId: "4",
     createTime: "2023-12-01 10:00:00"
   },
   {
     id: "24",//变压器
     materialId: "ML024",
     materialName: "电磁线",
-    materialType: 2,
-    sourceType: 1,
-    processIds: ["11"],
+    materialType: 3,
+    sourceType: 2,
+     supplierId: "4",
     createTime: "2023-12-01 10:00:00"
   },
   {
     id: "25",//变压器
     materialId: "ML025",
     materialName: "绝缘件",
-    materialType: 2,
-    sourceType: 1,
-    processIds: ["12"], 
+    materialType: 3,
+    sourceType: 2,
+     supplierId: "4",
     createTime: "2023-12-01 10:00:00"
   },
   {
     id: "26",//变压器
     materialId: "ML026",
     materialName: "变压器油",
-    materialType: 2,
-    sourceType: 1,
-    processIds: ["9"],
+    materialType: 3,
+    sourceType: 2,
+     supplierId: "4",
     createTime: "2023-12-01 10:00:00"
   },
   {
     id: "27",//变压器
     materialId: "ML027",
     materialName: "铁芯",
-    materialType: 3,
-    sourceType: 2,
-    supplierId: "4",
+    materialType: 2,
+   sourceType: 1,
+    processIds: ["10"],
     createTime: "2023-12-01 10:00:00"
   },
   {
     id: "28",//变压器
     materialId: "ML028",
     materialName: "线圈",
-    materialType: 3,
-    sourceType: 2,
-    supplierId: "4",
+    materialType: 2,
+    sourceType: 1,
+    processIds: ["11"],
     createTime: "2023-12-01 10:00:00"
   },
   {
     id: "29",//变压器
     materialId: "ML029",
-    materialName: "绝缘件",
-    materialType: 3,
-    sourceType: 2,
-    supplierId: "4",
+    materialName: "引线",
+    materialType: 2,
+   sourceType: 1,
+    processIds: ["12"],
     createTime: "2023-12-01 10:00:00"
   },
   {
     id: "30",//变压器
     materialId: "ML030",
     materialName: "油箱",
-    materialType: 3,
-    sourceType: 2,
-    supplierId: "4",
+    materialType: 2,
+     sourceType: 1,
+    processIds: ["9"],
     createTime: "2023-12-01 10:00:00"
   },
 ]);
@@ -1126,9 +1126,9 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
         },
         materials: [
           {
-            id: "26",
-            materialId: "ML026",
-            materialName: "变压器油",
+            id: "30",
+            materialId: "ML030",
+            materialName: "油箱",
             materialType: 2,
             sourceType: 1,
             processIds: ["9"],
@@ -1147,9 +1147,9 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
         },
         materials: [
           {
-            id: "23",
-            materialId: "ML023",
-            materialName: "硅钢片",
+            id: "27",
+            materialId: "ML027",
+            materialName: "铁芯",
             materialType: 2,
             sourceType: 1,
             processIds: ["10"],
@@ -1168,9 +1168,9 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
         },
         materials: [
           {
-            id: "24",
-            materialId: "ML024",
-            materialName: "电磁线",
+            id: "28",
+            materialId: "ML028",
+            materialName: "线圈",
             materialType: 2,
             sourceType: 1,
             processIds: ["11"],
@@ -1189,8 +1189,8 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
         },
         materials: [
           {
-            id: "25",
-            materialId: "ML025",
+            id: "29",
+            materialId: "ML029",
             materialName: "绝缘件",
             materialType: 2,
             sourceType: 1,
