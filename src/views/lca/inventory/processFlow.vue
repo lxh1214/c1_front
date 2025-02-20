@@ -432,10 +432,6 @@ const initializeNodesAndEdges = async () => {
         .sort((a, b) => a.order! - b.order!);
 
       if (sortedNodes.length === 0) {
-        ElMessage({
-          type: "warning",
-          message: "未找到已排序的工艺节点"
-        });
         return;
       }
 
