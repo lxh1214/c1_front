@@ -157,10 +157,9 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref, onMounted, watch, computed } from "vue";
+<script setup lang="ts" name="dataResults">
+import { ref, onMounted, computed, watch, onBeforeUnmount } from "vue";
 import * as echarts from "echarts";
-import { useEcharts } from "@/hooks/useEcharts";
 import { flowChartList, productList } from "@/assets/mock/mockData";
 import { IOUnitType, factorType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
@@ -170,6 +169,7 @@ const router = useRouter();
 const processData = ref<any[]>([]);
 const steps = ref(["选择碳排放因子", "碳足迹计算结果"]);
 const echartsRef = ref<HTMLElement>();
+let myChart: echarts.ECharts | null = null;
 
 // 获取节点的碳足迹值
 const getNodeCF = (node: any) => {
@@ -200,19 +200,22 @@ const goToNextStep = () => {
 
 // 获取产品流程图数据的方法
 const getFlowChartData = (projectId: string) => {
+  console.log("开始获取流程图数据...");
   const key = `flowChart_${projectId}_2`;
   const savedFlowChart = localStorage.getItem(key);
 
   if (savedFlowChart) {
     const flowChartData = JSON.parse(savedFlowChart);
     processData.value = flowChartData.nodes || [];
+    console.log("从 localStorage 加载的节点数据:", processData.value);
     return flowChartData;
   }
-//localstorage没有就从flowChartList中获取产品流程图数据
+
   const productFlowChart = flowChartList.value.find(flow => flow.projectId === projectId && flow.objectType === "2");
 
   if (productFlowChart) {
     processData.value = productFlowChart.nodes || [];
+    console.log("从 flowChartList 加载的节点数据:", processData.value);
     return productFlowChart;
   }
 
@@ -245,20 +248,13 @@ const totalPcf = computed(() => {
     return "0";
   }
 });
-onMounted(() => {
-  const projectId = route.params.projectId as string;
-  console.log("组件挂载 - 开始加载数据");
-  console.log("路由参数 projectId:", projectId);
-
-  getFlowChartData(projectId);
-
-  // 初始化图表
-  initChart();
-});
 
 // 计算每个工艺的总碳足迹
 const processTotalCF = computed(() => {
-  return processData.value.map((process: { inputNodes: any[]; outputNodes: any[]; process: { processName: any } }) => {
+  console.log("开始计算工艺总碳足迹...");
+  console.log("当前 processData:", processData.value);
+  
+  const result = processData.value.map((process: { inputNodes: any[]; outputNodes: any[]; process: { processName: any } }) => {
     // 计算输入节点的碳排放总和
     const inputTotal = process.inputNodes.reduce((sum: number, input: any) => {
       return sum + (parseFloat(getNodeCF(input)) || 0);
@@ -272,18 +268,42 @@ const processTotalCF = computed(() => {
     // 总碳排放为输入和输出的总和
     const total = inputTotal + outputTotal;
 
-    console.log("name:", process.process.processName, "value:", Number(total.toFixed(2)));
+    console.log("工艺名称:", process.process.processName, "碳足迹值:", Number(total.toFixed(2)));
     return {
       name: process.process.processName,
       value: Number(total.toFixed(2))
     };
   });
+
+  console.log("计算结果:", result);
+  return result;
 });
 
+// 修改初始化图表方法
 const initChart = () => {
-  if (!echartsRef.value) return;
-  const myChart = echarts.init(echartsRef.value);
-  const option = {
+  // 确保容器和数据都存在
+  if (!echartsRef.value || !processTotalCF.value.length) {
+    console.warn("容器或数据未就绪");
+    return;
+  }
+
+  // 确保容器尺寸已就绪
+  if (echartsRef.value.clientWidth === 0 || echartsRef.value.clientHeight === 0) {
+    // 如果容器尺寸未就绪，等待一段时间后重试
+    setTimeout(initChart, 100);
+    return;
+  }
+
+  // 如果已有实例，先销毁
+  if (myChart) {
+    myChart.dispose();
+    myChart = null;
+  }
+
+  // 创建新实例
+  myChart = echarts.init(echartsRef.value);
+  
+  const option: echarts.EChartsOption = {
     tooltip: {
       trigger: "axis",
       axisPointer: {
@@ -296,26 +316,26 @@ const initChart = () => {
       bottom: "15%",
       containLabel: true
     },
-    xAxis: {
+    xAxis: [{
       type: "category",
-      data: processTotalCF.value.map((item: { name: any }) => item.name),
+      data: processTotalCF.value.map(item => item.name),
       axisLabel: {
         interval: 0,
         rotate: 45,
         fontSize: 12
       }
-    },
-    yAxis: {
+    }],
+    yAxis: [{
       type: "value",
       name: "kgCO2eq",
       nameLocation: "middle",
       nameGap: 40
-    },
+    }],
     series: [
       {
         type: "bar",
         barWidth: "45px",
-        data: processTotalCF.value.map((item: { value: any }) => item.value),
+        data: processTotalCF.value.map(item => item.value),
         itemStyle: {
           color: "#C5D8FF",
           borderRadius: [12, 12, 0, 0]
@@ -333,13 +353,76 @@ const initChart = () => {
       }
     ]
   };
-  useEcharts(myChart, option);
+  
+  myChart.setOption(option);
+
+  // 监听窗口大小变化
+  const handleResize = () => {
+    if (myChart) {
+      myChart.resize();
+    }
+  };
+
+  window.addEventListener("resize", handleResize);
+
+  // 返回清理函数，供 onBeforeUnmount 使用
+  return () => {
+    window.removeEventListener("resize", handleResize);
+    if (myChart) {
+      myChart.dispose();
+      myChart = null;
+    }
+  };
 };
 
-// 监听数据变化,更新图表
-watch(processTotalCF, () => {
-  initChart();
+// 初始化数据和图表的方法
+const initializeData = () => {
+  const projectId = route.params.projectId as string;
+  getFlowChartData(projectId);
+};
+
+// 组件挂载时初始化
+onMounted(() => {
+  initializeData();
 });
+
+// 监听路由参数变化
+watch(
+  () => route.params.projectId,
+  (newId) => {
+    if (newId) {
+      initializeData();
+    }
+  }
+);
+
+// 监听数据变化
+watch(
+  () => processData.value,
+  (newData) => {
+    if (newData && newData.length > 0) {
+      // 使用 requestAnimationFrame 确保在下一帧渲染时初始化图表
+      window.requestAnimationFrame(() => {
+        initChart();
+      });
+    }
+  },
+  { deep: true }
+);
+
+// 组件卸载时清理
+onBeforeUnmount(() => {
+  if (myChart) {
+    myChart.dispose();
+    myChart = null;
+  }
+});
+
+// 导出初始化方法供外部调用
+defineExpose({
+  initChart
+});
+
 </script>
 
 <style scoped>
@@ -587,6 +670,7 @@ watch(processTotalCF, () => {
 .echarts {
   width: 100%;
   height: 400px;
+  min-height: 400px;
 }
 .product-info-container {
   display: flex;

@@ -85,27 +85,34 @@
         <el-button type="primary" @click="isDetailOpen = false">关闭</el-button>
       </template>
     </el-drawer>
-    <VueFlow
-      v-model:nodes="nodes"
-      v-model:edges="edges"
-      fit-view-on-init
-      class="confirm-flow"
-      :default-zoom="1.5"
-      :min-zoom="0.2"
-      :max-zoom="4"
-      :nodes-draggable="false"
-    >
-      <Background color="#3eaea4" />
-      <template #node-default="props">
-        <toolBarDefault :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
-      </template>
-      <template #node-output="props">
-        <toolBarInput :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
-      </template>
-      <template #node-input="props">
-        <toolBarOutput :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
-      </template>
-    </VueFlow>
+    <div class="process-flow-container">
+      <VueFlow
+        v-model:nodes="nodes"
+        v-model:edges="edges"
+        :default-viewport="{ x: 0, y: 0, zoom: 1 }"
+        fit-view-on-init
+        class="confirm-flow"
+        :min-zoom="0.2"
+        :max-zoom="4"
+        :nodes-draggable="false"
+        :fit-view-options="{ padding: 0.2 }"
+      >
+        <Background color="#3eaea4" />
+        <template #node-default="props">
+          <toolBarDefault 
+            :id="props.id" 
+            :data="props.data" 
+            @toolbar-action="handleToolbarAction" 
+          />
+        </template>
+        <template #node-output="props">
+          <toolBarInput :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+        </template>
+        <template #node-input="props">
+          <toolBarOutput :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+        </template>
+      </VueFlow>
+    </div>
 
     <!-- 数据来源选择对话框 -->
     <el-dialog v-model="dataSourceDialogVisible" title="选择数据来源" width="500px" append-to-body>
@@ -182,6 +189,7 @@ const detailForm = reactive({
 });
 
 const isComponentMounted = ref(false);
+const isDataProcessing = ref(false);  // 添加数据处理状态标志
 
 //获取物料或产品名称。 待修改。。。
 const fetchProcessIds = (typeId: string, currentId: string) => {
@@ -404,245 +412,297 @@ const addOutputNode = () => {
   });
 };
 
-const initializeNodesAndEdges = () => {
-  if (typeId === "2") {
-    // 从 processNodeList 获取产品对应的工艺节点数据
-    // 从 productList 中获取当前产品的 productId
-    const processData = processNodeList.value.find(item => item.productId === id);
+const initializeNodesAndEdges = async () => {
+  isDataProcessing.value = true;
+  try {
+    if (typeId === "2") {
+      // 从 processNodeList 获取产品对应的工艺节点数据
+      const processData = processNodeList.value.find(item => item.productId === id);
 
-    if (!processData || !processData.nodes || processData.nodes.length === 0) {
-      ElMessage({
-        type: "warning",
-        message: "对象未在基础数据管理中完成工艺建模"
-      });
-      return;
-    }
-
-    // console.log("开始初始化节点和边...");
-    // console.log("当前工艺流程数据:", processData);
-
-    // 按 order 排序节点
-    const sortedNodes = [...processData.nodes].sort((a, b) => {
-      const orderA = a.order || 0;
-      const orderB = b.order || 0;
-      return orderA - orderB;
-    });
-
-    // 遍历节点，生成节点
-    const newNodes: Node[] = sortedNodes.map((node, index) => {
-      console.log(`创建工艺节点: ${node.process.processName}`);
-      return {
-        id: node.nodeId,
-        type: "default",
-        data: {
-          id: node.process.id,
-          label: node.process.processName,
-          toolbarPosition: Position.Bottom,
-          processId: node.process.processId,
-          equipmentId: node.equipment?.equipmentId || "",
-          equipmentName: node.equipment?.equipmentName || "",
-          description: node.process.description,
-          createTime: node.process.createTime
-        },
-        position: { x: 250, y: index * 200 }
-      };
-    });
-
-    // 生成边
-    const newEdges: Edge[] = sortedNodes.slice(0, -1).map((_, index) => ({
-      id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
-      source: newNodes[index].id,
-      target: newNodes[index + 1].id,
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        color: "#999999"
-      },
-      style: {
-        stroke: "#999999",
-        strokeWidth: 1
-      },
-      sourceHandle: "bottom",
-      targetHandle: "top"
-    }));
-
-    nodes.value = newNodes;
-    edges.value = newEdges;
-  } else {
-    // 原有逻辑，用于处理非产品类型
-    if (!processIds.value || processIds.value.length === 0) {
-      ElMessage({
-        type: "warning",
-        message: "对象未在基础数据管理中完成工艺建模"
-      });
-      return;
-    }
-
-    console.log("开始初始化节点和边...");
-    console.log("当前 processIds:", processIds.value);
-
-    let nodeIdCounter = 1;
-
-    // 遍历 processIds，生成节点
-    const newNodes: Node[] = processIds.value.map((id, index) => {
-      const process = processList.value.find(p => p.id === id);
-      console.log(`创建工艺节点: ${process?.processName || "未知工序"}`);
-      const newNodeId = nodeIdCounter++;
-      return {
-        id: newNodeId.toString(),
-        type: "default",
-        data: {
-          id: process ? process.id : "",
-          label: process ? process.processName : "未知工序",
-          toolbarPosition: Position.Bottom,
-          processId: process ? process.processId : "",
-          // equipmentId: process ? process.equipmentId : "",
-          description: process ? process.description : "",
-          createTime: process ? process.createTime : ""
-        },
-        position: { x: 250, y: index * 200 }
-      };
-    });
-
-    // 生成边
-    const newEdges: Edge[] = processIds.value.slice(0, -1).map((_, index) => ({
-      id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
-      source: newNodes[index].id,
-      target: newNodes[index + 1].id,
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        color: "#999999"
-      },
-      style: {
-        stroke: "#999999",
-        strokeWidth: 1
-      },
-      sourceHandle: "bottom",
-      targetHandle: "top"
-    }));
-
-    nodes.value = newNodes;
-    edges.value = newEdges;
-  }
-
-  // 先从 localStorage 中查找流程图数据
-  const key = `flowChart_${projectId}_${typeId}`;
-  const savedFlowChart = localStorage.getItem(key);
-  let existingFlowChart;
-
-  if (savedFlowChart) {
-    // 如果找到本地存储的数据，使用localstorage
-    existingFlowChart = JSON.parse(savedFlowChart);
-    console.log("从 localStorage 加载流程图数据:", existingFlowChart);
-  } else {
-    // 如果没有本地存储的数据，从 flowChartList 中查找
-    existingFlowChart = flowChartList.value.find(
-      item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
-    );
-    console.log("从 flowChartList 加载流程图数据:", existingFlowChart);
-  }
-
-  console.log("找到已保存的流程图数据:", existingFlowChart);
-
-  // 如果找到流程图数据，添加输入输出节点
-  if (existingFlowChart) {
-    existingFlowChart?.nodes?.forEach((flowNode: { nodeId: string; inputNodes: any[]; outputNodes: any[] }) => {
-      const defaultNode = nodes.value.find(node => node.id === flowNode.nodeId);
-      if (defaultNode) {
-        console.log(`为工艺节点 ${defaultNode.data.label} 添加输入输出节点:`);
-        console.log("- 输入节点数量:", flowNode.inputNodes.length);
-        console.log("- 输出节点数量:", flowNode.outputNodes.length);
-
-        // 添加输入节点（type="output"）
-        flowNode.inputNodes.forEach(
-          (input: { inputType: any; inputConsumption: any; inputUnit: any; XLocation: any; YLocation: any }) => {
-            const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
-            const inputNode: Node = {
-              id: newNodeId,
-              type: "output",
-              data: {
-                label: input.inputType,
-                consumption: input.inputConsumption,
-                unit: input.inputUnit,
-                toolbarPosition: Position.Left
-              },
-              position: {
-                x: input.XLocation,
-                y: input.YLocation
-              }
-            };
-            nodes.value.push(inputNode);
-
-            // 添加连接边
-            edges.value.push({
-              id: `e${inputNode.id}-${defaultNode.id}`,
-              source: inputNode.id,
-              target: defaultNode.id,
-              sourceHandle: "right",
-              targetHandle: "left",
-              markerEnd: {
-                type: MarkerType.ArrowClosed,
-                color: "#999999"
-              },
-              style: {
-                stroke: "#999999",
-                strokeWidth: 1
-              }
-            });
-          }
-        );
-
-        // 添加输出节点（type="input"）
-        flowNode.outputNodes.forEach(
-          (output: {
-            outputName: any;
-            outputType: any;
-            outputConsumption: any;
-            outputUnit: any;
-            XLocation: any;
-            YLocation: any;
-          }) => {
-            const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
-            const outputNode: Node = {
-              id: newNodeId,
-              type: "input",
-              data: {
-                label: output.outputName,
-                output: output.outputType,
-                amount: output.outputConsumption,
-                unit: output.outputUnit,
-                toolbarPosition: Position.Right
-              },
-              position: {
-                x: output.XLocation,
-                y: output.YLocation
-              }
-            };
-            nodes.value.push(outputNode);
-
-            // 添加连接边
-            edges.value.push({
-              id: `e${defaultNode.id}-${outputNode.id}`,
-              source: defaultNode.id,
-              target: outputNode.id,
-              sourceHandle: "right",
-              targetHandle: "left",
-              markerEnd: {
-                type: MarkerType.ArrowClosed,
-                color: "#999999"
-              },
-              style: {
-                stroke: "#999999",
-                strokeWidth: 1
-              }
-            });
-          }
-        );
+      if (!processData || !processData.nodes || processData.nodes.length === 0) {
+        ElMessage({
+          type: "warning",
+          message: "对象未在基础数据管理中完成工艺建模"
+        });
+        return;
       }
-    });
-  }
 
-  console.log("节点初始化完成。总节点数:", nodes.value.length);
-  console.log("边初始化完成。总边数:", edges.value.length);
+      const sortedNodes = processData.nodes
+        .filter(node => node.order !== undefined)
+        .sort((a, b) => a.order! - b.order!);
+
+      if (sortedNodes.length === 0) {
+        ElMessage({
+          type: "warning",
+          message: "未找到已排序的工艺节点"
+        });
+        return;
+      }
+
+      // 计算节点的初始位置
+      const containerWidth = window.innerWidth;
+      // const containerHeight = window.innerHeight;
+      const nodeSpacing = 200; // 节点之间的垂直间距
+      
+      // 计算起始位置，使节点位于容器中心偏右
+      const startX = containerWidth * 0.4; // 从容器40%宽度处开始
+      // const startY = (containerHeight - (sortedNodes.length - 1) * nodeSpacing) / 2;
+
+      const newNodes: Node[] = sortedNodes.map((node, index) => {
+        console.log(`创建工艺节点: ${node.process.processName}`);
+        return {
+          id: (index + 1).toString(),
+          type: "default",
+          data: {
+            id: node.process.id,
+            label: node.process.processName,
+            toolbarPosition: Position.Bottom,
+            processId: node.process.processId,
+            equipmentId: node.equipment?.equipmentId || "",
+            equipmentName: node.equipment?.equipmentName || "",
+            description: node.process.description,
+            createTime: node.process.createTime,
+          },
+          position: { 
+            x: startX,
+            y: index * nodeSpacing+50
+          }
+        };
+      });
+
+      // 生成边
+      const newEdges: Edge[] = sortedNodes.slice(0, -1).map((_, index) => ({
+        id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
+        source: newNodes[index].id,
+        target: newNodes[index + 1].id,
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: "#999999"
+        },
+        style: {
+          stroke: "#999999",
+          strokeWidth: 1
+        },
+        sourceHandle: "bottom",
+        targetHandle: "top"
+      }));
+
+      nodes.value = newNodes;
+      edges.value = newEdges;
+    } else {
+      // 原有逻辑，用于处理非产品类型
+      if (!processIds.value || processIds.value.length === 0) {
+        ElMessage({
+          type: "warning",
+          message: "对象未在基础数据管理中完成工艺建模"
+        });
+        return;
+      }
+
+      console.log("开始初始化节点和边...");
+      console.log("当前 processIds:", processIds.value);
+
+      let nodeIdCounter = 1;
+
+      // 遍历 processIds，生成节点
+      const newNodes: Node[] = processIds.value.map((id, index) => {
+        const process = processList.value.find(p => p.id === id);
+        console.log(`创建工艺节点: ${process?.processName || "未知工序"}`);
+        const newNodeId = nodeIdCounter++;
+        return {
+          id: newNodeId.toString(),
+          type: "default",
+          data: {
+            id: process ? process.id : "",
+            label: process ? process.processName : "未知工序",
+            toolbarPosition: Position.Bottom,
+            processId: process ? process.processId : "",
+            // equipmentId: process ? process.equipmentId : "",
+            description: process ? process.description : "",
+            createTime: process ? process.createTime : ""
+          },
+          position: { x: 250, y: index * 200 }
+        };
+      });
+
+      // 生成边
+      const newEdges: Edge[] = processIds.value.slice(0, -1).map((_, index) => ({
+        id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
+        source: newNodes[index].id,
+        target: newNodes[index + 1].id,
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: "#999999"
+        },
+        style: {
+          stroke: "#999999",
+          strokeWidth: 1
+        },
+        sourceHandle: "bottom",
+        targetHandle: "top"
+      }));
+
+      nodes.value = newNodes;
+      edges.value = newEdges;
+    }
+
+    // 先从 localStorage 中查找流程图数据
+    const key = `flowChart_${projectId}_${typeId}`;
+    const savedFlowChart = localStorage.getItem(key);
+    let existingFlowChart;
+
+    if (savedFlowChart) {
+      // 如果找到本地存储的数据，使用localstorage
+      existingFlowChart = JSON.parse(savedFlowChart);
+      console.log("从 localStorage 加载流程图数据:", existingFlowChart);
+    } else {
+      // 如果没有本地存储的数据，从 flowChartList 中查找
+      existingFlowChart = flowChartList.value.find(
+        item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
+      );
+      console.log("从 flowChartList 加载流程图数据:", existingFlowChart);
+    }
+
+    if (existingFlowChart) {
+      console.log('=== 开始检查工艺顺序匹配 ===');
+      // 获取当前节点的工艺ID数组
+      const currentProcessIds = nodes.value.map((node: Node) => node.data.id);
+      // 获取保存的节点的工艺ID数组
+      const savedProcessIds = existingFlowChart.nodes.map((node: { process: { id: string } }) => node.process.id);
+
+      console.log('当前工艺顺序:', currentProcessIds);
+      console.log('保存的工艺顺序:', savedProcessIds);
+
+      // 检查数组是否完全相等
+      const isSequenceMatch = 
+        currentProcessIds.length === savedProcessIds.length &&
+        currentProcessIds.every((id, index) => id === savedProcessIds[index]);
+
+      console.log('工艺顺序是否匹配:', isSequenceMatch);
+
+      if (!isSequenceMatch) {
+        console.log('工艺顺序不匹配，删除保存的数据');
+        // 删除 localStorage 中的数据
+        localStorage.removeItem(key);
+        // 从 flowChartList 中删除数据
+        const index = flowChartList.value.findIndex(
+          item => item.projectId === projectId && 
+          item.objectId === id && 
+          item.objectType === typeId
+        );
+        if (index !== -1) {
+          flowChartList.value.splice(index, 1);
+        }
+        return;
+      }
+
+      console.log('工艺顺序匹配，开始生成输入输出节点');
+    }
+
+    console.log("找到已保存的流程图数据:", existingFlowChart);
+
+    if (existingFlowChart) {
+      existingFlowChart?.nodes?.forEach((flowNode: { nodeId: string; inputNodes: any[]; outputNodes: any[] }) => {
+        const defaultNode = nodes.value.find(node => node.id === flowNode.nodeId);
+        if (defaultNode) {
+          console.log(`为工艺节点 ${defaultNode.data.label} 添加输入输出节点:`);
+          console.log("- 输入节点数量:", flowNode.inputNodes.length);
+          console.log("- 输出节点数量:", flowNode.outputNodes.length);
+
+          // 添加输入节点（type="output"）
+          flowNode.inputNodes.forEach(
+            (input: { inputType: any; inputConsumption: any; inputUnit: any; XLocation: any; YLocation: any }) => {
+              const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
+              const inputNode: Node = {
+                id: newNodeId,
+                type: "output",
+                data: {
+                  label: input.inputType,
+                  consumption: input.inputConsumption,
+                  unit: input.inputUnit,
+                  toolbarPosition: Position.Left
+                },
+                position: {
+                  x: input.XLocation,
+                  y: input.YLocation
+                }
+              };
+              nodes.value.push(inputNode);
+
+              // 添加连接边
+              edges.value.push({
+                id: `e${inputNode.id}-${defaultNode.id}`,
+                source: inputNode.id,
+                target: defaultNode.id,
+                sourceHandle: "right",
+                targetHandle: "left",
+                markerEnd: {
+                  type: MarkerType.ArrowClosed,
+                  color: "#999999"
+                },
+                style: {
+                  stroke: "#999999",
+                  strokeWidth: 1
+                }
+              });
+            }
+          );
+
+          // 添加输出节点（type="input"）
+          flowNode.outputNodes.forEach(
+            (output: {
+              outputName: any;
+              outputType: any;
+              outputConsumption: any;
+              outputUnit: any;
+              XLocation: any;
+              YLocation: any;
+            }) => {
+              const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
+              const outputNode: Node = {
+                id: newNodeId,
+                type: "input",
+                data: {
+                  label: output.outputName,
+                  output: output.outputType,
+                  amount: output.outputConsumption,
+                  unit: output.outputUnit,
+                  toolbarPosition: Position.Right
+                },
+                position: {
+                  x: output.XLocation,
+                  y: output.YLocation
+                }
+              };
+              nodes.value.push(outputNode);
+
+              // 添加连接边
+              edges.value.push({
+                id: `e${defaultNode.id}-${outputNode.id}`,
+                source: defaultNode.id,
+                target: outputNode.id,
+                sourceHandle: "right",
+                targetHandle: "left",
+                markerEnd: {
+                  type: MarkerType.ArrowClosed,
+                  color: "#999999"
+                },
+                style: {
+                  stroke: "#999999",
+                  strokeWidth: 1
+                }
+              });
+            }
+          );
+        }
+      });
+    }
+
+    console.log("节点初始化完成。总节点数:", nodes.value.length);
+    console.log("边初始化完成。总边数:", edges.value.length);
+  } finally {
+    isDataProcessing.value = false;
+  }
 };
 
 // 动态添加新节点的函数
@@ -1098,43 +1158,72 @@ const deleteOutputNode = (nodeId: string) => {
 };
 
 // 返回按钮处理函数
-const handleBack = () => {
+const handleBack = async () => {
+  console.log("开始处理返回操作");
+
+  // 如果正在处理数据，等待处理完成
+  if (isDataProcessing.value) {
+    console.log("等待数据处理完成...");
+    await new Promise(resolve => {
+      const unwatch = watch(isDataProcessing, (newVal) => {
+        if (!newVal) {
+          unwatch();
+          resolve(true);
+        }
+      });
+    });
+  }
+
+  // 确保状态清理完成
+  isComponentMounted.value = false;
+  nodes.value = [];
+  edges.value = [];
+  await nextTick();
+
   // 根据 typeId 判断返回到哪个页面
   const path = typeId === "2" ? "productIndex" : "materialIndex";
   router.push(`/lca/inventory/${path}/${projectId}`);
 };
 
-onMounted(() => {
+onMounted(async () => {
   isComponentMounted.value = true;
   console.log("组件挂载，开始初始化...");
-  console.log("当前路由参数:", { projectId, typeId, id });
-
-  fetchProcessIds(typeId, id);
-
+  
+  await fetchProcessIds(typeId, id);
+  
   // 确保 processIds 已经获取到后再初始化节点
   if (processIds.value && processIds.value.length > 0) {
     console.log("直接初始化节点和边");
-    initializeNodesAndEdges();
+    await initializeNodesAndEdges();
   } else {
     console.log("等待下一个 tick 初始化节点和边");
-    // 如果 processIds 还没准备好，等待下一个 tick
-    nextTick(() => {
-      initializeNodesAndEdges();
-    });
+    await nextTick();
+    await initializeNodesAndEdges();
   }
 });
 
 // 监听 processIds 的变化
-watch(processIds, newIds => {
+watch(processIds, async (newIds) => {
   console.log("processIds 发生变化:", newIds);
   if (newIds && newIds.length > 0) {
     console.log("重新初始化节点和边");
-    initializeNodesAndEdges();
+    await initializeNodesAndEdges();
   }
 });
 
-// 在组件销毁前清理
-onBeforeUnmount(() => {
+onBeforeUnmount(async () => {
+  // 等待数据处理完成
+  if (isDataProcessing.value) {
+    await new Promise(resolve => {
+      const unwatch = watch(isDataProcessing, (newVal) => {
+        if (!newVal) {
+          unwatch();
+          resolve(true);
+        }
+      });
+    });
+  }
+
   isComponentMounted.value = false;
   nodes.value = [];
   edges.value = [];
@@ -1341,8 +1430,25 @@ select {
   font-size: 13px;
   color: #909399;
 }
+.process-flow-container {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 100px); /* 减去头部高度 */
+}
 .confirm-flow {
   width: 100%;
-  height: calc(100vh - 60px); /* 减去头部高度 */
+  height: 100%;
+}
+
+/* 确保节点容器有正确的尺寸 */
+.vue-flow__container {
+  width: 100%;
+  height: 100%;
+}
+
+/* 确保节点视图区域正确定位 */
+.vue-flow__viewport {
+  width: 100%;
+  height: 100%;
 }
 </style>

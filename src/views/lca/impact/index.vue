@@ -199,7 +199,6 @@ import { useRoute, useRouter } from "vue-router";
 import { FlowChart } from "@/api/interface";
 import axios from "axios";
 
-const projectId = "1"; // 当前项目ID
 const route = useRoute();
 const router = useRouter();
 const processData = ref<FlowChart.FlowChartNode[]>([]);
@@ -237,11 +236,13 @@ const getEmissionSourceLabel = (type: number) => {
 
 // 上一步跳转
 const goToPreviousStep = () => {
-  router.push(`/lca/inventory/productIndex/${projectId}`);
+  router.push(`/lca/inventory/productIndex/${route.params.projectId}`);
 };
 
 // 下一步跳转
 const goToNextStep = () => {
+  const projectId = route.params.projectId as string;  // 从路由参数获取 projectId
+  
   // 2. 检查所有能源类型是否都选择了碳排因子
   const unselectedFactors = energyFactors.value.filter(factor => !factor.selectedFactor);
   if (unselectedFactors.length > 0) {
@@ -319,10 +320,7 @@ const goToNextStep = () => {
       //将 PCFvalue 转换为数字并累加
       return total + parseFloat(material.PCFvalue);
     }, 0);
-  } else {
-    console.warn('未找到PCF数据，使用默认值0');
-  }
-
+  } 
   const paramsData = {
     dianValue: result["1"]?.toString() || "0",
     shuiValue: result["2"]?.toString() || "0",
@@ -349,7 +347,7 @@ const goToNextStep = () => {
 };
 
 onMounted(() => {
-  const projectId = route.params.projectId as string;
+  const projectId = route.params.projectId as string;  // 从路由参数获取 projectId
   console.log("组件挂载 - 开始加载数据");
   console.log("路由参数 projectId:", projectId);
 
@@ -395,6 +393,7 @@ onMounted(() => {
 
 // 打开计算参数配置窗口
 const openCalcParamsWindow = () => {
+  const projectId = route.params.projectId as string;  // 从路由参数获取 projectId
   calcParamsVisible.value = true;
   // 尝试从 localStorage 加载已保存的参数
   const key = `calcParams_${projectId}`;

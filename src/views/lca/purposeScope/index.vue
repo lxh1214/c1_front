@@ -90,29 +90,35 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, watchEffect } from "vue";
 import { ElMessage } from "element-plus";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
+import { purposeScopeList } from "@/assets/mock/mockData";
 
 const formRef = ref();
 const router = useRouter();
+const route = useRoute();
 
 // 表单数据
-const formData = ref({
-  projectId: "1",
-  projectName: "高压开关柜碳足迹核算项目",
-  purpose:
-    "找出高压开关柜生产和使用过程中碳排放较高的环节（如金属材料生产、电力消耗、SF₆ 绝缘气体泄漏等），为企业优化生产提供数据支持。",
-  productId: "PD001",
-  productName: "高压开关柜",
-  systemBoundary: "",
-  functionalUnit: "",
-  dataCollectionTime: [],
-  accountingBasis: "ISO 14067 : 2018",
-  accountingMethod: "碳排因子法",
-  dataPrinciple: "",
-  dataQuality: ""
-});
+const formData = ref<any>({});
+
+// 初始化表单数据
+const initFormData = () => {
+  const projectId = route.params.projectId as string;
+  
+  // 先从 localStorage 中查找
+  const savedData = localStorage.getItem(`purposeScopeData_${projectId}`);
+  if (savedData) {
+    formData.value = JSON.parse(savedData);
+    return;
+  }
+  
+  // 如果没有找到，从 mockData 中查找
+  const mockData = purposeScopeList.value.find(item => item.projectId === projectId);
+  if (mockData) {
+    formData.value = { ...mockData };
+  }
+};
 
 // 表单验证规则
 const rules = {
@@ -125,12 +131,15 @@ const rules = {
   dataQuality: [{ required: true, message: "请输入数据质量要求", trigger: "blur" }]
 };
 
-// 组件挂载时从 localStorage 恢复数据
+// 组件挂载时初始化数据
 onMounted(() => {
-  const savedData = localStorage.getItem(`purposeScopeData_${formData.value.projectId}`);
-  if (savedData) {
-    const parsedData = JSON.parse(savedData);
-    formData.value = { ...formData.value, ...parsedData };
+  initFormData();
+});
+
+// 监听路由参数变化
+watchEffect(() => {
+  if (route.params.projectId) {
+    initFormData();
   }
 });
 

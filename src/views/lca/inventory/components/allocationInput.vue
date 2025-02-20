@@ -69,7 +69,8 @@
           <el-tab-pane v-for="tab in visibleTabs" :key="tab.name" :label="tab.label" :name="tab.name">
             <div class="table-actions">
               <el-button
-                v-if="tab.name !== 'equipment' && tab.name !== 'process'"
+                v-if="tab.name !== 'equipment' && tab.name !== 'process' && 
+                     (tab.name !== 'organization' || tableData[tab.name].length === 0)"
                 type="primary"
                 link
                 :icon="CirclePlus"
@@ -265,14 +266,14 @@ watch(
       }));
 
     // 初始化工艺层数据
-    tableData.value.process = nodes.map(node => ({
-      processName: node.process.processName,
-      equipment: node.equipment?.equipmentName || "",
-      processTime: "",
-      totalProcessTime: "",
-      processCount: "",
-      totalProcessCount: ""
-    }));
+    // tableData.value.process = nodes.map(node => ({
+    //   processName: node.process.processName,
+    //   equipment: node.equipment?.equipmentName || "",
+    //   processTime: "",
+    //   totalProcessTime: "",
+    //   processCount: "",
+    //   totalProcessCount: ""
+    // }));
   },
   { deep: true }
 );
@@ -296,11 +297,8 @@ const tabConfigs: TabConfig[] = [
     label: "组织层",
     level: 4,
     columns: [
-      { prop: "organizationName", label: "生产制造商名称" },
       { prop: "directEnergy", label: "直接能耗" },
-      { prop: "indirectEnergy", label: "间接能耗" },
-      { prop: "productTime", label: "单产品加工时长" },
-      { prop: "totalTime", label: "总加工时长" }
+      { prop: "indirectEnergy", label: "间接能耗" }
     ]
   },
   {
@@ -309,8 +307,6 @@ const tabConfigs: TabConfig[] = [
     level: 3,
     columns: [
       { prop: "lineName", label: "产线名称" },
-      { prop: "complexity", label: "产线复杂度" },
-      { prop: "totalComplexity", label: "所有产线复杂度" },
       { prop: "productQuantity", label: "产品产量" },
       { prop: "totalProductQuantity", label: "所有产品产量" }
     ]
@@ -516,15 +512,17 @@ const nextStep = () => {
       totalEstimatedEnergy: ""
     }));
 
-  // 初始化工艺层数据
-  tableData.value.process = nodes.map(node => ({
-    processName: node.process.processName,
-    equipment: node.equipment?.equipmentName || "",
-    processTime: "",
-    totalProcessTime: "",
-    processCount: "",
-    totalProcessCount: ""
-  }));
+  // 初始化工艺层数据 - 只包含有 order 值的工艺
+  tableData.value.process = nodes
+    .filter(node => node.order !== undefined)  // 过滤掉 order 为 undefined 的工艺
+    .map(node => ({
+      processName: node.process.processName,
+      equipment: node.equipment?.equipmentName || "",
+      processTime: "",
+      totalProcessTime: "",
+      processCount: "",
+      totalProcessCount: ""
+    }));
 };
 
 // 上一步
@@ -538,7 +536,9 @@ const saveData = () => {
   if (totalEnergyData.value.length === 0) {
     ElMessage({
       type: "warning",
-      message: "请至少填写一条总能耗数据"
+      message: "请至少填写一条总能耗数据",
+      offset: 0,  // 设置距离顶部的偏移量为0
+      zIndex: 20001  // 确保消息显示在最上层
     });
     activeTab.value = "total";
     return;
@@ -552,7 +552,9 @@ const saveData = () => {
     if (incompleteEquipment) {
       ElMessage({
         type: "warning",
-        message: `设备"${incompleteEquipment.equipmentName}"的数据不完整，请填写所有必填项`
+        message: `设备"${incompleteEquipment.equipmentName}"的数据不完整，请填写所有必填项`,
+        offset: 0,
+        zIndex: 20001
       });
       activeTab.value = "equipment";
       return;
@@ -567,7 +569,9 @@ const saveData = () => {
     if (incompleteProcess) {
       ElMessage({
         type: "warning",
-        message: `工艺"${incompleteProcess.processName}"的数据不完整，请填写所有必填项`
+        message: `工艺"${incompleteProcess.processName}"的数据不完整，请填写所有必填项`,
+        offset: 0,
+        zIndex: 20001
       });
       activeTab.value = "process";
       return;
@@ -577,8 +581,17 @@ const saveData = () => {
   const selectedLevel = parseInt(selectedLayer.value);
   const validationErrors = [];
 
-  if (selectedLevel >= 4 && tableData.value.organization.length === 0) {
-    validationErrors.push("组织层");
+  if (selectedLevel >= 4) {
+    if (tableData.value.organization.length === 0) {
+      validationErrors.push("组织层");
+    } else if (tableData.value.organization.length > 1) {
+      ElMessage({
+        type: "warning",
+        message: "组织层只能录入一条数据"
+      });
+      activeTab.value = "organization";
+      return;
+    }
   }
   if (selectedLevel >= 3 && tableData.value.productionLine.length === 0) {
     validationErrors.push("产线层");
@@ -625,7 +638,9 @@ const saveData = () => {
   // 显示保存成功的消息
   ElMessage({
     type: "success",
-    message: "保存成功"
+    message: "保存成功",
+    offset: 0,
+    zIndex: 20001
   });
 };
 
@@ -701,8 +716,6 @@ const isNumericField = (fieldName: string) => {
     "indirectEnergy",
     "productTime",
     "totalTime",
-    "complexity",
-    "totalComplexity",
     "productQuantity",
     "totalProductQuantity",
     "estimatedEnergy",
@@ -725,17 +738,20 @@ const validateNumber = (field: string) => {
 };
 </script>
 
-<style scoped>
-:deep(.el-message),
-:deep(.el-message-box) {
-  z-index: 20000 !important;
+<style>
+/* 使用全局样式，不加 scoped */
+.el-message {
+  top: 0 !important;
+  z-index: 99999 !important;
 }
 
-/* 确保弹窗层级正确 */
-:deep(.el-overlay),
-:deep(.el-dialog) {
-  z-index: 10000;
+/* 修改蒙层的 z-index */
+.el-overlay {
+  z-index: 2000 !important;
 }
+</style>
+
+<style scoped>
 .allocation-input {
   display: flex;
   flex-direction: column;

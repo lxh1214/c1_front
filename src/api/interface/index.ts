@@ -48,7 +48,7 @@ export namespace User {
   export interface ResUser {
     userName: string;
     password: string;
-    /**所属企业编号 */
+     /**所属企业编号 */
     companyID: string;
   }
 }
@@ -235,18 +235,13 @@ export namespace Allocation {
 
   // 组织层数据结构
   export interface OrganizationLevel {
-    organizationName: string; // 生产制造商名称
     directEnergy: string; // 直接能耗
     indirectEnergy: string; // 间接能耗
-    productTime: string; // 单产品时长
-    totalTime: string; // 总加工时长
   }
 
   // 产线层数据结构
   export interface ProductionLineLevel {
     lineName: string; // 产线名称
-    complexity: string; // 产线复杂度
-    totalComplexity: string; // 所有产线复杂度
     productQuantity: string; // 产品产量
     totalProductQuantity: string; // 所有产品产量
   }
@@ -339,22 +334,55 @@ export namespace ProcessNode {
   }
 }
 
+// 能耗分配模块
 export namespace EnergyAllocation {
-  export interface EnergyAllocationRequest {
+  export interface EnergyAllocationRequest { // 能耗分配请求
     projectId: string; // 项目ID
     processName: string; // 工艺名称
   }
   export interface AllocationInput {
     inputType: number; // 输入类型
     inputConsumption: string; // 能耗值
-    inputUnit: number; // 单位（可以是枚举值，或数字类型）
+    inputUnit: number; // 单位
   }
 
-  export interface EnergyAllocationResponse {
+  export interface EnergyAllocationResponse { // 能耗分配响应
     processName: string; // 工艺名称
     allocationInput: AllocationInput[]; // 输入能耗分配
   }
 }
+
+
+//目标与范围模块
+export namespace PurposeScope {
+  export interface PurposeScopeData {
+    /** 项目唯一标识 */
+    projectId: string;
+    /** 项目名称 */
+    projectName: string;
+    /** 项目目的 */
+    purpose: string;
+    /** 产品编号 */
+    productId: string;
+    /** 产品名称 */
+    productName: string;
+    /** 系统边界 */
+    systemBoundary: string;
+    /** 功能单元 */
+    functionalUnit: string;
+    /** 数据采集时间 */
+    dataCollectionTime: string[];
+    /** 碳足迹核算依据 */
+    accountingBasis: string;
+    /** 碳足迹核算方法 */
+    accountingMethod: string;
+    /** 数据采集原则 */
+    dataPrinciple: string;
+    /** 数据质量 */
+    dataQuality: string;
+  }
+}
+
 
 // 用户管理模块
 export namespace User {

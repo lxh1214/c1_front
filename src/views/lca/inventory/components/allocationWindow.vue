@@ -40,11 +40,8 @@
                 max-height="450"
                 class="allocation-table"
               >
-                <el-table-column prop="organizationName" label="生产制造商名称" />
                 <el-table-column prop="directEnergy" label="直接能耗" />
                 <el-table-column prop="indirectEnergy" label="间接能耗" />
-                <el-table-column prop="productTime" label="单产品加工时长" />
-                <el-table-column prop="totalTime" label="总加工时长" />
               </el-table>
               <el-empty v-else description="暂无数据" />
             </div>
@@ -57,8 +54,6 @@
               class="allocation-table"
             >
               <el-table-column prop="lineName" label="产线名称" />
-              <el-table-column prop="complexity" label="产线复杂度" />
-              <el-table-column prop="totalComplexity" label="所有产线复杂度" />
               <el-table-column prop="productQuantity" label="产品产量" />
               <el-table-column prop="totalProductQuantity" label="所有产品产量" />
             </el-table>
