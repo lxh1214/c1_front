@@ -156,8 +156,10 @@ export namespace Material {
     materialId: string; // 物料编号
     materialName: string; // 物料名称
     supplierId?: string; // 所属供应商
-    materialType: number; // 物料类型（零件、部件、原材料）
-    sourceType: number; // 来源类型（自制、外购）
+    /**1零件，2部件，3原材料 */
+    materialType: number;
+    /**1自制，2外购 */
+    sourceType: number;
     processIds?: string[]; // 关联的工艺流程ID数组
     createTime?: string; // 创建时间
     treeId?: string; //对应的物料结构树id

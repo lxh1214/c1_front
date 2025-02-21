@@ -51,11 +51,6 @@ const changeFilter = (val: typeof filterResult.value) => {
     });
   }
 };
-// const toDetail = (row: any) => {
-//   router.push({
-//     path: `/basicData/productConfig/material/detail/${row.id}`
-//   });
-// };
 const productList = ref<Partial<Product.ResProduct>[]>([
   {
     id: "1",

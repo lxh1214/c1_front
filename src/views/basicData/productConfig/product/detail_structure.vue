@@ -57,9 +57,11 @@
 import { onMounted, ref } from "vue";
 import { VueFlow, type Node, type Edge, useVueFlow } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
-import { productTree, materialList, productList } from "@/assets/mock/mockData";
+import { Product, ProductTree } from "@/api/interface";
+import { materialList } from "@/assets/mock/mockData";
 import { computed } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute } from "vue-router";
+import { useTabsStore } from "@/stores/modules/tabs";
 import productNode_homeMade from "@/views/proTable/components/productNode_homeMade.vue";
 import productNode_outBuy from "@/views/proTable/components/productNode_outBuy.vue";
 import productNode_outBuy1 from "@/views/proTable/components/productNode_outbuy1.vue";
@@ -67,15 +69,20 @@ import Structure_Input from "./components/structure_Input.vue";
 import Structure_Information from "./components/structure_Information.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { CirclePlus, Document } from "@element-plus/icons-vue";
+import { getProductListData, getProductTreeData, setProductTreeData } from "@/utils/localStorageHandler";
 const { addEdges } = useVueFlow();
 
 const route = useRoute();
-const router = useRouter();
+/**当前分析的产品id */
 const productId = route.params.id as string;
-// 根据productID找到对应的产品
-const product = computed(() => productList.value.find(item => item.id === productId));
+/**实际使用的产品列表 */
+const fetchedProductList = ref<Partial<Product.ResProduct>[]>([]);
+// 对应分析的产品
+const product = computed(() => fetchedProductList.value.find(item => item.id === productId));
+/**实际使用的产品分析树列表 */
+const fetchedproductTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([]);
 /**产品结构树 */
-const tree = computed(() => productTree.value.find(item => item.id === product.value?.treeId));
+const tree = computed(() => fetchedproductTree.value.find(item => item.id === product.value?.treeId));
 // type TreeType = typeof tree;
 /**产品名称 */
 const rootname = computed(() => product.value?.productName);
@@ -88,6 +95,7 @@ const selectedNodeType = ref(""); // 存储选择的节点类型
 
 const InputWindowRef = ref<InstanceType<typeof Structure_Input> | null>(null);
 const InformationWindowRef = ref<InstanceType<typeof Structure_Information> | null>(null);
+const tabStore = useTabsStore();
 
 /**
  * 返回材料在MateriaList中的下标
@@ -97,11 +105,21 @@ function findMaterialIndexById(id: string | undefined) {
   return materialList.value.findIndex(material => material.id === id);
 }
 
+onMounted(() => {
+  // 获取产品
+  fetchedProductList.value = getProductListData();
+  fetchedproductTree.value = getProductTreeData();
+  initializeNodesAndEdges();
+});
+
 /**返回主界面 */
 const back = () => {
-  router.push({
-    path: "/basicData/productConfig/product"
-  });
+  // 判断该标签页是否固定
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
+  // router.push({
+  //   path: "/basicData/productConfig/product"
+  // });
 };
 
 /**
@@ -433,11 +451,6 @@ const deleteNode = () => {
   closeDelModal();
 };
 
-// 页面加载时初始化节点和连线
-onMounted(() => {
-  initializeNodesAndEdges();
-});
-
 /**
  * 打开输入内容函数，将已加入的内容输入
  */
@@ -483,13 +496,11 @@ const handleNodeAdd = (selectedItems1: any[], selectedItems2: any[]) => {
 };
 
 const saveModel = () => {
-  console.log("nodes:", nodes.value);
-  console.log("edges:", edges.value);
-  console.log("tree:", tree.value);
   Edge_addCheck(getMaterialST());
   Edge_deleteCheck(getMaterialST());
   Node_addCheck(getMaterialNode());
   Node_deleteCheck(getMaterialNode());
+  setProductTreeData(fetchedproductTree.value);
   ElMessage({
     type: "success",
     message: "保存成功!"

@@ -17,20 +17,33 @@
 </template>
 
 <script setup lang="ts" name="useProTable">
-import { ref, computed } from "vue";
-import { PCFrequest } from "@/api/interface";
+import { ref, computed, onMounted } from "vue";
+import { PCFrequest, Project } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { Close, Check } from "@element-plus/icons-vue";
-import { PCFrequestList, productList, MPpairList, projectList, materialList } from "@/assets/mock/mockData";
+import { productList, MPpairList, materialList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
+import { getPCFrequestListData, setPCFrequestListData, getProjectData, setProjectData } from "@/utils/localStorageHandler";
 import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
 import DialogComponent from "./components/DialogComponent.vue"; // 根据你的目录结构调整
 const PCFinputRef = ref<InstanceType<typeof DialogComponent> | null>(null);
-
-const proTable = ref<ProTableInstance>();
 const userName = ref("");
+const proTable = ref<ProTableInstance>();
+const fetchedPCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([]);
+const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
+onMounted(() => {
+  // 初始化登录者信息
+  fetchedPCFrequestList.value = getPCFrequestListData();
+  fetchedProjectList.value = getProjectData();
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  if (userInfo.userName) {
+    userName.value = userInfo.userName;
+  }
+});
+
+/**显示弹窗 */
 const showDialog = (row: any) => {
   if (PCFinputRef.value) {
     PCFinputRef.value.openDialog(row);
@@ -39,12 +52,8 @@ const showDialog = (row: any) => {
   }
 };
 
-const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-if (userInfo.userName) {
-  userName.value = userInfo.userName;
-}
 const PCFrequestList_out = computed(() => {
-  return PCFrequestList.value.filter(item => item.endUser === userName.value);
+  return fetchedPCFrequestList.value.filter(item => item.endUser === userName.value);
 });
 
 // 表格配置项
@@ -85,18 +94,18 @@ const columns: ColumnProps<PCFrequest.ResPCFrequest>[] = [
 
 function handleSubmit(data: number, row: any) {
   try {
-    console.log("提交的数据:", data);
-    console.log("选择的行:", row);
     // 删除PCFrequest内容
     let MP = MPpairList.value.find(node => node.id === row.MPpairId)!;
-    PCFrequestList.value = PCFrequestList.value.filter(item => !(item.projectId === row.projectId && item.MPpairId === MP.id));
+    fetchedPCFrequestList.value = fetchedPCFrequestList.value.filter(
+      item => !(item.projectId === row.projectId && item.MPpairId === MP.id)
+    );
     // 修改project内部信息
-    const project = computed(() => projectList.value.find(item => item.id === row.projectId));
+    const project = computed(() => fetchedProjectList.value.find(item => item.id === row.projectId));
     let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === MP.materialId)!;
     PCF.status = 2;
     PCF.PCF = data;
     // 设置缓存
-    let pcfList = JSON.parse(localStorage.getItem("PCF_values") || "[]");
+    let pcfList = JSON.parse(localStorage.getItem(`PCF_values_${project.value!.id}`) || "[]");
     const material = materialList.value.find(item => item.id === MP.materialId);
     const obj = { material_ID: MP.materialId, material_Name: material?.materialName, PCFvalue: data };
     const existingIndex = pcfList.findIndex(
@@ -110,7 +119,9 @@ function handleSubmit(data: number, row: any) {
       // 如果未找到，则插入新数据
       pcfList.push(obj);
     }
-    localStorage.setItem("PCF_values", JSON.stringify(pcfList));
+    localStorage.setItem(`PCF_values_${project.value!.id}`, JSON.stringify(pcfList));
+    setPCFrequestListData(fetchedPCFrequestList.value);
+    setProjectData(fetchedProjectList.value);
     ElMessage({
       type: "success",
       message: "提交成功!"
@@ -131,11 +142,15 @@ const deleteRequest = (row: any) => {
     try {
       // 删除PCFrequest内容
       let MP = MPpairList.value.find(node => node.id === row.MPpairId)!;
-      PCFrequestList.value = PCFrequestList.value.filter(item => !(item.projectId === row.projectId && item.MPpairId === MP.id));
+      fetchedPCFrequestList.value = fetchedPCFrequestList.value.filter(
+        item => !(item.projectId === row.projectId && item.MPpairId === MP.id)
+      );
       // 修改project内部信息
-      const project = computed(() => projectList.value.find(item => item.id === row.projectId));
+      const project = computed(() => fetchedProjectList.value.find(item => item.id === row.projectId));
       let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === MP.materialId)!;
       PCF.status = 3;
+      setPCFrequestListData(fetchedPCFrequestList.value);
+      setProjectData(fetchedProjectList.value);
       ElMessage({
         type: "success",
         message: "操作成功!"
@@ -145,13 +160,6 @@ const deleteRequest = (row: any) => {
     }
   });
 };
-
-// 批量删除信息api
-// const batchDelete = async (id: string[]) => {
-//   await useHandleData(deleteUser, { id }, "删除所选用户信息");
-//   proTable.value?.clearSelection();
-//   proTable.value?.getTableList();
-// };
 
 // 打开 drawer(新增、查看、编辑)
 const drawerRef = ref<InstanceType<typeof ProductDrawer> | null>(null);
