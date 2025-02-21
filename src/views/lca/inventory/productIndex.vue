@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="tsx" name="useProTable">
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import { Product } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
@@ -51,16 +51,35 @@ const changeFilter = (val: typeof filterResult.value) => {
     });
   }
 };
-const productList = ref<Partial<Product.ResProduct>[]>([
+
+// 所有产品数据
+const projectList = [
   {
-    id: "1",
+    projectId: "1",
+    id:"1",
     productId: "P001",
     productName: "高压开关柜",
     description: "用于电力系统中高压设备的控制和保护。",
-    // processIds: ["1", "2"], // 关联的工艺流程ID
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    projectId: "2",
+    id: "8",
+    productId: "P008",
+    productName: "变压器",
+    description: "变压器是电力系统中重要的电气设备，用于电压的升降和电流的传输。",
     createTime: "2023-12-01 10:00:00"
   }
-]);
+];
+
+// 当前显示的产品数据
+const productList = ref<typeof projectList>([]);
+
+// 初始化数据
+onMounted(() => {
+  const currentProduct = projectList.find(item => item.projectId === projectId);
+  productList.value = currentProduct ? [currentProduct] : [];
+});
 
 const filterData = [
   {

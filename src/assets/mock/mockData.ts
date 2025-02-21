@@ -15,7 +15,8 @@ import {
   Project,
   MPpair,
   PCFrequest,
-  EnergyAllocation
+  EnergyAllocation,
+  PurposeScope
 } from "@/api/interface";
 
 export const userList = ref<Partial<User.ResUser>[]>([
@@ -946,6 +947,7 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     startLayerId: "4", // 组织层
     objectId: "1",
     objectType: "2", //产品
+    processName:"焊接",
     totalEnergy: {
       waterUsage: "10000",
       gasUsage: "5000",
@@ -954,32 +956,18 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     },
     organizationLevel: [
       {
-        organizationName: "制造商A",
         directEnergy: "150000",
-        indirectEnergy: "50000",
-        productTime: "5",
-        totalTime: "100"
-      },
-      {
-        organizationName: "制造商B",
-        directEnergy: "80000",
-        indirectEnergy: "30000",
-        productTime: "4",
-        totalTime: "50"
+        indirectEnergy: "50000"
       }
     ],
     productionLineLevel: [
       {
         lineName: "产线1",
-        complexity: "中等",
-        totalComplexity: "复杂",
         productQuantity: "1000",
         totalProductQuantity: "10000"
       },
       {
         lineName: "产线2",
-        complexity: "简单",
-        totalComplexity: "中等",
         productQuantity: "500",
         totalProductQuantity: "7000"
       }
@@ -1018,22 +1006,16 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     productionLineLevel: [
       {
         lineName: "产线A",
-        complexity: "复杂",
-        totalComplexity: "非常复杂",
         productQuantity: "2000",
         totalProductQuantity: "15000"
       },
       {
         lineName: "产线B",
-        complexity: "简单",
-        totalComplexity: "中等",
         productQuantity: "1000",
         totalProductQuantity: "7000"
       },
       {
         lineName: "产线C",
-        complexity: "复杂",
-        totalComplexity: "非常复杂",
         productQuantity: "2000",
         totalProductQuantity: "15000"
       }
@@ -1477,4 +1459,41 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
 ]);
 
 // 清单分析工艺流程图数据
-export const flowChartList = ref<Partial<FlowChart.ResFlowChart>[]>([{}]);
+export const flowChartList = ref<Partial<FlowChart.ResFlowChart>[]>([
+  {
+  }
+]);
+
+//目标与范围确定数据
+export const purposeScopeList= ref<Partial<PurposeScope.PurposeScopeData>[]>([
+  {
+    projectId: "1",
+    projectName: "高压开关柜碳足迹核算项目",
+    purpose:
+      "找出高压开关柜生产和使用过程中碳排放较高的环节（如金属材料生产、电力消耗、SF₆ 绝缘气体泄漏等），为企业优化生产提供数据支持。",
+    productId: "PD001",
+    productName: "高压开关柜",
+    systemBoundary: "",
+    functionalUnit: "",
+    dataCollectionTime: [],
+    accountingBasis: "ISO 14067 : 2018",
+    accountingMethod: "碳排因子法",
+    dataPrinciple: "",
+    dataQuality: ""
+  },
+    {
+    projectId: "2",
+    projectName: "变压器碳足迹核算项目",
+    purpose:
+      "找出变压器生产和使用过程中碳排放较高的环节（如金属材料生产、电力消耗、SF₆ 绝缘气体泄漏等），为企业优化生产提供数据支持。",
+    productId: "PD008",
+    productName: "变压器",
+    systemBoundary: "",
+    functionalUnit: "",
+    dataCollectionTime: [],
+    accountingBasis: "ISO 14067 : 2018",
+    accountingMethod: "碳排因子法",
+    dataPrinciple: "",
+    dataQuality: ""
+  },
+]);
