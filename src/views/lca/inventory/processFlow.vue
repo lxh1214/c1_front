@@ -211,7 +211,7 @@ const fetchProcessIds = (typeId: string, currentId: string) => {
     const processData = processNodeList.value.find(item => item.productId === currentId);
     if (processData) {
       materialOrProductName.value = processData.productName || ""; // 获取产品名称
-      
+
       // 存储产品名称到 localStorage
       const projectId = route.params.projectId; // 获取项目ID
       localStorage.setItem(`productName_${projectId}`, materialOrProductName.value); // 存储产品名称

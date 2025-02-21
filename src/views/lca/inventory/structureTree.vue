@@ -14,13 +14,13 @@
     <div class="content" style="display: flex; flex: 1; overflow: hidden">
       <!-- 左侧侧边栏，占约1/5宽度 -->
       <aside class="sidebar">
-        <div v-for="(memo, index) in memos" :key="index" class="memo-item">
+        <div v-for="(memo, index) in memos" :key="index" class="memo-item" @click="handleMemoClick(memo)">
           <!-- Name单独在顶部 -->
           <div class="memo-name">{{ memo.name }}</div>
           <!-- 下方分为左右两部分，Status在左，Button在右 -->
           <div class="memo-content">
-            <div class="memo-status">{{ memo.status }}</div>
-            <button class="memo-button" @click="handleMemo(memo)">{{ memo.button }}</button>
+            <div class="memo-status">状态：{{ memo.status }}</div>
+            <button class="memo-button" @click.stop="handleMemo(memo)">{{ memo.button }}</button>
           </div>
         </div>
       </aside>
@@ -72,7 +72,8 @@
 import { onMounted, ref } from "vue";
 import { VueFlow, type Node, type Edge } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
-import { productTree, materialList, productList, projectList, PCFrequestList, MPpairList } from "@/assets/mock/mockData";
+import { Product, ProductTree, Project, PCFrequest } from "@/api/interface";
+import { materialList, MPpairList } from "@/assets/mock/mockData";
 import { computed } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import productNode_homeMade from "./components/productNode_homeMade.vue";
@@ -81,6 +82,14 @@ import productNode_outBuy1 from "./components/productNode_outbuy1.vue";
 import Structure_Information from "./components/structure_Information.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import OutMaterial_Information from "./components/outMaterial_Information.vue";
+import {
+  getProductListData,
+  getProductTreeData,
+  getProjectData,
+  setProjectData,
+  getPCFrequestListData,
+  setPCFrequestListData
+} from "@/utils/localStorageHandler";
 interface Memo {
   name: string;
   status: string;
@@ -93,20 +102,42 @@ const router = useRouter();
 const route = useRoute();
 /**当前指定的project编号 */
 const currentProjectId = route.params.projectId;
-const project = computed(() => projectList.value.find(item => item.id === currentProjectId));
+/**实际使用的项目列表 */
+const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
+/**对应项目 */
+const project = computed(() => fetchedProjectList.value.find(item => item.id === currentProjectId));
+/**实际使用的产品列表 */
+const fetchedProductList = ref<Partial<Product.ResProduct>[]>([]);
 /**项目对应产品 */
-const product = computed(() => productList.value.find(item => item.id === project.value?.productId));
+const product = computed(() => fetchedProductList.value.find(item => item.id === project.value?.productId));
+/**实际使用的产品树列表 */
+const fetchedProductTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([]);
 /**产品结构树 */
-const tree = computed(() => productTree.value.find(item => item.id === product.value?.treeId));
+const tree = computed(() => fetchedProductTree.value.find(item => item.id === product.value?.treeId));
+/**实际使用的PCF请求列表 */
+const fetchedPCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([]);
 /**产品名称 */
 const rootname = computed(() => product.value?.productName);
-console.log(PCFrequestList.value);
-// const memos = ref([
-//   { name: "Project", status: "Ongoing", button: "申请PCF" },
-//   { name: "Deadline", status: "Upcoming", button: "申请PCF" },
-//   { name: "Team", status: "Complete", button: "申请PCF" }
-// ]);
 const memos = ref<Memo[]>([]);
+const nodes = ref<Node[]>([]);
+const edges = ref<Edge[]>([]);
+// 动态添加新节点的函数
+const isModalDelOpen = ref(false); // 删除框显示
+const selectedNodeType = ref(""); // 存储选择的节点类型
+const InformationWindowRef = ref<InstanceType<typeof Structure_Information> | null>(null);
+const OutMaterialWindowRef = ref<InstanceType<typeof OutMaterial_Information> | null>(null);
+/**获取所有外购产品并在左侧展示 */
+const outMaterialList = ref<string[]>([]);
+
+// 页面加载时初始化节点和连线
+onMounted(() => {
+  fetchedProductList.value = getProductListData();
+  fetchedProductTree.value = getProductTreeData();
+  fetchedProjectList.value = getProjectData();
+  fetchedPCFrequestList.value = getPCFrequestListData();
+  initializeNodesAndEdges();
+  initializeLeft();
+});
 
 /**
  * 返回材料在MateriaList中的下标
@@ -115,57 +146,56 @@ const memos = ref<Memo[]>([]);
 function findMaterialIndexById(id: string | undefined) {
   return materialList.value.findIndex(material => material.id === id);
 }
-
-/**获取所有外购产品并在左侧展示 */
-let outMaterialList = [] as string[];
-tree.value?.node?.map(unitnode => {
-  if (unitnode.index !== "-1") {
-    let materialIndex = findMaterialIndexById(unitnode.index);
-    let material = materialList.value[materialIndex];
-    // 判断是否是外购件
-    if (material.sourceType === 2) {
-      outMaterialList.push(unitnode.index);
-      // 在项目中的outPCF中寻找该材料是否接受到PCF值
-      let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === unitnode.index);
-      if (PCF?.status === 0)
-        memos.value.push({
-          name: material.materialName || "",
-          status: "🧐未申请",
-          button: "申请PCF",
-          materialId: material.id || ""
-        });
-      else if (PCF?.status === 1)
-        memos.value.push({
-          name: material.materialName || "",
-          status: "⏳正在审核",
-          button: "取消申请",
-          materialId: material.id || ""
-        });
-      else if (PCF?.status === 2)
-        memos.value.push({
-          name: material.materialName || "",
-          status: "✅申请通过",
-          button: "查看详情",
-          materialId: material.id || ""
-        });
-      else
-        memos.value.push({
-          name: material.materialName || "",
-          status: "❌申请失败",
-          button: "重新申请",
-          materialId: material.id || ""
-        });
+/**
+ * 盒子的点击事件
+ * @param memo 左边的节点列表
+ */
+function handleMemoClick(memo: Memo) {
+  console.log("Memo clicked:", memo);
+  // 在这里添加您希望在点击时执行的操作
+}
+function initializeLeft() {
+  tree.value?.node?.map(unitnode => {
+    if (unitnode.index !== "-1") {
+      let materialIndex = findMaterialIndexById(unitnode.index);
+      let material = materialList.value[materialIndex];
+      // 判断是否是外购件
+      if (material.sourceType === 2) {
+        outMaterialList.value.push(unitnode.index);
+        // 在项目中的outPCF中寻找该材料是否接受到PCF值
+        let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === unitnode.index);
+        if (PCF?.status === 0)
+          memos.value.push({
+            name: material.materialName || "",
+            status: "🧐未申请",
+            button: "申请PCF",
+            materialId: material.id || ""
+          });
+        else if (PCF?.status === 1)
+          memos.value.push({
+            name: material.materialName || "",
+            status: "⏳正在审核",
+            button: "取消申请",
+            materialId: material.id || ""
+          });
+        else if (PCF?.status === 2)
+          memos.value.push({
+            name: material.materialName || "",
+            status: "✅申请通过",
+            button: "查看详情",
+            materialId: material.id || ""
+          });
+        else
+          memos.value.push({
+            name: material.materialName || "",
+            status: "❌申请失败",
+            button: "重新申请",
+            materialId: material.id || ""
+          });
+      }
     }
-  }
-});
-
-const nodes = ref<Node[]>([]);
-const edges = ref<Edge[]>([]);
-// 动态添加新节点的函数
-const isModalDelOpen = ref(false); // 删除框显示
-const selectedNodeType = ref(""); // 存储选择的节点类型
-const InformationWindowRef = ref<InstanceType<typeof Structure_Information> | null>(null);
-const OutMaterialWindowRef = ref<InstanceType<typeof OutMaterial_Information> | null>(null);
+  });
+}
 
 const goToPreviousStep = () => {
   router.push(`/lca/purposeScope/${currentProjectId}`);
@@ -174,6 +204,7 @@ const goToPreviousStep = () => {
 const goToNextStep = () => {
   router.push(`/lca/inventory/materialIndex/${currentProjectId}`);
 };
+
 /**管理按钮事件 */
 function handleMemo(memo: any) {
   let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === memo.materialId);
@@ -185,16 +216,16 @@ function handleMemo(memo: any) {
     return;
   } else if (PCF.status === 0 || PCF.status === 3) {
     // 显示按钮所在的memo信息（可以在控制台中查看，或者做其他操作）
-    let maxId = PCFrequestList.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
+    let maxId = fetchedPCFrequestList.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
     let newId = (maxId + 1).toString();
     let userName = project.value?.userName;
     // 获取MPpair信息
     let MP = MPpairList.value.find(node => node.materialId === memo.materialId)!;
-    PCFrequestList.value.push({
+    fetchedPCFrequestList.value.push({
       id: newId,
       startUser: userName,
       endUser: "user",
-      projectId: "1",
+      projectId: currentProjectId as string,
       MPpairId: MP.id,
       requestTime: "2022-01-01"
     });
@@ -206,6 +237,8 @@ function handleMemo(memo: any) {
     }
     let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === memo.materialId)!;
     PCF.status = 1;
+    setProjectData(fetchedProjectList.value);
+    setPCFrequestListData(fetchedPCFrequestList.value);
     ElMessage({
       type: "success",
       message: "申请成功!"
@@ -220,7 +253,7 @@ function handleMemo(memo: any) {
     }).then(() => {
       // 删除申请记录
       let MP = MPpairList.value.find(node => node.materialId === memo.materialId)!;
-      PCFrequestList.value = PCFrequestList.value.filter(
+      fetchedPCFrequestList.value = fetchedPCFrequestList.value.filter(
         item => !(item.projectId === currentProjectId && item.MPpairId === MP.id)
       );
       //修改project状态
@@ -232,11 +265,12 @@ function handleMemo(memo: any) {
         temp.button = "申请PCF";
         temp.status = "🧐未申请";
       }
+      setProjectData(fetchedProjectList.value);
+      setPCFrequestListData(fetchedPCFrequestList.value);
       ElMessage({
         type: "success",
         message: "撤销成功!"
       });
-      console.log(PCFrequestList.value);
     });
   } else if (PCF.status === 2) {
     openOutMaterialWindow(PCF);
@@ -358,10 +392,6 @@ const deleteNode = () => {
   closeDelModal();
 };
 
-// 页面加载时初始化节点和连线
-onMounted(() => {
-  initializeNodesAndEdges();
-});
 const openInformWindow = (nodeid: string, source: number) => {
   if (InformationWindowRef.value) {
     InformationWindowRef.value.openDialog(nodeid, source);

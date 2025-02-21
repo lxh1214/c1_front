@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="产品列表" :columns="columns" :data="productList_out">
+    <ProTable ref="proTable" title="产品列表" :columns="columns" :data="fetchedproductList_out">
       <!-- 表格 header 按钮 -->
       <template #tableHeader="scope">
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增产品</el-button>
@@ -25,7 +25,7 @@
 </template>
 
 <script setup lang="ts" name="useProTable">
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import { Product } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
@@ -34,32 +34,39 @@ import { CirclePlus, Delete, EditPen, Setting } from "@element-plus/icons-vue";
 import { productList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { useRouter } from "vue-router";
+import { getProductListData } from "@/utils/localStorageHandler";
 import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
-
 const router = useRouter();
-
-// 获取 ProTable 元素，调用其获取刷新数据方法（还能获取到当前查询参数，方便导出携带参数）
 const proTable = ref<ProTableInstance>();
+
+/**实际使用的产品列表 */
+const fetchedProductList = ref<Partial<Product.ResProduct>[]>([]);
+/**展示用的产品列表 */
+const fetchedproductList_out = ref<Partial<Product.ResProduct>[]>([]);
+/**当前用户信息 */
 const userName = ref("");
+/**打开详细结构信息 */
 const toDetail_structure = (row: any) => {
   router.push({
     path: `/basicData/productConfig/product/detail_structure/${row.id}`
   });
 };
 
-const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-if (userInfo.userName) {
-  userName.value = userInfo.userName;
-}
-const productList_out = productList.value.filter(item => item.owner === userName.value);
-
-// 在 methods 中添加跳转方法
+/**打开详细工艺信息 */
 const handleProcessClick = (row: any) => {
   router.push({
     path: `/basicData/productConfig/product/detailProcess/${row.id}` // 使用完整路径
   });
 };
 
+onMounted(() => {
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  if (userInfo.userName) {
+    userName.value = userInfo.userName;
+  }
+  fetchedProductList.value = getProductListData();
+  fetchedproductList_out.value = fetchedProductList.value.filter(item => item.owner === userName.value);
+});
 // 表格配置项
 const columns: ColumnProps<Product.ResProduct>[] = [
   { type: "selection", fixed: "left", width: 80 }, // 多选列

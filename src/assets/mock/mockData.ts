@@ -64,7 +64,8 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "5",
     processId: "GX005",
     processName: "弯曲",
-    description: "金属弯曲成型工序通过液压机和模具对金属材料进行弯曲，确保产品达到所需的角度和尺寸，适用于钢板、铝合金等金属材料的成型。",
+    description:
+      "金属弯曲成型工序通过液压机和模具对金属材料进行弯曲，确保产品达到所需的角度和尺寸，适用于钢板、铝合金等金属材料的成型。",
     createTime: "2023-12-05 16:00:00"
   },
   {
@@ -78,7 +79,8 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "7",
     processId: "GX007",
     processName: "塔冲",
-    description: "塔式冲压工序使用冲压机对金属板材进行成型，适用于高效批量生产，确保零件形状的准确性和一致性，广泛应用于汽车、家电等行业。",
+    description:
+      "塔式冲压工序使用冲压机对金属板材进行成型，适用于高效批量生产，确保零件形状的准确性和一致性，广泛应用于汽车、家电等行业。",
     createTime: "2023-12-07 11:00:00"
   },
   {
@@ -310,11 +312,11 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
   {
     id: "7",
     productId: "P007",
-    productName: "钢板",
+    productName: "不锈钢板",
     description: "主要原材料。",
     createTime: "2023-12-03 14:00:00",
     treeId: "5", // 关联的产品结构树 ID
-    owner: "admin"
+    owner: "user"
   },
   {
     id: "8",
@@ -324,27 +326,136 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     createTime: "2023-12-03 14:00:00",
     treeId: "6", // 关联的产品结构树 ID
     owner: "admin"
+  },
+  // 高压开关柜部分
+  {
+    id: "9",
+    productId: "P009",
+    productName: "灯罩垫块",
+    description: "用来安装和固定灯具的组件，它通常用于灯具与其他表面之间的缓冲、密封以及隔离作用。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "7", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "10",
+    productId: "P010",
+    productName: "灯单盖板",
+    description: "用于封闭灯具的外部，提供保护作用。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "8", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "12",
+    productId: "P012",
+    productName: "环氧树脂",
+    description: "常用于电子产品和电气设备中的高性能塑料材料。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "6", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "13",
+    productId: "P013",
+    productName: "塑料",
+    description: "一种常见的合成材料，因其可塑性和多功能性广泛应用于各类产品。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "6", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "14",
+    productId: "P014",
+    productName: "铝合金",
+    description: "由铝和其他金属（如铜、镁、锰等）合金化而成的金属材料。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "6", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  //变压器部分
+  {
+    id: "15",
+    productId: "P015",
+    productName: "硅钢片",
+    description: "一种特殊的电工钢，用于制造电磁设备中的核心部分。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "6", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "16",
+    productId: "P016",
+    productName: "绝缘件",
+    description: "隔离不同电位部件，防止电流通过不应通电的部分。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "6", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "17",
+    productId: "P017",
+    productName: "电磁线",
+    description: "传输电流和产生磁场。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "6", // 关联的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "18",
+    productId: "P018",
+    productName: "变压器油",
+    description: "起到绝缘和冷却的双重作用。",
+    createTime: "2023-12-03 14:00:00",
+    treeId: "6", // 关联的产品结构树 ID
+    owner: "user"
   }
 ]);
 
 /**产品结构树 */
 export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
+  // 高压开关柜
   {
     id: "1",
     treeId: "T001",
     treeType: "2", // 产品结构树类型，1为零部件，2为产品
     node: [
-      { index: "-1", position: { x: 100, y: 100 } },
-      { index: "1", position: { x: 300, y: 300 } },
-      { index: "5", position: { x: -50, y: 300 } },
-      { index: "2", position: { x: 125, y: 300 } },
-      { index: "6", position: { x: 300, y: 500 } }
+      { index: "-1", position: { x: 208, y: 110 } },
+      // 主母线隔板
+      { index: "17", position: { x: 112, y: 295 } },
+      // 灯罩垫块
+      { index: "18", position: { x: -188, y: 300 } },
+      // 传动条加强条
+      { index: "19", position: { x: 627, y: 298 } },
+      // 灯单盖板
+      { index: "20", position: { x: -34, y: 295 } },
+      // 五防底座
+      { index: "21", position: { x: 297, y: 293 } },
+      // 五防盖板
+      { index: "22", position: { x: 474, y: 293 } },
+      // 不锈钢板
+      { index: "32", position: { x: 361, y: 660 } },
+      // 环氧树脂
+      { index: "16", position: { x: 120, y: 489 } },
+      // 塑料
+      { index: "31", position: { x: 384, y: 392 } },
+      // 铝合金
+      { index: "33", position: { x: 653, y: 473 } }
     ],
     edge: [
-      { source: "-1", target: "1" },
-      { source: "-1", target: "5" },
-      { source: "-1", target: "2" },
-      { source: "1", target: "6" }
+      { source: "-1", target: "17" },
+      { source: "-1", target: "18" },
+      { source: "-1", target: "19" },
+      { source: "-1", target: "20" },
+      { source: "-1", target: "21" },
+      { source: "-1", target: "22" },
+      { source: "17", target: "32" },
+      { source: "17", target: "16" },
+      { source: "21", target: "32" },
+      { source: "21", target: "31" },
+      { source: "22", target: "32" },
+      { source: "19", target: "32" },
+      { source: "19", target: "33" }
     ]
   },
   {
@@ -383,6 +494,64 @@ export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
       { index: "6", position: { x: 92, y: 300 } }
     ],
     edge: [{ source: "-1", target: "6" }]
+  },
+  // 变压器
+  {
+    id: "6",
+    treeId: "T006",
+    treeType: "2", // 产品结构树类型，1为零部件，2为产品
+    node: [
+      { index: "-1", position: { x: 100, y: 100 } },
+      { index: "27", position: { x: -150, y: 300 } },
+      { index: "28", position: { x: 0, y: 300 } },
+      { index: "29", position: { x: 200, y: 300 } },
+      { index: "30", position: { x: 350, y: 300 } },
+      { index: "23", position: { x: -158, y: 500 } },
+      { index: "24", position: { x: 193, y: 500 } },
+      { index: "25", position: { x: -8, y: 500 } },
+      { index: "26", position: { x: 335, y: 500 } }
+    ],
+    edge: [
+      { source: "-1", target: "27" },
+      { source: "-1", target: "28" },
+      { source: "-1", target: "29" },
+      { source: "-1", target: "30" },
+      { source: "27", target: "23" },
+      { source: "28", target: "25" },
+      { source: "29", target: "24" },
+      { source: "30", target: "26" },
+      { source: "29", target: "25" }
+    ]
+  },
+  // 灯罩垫块
+  {
+    id: "7",
+    treeId: "T007",
+    treeType: "1", // 产品结构树类型，1为零部件，2为产品
+    node: [
+      { index: "-1", position: { x: 100, y: 100 } },
+      { index: "34", position: { x: 50, y: 300 } },
+      { index: "35", position: { x: 150, y: 300 } }
+    ],
+    edge: [
+      { source: "-1", target: "34" },
+      { source: "-1", target: "35" }
+    ]
+  },
+  // 灯单盖板
+  {
+    id: "8",
+    treeId: "T008",
+    treeType: "1", // 产品结构树类型，1为零部件，2为产品
+    node: [
+      { index: "-1", position: { x: 100, y: 100 } },
+      { index: "36", position: { x: 50, y: 300 } },
+      { index: "32", position: { x: 150, y: 300 } }
+    ],
+    edge: [
+      { source: "-1", target: "36" },
+      { source: "-1", target: "32" }
+    ]
   }
 ]);
 
@@ -394,9 +563,25 @@ export const projectList = ref<Partial<Project.ResProject>[]>([
     projectStart: "2025-1-1",
     projectEnd: "2025-2-1",
     outPCFs: [
-      { outMaterialID: "5", PCF: 321, status: 3 },
-      { outMaterialID: "2", PCF: 123, status: 1 },
-      { outMaterialID: "6", PCF: 123, status: 0 }
+      { outMaterialID: "18", PCF: 0, status: 0 },
+      { outMaterialID: "20", PCF: 0, status: 0 },
+      { outMaterialID: "16", PCF: 0, status: 0 },
+      { outMaterialID: "31", PCF: 0, status: 0 },
+      { outMaterialID: "32", PCF: 0, status: 0 },
+      { outMaterialID: "33", PCF: 0, status: 0 }
+    ]
+  },
+  {
+    id: "2",
+    userName: "admin",
+    productId: "8",
+    projectStart: "2025-1-1",
+    projectEnd: "2025-2-1",
+    outPCFs: [
+      { outMaterialID: "23", PCF: 0, status: 0 },
+      { outMaterialID: "24", PCF: 0, status: 0 },
+      { outMaterialID: "25", PCF: 0, status: 0 },
+      { outMaterialID: "26", PCF: 0, status: 0 }
     ]
   }
 ]);
@@ -405,7 +590,7 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
   {
     id: "1",
     materialId: "M001",
-    materialName: "钢板",
+    materialName: "不锈钢板",
     materialType: 3, // 原材料
     sourceType: 1, // 自制
     processIds: ["5", "4", "3"], // 关联的工艺流程ID
@@ -560,12 +745,12 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialId: "ML018",
     materialName: "灯罩垫块",
     materialType: 2,
-    sourceType: 1,
+    sourceType: 2,
     processIds: ["3", "1", "2", "4"], // 激光、焊接、喷涂、低压
     createTime: "2023-12-01 10:00:00"
   },
   {
-    id: "19",//高压开关柜
+    id: "19", //高压开关柜
     materialId: "ML019",
     materialName: "传动条加强条",
     materialType: 2,
@@ -574,16 +759,16 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     createTime: "2023-12-01 10:00:00"
   },
   {
-    id: "20",//高压开关柜
+    id: "20", //高压开关柜
     materialId: "ML020",
     materialName: "灯单盖板",
     materialType: 2,
-    sourceType: 1,
+    sourceType: 2,
     processIds: ["3", "5", "4"], // 激光、弯曲、低压
     createTime: "2023-12-01 10:00:00"
   },
   {
-    id: "21",//高压开关柜
+    id: "21", //高压开关柜
     materialId: "ML021",
     materialName: "五防底座",
     materialType: 2,
@@ -592,7 +777,7 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     createTime: "2023-12-01 10:00:00"
   },
   {
-    id: "22",//高压开关柜
+    id: "22", //高压开关柜
     materialId: "ML022",
     materialName: "五防盖板",
     materialType: 2,
@@ -601,52 +786,52 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     createTime: "2023-12-01 10:00:00"
   },
   {
-    id: "23",//变压器
+    id: "23", //变压器
     materialId: "ML023",
     materialName: "硅钢片",
     materialType: 3,
     sourceType: 2,
-     supplierId: "4",
+    supplierId: "4",
     createTime: "2023-12-01 10:00:00"
   },
   {
-    id: "24",//变压器
+    id: "24", //变压器
     materialId: "ML024",
     materialName: "电磁线",
     materialType: 3,
     sourceType: 2,
-     supplierId: "4",
+    supplierId: "4",
     createTime: "2023-12-01 10:00:00"
   },
   {
-    id: "25",//变压器
+    id: "25", //变压器
     materialId: "ML025",
     materialName: "绝缘件",
     materialType: 3,
     sourceType: 2,
-     supplierId: "4",
+    supplierId: "4",
     createTime: "2023-12-01 10:00:00"
   },
   {
-    id: "26",//变压器
+    id: "26", //变压器
     materialId: "ML026",
     materialName: "变压器油",
     materialType: 3,
     sourceType: 2,
-     supplierId: "4",
+    supplierId: "4",
     createTime: "2023-12-01 10:00:00"
   },
   {
-    id: "27",//变压器
+    id: "27", //变压器
     materialId: "ML027",
     materialName: "铁芯",
     materialType: 2,
-   sourceType: 1,
+    sourceType: 1,
     processIds: ["10"],
     createTime: "2023-12-01 10:00:00"
   },
   {
-    id: "28",//变压器
+    id: "28", //变压器
     materialId: "ML028",
     materialName: "线圈",
     materialType: 2,
@@ -655,34 +840,104 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     createTime: "2023-12-01 10:00:00"
   },
   {
-    id: "29",//变压器
+    id: "29", //变压器
     materialId: "ML029",
     materialName: "引线",
     materialType: 2,
-   sourceType: 1,
+    sourceType: 1,
     processIds: ["12"],
     createTime: "2023-12-01 10:00:00"
   },
   {
-    id: "30",//变压器
+    id: "30", //变压器
     materialId: "ML030",
     materialName: "油箱",
     materialType: 2,
-     sourceType: 1,
+    sourceType: 1,
     processIds: ["9"],
     createTime: "2023-12-01 10:00:00"
   },
+  {
+    id: "31", //高压开关柜
+    materialId: "ML031",
+    materialName: "塑料",
+    materialType: 3,
+    sourceType: 2,
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "32", //高压开关柜，不锈钢板
+    materialId: "ML032",
+    materialName: "不锈钢板",
+    materialType: 3,
+    sourceType: 2,
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "33", //高压开关柜
+    materialId: "ML033",
+    materialName: "铝合金",
+    materialType: 3,
+    sourceType: 2,
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "34", //灯罩垫块
+    materialId: "ML034",
+    materialName: "橡胶",
+    materialType: 3,
+    sourceType: 2,
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "35", //灯罩垫块
+    materialId: "ML035",
+    materialName: "硅胶",
+    materialType: 3,
+    sourceType: 2,
+    createTime: "2023-12-01 10:00:00"
+  },
+  {
+    id: "36", //灯单盖板
+    materialId: "ML036",
+    materialName: "聚碳酸酯",
+    materialType: 3,
+    sourceType: 2,
+    createTime: "2023-12-01 10:00:00"
+  }
 ]);
 export const MPpairList = ref<Partial<MPpair.ResMPpair>[]>([
+  // 绝缘板
   { id: "1", materialId: "5", productId: "4" },
+  // 螺钉
   { id: "2", materialId: "2", productId: "5" },
+  // 废钢
   { id: "3", materialId: "6", productId: "6" },
-  { id: "4", materialId: "1", productId: "7" }
+  // 不锈钢板
+  { id: "4", materialId: "1", productId: "7" },
+  { id: "5", materialId: "32", productId: "7" },
+  // 灯罩垫块
+  { id: "6", materialId: "18", productId: "9" },
+  // 灯单盖板
+  { id: "7", materialId: "20", productId: "10" },
+  // 环氧树脂
+  { id: "8", materialId: "16", productId: "12" },
+  // 塑料
+  { id: "9", materialId: "31", productId: "13" },
+  // 铝合金
+  { id: "10", materialId: "33", productId: "14" },
+  // 硅钢片
+  { id: "11", materialId: "23", productId: "15" },
+  // 电磁线
+  { id: "12", materialId: "24", productId: "17" },
+  // 绝缘件
+  { id: "13", materialId: "25", productId: "16" },
+  // 变压器油
+  { id: "14", materialId: "26", productId: "18" }
 ]);
 
 export const PCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([
-  { id: "1", startUser: "user", endUser: "admin", projectId: "1", MPpairId: "1", requestTime: "2022-01-01" },
-  { id: "2", startUser: "admin", endUser: "user", projectId: "1", MPpairId: "2", requestTime: "2022-01-01" }
+  // { id: "2", startUser: "admin", endUser: "user", projectId: "1", MPpairId: "2", requestTime: "2022-01-01" }
 ]);
 
 export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
@@ -849,7 +1104,7 @@ export const energyAllocationResponse = ref<EnergyAllocation.EnergyAllocationRes
     processName: "焊接", // 工艺名称
     allocationInput: [
       {
-        inputType: 1,//输入能耗类型
+        inputType: 1, //输入能耗类型
         inputConsumption: "123", // 能耗值
         inputUnit: 4 // 单位
       },
@@ -859,12 +1114,12 @@ export const energyAllocationResponse = ref<EnergyAllocation.EnergyAllocationRes
         inputUnit: 5 // 单位
       }
     ]
-  }, 
+  },
   {
     processName: "喷涂", // 工艺名称
     allocationInput: [
       {
-        inputType: 1,//输入能耗类型
+        inputType: 1, //输入能耗类型
         inputConsumption: "123", // 能耗值
         inputUnit: 4 // 单位
       },
@@ -961,7 +1216,8 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           id: "5",
           processId: "GX005",
           processName: "弯曲",
-          description: "金属弯曲成型工序通过液压机和模具对金属材料进行弯曲，确保产品达到所需的角度和尺寸，适用于钢板、铝合金等金属材料的成型。",
+          description:
+            "金属弯曲成型工序通过液压机和模具对金属材料进行弯曲，确保产品达到所需的角度和尺寸，适用于钢板、铝合金等金属材料的成型。",
           createTime: "2023-12-05 16:00:00"
         },
         materials: [
@@ -1015,7 +1271,8 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           id: "4",
           processId: "GX004",
           processName: "低压",
-          description: "低压加工工序用于控制设备内的电流和电压，确保设备在低压环境下稳定运行，避免过载现象，常用于电气部件的安全测试。",
+          description:
+            "低压加工工序用于控制设备内的电流和电压，确保设备在低压环境下稳定运行，避免过载现象，常用于电气部件的安全测试。",
           createTime: "2023-12-04 09:00:00"
         },
         materials: [
@@ -1087,7 +1344,8 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           id: "8",
           processId: "GX008",
           processName: "装配",
-          description: "在装配工序中，各种机械部件按图纸要求进行组装，确保零部件的精准配合和功能正常，使用自动化装配线以提高生产效率。",
+          description:
+            "在装配工序中，各种机械部件按图纸要求进行组装，确保零部件的精准配合和功能正常，使用自动化装配线以提高生产效率。",
           createTime: "2023-12-08 11:00:00"
         },
         materials: []
@@ -1104,7 +1362,8 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           id: "9",
           processId: "GX009",
           processName: "油箱制作",
-          description: "油箱制作工序包括金属板材的冲压和焊接，通过精确的工艺确保油箱的密封性和结构强度，广泛应用于汽车、航空等行业。",
+          description:
+            "油箱制作工序包括金属板材的冲压和焊接，通过精确的工艺确保油箱的密封性和结构强度，广泛应用于汽车、航空等行业。",
           createTime: "2023-12-09 11:00:00"
         },
         materials: [
@@ -1125,7 +1384,8 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           id: "10",
           processId: "GX010",
           processName: "铁芯制作",
-          description: "铁芯制作工序通过冲压和切割工艺将金属材料加工成所需形状，确保铁芯的磁性性能，广泛应用于电机、变压器等设备。",
+          description:
+            "铁芯制作工序通过冲压和切割工艺将金属材料加工成所需形状，确保铁芯的磁性性能，广泛应用于电机、变压器等设备。",
           createTime: "2023-12-10 11:00:00"
         },
         materials: [
@@ -1188,7 +1448,8 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           id: "8",
           processId: "GX008",
           processName: "装配",
-          description: "在装配工序中，各种机械部件按图纸要求进行组装，确保零部件的精准配合和功能正常，使用自动化装配线以提高生产效率。",
+          description:
+            "在装配工序中，各种机械部件按图纸要求进行组装，确保零部件的精准配合和功能正常，使用自动化装配线以提高生产效率。",
           createTime: "2023-12-08 11:00:00"
         },
         materials: []

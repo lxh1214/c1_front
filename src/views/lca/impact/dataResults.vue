@@ -19,7 +19,7 @@
         </div>
         <div class="carbon-footprint">
           <span class="info-label">总碳足迹：</span>
-         <span class="footprint-value">{{ totalPcf }}</span>
+          <span class="footprint-value">{{ totalPcf }}</span>
           <span class="unit">kgCO₂eq </span>
         </div>
       </div>
@@ -258,12 +258,12 @@ const processTotalCF = computed(() => {
     const inputTotal = process.inputNodes.reduce((sum: number, input: any) => {
       return sum + (parseFloat(getNodeCF(input)) || 0);
     }, 0);
-    
+
     // 计算输出节点的碳排放总和
     const outputTotal = process.outputNodes.reduce((sum: number, output: any) => {
       return sum + (parseFloat(getNodeCF(output)) || 0);
     }, 0);
-    
+
     // 总碳排放为输入和输出的总和
     const total = inputTotal + outputTotal;
 
