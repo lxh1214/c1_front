@@ -1159,16 +1159,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
             createTime: "2023-12-01 10:00:00"
           },
           {
-            id: "18",
-            materialId: "ML018",
-            materialName: "灯罩垫块",
-            materialType: 2,
-            sourceType: 1,
-            supplierId: "2",
-            processIds: ["3", "1", "2", "4"],
-            createTime: "2023-12-01 10:00:00"
-          },
-          {
             id: "19",
             materialId: "ML019",
             materialName: "传动条加强条",
@@ -1176,16 +1166,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
             sourceType: 1,
             supplierId: "3",
             processIds: ["3", "1", "4"],
-            createTime: "2023-12-01 10:00:00"
-          },
-          {
-            id: "20",
-            materialId: "ML020",
-            materialName: "灯单盖板",
-            materialType: 2,
-            sourceType: 1,
-            supplierId: "4",
-            processIds: ["3", "5", "4"],
             createTime: "2023-12-01 10:00:00"
           },
           {
@@ -1223,7 +1203,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
         materials: [
           {
             id: "20",
-            materialId: "ML020",
+            materialId: "",
             materialName: "灯单盖板",
             materialType: 2,
             sourceType: 1,
@@ -1243,16 +1223,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
           createTime: "2023-12-01 10:00:00"
         },
         materials: [
-          {
-            id: "18",
-            materialId: "ML018",
-            materialName: "灯罩垫块",
-            materialType: 2,
-            sourceType: 1,
-            supplierId: "2",
-            processIds: ["3", "1", "2", "4"],
-            createTime: "2023-12-01 10:00:00"
-          },
           {
             id: "19",
             materialId: "ML019",
@@ -1287,16 +1257,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
             createTime: "2023-12-01 10:00:00"
           },
           {
-            id: "18",
-            materialId: "ML018",
-            materialName: "灯罩垫块",
-            materialType: 2,
-            sourceType: 1,
-            supplierId: "2",
-            processIds: ["3", "1", "2", "4"],
-            createTime: "2023-12-01 10:00:00"
-          },
-          {
             id: "19",
             materialId: "ML019",
             materialName: "传动条加强条",
@@ -1304,16 +1264,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
             sourceType: 1,
             supplierId: "3",
             processIds: ["3", "1", "4"],
-            createTime: "2023-12-01 10:00:00"
-          },
-          {
-            id: "20",
-            materialId: "ML020",
-            materialName: "灯单盖板",
-            materialType: 2,
-            sourceType: 1,
-            supplierId: "4",
-            processIds: ["3", "5", "4"],
             createTime: "2023-12-01 10:00:00"
           },
           {
