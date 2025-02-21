@@ -150,11 +150,12 @@ import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
 import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
 import { Document, CirclePlus, Edit, DataLine, Monitor, Operation } from "@element-plus/icons-vue";
 import { factorType, IOUnitType, outputType } from "@/utils/serviceDict";
-import { materialList, processList, flowChartList, processNodeList, energyAllocationResponse } from "@/assets/mock/mockData";
+// import { materialList, processList, flowChartList, processNodeList, energyAllocationResponse } from "@/assets/mock/mockData";
+import { materialList, processList, flowChartList, processNodeList } from "@/assets/mock/mockData";
 import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
 import { FlowChart } from "@/api/interface";
-
+import axios from "axios";
 const formLabelWidth = "80px";
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
 const nodes = ref<Node[]>([]);
@@ -778,6 +779,7 @@ const handleDataSourceSelect = (sourceType: string) => {
 // 添加处理分配数据的方法
 const handleAllocationData = () => {
   const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
+  console.log("当前要分配的节点是:", currentNode.data.label);
 
   if (!currentNode) {
     ElMessage.error("未找到对应的节点！");
@@ -785,10 +787,29 @@ const handleAllocationData = () => {
   }
 
   // 查找对应工艺的分配数据
-  const allocationData = energyAllocationResponse.value.find(item => item.processName === currentNode.data.label);
+  let ca = localStorage.getItem("currentAllocation")
+  if (ca == null) return ;
+  let currentAllocation = JSON.parse(localStorage.getItem("currentAllocation"))
+  currentAllocation.processName =  currentNode.data.label
+  console.log("拿到分配的数据:", JSON.stringify(currentAllocation)); 
+  axios.post('http://127.0.0.1:8888/api/carbon/productAllocation', currentAllocation).then((res) => {
+    console.log("res!:",res);
+    console.log("res.data.code",res.data.code);
+    if (res.data.code != "200") {
+      ElMessage.warning("未找到该工艺的分配数据");
+      return;
+    }
+    localStorage.setItem("allocationData_" +currentNode.data.label,JSON.stringify(res.data.data))
+    console.log("分配得到的结果是:",res.data.data);
+  }).catch(error => {
+        console.error('Error:', error);
+  });;
+    
+  // const allocationData = energyAllocationResponse.value.find(item => item.processName === currentNode.data.label);
+  const allocationData = JSON.parse(localStorage.getItem("allocationData_" + currentNode.data.label))
   console.log("找到的分配数据:", allocationData);
 
-  if (!allocationData) {
+  if (!allocationData ) {
     ElMessage.warning("未找到该工艺的分配数据");
     return;
   }

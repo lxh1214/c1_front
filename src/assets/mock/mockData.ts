@@ -692,6 +692,7 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     startLayerId: "4", // 组织层
     objectId: "1",
     objectType: "2", //产品
+    processName:"焊接",
     totalEnergy: {
       waterUsage: "10000",
       gasUsage: "5000",

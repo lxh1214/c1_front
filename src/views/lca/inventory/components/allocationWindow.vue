@@ -271,6 +271,9 @@ const openDialog = (params: DialogParams) => {
     if (allocation) {
       currentAllocation.value = { ...allocation } as Allocation.AllocationList;
       console.log("从 allocationList 加载数据:", currentAllocation.value);
+      localStorage.setItem("currentAllocation",JSON.stringify(currentAllocation.value))
+      console.log("保存到前端localStorage", localStorage.getItem("currentAllocation"));
+
     } else {
       console.warn("未找到匹配的分配数据");
     }

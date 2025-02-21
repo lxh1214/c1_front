@@ -271,6 +271,7 @@ export namespace Allocation {
     totalEnergy: TotalEnergy; // 整体项目的总能耗
     objectId: string; // 目标对象编号
     objectType: string; //对象是物料or产品
+    processName: string; //要分配的结构
     organizationLevel: OrganizationLevel[]; // 组织层数据
     productionLineLevel: ProductionLineLevel[]; // 产线层数据
     equipmentLevel: EquipmentLevel[]; // 设备层数据
