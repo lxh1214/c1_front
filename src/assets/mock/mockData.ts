@@ -859,7 +859,8 @@ export const energyAllocationResponse = ref<EnergyAllocation.EnergyAllocationRes
         inputUnit: 5 // 单位
       }
     ]
-  }, {
+  }, 
+  {
     processName: "喷涂", // 工艺名称
     allocationInput: [
       {

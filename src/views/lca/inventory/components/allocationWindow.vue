@@ -235,7 +235,7 @@ const handleInputSave = (data: any) => {
   }
 
   // 只保存当前分配数据到 localStorage，使用唯一的 key
-  const key = `allocation_${currentParams.value.projectId}_${currentParams.value.typeId}`;
+  const key = `currentAllocation_${currentParams.value.projectId}_${currentParams.value.typeId}`;
   try {
     localStorage.setItem(key, JSON.stringify(data));
   } catch (error) {
@@ -257,7 +257,7 @@ const openDialog = (params: DialogParams) => {
   activeLevel.value = getFirstVisibleTab.value;
 
   // 尝试从 localStorage 中查找数据
-  const key = `allocation_${params.projectId}_${params.typeId}`;
+  const key = `currentAllocation_${params.projectId}_${params.typeId}`;
   const savedData = localStorage.getItem(key);
 
   if (savedData) {
@@ -271,9 +271,6 @@ const openDialog = (params: DialogParams) => {
     if (allocation) {
       currentAllocation.value = { ...allocation } as Allocation.AllocationList;
       console.log("从 allocationList 加载数据:", currentAllocation.value);
-      localStorage.setItem("currentAllocation",JSON.stringify(currentAllocation.value))
-      console.log("保存到前端localStorage", localStorage.getItem("currentAllocation"));
-
     } else {
       console.warn("未找到匹配的分配数据");
     }

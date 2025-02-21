@@ -155,6 +155,8 @@ import { materialList, processList, flowChartList, processNodeList } from "@/ass
 import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
 import { FlowChart } from "@/api/interface";
+// import axios from "axios";
+import { allocationList } from "@/assets/mock/mockData"; // 确保引入 allocationList
 import axios from "axios";
 const formLabelWidth = "80px";
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
@@ -346,7 +348,7 @@ const addOutputNode = () => {
         if (targetNode && targetNode.type === "input") {
           targetNode.position = {
             x: newNodePosition.x,
-            y: currentNode.position.y - yOffset * (targetEdges.length - 1 - index) // 调整y坐标
+            y: currentNode.position.y - yOffset * (targetEdges.length - 1 - index)// 调整y坐标
           };
         }
       });
@@ -776,44 +778,68 @@ const handleDataSourceSelect = (sourceType: string) => {
   }
 };
 
-// 添加处理分配数据的方法
-const handleAllocationData = () => {
-  const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
-  console.log("当前要分配的节点是:", currentNode.data.label);
+// 处理分配数据的方法
+const handleAllocationData = async () => {
+  const projectId = route.params.projectId as string;
+  const objectType = "2"; // 假设 objectType 是 2
+  let currentAllocation: any = null;
 
-  if (!currentNode) {
-    ElMessage.error("未找到对应的节点！");
-    return;
+  // 从 localStorage 查找 currentAllocation
+  const storedAllocation = localStorage.getItem(`currentAllocation_${projectId}_2`);
+  
+  if (storedAllocation) {
+    // 如果存在，直接解析并使用
+    currentAllocation = JSON.parse(storedAllocation);
+    console.log("从 localStorage 获取到的分配数据:", JSON.stringify(currentAllocation));
+  } else {
+    // 如果不存在，根据 projectId 和 objectType 查找分配数据
+    currentAllocation = allocationList.value.find(allocation => 
+      allocation.projectId === projectId && allocation.objectType === objectType
+    );
+
+    if (currentAllocation) {
+      // 保存到 localStorage
+      localStorage.setItem(`currentAllocation_${projectId}_2`, JSON.stringify(currentAllocation));
+      console.log("当前分配数据:", JSON.stringify(currentAllocation));
+    } else {
+      console.error("请输入分配数据");
+      return; // 如果没有找到分配数据，直接返回
+    }
   }
 
-  // 查找对应工艺的分配数据
-  let ca = localStorage.getItem("currentAllocation")
-  if (ca == null) return ;
-  let currentAllocation = JSON.parse(localStorage.getItem("currentAllocation"))
-  currentAllocation.processName =  currentNode.data.label
-  console.log("拿到分配的数据:", JSON.stringify(currentAllocation)); 
-  axios.post('http://127.0.0.1:8888/api/carbon/productAllocation', currentAllocation).then((res) => {
-    console.log("res!:",res);
-    console.log("res.data.code",res.data.code);
+  // 找到分配节点
+  const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
+  if (!currentNode) {
+    return; // 如果未找到节点，直接返回
+  }
+
+  // 获取分配节点的工艺名称
+  currentAllocation.processName = currentNode.data.label;
+  console.log("拿到分配的数据:", JSON.stringify(currentAllocation));
+
+  // 发送请求并等待结果
+  try {
+    const res = await axios.post('http://127.0.0.1:8888/api/carbon/productAllocation', currentAllocation);
+    console.log("res!:", res);
+    console.log("res.data.code", res.data.code);
     if (res.data.code != "200") {
       ElMessage.warning("未找到该工艺的分配数据");
       return;
     }
-    localStorage.setItem("allocationData_" +currentNode.data.label,JSON.stringify(res.data.data))
-    console.log("分配得到的结果是:",res.data.data);
-  }).catch(error => {
-        console.error('Error:', error);
-  });;
-    
-  // const allocationData = energyAllocationResponse.value.find(item => item.processName === currentNode.data.label);
-  const allocationData = JSON.parse(localStorage.getItem("allocationData_" + currentNode.data.label))
+    localStorage.setItem("allocationData_" + currentNode.data.label, JSON.stringify(res.data.data));
+    console.log("分配得到的结果是:", res.data.data);
+  } catch (error) {
+    console.error('Error:', error);
+  }
+
+  // 获取分配结果
+  const allocationData = JSON.parse(localStorage.getItem("allocationData_" + currentNode.data.label) || "{}");
   console.log("找到的分配数据:", allocationData);
 
-  if (!allocationData ) {
+  if (!allocationData) {
     ElMessage.warning("未找到该工艺的分配数据");
     return;
   }
-
   // 检查是否存在输入节点
   const existingInputEdges = edges.value.filter(
     edge => edge.target === currentNodeId.value && nodes.value.find(node => node.id === edge.source)?.type === "output"
@@ -854,14 +880,33 @@ const addAllocationNodes = (currentNode: Node, allocationData: any) => {
   console.log("开始添加分配节点，当前节点:", currentNode);
   console.log("分配数据:", allocationData);
 
-  allocationData.allocationInput.forEach((input: any, index: number) => {
-    const newNodeX = currentNode.position.x - 300;
-    const yOffset = 40;
+  // 过滤掉 inputConsumption 为 "0.00" 的节点
+  const filteredInputs = allocationData.allocationInput.filter((input: any) => input.inputConsumption !== "0.00");
 
-    let newNodePosition = {
-      x: newNodeX,
-      y: currentNode.position.y + index * yOffset
-    };
+  filteredInputs.forEach((input: any, index: number) => {
+    const newNodeX = currentNode.position.x - 300; // 新节点的X坐标
+    const yOffset = 40; // 每个节点之间的偏移量
+
+    // 计算新节点的Y坐标
+    let newNodePosition;
+    if (filteredInputs.length === 1) {
+      // 如果只有一个输入节点，Y轴位置为 currentNode.position.y + 12
+      newNodePosition = {
+        x: newNodeX,
+        y: currentNode.position.y + 12 
+      };
+    } else if (filteredInputs.length === 2) {
+      newNodePosition = {
+        x: newNodeX,
+         y: currentNode.position.y + index * yOffset - 12 // 根据索引调整Y坐标
+      };
+    }
+    else {
+      newNodePosition = {
+        x: newNodeX,
+        y: currentNode.position.y + index * yOffset - 37 // 根据索引调整Y坐标
+      };
+    }
 
     const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
     console.log("新节点ID:", newNodeId);
@@ -1217,6 +1262,8 @@ onMounted(async () => {
     await nextTick();
     await initializeNodesAndEdges();
   }
+
+  handleAllocationData(); // 在组件挂载时调用处理分配数据的方法
 });
 
 // 监听 processIds 的变化
