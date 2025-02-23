@@ -947,7 +947,7 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
     startLayerId: "4", // 组织层
     objectId: "1",
     objectType: "2", //产品
-    processName:"焊接",
+    processName: "焊接",
     totalEnergy: {
       waterUsage: "10000",
       gasUsage: "5000",
@@ -1409,13 +1409,10 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
 ]);
 
 // 清单分析工艺流程图数据
-export const flowChartList = ref<Partial<FlowChart.ResFlowChart>[]>([
-  {
-  }
-]);
+export const flowChartList = ref<Partial<FlowChart.ResFlowChart>[]>([{}]);
 
 //目标与范围确定数据
-export const purposeScopeList= ref<Partial<PurposeScope.PurposeScopeData>[]>([
+export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
   {
     projectId: "1",
     projectName: "高压开关柜碳足迹核算项目",
@@ -1431,7 +1428,7 @@ export const purposeScopeList= ref<Partial<PurposeScope.PurposeScopeData>[]>([
     dataPrinciple: "",
     dataQuality: ""
   },
-    {
+  {
     projectId: "2",
     projectName: "变压器碳足迹核算项目",
     purpose:
@@ -1445,5 +1442,5 @@ export const purposeScopeList= ref<Partial<PurposeScope.PurposeScopeData>[]>([
     accountingMethod: "碳排因子法",
     dataPrinciple: "",
     dataQuality: ""
-  },
+  }
 ]);

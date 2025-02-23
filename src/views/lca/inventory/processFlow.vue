@@ -99,11 +99,7 @@
       >
         <Background color="#3eaea4" />
         <template #node-default="props">
-          <toolBarDefault 
-            :id="props.id" 
-            :data="props.data" 
-            @toolbar-action="handleToolbarAction" 
-          />
+          <toolBarDefault :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
         </template>
         <template #node-output="props">
           <toolBarInput :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
@@ -192,7 +188,7 @@ const detailForm = reactive({
 });
 
 const isComponentMounted = ref(false);
-const isDataProcessing = ref(false);  // 添加数据处理状态标志
+const isDataProcessing = ref(false); // 添加数据处理状态标志
 
 //获取物料或产品名称。 待修改。。。
 const fetchProcessIds = (typeId: string, currentId: string) => {
@@ -348,7 +344,7 @@ const addOutputNode = () => {
         if (targetNode && targetNode.type === "input") {
           targetNode.position = {
             x: newNodePosition.x,
-            y: currentNode.position.y - yOffset * (targetEdges.length - 1 - index)// 调整y坐标
+            y: currentNode.position.y - yOffset * (targetEdges.length - 1 - index) // 调整y坐标
           };
         }
       });
@@ -430,9 +426,7 @@ const initializeNodesAndEdges = async () => {
         return;
       }
 
-      const sortedNodes = processData.nodes
-        .filter(node => node.order !== undefined)
-        .sort((a, b) => a.order! - b.order!);
+      const sortedNodes = processData.nodes.filter(node => node.order !== undefined).sort((a, b) => a.order! - b.order!);
 
       if (sortedNodes.length === 0) {
         return;
@@ -442,7 +436,7 @@ const initializeNodesAndEdges = async () => {
       const containerWidth = window.innerWidth;
       // const containerHeight = window.innerHeight;
       const nodeSpacing = 200; // 节点之间的垂直间距
-      
+
       // 计算起始位置，使节点位于容器中心偏右
       const startX = containerWidth * 0.4; // 从容器40%宽度处开始
       // const startY = (containerHeight - (sortedNodes.length - 1) * nodeSpacing) / 2;
@@ -460,11 +454,11 @@ const initializeNodesAndEdges = async () => {
             equipmentId: node.equipment?.equipmentId || "",
             equipmentName: node.equipment?.equipmentName || "",
             description: node.process.description,
-            createTime: node.process.createTime,
+            createTime: node.process.createTime
           },
-          position: { 
+          position: {
             x: startX,
-            y: index * nodeSpacing+50
+            y: index * nodeSpacing + 50
           }
         };
       });
@@ -563,31 +557,29 @@ const initializeNodesAndEdges = async () => {
     }
 
     if (existingFlowChart) {
-      console.log('=== 开始检查工艺顺序匹配 ===');
+      console.log("=== 开始检查工艺顺序匹配 ===");
       // 获取当前节点的工艺ID数组
       const currentProcessIds = nodes.value.map((node: Node) => node.data.id);
       // 获取保存的节点的工艺ID数组
       const savedProcessIds = existingFlowChart.nodes.map((node: { process: { id: string } }) => node.process.id);
 
-      console.log('当前工艺顺序:', currentProcessIds);
-      console.log('保存的工艺顺序:', savedProcessIds);
+      console.log("当前工艺顺序:", currentProcessIds);
+      console.log("保存的工艺顺序:", savedProcessIds);
 
       // 检查数组是否完全相等
-      const isSequenceMatch = 
+      const isSequenceMatch =
         currentProcessIds.length === savedProcessIds.length &&
         currentProcessIds.every((id, index) => id === savedProcessIds[index]);
 
-      console.log('工艺顺序是否匹配:', isSequenceMatch);
+      console.log("工艺顺序是否匹配:", isSequenceMatch);
 
       if (!isSequenceMatch) {
-        console.log('工艺顺序不匹配，删除保存的数据');
+        console.log("工艺顺序不匹配，删除保存的数据");
         // 删除 localStorage 中的数据
         localStorage.removeItem(key);
         // 从 flowChartList 中删除数据
         const index = flowChartList.value.findIndex(
-          item => item.projectId === projectId && 
-          item.objectId === id && 
-          item.objectType === typeId
+          item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
         );
         if (index !== -1) {
           flowChartList.value.splice(index, 1);
@@ -595,7 +587,7 @@ const initializeNodesAndEdges = async () => {
         return;
       }
 
-      console.log('工艺顺序匹配，开始生成输入输出节点');
+      console.log("工艺顺序匹配，开始生成输入输出节点");
     }
 
     console.log("找到已保存的流程图数据:", existingFlowChart);
@@ -786,15 +778,15 @@ const handleAllocationData = async () => {
 
   // 从 localStorage 查找 currentAllocation
   const storedAllocation = localStorage.getItem(`currentAllocation_${projectId}_2`);
-  
+
   if (storedAllocation) {
     // 如果存在，直接解析并使用
     currentAllocation = JSON.parse(storedAllocation);
     console.log("从 localStorage 获取到的分配数据:", JSON.stringify(currentAllocation));
   } else {
     // 如果不存在，根据 projectId 和 objectType 查找分配数据
-    currentAllocation = allocationList.value.find(allocation => 
-      allocation.projectId === projectId && allocation.objectType === objectType
+    currentAllocation = allocationList.value.find(
+      allocation => allocation.projectId === projectId && allocation.objectType === objectType
     );
 
     if (currentAllocation) {
@@ -819,7 +811,7 @@ const handleAllocationData = async () => {
 
   // 发送请求并等待结果
   try {
-    const res = await axios.post('http://127.0.0.1:8888/api/carbon/productAllocation', currentAllocation);
+    const res = await axios.post("http://127.0.0.1:8888/api/carbon/productAllocation", currentAllocation);
     console.log("res!:", res);
     console.log("res.data.code", res.data.code);
     if (res.data.code != "200") {
@@ -829,7 +821,7 @@ const handleAllocationData = async () => {
     localStorage.setItem("allocationData_" + currentNode.data.label, JSON.stringify(res.data.data));
     console.log("分配得到的结果是:", res.data.data);
   } catch (error) {
-    console.error('Error:', error);
+    console.error("Error:", error);
   }
 
   // 获取分配结果
@@ -893,15 +885,14 @@ const addAllocationNodes = (currentNode: Node, allocationData: any) => {
       // 如果只有一个输入节点，Y轴位置为 currentNode.position.y + 12
       newNodePosition = {
         x: newNodeX,
-        y: currentNode.position.y + 12 
+        y: currentNode.position.y + 12
       };
     } else if (filteredInputs.length === 2) {
       newNodePosition = {
         x: newNodeX,
-         y: currentNode.position.y + index * yOffset - 12 // 根据索引调整Y坐标
+        y: currentNode.position.y + index * yOffset - 12 // 根据索引调整Y坐标
       };
-    }
-    else {
+    } else {
       newNodePosition = {
         x: newNodeX,
         y: currentNode.position.y + index * yOffset - 37 // 根据索引调整Y坐标
@@ -1227,7 +1218,7 @@ const handleBack = async () => {
   if (isDataProcessing.value) {
     console.log("等待数据处理完成...");
     await new Promise(resolve => {
-      const unwatch = watch(isDataProcessing, (newVal) => {
+      const unwatch = watch(isDataProcessing, newVal => {
         if (!newVal) {
           unwatch();
           resolve(true);
@@ -1250,9 +1241,9 @@ const handleBack = async () => {
 onMounted(async () => {
   isComponentMounted.value = true;
   console.log("组件挂载，开始初始化...");
-  
+
   await fetchProcessIds(typeId, id);
-  
+
   // 确保 processIds 已经获取到后再初始化节点
   if (processIds.value && processIds.value.length > 0) {
     console.log("直接初始化节点和边");
@@ -1267,7 +1258,7 @@ onMounted(async () => {
 });
 
 // 监听 processIds 的变化
-watch(processIds, async (newIds) => {
+watch(processIds, async newIds => {
   console.log("processIds 发生变化:", newIds);
   if (newIds && newIds.length > 0) {
     console.log("重新初始化节点和边");
@@ -1279,7 +1270,7 @@ onBeforeUnmount(async () => {
   // 等待数据处理完成
   if (isDataProcessing.value) {
     await new Promise(resolve => {
-      const unwatch = watch(isDataProcessing, (newVal) => {
+      const unwatch = watch(isDataProcessing, newVal => {
         if (!newVal) {
           unwatch();
           resolve(true);

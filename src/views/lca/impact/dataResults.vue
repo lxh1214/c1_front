@@ -158,7 +158,7 @@
 </template>
 
 <script setup lang="ts" name="DataResults">
-import { ref, onMounted, computed, watch, onBeforeUnmount} from "vue";
+import { ref, onMounted, computed, watch, onBeforeUnmount } from "vue";
 import * as echarts from "echarts";
 import { flowChartList, productList } from "@/assets/mock/mockData";
 import { IOUnitType, factorType } from "@/utils/serviceDict";
@@ -206,8 +206,8 @@ const goToNextStep = () => {
 
 // 获取产品流程图数据的方法
 const getFlowChartData = (projectId: string) => {
-  if (isDataLoaded.value) return;  // 如果数据已加载，直接返回
-  
+  if (isDataLoaded.value) return; // 如果数据已加载，直接返回
+
   console.log("开始获取流程图数据...");
   const key = `flowChart_${projectId}_2`;
   const savedFlowChart = localStorage.getItem(key);
@@ -229,9 +229,9 @@ const getFlowChartData = (projectId: string) => {
 
 // 获取产品信息和碳足迹数据
 const getProductInfo = () => {
-  const projectId = route.params.projectId?.toString() || '';
+  const projectId = route.params.projectId?.toString() || "";
   const flowChartData = getFlowChartData(projectId);
-  
+
   if (flowChartData) {
     const product = productList.value.find(item => item.id === flowChartData.objectId); //根据objectId找到产品名称
     productName.value = product?.productName || "未知产品";
@@ -247,8 +247,8 @@ const getProductInfo = () => {
       totalPcf.value = "0";
     }
   }
-  
-  isDataLoaded.value = true;  // 标记数据已加载
+
+  isDataLoaded.value = true; // 标记数据已加载
 };
 
 // 计算每个工艺的总碳足迹
@@ -295,7 +295,7 @@ const initChart = () => {
   }
   // 创建新实例
   myChart = echarts.init(echartsRef.value);
-  
+
   const option: echarts.EChartsOption = {
     tooltip: {
       trigger: "axis",
@@ -309,21 +309,25 @@ const initChart = () => {
       bottom: "15%",
       containLabel: true
     },
-    xAxis: [{
-      type: "category",
-      data: processTotalCF.value.map(item => item.name),
-      axisLabel: {
-        interval: 0,
-        rotate: 45,
-        fontSize: 12
+    xAxis: [
+      {
+        type: "category",
+        data: processTotalCF.value.map(item => item.name),
+        axisLabel: {
+          interval: 0,
+          rotate: 45,
+          fontSize: 12
+        }
       }
-    }],
-    yAxis: [{
-      type: "value",
-      name: "kgCO2eq",
-      nameLocation: "middle",
-      nameGap: 40
-    }],
+    ],
+    yAxis: [
+      {
+        type: "value",
+        name: "kgCO2eq",
+        nameLocation: "middle",
+        nameGap: 40
+      }
+    ],
     series: [
       {
         type: "bar",
@@ -346,7 +350,7 @@ const initChart = () => {
       }
     ]
   };
-  
+
   myChart.setOption(option);
 
   // 监听窗口大小变化
@@ -378,7 +382,7 @@ watch(
   () => route.params.projectId,
   (newId, oldId) => {
     if (newId && newId !== oldId) {
-      isDataLoaded.value = false;  // 重置数据加载状态
+      isDataLoaded.value = false; // 重置数据加载状态
       getProductInfo();
     }
   }
@@ -387,7 +391,7 @@ watch(
 // 监听数据变化
 watch(
   () => processData.value,
-  (newData) => {
+  newData => {
     if (newData && newData.length > 0) {
       // 使用 requestAnimationFrame 确保在下一帧渲染时初始化图表
       window.requestAnimationFrame(() => {
@@ -405,7 +409,6 @@ onBeforeUnmount(() => {
     myChart = null;
   }
 });
-
 </script>
 
 <style scoped>

@@ -48,7 +48,7 @@ export namespace User {
   export interface ResUser {
     userName: string;
     password: string;
-     /**所属企业编号 */
+    /**所属企业编号 */
     companyID: string;
   }
 }
@@ -339,7 +339,8 @@ export namespace ProcessNode {
 
 // 能耗分配模块
 export namespace EnergyAllocation {
-  export interface EnergyAllocationRequest { // 能耗分配请求
+  export interface EnergyAllocationRequest {
+    // 能耗分配请求
     projectId: string; // 项目ID
     processName: string; // 工艺名称
   }
@@ -349,12 +350,12 @@ export namespace EnergyAllocation {
     inputUnit: number; // 单位
   }
 
-  export interface EnergyAllocationResponse { // 能耗分配响应
+  export interface EnergyAllocationResponse {
+    // 能耗分配响应
     processName: string; // 工艺名称
     allocationInput: AllocationInput[]; // 输入能耗分配
   }
 }
-
 
 //目标与范围模块
 export namespace PurposeScope {
@@ -385,7 +386,6 @@ export namespace PurposeScope {
     dataQuality: string;
   }
 }
-
 
 // 用户管理模块
 export namespace User {

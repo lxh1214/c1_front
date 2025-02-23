@@ -1,149 +1,155 @@
 <template>
-  <div class="project-management">
-    <div class="header">
-      <h1>项目管理</h1>
-      <div class="button-group">
-        <button class="add-button" @click="addSupplier">新增项目</button>
-        <button class="delete-button" @click="deleteSuppliers">批量删除</button>
-      </div>
-    </div>
-
-    <table class="supplier-table">
-      <thead>
-        <tr>
-          <th><input type="checkbox" v-model="selectAll" @change="toggleSelectAll" /></th>
-          <th>项目ID</th>
-          <th>项目名称</th>
-          <th>联系人姓名</th>
-          <th>联系人邮箱</th>
-          <th>创建时间</th>
-          <th>操作</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="supplier in suppliers" :key="supplier.id">
-          <td><input type="checkbox" v-model="selectedSuppliers" :value="supplier.id" /></td>
-          <td>{{ supplier.licenseNumber }}</td>
-          <td>{{ supplier.name }}</td>
-          <td>{{ supplier.contactName }}</td>
-          <td>{{ supplier.contactEmail }}</td>
-          <td>{{ supplier.createdAt }}</td>
-          <td>
-            <button class="view-button" @click="viewSupplier(supplier)">查看</button>
-            <button class="edit-button" @click="editSupplier(supplier)">编辑</button>
-            <button class="delete-button" @click="deleteSupplier(supplier.id)">删除</button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <!-- Modal Window -->
-    <div v-if="showModal" class="modal">
-      <div class="modal-content">
-        <h2>{{ isEditing ? "编辑项目" : "查看项目" }}</h2>
-        <label>项目ID:</label>
-        <input type="text" v-model="currentSupplier.licenseNumber" disabled />
-
-        <label>项目名称:</label>
-        <input type="text" v-model="currentSupplier.name" :disabled="!isEditing" />
-
-        <label>联系人姓名:</label>
-        <input type="text" v-model="currentSupplier.contactName" :disabled="!isEditing" />
-
-        <label>联系人邮箱:</label>
-        <input type="email" v-model="currentSupplier.contactEmail" :disabled="!isEditing" />
-
-        <label>创建时间:</label>
-        <input type="text" v-model="currentSupplier.createdAt" disabled />
-
-        <div class="modal-buttons">
-          <button v-if="isEditing" class="save-button" @click="saveChanges">保存</button>
-          <button class="close-button" @click="closeModal">关闭</button>
-        </div>
-      </div>
-    </div>
+  <div class="table-box">
+    <ProTable ref="proTable" title="项目列表" :columns="columns" :data="fetchedProjectList">
+      <!-- 表格 header 按钮 -->
+      <template #tableHeader="scope">
+        <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增项目</el-button>
+        <el-button type="danger" :icon="Delete" plain @click="batchDelete(scope.selectedListIds)" :disabled="!scope.isSelected">
+          批量删除项目
+        </el-button>
+      </template>
+      <!-- Expand -->
+      <template #expand="scope">
+        {{ scope.row }}
+      </template>
+      <template #operation="scope">
+        <el-button type="primary" link :icon="EditPen" @click="openAnalysis(scope.row)">清单分析</el-button>
+        <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
+      </template>
+    </ProTable>
+    <supplierDrawer ref="drawerRef" />
+    <ImportExcel ref="dialogRef" />
   </div>
 </template>
 
-<script>
-import "./index.scss";
-export default {
-  data() {
-    return {
-      suppliers: [
-        {
-          id: 1,
-          licenseNumber: "AH123456",
-          name: "安徽铁工厂",
-          contactName: "张三",
-          contactEmail: "thatcompany.com.",
-          contactPhone: "16575424562",
-          createdAt: "2024-12-01 14:00:00"
-        }
-      ],
-      selectedSuppliers: [],
-      selectAll: false,
-      showModal: false,
-      isEditing: false,
-      currentSupplier: {}
-    };
+<script setup lang="tsx" name="useProTable">
+import { onMounted, ref } from "vue";
+import { Supplier, Project, Product } from "@/api/interface";
+import ProTable from "@/components/ProTable/index.vue";
+import ImportExcel from "@/components/ImportExcel/index.vue";
+import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
+import { CirclePlus, Delete, EditPen } from "@element-plus/icons-vue";
+import { supplierList } from "@/assets/mock/mockData";
+import { ElMessageBox, ElMessage } from "element-plus";
+import SupplierDrawer from "@/views/proTable/components/SupplierDrawer.vue";
+import { getProjectData, getProductListData } from "@/utils/localStorageHandler";
+import { useRouter } from "vue-router";
+
+const router = useRouter();
+/**实际使用的项目列表 */
+const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
+/**实际使用的产品列表 */
+const fetchedProductList = ref<Partial<Product.ResProduct>[]>([]);
+/**当前用户 */
+const userName = ref("");
+/**当前表格实例 */
+const proTable = ref<ProTableInstance>();
+/**表格配置项 */
+const columns: ColumnProps<Project.ResProject>[] = [
+  { type: "selection", fixed: "left", width: 80 },
+  {
+    prop: "id",
+    label: "项目编号",
+    search: { el: "input" }
   },
-  methods: {
-    addSupplier() {
-      const newSupplier = {
-        id: this.suppliers.length + 1,
-        licenseNumber: "NewID" + (this.suppliers.length + 1),
-        name: "新项目",
-        contactName: "李四",
-        contactEmail: "new@example.com",
-        contactPhone: "1234567890",
-        createdAt: new Date().toISOString().slice(0, 19).replace("T", " ")
-      };
-      this.suppliers.push(newSupplier);
-      alert("新增项目成功!");
-    },
-    deleteSuppliers() {
-      if (this.selectedSuppliers.length === 0) {
-        alert("请选择要删除的项目!");
-        return;
-      }
-      this.suppliers = this.suppliers.filter(supplier => !this.selectedSuppliers.includes(supplier.id));
-      this.selectedSuppliers = [];
-      this.selectAll = false;
-      alert("批量删除成功!");
-    },
-    viewSupplier(supplier) {
-      this.currentSupplier = { ...supplier };
-      this.isEditing = false;
-      this.showModal = true;
-    },
-    editSupplier(supplier) {
-      this.currentSupplier = { ...supplier };
-      this.isEditing = true;
-      this.showModal = true;
-    },
-    saveChanges() {
-      const index = this.suppliers.findIndex(s => s.id === this.currentSupplier.id);
-      if (index !== -1) {
-        this.suppliers[index] = { ...this.currentSupplier };
-        alert("修改成功!");
-      }
-      this.showModal = false;
-    },
-    deleteSupplier(id) {
-      this.suppliers = this.suppliers.filter(supplier => supplier.id !== id);
-      alert("项目删除成功!");
-    },
-    toggleSelectAll() {
-      if (this.selectAll) {
-        this.selectedSuppliers = this.suppliers.map(s => s.id);
-      } else {
-        this.selectedSuppliers = [];
-      }
-    },
-    closeModal() {
-      this.showModal = false;
+  {
+    prop: "productId",
+    label: "产品名称",
+    search: { el: "input" },
+    width: 200,
+    render: row => {
+      // 根据 productId 查找产品名称
+      const product = fetchedProductList.value.find(item => item.id === row.row.productId);
+      return product ? product.productName || "产品名显示异常" : "未找到产品"; // 确保返回一个字符串
     }
+  },
+  {
+    prop: "projectStart",
+    label: "计算起始时间",
+    search: { el: "input" }
+  },
+  {
+    prop: "projectEnd",
+    label: "计算结束时间",
+    search: { el: "input" }
+  },
+  { prop: "operation", label: "操作", fixed: "right", width: 280 }
+];
+
+onMounted(() => {
+  fetchedProjectList.value = getProjectData();
+  fetchedProductList.value = getProductListData();
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  if (userInfo.userName) {
+    userName.value = userInfo.userName;
   }
+});
+
+/**进入项目编辑界面 */
+const openAnalysis = (row: Partial<Project.ResProject> = {}) => {
+  console.log(row.id);
+  router.push(`/lca/purposeScope/${row.id}`);
+};
+
+//删除静态数组
+const deleteAccount = async (params: Supplier.ResSupplier) => {
+  ElMessageBox.confirm("是否删除该项?", "温馨提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning", // 使用字符串形式的类型
+    draggable: true
+  })
+    .then(() => {
+      // 行索引
+      const index = supplierList.value.findIndex(item => item.id === params.id);
+      if (index !== -1) {
+        // 删除指定的行
+        supplierList.value.splice(index, 1);
+        ElMessage({
+          type: "success",
+          message: "删除供应商成功!"
+        });
+      }
+    })
+    .catch(() => {
+      // 如果用户取消了操作，则不做任何处理
+    });
+};
+
+const batchDelete = async (ids: string[]) => {
+  ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+    draggable: true
+  })
+    .then(() => {
+      // 批量删除操作
+      ids.forEach(id => {
+        const index = supplierList.value.findIndex(item => item.id === id);
+        if (index !== -1) {
+          supplierList.value.splice(index, 1);
+        }
+      });
+      ElMessage({
+        type: "success",
+        message: "批量删除供应商成功!"
+      });
+      proTable.value?.clearSelection();
+    })
+    .catch(() => {});
+};
+
+/**项目新增/编辑界面 */
+const drawerRef = ref<InstanceType<typeof SupplierDrawer> | null>(null);
+
+/**查看界面 */
+const openDrawerStatic = (title: string, row: Partial<Supplier.ResSupplier> = {}) => {
+  const params = {
+    title,
+    isView: title === "查看",
+    row: { ...row } // 静态模式下仅操作此行数据
+  };
+  drawerRef.value?.acceptParams(params);
 };
 </script>

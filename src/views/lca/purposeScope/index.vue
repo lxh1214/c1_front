@@ -105,14 +105,14 @@ const formData = ref<any>({});
 // 初始化表单数据
 const initFormData = () => {
   const projectId = route.params.projectId as string;
-  
+
   // 先从 localStorage 中查找
   const savedData = localStorage.getItem(`purposeScopeData_${projectId}`);
   if (savedData) {
     formData.value = JSON.parse(savedData);
     return;
   }
-  
+
   // 如果没有找到，从 mockData 中查找
   const mockData = purposeScopeList.value.find(item => item.projectId === projectId);
   if (mockData) {

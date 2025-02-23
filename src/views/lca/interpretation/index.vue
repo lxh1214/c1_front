@@ -40,13 +40,25 @@
 import { ref, onMounted, computed } from "vue";
 import * as echarts from "echarts";
 import { useEcharts } from "@/hooks/useEcharts";
-import { projectList, materialList, flowChartList } from "@/assets/mock/mockData";
-import { FlowChart } from "@/api/interface";
+import { materialList, flowChartList } from "@/assets/mock/mockData";
+import { FlowChart, Project } from "@/api/interface";
+import { getProjectData } from "@/utils/localStorageHandler";
 const echarts1Ref = ref<HTMLElement>();
 const echarts2Ref = ref<HTMLElement>();
 const echarts3Ref = ref<HTMLElement>();
 const currentProjectId = "1";
-const project = computed(() => projectList.value.find(item => item.id === currentProjectId));
+// 挂载函数
+onMounted(() => {
+  // 初始化项目
+  fetchedProjectList.value = getProjectData();
+  // 初始化图表
+  initChart_outMaterial();
+  initChart_inAndOut();
+  initChart_Process();
+});
+/**实际使用的项目列表 */
+const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
+const project = computed(() => fetchedProjectList.value.find(item => item.id === currentProjectId));
 const processData = ref<FlowChart.FlowChartNode[]>([]);
 // 存储每个输入节点的碳足迹值
 const nodeCFMap = ref(new Map<string, number>());
@@ -287,14 +299,6 @@ const initChart_Process = () => {
   };
   useEcharts(myChart, option);
 };
-
-// 挂载函数
-onMounted(() => {
-  // 初始化图表
-  initChart_outMaterial();
-  initChart_inAndOut();
-  initChart_Process();
-});
 </script>
 <style>
 .table-container {
