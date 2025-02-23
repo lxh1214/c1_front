@@ -525,13 +525,21 @@ const handleSelectEquipment = (equipment: any) => {
     <el-dialog
       v-model="equipmentDialogVisible"
       title="选择设备"
-      width="1355px"
+      width="1200px"
       destroy-on-close
       :close-on-click-modal="false"
       :close-on-press-escape="false"
       class="custom-dialog"
       @close="handleDialogClose"
     >
+      <el-input
+        v-model="searchEquipment"
+        size="small"
+        placeholder="请输入设备名称"
+        clearable
+        :prefix-icon="Search"
+        style="margin-bottom: 30px;"
+      />
       <el-table
         :data="filteredEquipmentList"
         style="width: 100%"
@@ -540,37 +548,39 @@ const handleSelectEquipment = (equipment: any) => {
         :header-cell-style="{
           background: '#f5f7fa',
           color: '#606266',
-          height: '50px',
+          height: '45px',
           fontWeight: 600
         }"
         :cell-style="{
           height: '45px'
         }"
       >
-        <el-table-column prop="equipmentId" label="设备编号" width="120" />
-        <el-table-column prop="equipmentName" label="设备名称" width="150" />
-        <el-table-column prop="ratedPower" label="额定功率" width="120">
+        <el-table-column prop="equipmentId" label="设备编号" min-width="120" />
+        <el-table-column prop="equipmentName" label="设备名称" min-width="120" />
+        <el-table-column prop="ratedPower" label="额定功率" min-width="100">
           <template #default="scope"> {{ scope.row.ratedPower }}kW </template>
         </el-table-column>
-        <el-table-column prop="functionDescription" label="功能描述" width="300" show-overflow-tooltip />
-        <el-table-column prop="safetyInstructions" label="操作文本" width="300" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column align="center" width="150">
-          <template #header>
-            <el-input v-model="searchEquipment" size="small" placeholder="请输入设备名称" clearable :prefix-icon="Search" />
-          </template>
+        <el-table-column prop="functionDescription" label="功能描述" min-width="240" show-overflow-tooltip />
+        <el-table-column prop="safetyInstructions" label="操作文本" min-width="240" show-overflow-tooltip />
+        <el-table-column prop="createTime" label="创建时间" min-width="180" />
+        <el-table-column 
+          align="center" 
+          width="150" 
+          fixed="right"
+          label="操作"
+        >
           <template #default="scope">
-            <el-button type="primary" link :icon="CirclePlus" @click="handleSelectEquipment(scope.row)"> 选择 </el-button>
+            <el-button 
+              type="primary" 
+              link 
+              :icon="CirclePlus" 
+              @click="handleSelectEquipment(scope.row)"
+            > 
+              选择 
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
-
-      <template #footer>
-        <div class="dialog-footer" style="padding-top: 10px">
-          <el-button @click="equipmentDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="equipmentDialogVisible = false">确定</el-button>
-        </div>
-      </template>
     </el-dialog>
   </div>
 </template>
@@ -760,4 +770,5 @@ const handleSelectEquipment = (equipment: any) => {
   background-color: var(--el-bg-color-page);
   border-radius: 4px;
 }
+
 </style>

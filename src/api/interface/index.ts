@@ -84,6 +84,7 @@ export namespace EmissionFactor {
   export interface ResEmissionFactor {
     id: string; // 唯一标识
     factorId: string; // 因子编号
+    factorLabel: string; // 因子名称
     factorName: number; // 排放因子类型
     factorValue: number; // 因子数值
     factorUnit: number; // 因子单位

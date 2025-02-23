@@ -417,8 +417,8 @@ const initializeNodesAndEdges = async () => {
     if (typeId === "2") {
       // 从 processNodeList 获取产品对应的工艺节点数据
       const processData = processNodeList.value.find(item => item.productId === id);
-
-      if (!processData || !processData.nodes || processData.nodes.length === 0) {
+      // 检查是否存在工艺节点数据，以及是否所有节点都有 order
+      if (!processData || !processData.nodes || processData.nodes.length === 0 || processData.nodes.every(node => node.order === undefined)) {
         ElMessage({
           type: "warning",
           message: "对象未在基础数据管理中完成工艺建模"

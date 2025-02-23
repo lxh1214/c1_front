@@ -89,6 +89,11 @@ const columns: ColumnProps<EmissionFactor.ResEmissionFactor>[] = [
     search: { el: "input" }
   },
   {
+    prop: "factorLabel",
+    label: "因子名称",
+    search: { el: "input" }
+  },
+  {
     prop: "factorName",
     label: "因子类型",
     // 字典数据

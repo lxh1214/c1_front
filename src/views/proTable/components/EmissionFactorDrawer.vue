@@ -12,6 +12,9 @@
       <el-form-item label="因子编号" prop="factorId">
         <el-input v-model="drawerProps.row!.factorId" placeholder="请填写因子编号" clearable></el-input>
       </el-form-item>
+      <el-form-item label="因子名称" prop="factorLabel">
+        <el-input v-model="drawerProps.row!.factorLabel" placeholder="请填写因子名称" clearable></el-input>
+      </el-form-item>
       <el-form-item label="因子类型" prop="factorName">
         <el-select v-model="drawerProps.row!.factorName" placeholder="请选择因子类型" clearable>
           <el-option v-for="item in factorType" :key="item.value" :label="item.label" :value="item.value" />
@@ -51,6 +54,7 @@ import { factorType, unitType, regionType } from "@/utils/serviceDict";
 const rules = reactive({
   factorId: [{ required: true, message: "请填写因子编号" }], // 碳排因子编号
   factorName: [{ required: true, message: "请选择因子类型" }], // 碳排因子名称
+  factorLabel: [{ required: true, message: "请填写因子名称" }], // 碳排因子名称
   factorValue: [{ required: true, message: "请填写因子数值" }], // 所需碳排因子
   factorUnit: [{ required: true, message: "请选择因子单位" }], // 碳排因子描述
   region: [{ required: true, message: "请选择地域" }], // 碳排因子描述

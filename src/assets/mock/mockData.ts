@@ -175,19 +175,21 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "1",
     factorId: "EF001",
-    factorName: 1, //电能
-    factorValue: 0.5568,
-    region: 1,
-    factorUnit: 1,
-    source: "《生态环境部关于商请提供2018年度省级政府控制温室气体排放目标责任落实情况自评估报告的函》",
+    factorLabel:"柴油",
+    factorName: 4, //柴油
+    factorValue: 0.6369,
+    region: 6,
+    factorUnit: 3,
+    source: "中国产品全生命周期温室气体排放系数库（CPCD）",
     createTime: "2023-12-01 09:00:00"
   },
   {
     id: "2",
     factorId: "EF002",
+    factorLabel:"水能",
     factorName: 2, //水能
     factorValue: 0.5992,
-    region: 2,
+    region: 6,
     factorUnit: 2,
     source: "文献数据：国家能源研究院2023年度报告",
     createTime: "2023-12-02 10:30:00"
@@ -195,6 +197,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "3",
     factorId: "EF003",
+    factorLabel: "天然气",
     factorName: 3, //天然气
     factorValue: 2.146,
     region: 3,
@@ -205,12 +208,156 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "4",
     factorId: "EF004",
+    factorLabel:"柴油",
     factorName: 4, //柴油
     factorValue: 2.86,
     region: 4,
     factorUnit: 2,
     source: "《国家煤炭碳排放研究报告2022》",
     createTime: "2023-12-04 15:45:00"
+  },
+  {
+    id: "5",
+    factorId: "EF005",
+    factorLabel: "天然气",
+    factorName: 3, //天然气
+    factorValue: 2.16,
+    region: 3,
+    factorUnit: 3,
+    source: "第三方机构提供：《中国燃气排放因子研究2023》",
+    createTime: "2023-12-03 14:00:00"
+  },
+  {
+    id: "6",
+    factorId: "EF006",
+    factorLabel: "燃煤发电",
+    factorName: 1, //电能
+    factorValue: 0.93,
+    region: 5,
+    factorUnit: 1,
+    source: "生态环境部. 2019-2020年全国碳排放权交易配额总量设定与分配实施方案（发电行业）",
+    createTime: "2023-12-03 14:00:00"
+  },
+  {
+    id: "7",
+    factorId: "EF007",
+    factorLabel: "燃气发电",
+    factorName: 1, //电能
+    factorValue: 0.39,
+    region: 5,
+    factorUnit: 1,
+    source: "生态环境部. 2019-2020年全国碳排放权交易配额总量设定与分配实施方案（发电行业）",
+    createTime: "2023-12-03 14:00:00"
+  },
+  {
+    id: "8",
+    factorId: "EF008",
+    factorLabel: "垃圾发电",
+    factorName: 1, //电能
+    factorValue: 0.92,
+    region: 5,
+    factorUnit: 1,
+    source: "生态环境部. 2019-2020年全国碳排放权交易配额总量设定与分配实施方案（发电行业）",
+    createTime: "2023-12-03 14:00:00"
+  },
+  {
+    id: "9",
+    factorId: "EF009",
+    factorLabel: "中国2020年电网平均二氧化碳排放",
+    factorName: 1, //电能
+    factorValue: 0.53,
+    region: 6,
+    factorUnit: 1,
+    source: "生态环境部. 2019-2020年全国碳排放权交易配额总量设定与分配实施方案（发电行业）",
+    createTime: "2023-12-03 14:00:00"
+  },
+  {
+    id: "10",
+    factorId: "EF010",
+    factorLabel:"麻疯树生物柴油",
+    factorName: 4, //柴油
+    factorValue: 1.184,
+    region: 6,
+    factorUnit: 3,
+    source: "中国产品全生命周期温室气体排放系数库（CPCD）",
+    createTime: "2023-12-01 09:00:00"
+  },
+  {
+    id: "11",
+    factorId: "EF011",
+    factorLabel:"天然气",
+    factorName: 3, //天然气
+    factorValue: 0.017,
+    region: 6,
+    factorUnit: 5,
+    source: "中国产品全生命周期温室气体排放系数库（CPCD）",
+    createTime: "2023-12-01 09:00:00"
+  },
+  {
+    id: "12",
+    factorId: "EF012",
+    factorLabel:"城市用水",
+    factorName: 2, //水能
+    factorValue: 0.15,
+    region: 6,
+    factorUnit: 5,
+    source: "中国产品全生命周期温室气体排放系数库（CPCD）",
+    createTime: "2023-12-01 09:00:00"
+  },
+  {
+    id: "13",
+    factorId: "EF013",
+    factorLabel:"脱盐产水",
+    factorName: 2, //水能
+    factorValue: 3.45,
+    region: 6,
+    factorUnit: 5,
+    source: "中国产品全生命周期温室气体排放系数库（CPCD）",
+    createTime: "2023-12-01 09:00:00"
+  },
+  {
+    id: "14",
+    factorId: "EF014",
+    factorLabel:"柴油",
+    factorName: 4, //水能
+    factorValue: 3.0959,
+    region: 6,
+    factorUnit: 3,
+    source: "《企业温室气体排放核算方法与报告指南发电设施(2022 年修订版)》",
+    createTime: "2023-12-01 09:00:00"
+  },
+  {
+    id: "15",
+    factorId: "EF015",
+    factorLabel:"柴油",
+    factorName: 4, //水能
+    factorValue: 2.9251,
+    region: 6,
+    factorUnit: 3,
+    source: "《企业温室气体排放核算方法与报告指南发电设施(2022 年修订版)》",
+    createTime: "2023-12-01 09:00:00"
+  },
+  {
+    id: "16",
+    factorId: "EF016",
+    factorLabel:"电能",
+    factorName: 1, //水能
+    factorValue: 0.581,
+    region: 6,
+    factorUnit: 1,
+    source: "《企业温室气体排放核算方法与报告指南发电设施(2022 年修订版)》",
+    createTime: "2023-12-01 09:00:00"
+  },
+  {
+    id: "17",
+    factorId: "EF017",
+    factorLabel:"水能",
+    factorName: 2, //水能
+    factorValue: 0.1891,
+    region: 6,
+    factorUnit: 5,
+    source: "中国产品全生命周期温室气体排放系数库（CPCD）",
+    createTime: "2023-12-01 09:00:00"
   }
 ]);
 // 供应商1
@@ -1140,6 +1287,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
     nodes: [
       {
         nodeId: "1",
+        order: 1,
         process: {
           id: "3",
           processId: "GX003",
@@ -1192,6 +1340,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "2",
+        order: 2,
         process: {
           id: "5",
           processId: "GX005",
@@ -1215,6 +1364,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "3",
+        order: 3,
         process: {
           id: "1",
           processId: "GX001",
@@ -1237,6 +1387,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "4",
+        order: 4,
         process: {
           id: "4",
           processId: "GX004",
@@ -1290,6 +1441,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "5",
+        order: 5,
         process: {
           id: "8",
           processId: "GX008",
