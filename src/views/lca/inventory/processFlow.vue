@@ -814,21 +814,19 @@ const handleAllocationData = async () => {
     const res = await axios.post("http://127.0.0.1:8888/api/carbon/productAllocation", currentAllocation);
     console.log("res!:", res);
     console.log("res.data.code", res.data.code);
-    if (res.data.code != "200") {
-      ElMessage.warning("未找到该工艺的分配数据");
-      return;
-    }
     localStorage.setItem("allocationData_" + currentNode.data.label, JSON.stringify(res.data.data));
     console.log("分配得到的结果是:", res.data.data);
-  } catch (error) {
+  } catch (error) { //不是2xx
     console.error("Error:", error);
+    ElMessage.warning("未找到该工艺的分配数据");
+    return;
   }
 
   // 获取分配结果
   const allocationData = JSON.parse(localStorage.getItem("allocationData_" + currentNode.data.label) || "{}");
   console.log("找到的分配数据:", allocationData);
 
-  if (!allocationData) {
+  if (!allocationData || allocationData==null) {
     ElMessage.warning("未找到该工艺的分配数据");
     return;
   }

@@ -372,7 +372,7 @@ const goToNextStep = () => {
   const resData = {
     pcfTotal: ""
   };
-  axios.post("http://192.168.142.129:8888/api/carbon/calculatePcf", paramsData).then(res => {
+  axios.post("http://127.0.0.1:8888/api/carbon/calculatePcf", paramsData).then(res => {
     console.log(res.data);
     resData.pcfTotal = res.data.TotalPcf;
     const pcfKey = `pcfData_${projectId}`;
