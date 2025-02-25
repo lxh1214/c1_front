@@ -16,7 +16,8 @@ import {
   MPpair,
   PCFrequest,
   EnergyAllocation,
-  PurposeScope
+  PurposeScope,
+  ProcessCarbonEmission
 } from "@/api/interface";
 
 export const userList = ref<Partial<User.ResUser>[]>([
@@ -114,9 +115,73 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
   {
     id: "12",
     processId: "GX012",
-    processName: "引线制作",
+    processName: "引线装配",
     description: "引线制作工序通过精密的焊接技术将导线连接到元件上，确保电流传导的稳定性和安全性，常用于电子元件的组装中。",
     createTime: "2023-12-12 11:00:00"
+  },
+  {
+    id: "13",
+    processId: "GX013",
+    processName: "器身装配",
+    description:
+      "器身装配工序通过精密的机械装配技术，将各个部件组装成完整的器身，确保结构的稳定性和功能的正常运作。",
+    createTime: "2023-12-08 11:00:00"
+  },
+  {
+    id: "14",
+    processId: "GX014",
+    processName: "气箱干燥",
+    description:
+      "气箱干燥工序通过热风循环和抽真空技术，去除气箱内的水分，确保气箱的密封性和使用寿命。",
+    createTime: "2023-12-08 11:00:00"
+  },
+  {
+    id: "15",
+    processId: "GX015",
+    processName: "器身压服",
+    description:
+      "器身压服工序通过高压设备对器身进行成型，确保器身的强度和形状符合设计要求。",
+    createTime: "2023-12-08 11:00:00"
+  },
+  {
+    id: "16",
+    processId: "GX016",
+    processName: "总装配",
+    description:
+      "总装配工序将所有部件进行最终组装，确保各个部件的配合精度和整体功能的正常运作。",
+    createTime: "2023-12-08 11:00:00"
+  },
+  {
+    id: "17",
+    processId: "GX017",
+    processName: "真空注油",
+    description:
+      "真空注油工序通过真空技术将润滑油注入设备内部，确保设备的正常运转和延长使用寿命。",
+    createTime: "2023-12-08 11:00:00"
+  },
+  {
+    id: "18",
+    processId: "GX018",
+    processName: "出厂试验",
+    description:
+      "出厂试验工序对组装完成的设备进行全面测试，确保其性能和安全性符合出厂标准。",
+    createTime: "2023-12-08 11:00:00"
+  },
+  {
+    id: "19",
+    processId: "GX019",
+    processName: "生产配套",
+    description:
+      "生产配套工序为设备生产提供必要的配件和材料，确保生产线的顺利运作。",
+    createTime: "2023-12-08 11:00:00"
+  },
+  {
+    id: "20",
+    processId: "GX020",
+    processName: "生产公共能耗",
+    description:
+      "生产公共能耗工序监测和管理生产过程中所需的公共能源，确保生产效率和资源的合理利用。",
+    createTime: "2023-12-08 11:00:00"
   }
 ]);
 
@@ -1459,7 +1524,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
     productName: "变压器",
     nodes: [
       {
-        nodeId: "1",
+        nodeId: "1", 
         process: {
           id: "9",
           processId: "GX009",
@@ -1528,7 +1593,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
         process: {
           id: "12",
           processId: "GX012",
-          processName: "引线制作",
+          processName: "引线装配",
           description: "引线制作工序通过精密的焊接技术将导线连接到元件上，确保电流传导的稳定性和安全性，常用于电子元件的组装中。",
           createTime: "2023-12-12 11:00:00"
         },
@@ -1545,17 +1610,101 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
         ]
       },
       {
-        nodeId: "5",
+        nodeId: "5",  
         process: {
-          id: "8",
-          processId: "GX008",
-          processName: "装配",
+          id: "13",
+          processId: "GX013",
+          processName: "器身装配",
           description:
-            "在装配工序中，各种机械部件按图纸要求进行组装，确保零部件的精准配合和功能正常，使用自动化装配线以提高生产效率。",
+            "器身装配工序通过精密的机械装配技术，将各个部件组装成完整的器身，确保结构的稳定性和功能的正常运作。",
           createTime: "2023-12-08 11:00:00"
         },
         materials: []
-      }
+      },
+      {
+        nodeId: "6",  
+        process: {
+          id: "14",
+          processId: "GX014",
+          processName: "气箱干燥",
+          description:
+            "气箱干燥工序通过热风循环和抽真空技术，去除气箱内的水分，确保气箱的密封性和使用寿命。",
+          createTime: "2023-12-08 11:00:00"
+        },
+        materials: []
+      },
+      {
+        nodeId: "7",  
+        process: {
+          id: "15",
+          processId: "GX015",
+          processName: "器身压服",
+          description:
+            "器身压服工序通过高压设备对器身进行成型，确保器身的强度和形状符合设计要求。",
+          createTime: "2023-12-08 11:00:00"
+        },
+        materials: []
+      },
+      {
+        nodeId: "8",  
+        process: {
+          id: "16",
+          processId: "GX016",
+          processName: "总装配",
+          description:
+            "总装配工序将所有部件进行最终组装，确保各个部件的配合精度和整体功能的正常运作。",
+          createTime: "2023-12-08 11:00:00"
+        },
+        materials: []
+      },
+      {
+        nodeId: "9",  
+        process: {
+          id: "17",
+          processId: "GX017",
+          processName: "真空注油",
+          description:
+            "真空注油工序通过真空技术将润滑油注入设备内部，确保设备的正常运转和延长使用寿命。",
+          createTime: "2023-12-08 11:00:00"
+        },
+        materials: []
+      },
+      {
+        nodeId: "10",  
+        process: {
+          id: "18",
+          processId: "GX018",
+          processName: "出厂试验",
+          description:
+            "出厂试验工序对组装完成的设备进行全面测试，确保其性能和安全性符合出厂标准。",
+          createTime: "2023-12-08 11:00:00"
+        },
+        materials: []
+      },
+      {
+        nodeId: "11",  
+        process: {
+          id: "19",
+          processId: "GX019",
+          processName: "生产配套",
+          description:
+            "生产配套工序为设备生产提供必要的配件和材料，确保生产线的顺利运作。",
+          createTime: "2023-12-08 11:00:00"
+        },
+        materials: []
+      },
+       {
+        nodeId: "12",  
+        process: {
+          id: "20",
+          processId: "GX020",
+          processName: "生产公共能耗",
+          description:
+            "生产公共能耗工序监测和管理生产过程中所需的公共能源，确保生产效率和资源的合理利用。",
+          createTime: "2023-12-08 11:00:00"
+        },
+        materials: []
+      },
     ]
   }
 ]);
@@ -1571,6 +1720,7 @@ export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
     purpose:
       "找出高压开关柜生产和使用过程中碳排放较高的环节（如金属材料生产、电力消耗、SF₆ 绝缘气体泄漏等），为企业优化生产提供数据支持。",
     productId: "PD001",
+    id: "1",  //查找产品的标识
     productName: "高压开关柜",
     systemBoundary: "",
     functionalUnit: "",
@@ -1586,6 +1736,7 @@ export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
     purpose:
       "找出变压器生产和使用过程中碳排放较高的环节（如金属材料生产、电力消耗、SF₆ 绝缘气体泄漏等），为企业优化生产提供数据支持。",
     productId: "PD008",
+    id: "8",  //查找产品的标识
     productName: "变压器",
     systemBoundary: "",
     functionalUnit: "",
@@ -1595,4 +1746,8 @@ export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
     dataPrinciple: "",
     dataQuality: ""
   }
+]);
+
+// 工艺碳排放清单数据
+export const processCarbonEmissions = ref<ProcessCarbonEmission.ProcessCarbonEmission[]>([
 ]);

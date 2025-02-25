@@ -2,9 +2,9 @@
   <div style="height: 100vh" v-if="isComponentMounted">
     <div class="header">
       <button class="back-button" @click="handleBack">返回</button>
-      <span class="title">工艺流程建模 / {{ materialOrProductName }}</span>
+      <span class="title">内部工艺碳排放清单 / {{ materialOrProductName }}</span>
       <div class="header-buttons">
-        <el-button type="primary" link :icon="CirclePlus" @click="openAllocationWindow">设定分配数据</el-button>
+        <el-button type="primary" link :icon="CirclePlus" @click="openAllocationWindow" v-if="typeId === '2'">设定分配数据</el-button>
         <el-button type="primary" link :icon="Document" @click="save">保存</el-button>
       </div>
     </div>
@@ -413,16 +413,20 @@ const addOutputNode = () => {
 
 const initializeNodesAndEdges = async () => {
   isDataProcessing.value = true;
+  const containerWidth = window.innerWidth;
+  const nodeSpacing = 200;
+  const startX = containerWidth * 0.4;
+
   try {
     if (typeId === "2") {
       // 从 processNodeList 获取产品对应的工艺节点数据
       const processData = processNodeList.value.find(item => item.productId === id);
       // 检查是否存在工艺节点数据，以及是否所有节点都有 order
-      if (!processData || !processData.nodes || processData.nodes.length === 0 || processData.nodes.every(node => node.order === undefined)) {
-        ElMessage({
-          type: "warning",
-          message: "对象未在基础数据管理中完成工艺建模"
-        });
+      if (!processData || processData.nodes.every(node => node.order === undefined)) {
+        // ElMessage({
+        //   type: "warning",
+        //   message: "对象未在基础数据管理中完成工艺建模"
+        // });
         return;
       }
 
@@ -431,15 +435,6 @@ const initializeNodesAndEdges = async () => {
       if (sortedNodes.length === 0) {
         return;
       }
-
-      // 计算节点的初始位置
-      const containerWidth = window.innerWidth;
-      // const containerHeight = window.innerHeight;
-      const nodeSpacing = 200; // 节点之间的垂直间距
-
-      // 计算起始位置，使节点位于容器中心偏右
-      const startX = containerWidth * 0.4; // 从容器40%宽度处开始
-      // const startY = (containerHeight - (sortedNodes.length - 1) * nodeSpacing) / 2;
 
       const newNodes: Node[] = sortedNodes.map((node, index) => {
         console.log(`创建工艺节点: ${node.process.processName}`);
@@ -482,17 +477,114 @@ const initializeNodesAndEdges = async () => {
 
       nodes.value = newNodes;
       edges.value = newEdges;
+    } else if (typeId === "0") {
+      if (projectId === "2") {
+        // 变压器特殊处理：获取第5到第12个节点
+        const transformerProcess = processNodeList.value.find(item => item.productId === "8");
+        
+        if (!transformerProcess) {
+          ElMessage({
+            type: "warning",
+            message: "未找到变压器工艺节点"
+          });
+          return;
+        }
+
+        // 获取第5到第12个节点
+        const selectedNodes = transformerProcess.nodes
+          .filter(node => {
+            const nodeIdNum = parseInt(node.nodeId);
+            return nodeIdNum >= 5 && nodeIdNum <= 12;
+          })
+          .sort((a, b) => parseInt(a.nodeId) - parseInt(b.nodeId));
+
+        if (selectedNodes.length === 0) {
+          ElMessage({
+            type: "warning",
+            message: "未找到指定范围的工艺节点"
+          });
+          return;
+        }
+
+        // 创建节点
+        const newNodes: Node[] = selectedNodes.map((node, index) => ({
+          id: (index + 1).toString(),
+          type: "default",
+          data: {
+            id: node.process.id,
+            label: node.process.processName,
+            toolbarPosition: Position.Bottom,
+            processId: node.process.processId,
+            description: node.process.description,
+            createTime: node.process.createTime
+          },
+          position: {
+            x: startX,
+            y: index * nodeSpacing + 50
+          }
+        }));
+
+        // 生成边
+        const newEdges: Edge[] = newNodes.slice(0, -1).map((_, index) => ({
+          id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
+          source: newNodes[index].id,
+          target: newNodes[index + 1].id,
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: "#999999"
+          },
+          style: {
+            stroke: "#999999",
+            strokeWidth: 1
+          },
+          sourceHandle: "bottom",
+          targetHandle: "top"
+        }));
+
+        nodes.value = newNodes;
+        edges.value = newEdges;
+      } else {
+        // 保持原有的装配节点逻辑不变
+        const allProcessNodes = processNodeList.value.flatMap(product => product.nodes);
+        const assemblyNode = allProcessNodes.find(node => node.process.processName === "装配");
+
+        if (!assemblyNode) {
+          ElMessage({
+            type: "warning",
+            message: "未找到装配工艺节点"
+          });
+          return;
+        }
+
+        nodes.value = [{
+          id: "1",
+          type: "default",
+          data: {
+            id: assemblyNode.process.id,
+            label: assemblyNode.process.processName,
+            toolbarPosition: Position.Bottom,
+            processId: assemblyNode.process.processId,
+            description: assemblyNode.process.description,
+            createTime: assemblyNode.process.createTime
+          },
+          position: {
+            x: startX,
+            y: nodeSpacing + 50
+          }
+        }];
+        edges.value = [];
+      }
     } else {
-      // 原有逻辑，用于处理非产品类型
+      // 原有的物料工艺建模逻辑保持不变
       if (!processIds.value || processIds.value.length === 0) {
-        ElMessage({
-          type: "warning",
-          message: "对象未在基础数据管理中完成工艺建模"
-        });
+        // ElMessage({
+        //   type: "warning",
+        //   message: "对象未在基础数据管理中完成工艺建模"
+        // });
         return;
       }
 
-      console.log("开始初始化节点和边...");
+      console.log("物料——————开始初始化节点和边...");
       console.log("当前 processIds:", processIds.value);
 
       let nodeIdCounter = 1;
@@ -514,7 +606,10 @@ const initializeNodesAndEdges = async () => {
             description: process ? process.description : "",
             createTime: process ? process.createTime : ""
           },
-          position: { x: 250, y: index * 200 }
+           position: {
+            x: startX,
+            y: index * nodeSpacing + 50
+          }
         };
       });
 
@@ -538,11 +633,16 @@ const initializeNodesAndEdges = async () => {
       nodes.value = newNodes;
       edges.value = newEdges;
     }
-
+    let key;
     // 先从 localStorage 中查找流程图数据
-    const key = `flowChart_${projectId}_${typeId}`;
+    if (typeId === "2"||typeId==="0") {
+      key = `flowChart_${projectId}_${typeId}`;
+    } else {
+      key = `flowChart_${projectId}_${typeId}_${id}`;
+    }
     const savedFlowChart = localStorage.getItem(key);
     let existingFlowChart;
+    console.log("savedFlowChart", savedFlowChart);
 
     if (savedFlowChart) {
       // 如果找到本地存储的数据，使用localstorage
@@ -1051,9 +1151,14 @@ const save = () => {
     } else {
       flowChartList.value.push(flowChartData as FlowChart.ResFlowChart);
     }
-
+    
+    let key;
     // 保存当前流程图数据到 localStorage
-    const key = `flowChart_${projectId}_${typeId}`;
+    if (typeId === "2" || typeId === "0") {
+      key = `flowChart_${projectId}_${typeId}`;
+    } else {
+      key = `flowChart_${projectId}_${typeId}_${id}`;
+    }
     localStorage.setItem(key, JSON.stringify(flowChartData));
     ElMessage({
       type: "success",

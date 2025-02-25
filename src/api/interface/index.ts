@@ -369,6 +369,8 @@ export namespace PurposeScope {
     purpose: string;
     /** 产品编号 */
     productId: string;
+    /** 产品标识 */
+    id: string;
     /** 产品名称 */
     productName: string;
     /** 系统边界 */
@@ -430,5 +432,44 @@ export namespace User {
     id: string;
     name: string;
     children?: ResDepartment[];
+  }
+}
+
+// 工艺碳排放清单模块
+export namespace ProcessCarbonEmission {
+  // 输入节点的碳排放数据
+  export interface FlowChartNode {
+    nodeId: string; // 流程图节点ID
+    process: Process.ResProcess; // 工艺流程数据
+    equipmentName: string; // 设备名称
+    inputNodes: InputNode[]; // 输入类型的节点信息
+    outputNodes: OutputNode[]; // 输出类型的节点信息
+  }
+
+  // 输入类型的节点
+  export interface InputNode {
+    inputConsumption: number; // 输入消耗量
+    inputUnit: number; // 输入单位
+    inputType: number; // 输入类型（水电气油）
+    XLocation: number;
+    YLocation: number;
+    inputPCF?: number;
+  }
+
+  // 输出类型的节点
+  export interface OutputNode {
+    outputName: string; // 输出名称
+    outputType: number; // 输出类型（固液气）
+    outputConsumption: number; // 输出消耗量
+    outputUnit: number; // 输出单位
+    XLocation: number;
+    YLocation: number;
+    outputPCF?: number;
+  }
+  // 工艺碳排放清单主结构
+  export interface ProcessCarbonEmission {
+    projectId: string; // 项目ID
+    objectId: string; // 对象ID
+    nodes: FlowChartNode[]; // 节点列表
   }
 }
