@@ -277,12 +277,27 @@
           },
           "children": [
             {
+              "path": "/lca/inventory/activityList/:projectId",
+              "name": "activityList",
+              "component": "/lca/inventory/activityList",
+              "meta": {
+                "icon": "Menu",
+                "title": "产品碳排放源分析",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
               "path": "/lca/inventory/structureTree/:projectId",
               "name": "structureTree",
               "component": "/lca/inventory/structureTree",
               "meta": {
                 "icon": "Menu",
-                "title": "外购部件PCF请求",
+                "title": "外购零部件碳排放值收集",
                 "activeMenu": "/lca/inventory",
                 "isLink": "",
                 "isHide": true,

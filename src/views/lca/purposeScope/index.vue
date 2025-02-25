@@ -179,7 +179,7 @@ const handleNext = async () => {
     // 保存到 localStorage
     localStorage.setItem(`purposeScopeData_${formData.value.projectId}`, JSON.stringify(formData.value));
     // 跳转到清单分析界面
-    router.push(`/lca/inventory/structureTree/${formData.value.projectId}`);
+    router.push(`/lca/inventory/activityList/${formData.value.projectId}`);
   } catch (error) {
     ElMessage({
       type: "error",

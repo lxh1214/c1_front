@@ -2,7 +2,7 @@
   <div style="height: 100vh" v-if="isComponentMounted">
     <div class="header">
       <button class="back-button" @click="handleBack">返回</button>
-      <span class="title">内部工艺碳排放清单 / {{ materialOrProductName }}</span>
+      <span class="title">产品生产装配碳排放值收集 / {{ materialOrProductName }}</span>
       <div class="header-buttons">
         <el-button type="primary" link :icon="CirclePlus" @click="openAllocationWindow" v-if="typeId === '2'">设定分配数据</el-button>
         <el-button type="primary" link :icon="Document" @click="save">保存</el-button>

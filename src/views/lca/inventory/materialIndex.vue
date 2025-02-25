@@ -3,7 +3,7 @@
     <div class="header">
       <button class="nav-button" @click="goToPreviousStep">上一步</button>
       <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === 1 }]">
+        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === 2 }]">
           {{ step }}
         </div>
       </div>
@@ -105,7 +105,7 @@ const filterData = [
   }
 ];
 
-const steps = ["外购部件PCF", "内部工艺碳排放清单"];
+const steps = ["产品碳排放源分析","外购零部件碳排放值收集", "产品生产装配碳排放值收集"];
 
 // 上一步
 const goToPreviousStep = () => {
