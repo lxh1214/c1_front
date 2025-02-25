@@ -3,7 +3,7 @@
     <ProTable ref="proTable" title="产品列表" :columns="columns" :data="fetchedproductList_out">
       <!-- 表格 header 按钮 -->
       <template #tableHeader="scope">
-        <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增产品</el-button>
+        <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic(userName, '新增')">新增产品</el-button>
         <el-button type="danger" :icon="Delete" plain @click="batchDelete(scope.selectedListIds)" :disabled="!scope.isSelected">
           批量删除产品
         </el-button>
@@ -15,17 +15,17 @@
       <template #operation="scope">
         <el-button type="primary" link :icon="Setting" @click="toDetail_structure(scope.row)">产品结构</el-button>
         <el-button type="primary" link :icon="EditPen" @click="handleProcessClick(scope.row)">工艺流程</el-button>
-        <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic(userName, '编辑', scope.row)">编辑</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
-    <ProductDrawer ref="drawerRef" />
+    <ProductDrawer ref="drawerRef" @submit="handleSubmit" />
     <ImportExcel ref="dialogRef" />
   </div>
 </template>
 
 <script setup lang="ts" name="useProTable">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { Product } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
@@ -34,7 +34,7 @@ import { CirclePlus, Delete, EditPen, Setting } from "@element-plus/icons-vue";
 import { productList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { useRouter } from "vue-router";
-import { getProductListData } from "@/utils/localStorageHandler";
+import { getProductListData, setProductListData } from "@/utils/localStorageHandler";
 import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
 const router = useRouter();
 const proTable = ref<ProTableInstance>();
@@ -42,7 +42,9 @@ const proTable = ref<ProTableInstance>();
 /**实际使用的产品列表 */
 const fetchedProductList = ref<Partial<Product.ResProduct>[]>([]);
 /**展示用的产品列表 */
-const fetchedproductList_out = ref<Partial<Product.ResProduct>[]>([]);
+const fetchedproductList_out = computed(() => {
+  return fetchedProductList.value.filter(item => item.owner === userName.value);
+});
 /**当前用户信息 */
 const userName = ref("");
 /**打开详细结构信息 */
@@ -65,7 +67,6 @@ onMounted(() => {
     userName.value = userInfo.userName;
   }
   fetchedProductList.value = getProductListData();
-  fetchedproductList_out.value = fetchedProductList.value.filter(item => item.owner === userName.value);
 });
 // 表格配置项
 const columns: ColumnProps<Product.ResProduct>[] = [
@@ -109,10 +110,11 @@ const deleteAccount = async (params: Product.ResProduct) => {
   })
     .then(() => {
       // 行索引
-      const index = productList.value.findIndex(item => item.id === params.id);
+      const index = fetchedProductList.value.findIndex(item => item.id === params.id);
       if (index !== -1) {
         // 删除指定的行
-        productList.value.splice(index, 1);
+        fetchedProductList.value.splice(index, 1);
+        setProductListData(fetchedProductList.value);
         ElMessage({
           type: "success",
           message: "删除产品成功!"
@@ -152,13 +154,19 @@ const batchDelete = async (ids: string[]) => {
 const drawerRef = ref<InstanceType<typeof ProductDrawer> | null>(null);
 
 // 静态方法（操作静态数组）
-const openDrawerStatic = (title: string, row: Partial<Product.ResProduct> = {}) => {
+const openDrawerStatic = (owner: string, title: string, row: Partial<Product.ResProduct> = {}) => {
   // 定义静态操作
   const params = {
+    owner,
     title,
     isView: title === "查看",
     row: { ...row } // 静态模式下仅操作此行数据
   };
   drawerRef.value?.acceptParams(params);
+};
+
+const handleSubmit = () => {
+  console.log("提交数据");
+  fetchedProductList.value = getProductListData();
 };
 </script>

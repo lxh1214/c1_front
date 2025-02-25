@@ -70,7 +70,7 @@
 
 <script lang="tsx" setup name="useProtable">
 import { onMounted, ref } from "vue";
-import { VueFlow, type Node, type Edge } from "@vue-flow/core";
+import { VueFlow, type Node, type Edge, MarkerType } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
 import { Product, ProductTree, Project, PCFrequest } from "@/api/interface";
 import { materialList, MPpairList } from "@/assets/mock/mockData";
@@ -227,7 +227,7 @@ function handleMemo(memo: any) {
       endUser: "user",
       projectId: currentProjectId as string,
       MPpairId: MP.id,
-      requestTime: "2022-01-01"
+      requestTime: "2022-01-01——2022-05-01"
     });
     // 修改按钮状态
     let temp = memos.value.find(item => item.materialId === memo.materialId);
@@ -346,13 +346,16 @@ const initializeNodesAndEdges = () => {
         return {
           id: (index + 1).toString(),
           source: "1",
-          target: findNodeById(unitnode.target)?.id || ""
+          target: findNodeById(unitnode.target)?.id || "",
+          markerEnd: MarkerType.ArrowClosed
         };
       else {
         return {
           id: (index + 1).toString(),
           source: findNodeById(unitnode.source)?.id || "",
-          target: findNodeById(unitnode.target)?.id || ""
+          target: findNodeById(unitnode.target)?.id || "",
+          type: "button",
+          markerEnd: MarkerType.ArrowClosed
         };
       }
     }) || [];

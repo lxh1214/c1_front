@@ -36,33 +36,39 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref, onMounted, computed } from "vue";
+<script setup lang="ts" name="useProtable">
+import { ref, onMounted, computed, watch, nextTick } from "vue";
 import * as echarts from "echarts";
 import { useEcharts } from "@/hooks/useEcharts";
-import { materialList, flowChartList } from "@/assets/mock/mockData";
-import { FlowChart, Project } from "@/api/interface";
+import { materialList } from "@/assets/mock/mockData";
+import { Project } from "@/api/interface";
 import { getProjectData } from "@/utils/localStorageHandler";
+import { useRoute } from "vue-router";
+
+const route = useRoute();
+const projectId = route.params.projectId;
 const echarts1Ref = ref<HTMLElement>();
 const echarts2Ref = ref<HTMLElement>();
 const echarts3Ref = ref<HTMLElement>();
-const currentProjectId = "1";
-// 挂载函数
-onMounted(() => {
-  // 初始化项目
-  fetchedProjectList.value = getProjectData();
-  // 初始化图表
-  initChart_outMaterial();
-  initChart_inAndOut();
-  initChart_Process();
-});
 /**实际使用的项目列表 */
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
-const project = computed(() => fetchedProjectList.value.find(item => item.id === currentProjectId));
-const processData = ref<FlowChart.FlowChartNode[]>([]);
-// 存储每个输入节点的碳足迹值
-const nodeCFMap = ref(new Map<string, number>());
-// 计算每个工艺的总碳足迹
+const project = computed(() => fetchedProjectList.value.find(item => item.id === projectId));
+
+// 计算 `processTotalCF`
+const processTotalCF = computed(() => {
+  const key = `processData_${projectId}`;
+  // 尝试从缓存中获取数据
+  const savedData = localStorage.getItem(key);
+  if (savedData) {
+    // 如果缓存中有数据，直接返回
+    return JSON.parse(savedData);
+  } else {
+    console.error("工艺数据未找到");
+    return [];
+  }
+});
+
+// 计算外购材料的碳足迹
 const PCFs_outMaterial = computed(() => {
   if (project.value && project.value.outPCFs) {
     return project.value.outPCFs.map(out => {
@@ -78,10 +84,32 @@ const PCFs_outMaterial = computed(() => {
   }
 });
 
+// 挂载函数
+onMounted(async () => {
+  // 初始化项目
+  fetchedProjectList.value = getProjectData();
+  await nextTick(); // 确保数据加载完成
+  initChart_outMaterial();
+  initChart_inAndOut();
+  initChart_Process();
+});
+
+// 监听 fetchedProjectList 的变化并更新图表
+watch(
+  () => fetchedProjectList.value,
+  newVal => {
+    if (newVal.length > 0) {
+      initChart_outMaterial();
+      initChart_inAndOut();
+      initChart_Process();
+    }
+  },
+  { immediate: true }
+);
+
 // 计算PCF最高的材料名称
 const highPCFMaterial = computed(() => {
   if (PCFs_outMaterial.value.length === 0) return { materialName: "未知", PCF: 0 };
-
   return PCFs_outMaterial.value.reduce((max, current) => (current.PCF > max.PCF ? current : max), PCFs_outMaterial.value[0]);
 });
 
@@ -89,61 +117,25 @@ const highPCFMaterial = computed(() => {
 const highPCFMaterialName = computed(() => highPCFMaterial.value.materialName);
 const highPCFValue = computed(() => highPCFMaterial.value.PCF);
 
-// 计算所有材料PCF的总和
+// 计算所有外购材料PCF的总和
 const totalPCFValue = computed(() => {
   return PCFs_outMaterial.value.reduce((sum, current) => sum + current.PCF, 0);
 });
-const tempData = 133.2;
+
+// 计算所有内部流程PCF的总和
+const totalProcessValue = computed(() => {
+  return processTotalCF.value.reduce((sum, current) => sum + current.value, 0);
+});
+
 /**内部工艺与外部材料PCF比较 */
 const comparePCF = computed(() => {
-  if (totalPCFValue.value > tempData) {
+  if (totalPCFValue.value > totalProcessValue.value) {
     return "外购材料的碳排放更大";
-  } else if (totalPCFValue.value < tempData) {
+  } else if (totalPCFValue.value < totalProcessValue.value) {
     return "内部工艺的碳排放更大";
   } else {
     return "外购材料和内部工艺的碳排放相等";
   }
-});
-
-/**单位流程数据 */
-// 先从 localStorage 中查找流程图数据
-const key = `flowChart_${project.value?.id}_2_1`;
-const savedFlowChart = localStorage.getItem(key);
-
-if (savedFlowChart) {
-  // 如果找到本地存储的数据，直接使用
-  const flowChartData = JSON.parse(savedFlowChart);
-  processData.value = flowChartData.nodes;
-  console.log("从 localStorage 加载流程图数据:", processData.value);
-} else {
-  // 如果没有找到本地存储的数据，从 flowChartList 中查找
-  const productFlowChart = flowChartList.value.find(flow => flow.projectId === project.value?.id && flow.objectType === "2");
-
-  if (productFlowChart && productFlowChart.nodes) {
-    processData.value = productFlowChart.nodes;
-    console.log("从 flowChartList 加载节点数据:", processData.value);
-  } else {
-    console.warn("未找到匹配的流程图数据");
-  }
-}
-
-// 获取或生成节点的碳足迹值
-const getNodeCF = (nodeId: string) => {
-  if (!nodeCFMap.value.has(nodeId)) {
-    nodeCFMap.value.set(nodeId, Number((Math.random() * 100 + 100).toFixed(2)));
-  }
-  return nodeCFMap.value.get(nodeId);
-};
-const processTotalCF = computed(() => {
-  return processData.value.map((process: { inputNodes: any[]; process: { processName: any } }) => {
-    const inputCFs = process.inputNodes.map(input => getNodeCF(input.inputType) || 0);
-    const total = inputCFs.reduce((sum: number, cf: number) => sum + cf, 0);
-    console.log("name:", process.process.processName, "value:", Number(total.toFixed(2)));
-    return {
-      name: process.process.processName,
-      value: Number(total.toFixed(2))
-    };
-  });
 });
 
 /**初始化图表_外购材料 */
@@ -159,7 +151,7 @@ const initChart_outMaterial = () => {
     },
     grid: {
       left: "3%",
-      right: "4%",
+      right: "10%",
       bottom: "15%",
       containLabel: true
     },
@@ -211,7 +203,7 @@ const initChart_inAndOut = () => {
   // 数据来源
   const pieData = [
     { name: "外购材料", value: totalPCFValue.value },
-    { name: "内部工艺", value: tempData }
+    { name: "内部工艺", value: totalProcessValue.value }
   ];
 
   const option = {
@@ -256,7 +248,7 @@ const initChart_Process = () => {
     },
     grid: {
       left: "3%",
-      right: "4%",
+      right: "10%",
       bottom: "15%",
       containLabel: true
     },

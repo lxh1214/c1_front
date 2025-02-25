@@ -58,7 +58,7 @@ const totalEnergyData = computed(() => {
   result.push({ name: "材料名称", value: totalEnergy[0].materialName });
   result.push({ name: "材料供应方", value: totalEnergy[0].owner });
   result.push({ name: "创建时间", value: totalEnergy[0].createTime });
-  result.push({ name: "PCF值", value: currentPCF.value.PCF });
+  result.push({ name: "PCF值", value: currentPCF.value.PCF + " kgCO₂eq" });
   return result;
 });
 

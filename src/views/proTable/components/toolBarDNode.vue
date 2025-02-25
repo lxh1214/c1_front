@@ -28,7 +28,7 @@ const actions = ["添加输入", "添加输出", "查看详情"];
     </button>
   </NodeToolbar>
   <div style="display: flex; align-items: center">
-    <span class="index">{{ id}}</span>
+    <span class="index">{{ id }}</span>
     {{ data.label }}
   </div>
   <Handle type="target" :position="Position.Top" id="top" style="opacity: 0" />

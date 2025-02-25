@@ -36,14 +36,19 @@ import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialP from "@/views/proTable/components/MaterialP.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import { materialType } from "@/utils/serviceDict";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
 import { getPurchased, purchasedList } from "@/utils/materialUtils";
+import { useTabsStore } from "@/stores/modules/tabs";
 
 const router = useRouter();
+const route = useRoute();
+const tabStore = useTabsStore();
 const filterResult = ref({ state: "2" });
 const changeFilter = (val: typeof filterResult.value) => {
   filterResult.value = val;
   if (val.state === "1") {
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     router.push({
       path: "/basicData/productConfig/material"
     });

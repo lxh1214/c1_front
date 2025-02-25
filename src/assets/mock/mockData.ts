@@ -475,7 +475,7 @@ export const supplierList = ref<Partial<Supplier.ResSupplier>[]>([
   {
     id: "6",
     supplierLicense: "94120000ODZGDNL4",
-    supplierName: "永济钢铁回收处理厂",
+    supplierName: "灯具生产厂",
     contactName: "张明",
     contactEmail: "89227243@qq.com",
     contactPhone: "13478546211",
