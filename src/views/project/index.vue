@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="项目列表" :columns="columns" :data="fetchedProjectList">
+    <ProTable ref="proTable" title="项目列表" :columns="columns" :data="fetchedProjectList_out">
       <!-- 表格 header 按钮 -->
       <template #tableHeader="scope">
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增项目</el-button>
@@ -14,6 +14,7 @@
       </template>
       <template #operation="scope">
         <el-button type="primary" link :icon="EditPen" @click="openAnalysis(scope.row)">清单分析</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="openResult(scope.row)">结果展示</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
@@ -23,7 +24,7 @@
 </template>
 
 <script setup lang="tsx" name="useProTable">
-import { onMounted, ref } from "vue";
+import { onMounted, ref, computed } from "vue";
 import { Supplier, Project, Product } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
@@ -38,6 +39,10 @@ import { useRouter } from "vue-router";
 const router = useRouter();
 /**实际使用的项目列表 */
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
+/**展示用的产品列表 */
+const fetchedProjectList_out = computed(() => {
+  return fetchedProjectList.value.filter(item => item.userName === userName.value);
+});
 /**实际使用的产品列表 */
 const fetchedProductList = ref<Partial<Product.ResProduct>[]>([]);
 /**当前用户 */
@@ -151,5 +156,9 @@ const openDrawerStatic = (title: string, row: Partial<Supplier.ResSupplier> = {}
     row: { ...row } // 静态模式下仅操作此行数据
   };
   drawerRef.value?.acceptParams(params);
+};
+
+const openResult = (row: Partial<Project.ResProject> = {}) => {
+  router.push(`/lca/impact/dataResults/${row.id}`);
 };
 </script>

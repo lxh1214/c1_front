@@ -48,6 +48,19 @@
         <template #node-productNode_outBuy1="props">
           <productNode_outBuy1 :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
         </template>
+        <template #edge-button="buttonEdgeProps">
+          <EdgeWithButton
+            :id="buttonEdgeProps.id"
+            :source-x="buttonEdgeProps.sourceX"
+            :source-y="buttonEdgeProps.sourceY"
+            :target-x="buttonEdgeProps.targetX"
+            :target-y="buttonEdgeProps.targetY"
+            :source-position="buttonEdgeProps.sourcePosition"
+            :target-position="buttonEdgeProps.targetPosition"
+            :marker-end="buttonEdgeProps.markerEnd"
+            :style="buttonEdgeProps.style"
+          />
+        </template>
       </VueFlow>
     </div>
   </div>
@@ -55,7 +68,7 @@
 
 <script lang="ts" setup>
 import { onMounted, ref } from "vue";
-import { VueFlow, type Node, type Edge, useVueFlow } from "@vue-flow/core";
+import { VueFlow, type Node, type Edge, useVueFlow, MarkerType } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
 import { Product, ProductTree } from "@/api/interface";
 import { materialList } from "@/assets/mock/mockData";
@@ -70,6 +83,7 @@ import Structure_Information from "./components/structure_Information.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { CirclePlus, Document } from "@element-plus/icons-vue";
 import { getProductListData, getProductTreeData, setProductTreeData } from "@/utils/localStorageHandler";
+import EdgeWithButton from "./components/EdgeWithButton.vue";
 const { addEdges } = useVueFlow();
 
 const route = useRoute();
@@ -369,13 +383,17 @@ const initializeNodesAndEdges = () => {
         return {
           id: (index + 1).toString(),
           source: "1",
-          target: findNodeById(unitnode.target)?.id || ""
+          target: findNodeById(unitnode.target)?.id || "",
+          type: "button",
+          markerEnd: MarkerType.ArrowClosed
         };
       else {
         return {
           id: (index + 1).toString(),
           source: findNodeById(unitnode.source)?.id || "",
-          target: findNodeById(unitnode.target)?.id || ""
+          target: findNodeById(unitnode.target)?.id || "",
+          type: "button",
+          markerEnd: MarkerType.ArrowClosed
         };
       }
     }) || [];

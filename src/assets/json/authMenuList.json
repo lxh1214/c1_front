@@ -228,7 +228,7 @@
         "title": "项目管理",
         "isLink": "",
         "isHide": false,
-        "isFull": false,
+        "isFull": false,                                      
         "isAffix": true,
         "isKeepAlive": true
       }
@@ -386,7 +386,7 @@
           ]
         },
         {
-          "path": "/lca/interpretation",
+          "path": "/lca/interpretation/:projectId",
           "name": "interpretation",
           "component": "/lca/interpretation/index",
           "meta": {

@@ -23,7 +23,7 @@ import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { Close, Check } from "@element-plus/icons-vue";
-import { productList, MPpairList, materialList } from "@/assets/mock/mockData";
+import { productList, MPpairList, materialList, userList, supplierList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { getPCFrequestListData, setPCFrequestListData, getProjectData, setProjectData } from "@/utils/localStorageHandler";
 import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
@@ -60,22 +60,6 @@ const PCFrequestList_out = computed(() => {
 const columns: ColumnProps<PCFrequest.ResPCFrequest>[] = [
   { type: "selection", fixed: "left", width: 80 }, // 多选列
   {
-    prop: "startUser",
-    label: "发起用户名称",
-    search: { el: "input" } // 搜索框
-  },
-  {
-    prop: "requestTime",
-    label: "申请时间",
-    width: 180,
-    search: {
-      el: "date-picker", // 日期选择器
-      span: 2,
-      props: { type: "datetimerange", valueFormat: "YYYY-MM-DD HH:mm:ss" }, // 配置为时间区间
-      defaultValue: ["2023-01-01 00:00:00", "2023-12-31 23:59:59"]
-    }
-  },
-  {
     prop: "MPpairId",
     label: "申请PCF产品",
     width: 180,
@@ -89,7 +73,59 @@ const columns: ColumnProps<PCFrequest.ResPCFrequest>[] = [
       return "MPpair异常"; // 确保返回一个字符串
     }
   },
-  { prop: "operation", label: "操作", fixed: "right", width: 400 } // 操作列
+  {
+    prop: "startUser",
+    label: "所属单位",
+    search: { el: "input" }, // 搜索框
+    render: row => {
+      // 根据 productId 查找产品名称
+      const user = userList.value.find(item => item.userName === row.row.startUser);
+      if (user) {
+        const product = supplierList.value.find(item => item.id === user.companyID);
+        return product ? product.supplierName || "单位信息显示异常" : "未找到单位"; // 确保返回一个字符串
+      }
+      return "MPpair异常"; // 确保返回一个字符串
+    }
+  },
+  {
+    prop: "startUser",
+    label: "联系人",
+    render: row => {
+      // 根据 productId 查找产品名称
+      const user = userList.value.find(item => item.userName === row.row.startUser);
+      if (user) {
+        const product = supplierList.value.find(item => item.id === user.companyID);
+        return product ? product.contactName || "信息显示异常" : "未找到"; // 确保返回一个字符串
+      }
+      return "MPpair异常"; // 确保返回一个字符串
+    }
+  },
+  {
+    prop: "startUser",
+    label: "联系方式",
+    search: { el: "input" }, // 搜索框
+    render: row => {
+      // 根据 productId 查找产品名称
+      const user = userList.value.find(item => item.userName === row.row.startUser);
+      if (user) {
+        const product = supplierList.value.find(item => item.id === user.companyID);
+        return product ? product.contactPhone || "单位信息显示异常" : "未找到单位"; // 确保返回一个字符串
+      }
+      return "MPpair异常"; // 确保返回一个字符串
+    }
+  },
+  {
+    prop: "requestTime",
+    label: "计算时间",
+    width: 400,
+    search: {
+      el: "date-picker", // 日期选择器
+      span: 2,
+      props: { type: "datetimerange", valueFormat: "YYYY-MM-DD HH:mm:ss" }, // 配置为时间区间
+      defaultValue: ["2023-01-01 00:00:00", "2023-12-31 23:59:59"]
+    }
+  },
+  { prop: "operation", label: "操作", fixed: "right", width: 200 } // 操作列
 ];
 
 function handleSubmit(data: number, row: any) {

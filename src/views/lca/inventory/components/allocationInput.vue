@@ -69,8 +69,11 @@
           <el-tab-pane v-for="tab in visibleTabs" :key="tab.name" :label="tab.label" :name="tab.name">
             <div class="table-actions">
               <el-button
-                v-if="tab.name !== 'equipment' && tab.name !== 'process' && 
-                     (tab.name !== 'organization' || tableData[tab.name].length === 0)"
+                v-if="
+                  tab.name !== 'equipment' &&
+                  tab.name !== 'process' &&
+                  (tab.name !== 'organization' || tableData[tab.name].length === 0)
+                "
                 type="primary"
                 link
                 :icon="CirclePlus"
@@ -514,7 +517,7 @@ const nextStep = () => {
 
   // 初始化工艺层数据 - 只包含有 order 值的工艺
   tableData.value.process = nodes
-    .filter(node => node.order !== undefined)  // 过滤掉 order 为 undefined 的工艺
+    .filter(node => node.order !== undefined) // 过滤掉 order 为 undefined 的工艺
     .map(node => ({
       processName: node.process.processName,
       equipment: node.equipment?.equipmentName || "",
@@ -537,8 +540,8 @@ const saveData = () => {
     ElMessage({
       type: "warning",
       message: "请至少填写一条总能耗数据",
-      offset: 0,  // 设置距离顶部的偏移量为0
-      zIndex: 20001  // 确保消息显示在最上层
+      offset: 0, // 设置距离顶部的偏移量为0
+      zIndex: 20001 // 确保消息显示在最上层
     });
     activeTab.value = "total";
     return;

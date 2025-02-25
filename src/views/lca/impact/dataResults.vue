@@ -7,7 +7,6 @@
           {{ step }}
         </div>
       </div>
-      <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
 
     <!-- 添加产品信息和碳足迹容器 -->
@@ -148,11 +147,145 @@
       </el-table>
     </div>
 
+    <div class="table-container">
+      <div class="table-header">
+        <span class="table-title">工艺流程清单</span>
+      </div>
+      <el-table :data="processData" style="width: 100%" border>
+        <!-- 单元过程 -->
+        <el-table-column prop="process.processName" label="单元过程名称" width="220" fixed="left">
+          <template #default="{ row }">
+            <div class="process-cell">
+              <el-icon><Operation /></el-icon>
+              <span>{{ row.process.processName || "-" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 所属设备 -->
+        <el-table-column prop="equipmentName" label="所属设备" width="220">
+          <template #default="{ row }">
+            <div class="equipment-cell">
+              <el-icon><Monitor /></el-icon>
+              <span>{{ row.equipmentName || "-" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 输入/输出类型 -->
+        <el-table-column label="输入/输出" width="220">
+          <template #default="{ row }">
+            <div class="io-type">
+              <template v-if="row.inputNodes && row.inputNodes.length">
+                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="io-wrapper">
+                  <div class="io-item input">
+                    <span>输入</span>
+                  </div>
+                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
+                </div>
+              </template>
+              <template v-if="row.outputNodes && row.outputNodes.length">
+                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="io-wrapper">
+                  <div class="io-item output">
+                    <span>输出</span>
+                  </div>
+                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 碳排放源 -->
+        <el-table-column label="碳排放源" min-width="220">
+          <template #default="{ row }">
+            <div class="emission-sources">
+              <template v-if="row.inputNodes && row.inputNodes.length">
+                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="source-wrapper">
+                  <span class="source-type">{{ getEmissionSourceLabel(input.inputType) || "-" }}</span>
+                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
+                </div>
+              </template>
+              <template v-if="row.outputNodes && row.outputNodes.length">
+                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="source-wrapper">
+                  <span class="source-type">{{ output.outputName || "-" }}</span>
+                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 用量 -->
+        <el-table-column label="用量" min-width="220">
+          <template #default="{ row }">
+            <div class="consumption-wrapper">
+              <template v-if="row.inputNodes && row.inputNodes.length">
+                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="consumption-container">
+                  <div class="consumption-item">
+                    <span class="amount">{{ input.inputConsumption || "-" }}</span>
+                    <span class="unit">{{ getUnitLabel(input.inputUnit) || "-" }}</span>
+                  </div>
+                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
+                </div>
+              </template>
+              <template v-if="row.outputNodes && row.outputNodes.length">
+                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="consumption-container">
+                  <div class="consumption-item">
+                    <span class="amount">{{ output.outputConsumption || "-" }}</span>
+                    <span class="unit">{{ getUnitLabel(output.outputUnit) || "-" }}</span>
+                  </div>
+                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 碳足迹 -->
+        <el-table-column label="碳足迹" min-width="220">
+          <template #default="{ row }">
+            <div class="consumption-wrapper">
+              <template v-if="row.inputNodes && row.inputNodes.length">
+                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="consumption-container">
+                  <div class="consumption-item">
+                    <span class="amount">{{ getNodeCF(input) }}</span>
+                    <span class="unit">kgCO2eq</span>
+                  </div>
+                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
+                </div>
+              </template>
+              <template v-if="row.outputNodes && row.outputNodes.length">
+                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="consumption-container">
+                  <div class="consumption-item">
+                    <span class="amount">{{ getNodeCF(output) }}</span>
+                    <span class="unit">kgCO2eq</span>
+                  </div>
+                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+
     <div class="table-container" style="margin-top: 20px">
+      <!-- 单元过程碳排放值 -->
       <div class="table-header">
         <span class="table-title">单元过程碳排放值</span>
       </div>
-      <div ref="echartsRef" class="echarts"></div>
+      <div ref="echartsRef_Process" class="echarts"></div>
+      <!-- 内外比例碳排放值 -->
+      <div class="table-header">
+        <span class="table-title">内外碳排放值对比</span>
+      </div>
+      <div ref="echartsRef_InandOut" class="echarts"></div>
+      <!-- 外购材料碳排放值对比 -->
+      <div class="table-header">
+        <span class="table-title">外购碳排放值对比</span>
+      </div>
+      <div ref="echartsRef_outMaterial" class="echarts"></div>
     </div>
   </div>
 </template>
@@ -160,19 +293,30 @@
 <script setup lang="ts" name="DataResults">
 import { ref, onMounted, computed, watch, onBeforeUnmount } from "vue";
 import * as echarts from "echarts";
-import { flowChartList, productList } from "@/assets/mock/mockData";
+import { flowChartList, productList, materialList } from "@/assets/mock/mockData";
 import { IOUnitType, factorType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
+import { Project } from "@/api/interface";
+import { getProjectData } from "@/utils/localStorageHandler";
 
 const route = useRoute();
 const router = useRouter();
 const processData = ref<any[]>([]);
 const steps = ref(["选择碳排放因子", "碳足迹计算结果"]);
-const echartsRef = ref<HTMLElement>();
-let myChart: echarts.ECharts | null = null;
+/**用于单元过程柱状图 */
+const echartsRef_Process = ref<HTMLElement>();
+/**用于内外比例饼状图 */
+const echartsRef_InandOut = ref<HTMLElement>();
+/**用于外购材料比较饼状图 */
+const echartsRef_outMaterial = ref<HTMLElement>();
+let myChart_Process: echarts.ECharts | null = null;
+let myChart_InandOut: echarts.ECharts | null = null;
+let myChart_outMaterial: echarts.ECharts | null = null;
 
 const productName = ref<string>("未知产品");
 const totalPcf = ref<string>("0");
+const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
+const project = ref<Partial<Project.ResProject>>();
 
 // 添加数据加载状态标志
 const isDataLoaded = ref(false);
@@ -199,11 +343,6 @@ const goToPreviousStep = () => {
   router.push(`/lca/impact/index/${route.params.projectId}`);
 };
 
-// 下一步跳转
-const goToNextStep = () => {
-  router.push("/lca/interpretation");
-};
-
 // 获取产品流程图数据的方法
 const getFlowChartData = (projectId: string) => {
   if (isDataLoaded.value) return; // 如果数据已加载，直接返回
@@ -223,17 +362,16 @@ const getFlowChartData = (projectId: string) => {
     processData.value = productFlowChart.nodes || [];
     return productFlowChart;
   }
-
   return null;
 };
 
-// 获取产品信息和碳足迹数据
+// 获取产品信息，碳足迹数据，外购PCF数据
 const getProductInfo = () => {
   const projectId = route.params.projectId?.toString() || "";
   const flowChartData = getFlowChartData(projectId);
-
+  //根据objectId找到产品名称
   if (flowChartData) {
-    const product = productList.value.find(item => item.id === flowChartData.objectId); //根据objectId找到产品名称
+    const product = productList.value.find(item => item.id === flowChartData.objectId);
     productName.value = product?.productName || "未知产品";
   }
 
@@ -247,9 +385,29 @@ const getProductInfo = () => {
       totalPcf.value = "0";
     }
   }
-
+  project.value = fetchedProjectList.value.find(item => item.id === projectId);
   isDataLoaded.value = true; // 标记数据已加载
+  console.log("processData值：", processData.value);
 };
+
+/**
+ * 外购材料PCF值
+ * @type {ComputedRef<{ materialName: string; PCF: number }[]>}
+ */
+const PCFs_outMaterial = computed(() => {
+  if (project.value && project.value.outPCFs) {
+    return project.value.outPCFs.map(out => {
+      const material = materialList.value.find(m => m.id === out.outMaterialID);
+      return {
+        materialName: material ? material.materialName : "未知材料",
+        PCF: Number(out.PCF) // 保留两位小数
+      };
+    });
+  } else {
+    console.error("项目未找到");
+    return [];
+  }
+});
 
 // 计算每个工艺的总碳足迹
 const processTotalCF = computed(() => {
@@ -272,29 +430,57 @@ const processTotalCF = computed(() => {
       value: Number(total.toFixed(2))
     };
   });
-
+  // 将结果写入缓存
+  const key = `processData_${route.params.projectId}`;
+  localStorage.setItem(key, JSON.stringify(result));
   return result;
 });
 
-// 修改初始化图表方法
-const initChart = () => {
+/**所有工艺的碳足迹总和 */
+const processPCFSum = computed(() => {
+  // 计算所有工艺的碳足迹总和
+  return processTotalCF.value.reduce((sum, item) => sum + item.value, 0);
+});
+/**所有外购材料碳足迹总和 */
+const outPCFValue = computed(() => {
+  return PCFs_outMaterial.value.reduce((sum, current) => sum + current.PCF, 0);
+});
+
+// /**展示在表格上的内容 */
+// const ChartOut = computed(() => {
+//   if (project.value && project.value.outPCFs) {
+//     return project.value.outPCFs.map(out => {
+//       const material = materialList.value.find(m => m.id === out.outMaterialID);
+//       return {
+//         materialName: material ? material.materialName : "未知材料",
+//         PCF: Number(out.PCF) // 保留两位小数
+//       };
+//     });
+//   } else {
+//     console.error("项目未找到");
+//     return [];
+//   }
+// });
+
+/**初始化工艺比较图 */
+const initChart_Process = () => {
   // 确保容器和数据都存在
-  if (!echartsRef.value || !processTotalCF.value.length) {
+  if (!echartsRef_Process.value || !processTotalCF.value.length) {
     console.warn("容器或数据未就绪");
     return;
   }
 
-  if (echartsRef.value.clientWidth === 0 || echartsRef.value.clientHeight === 0) {
-    setTimeout(initChart, 100);
+  if (echartsRef_Process.value.clientWidth === 0 || echartsRef_Process.value.clientHeight === 0) {
+    setTimeout(initChart_Process, 100);
     return;
   }
 
-  if (myChart) {
-    myChart.dispose();
-    myChart = null;
+  if (myChart_Process) {
+    myChart_Process.dispose();
+    myChart_Process = null;
   }
   // 创建新实例
-  myChart = echarts.init(echartsRef.value);
+  myChart_Process = echarts.init(echartsRef_Process.value);
 
   const option: echarts.EChartsOption = {
     tooltip: {
@@ -351,12 +537,12 @@ const initChart = () => {
     ]
   };
 
-  myChart.setOption(option);
+  myChart_Process.setOption(option);
 
   // 监听窗口大小变化
   const handleResize = () => {
-    if (myChart) {
-      myChart.resize();
+    if (myChart_Process) {
+      myChart_Process.resize();
     }
   };
 
@@ -365,15 +551,183 @@ const initChart = () => {
   // 返回清理函数，供 onBeforeUnmount 使用
   return () => {
     window.removeEventListener("resize", handleResize);
-    if (myChart) {
-      myChart.dispose();
-      myChart = null;
+    if (myChart_Process) {
+      myChart_Process.dispose();
+      myChart_Process = null;
+    }
+  };
+};
+
+/**初始化内外图 */
+const initChart_InandOut = () => {
+  // 确保容器和数据都存在
+  if (!echartsRef_InandOut.value || !processPCFSum.value || !outPCFValue.value) {
+    console.warn("容器或数据未就绪");
+    return;
+  }
+
+  if (echartsRef_InandOut.value.clientWidth === 0 || echartsRef_InandOut.value.clientHeight === 0) {
+    setTimeout(initChart_InandOut, 100);
+    return;
+  }
+
+  if (myChart_InandOut) {
+    myChart_InandOut.dispose();
+    myChart_InandOut = null;
+  }
+  // 创建新实例
+  myChart_InandOut = echarts.init(echartsRef_InandOut.value);
+
+  // 数据来源
+  const pieData = [
+    { name: "外购材料", value: processPCFSum.value },
+    { name: "内部工艺", value: outPCFValue.value }
+  ];
+
+  const option = {
+    tooltip: {
+      trigger: "item",
+      formatter: "{b}: {c} kgCO₂eq ({d}%)"
+    },
+    legend: {
+      orient: "horizontal",
+      bottom: "5%"
+    },
+    series: [
+      {
+        type: "pie",
+        radius: ["40%", "70%"], // 形成环形饼图
+        label: {
+          show: true,
+          position: "outside",
+          formatter: "{b}: {c} kgCO₂eq ({d}%)"
+        },
+        data: pieData,
+        emphasis: {
+          itemStyle: {
+            color: "#6B9DFE"
+          }
+        }
+      }
+    ]
+  };
+
+  myChart_InandOut.setOption(option);
+
+  // 监听窗口大小变化
+  const handleResize = () => {
+    if (myChart_InandOut) {
+      myChart_InandOut.resize();
+    }
+  };
+
+  window.addEventListener("resize", handleResize);
+
+  // 返回清理函数，供 onBeforeUnmount 使用
+  return () => {
+    window.removeEventListener("resize", handleResize);
+    if (myChart_InandOut) {
+      myChart_InandOut.dispose();
+      myChart_InandOut = null;
+    }
+  };
+};
+
+/**初始化内外图 */
+const initChart_outMaterial = () => {
+  // 确保容器和数据都存在
+  if (!echartsRef_outMaterial.value || !outPCFValue.value) {
+    console.warn("容器或数据未就绪");
+    return;
+  }
+
+  if (echartsRef_outMaterial.value.clientWidth === 0 || echartsRef_outMaterial.value.clientHeight === 0) {
+    setTimeout(initChart_outMaterial, 100);
+    return;
+  }
+
+  if (myChart_outMaterial) {
+    myChart_outMaterial.dispose();
+    myChart_outMaterial = null;
+  }
+  // 创建新实例
+  myChart_outMaterial = echarts.init(echartsRef_outMaterial.value);
+
+  const option = {
+    tooltip: {
+      trigger: "axis",
+      axisPointer: {
+        type: "shadow"
+      }
+    },
+    grid: {
+      left: "3%",
+      right: "10%",
+      bottom: "15%",
+      containLabel: true
+    },
+    xAxis: {
+      type: "category",
+      data: PCFs_outMaterial.value.map(item => item.materialName),
+      axisLabel: {
+        interval: 0,
+        rotate: 45,
+        fontSize: 12
+      }
+    },
+    yAxis: {
+      type: "value",
+      name: "kgCO2eq",
+      nameLocation: "middle",
+      nameGap: 40
+    },
+    series: [
+      {
+        type: "bar",
+        barWidth: "45px",
+        data: PCFs_outMaterial.value.map(item => item.PCF),
+        itemStyle: {
+          color: "#C5D8FF",
+          borderRadius: [12, 12, 0, 0]
+        },
+        emphasis: {
+          itemStyle: {
+            color: "#6B9DFE"
+          }
+        },
+        label: {
+          show: true,
+          position: "top",
+          formatter: "{c} kgCO2eq"
+        }
+      }
+    ]
+  };
+
+  myChart_outMaterial.setOption(option);
+
+  // 监听窗口大小变化
+  const handleResize = () => {
+    if (myChart_outMaterial) {
+      myChart_outMaterial.resize();
+    }
+  };
+
+  window.addEventListener("resize", handleResize);
+
+  // 返回清理函数，供 onBeforeUnmount 使用
+  return () => {
+    window.removeEventListener("resize", handleResize);
+    if (myChart_InandOut) {
+      myChart_InandOut.dispose();
+      myChart_InandOut = null;
     }
   };
 };
 
 // 组件挂载时初始化一次
 onMounted(() => {
+  fetchedProjectList.value = getProjectData();
   getProductInfo();
 });
 
@@ -395,7 +749,9 @@ watch(
     if (newData && newData.length > 0) {
       // 使用 requestAnimationFrame 确保在下一帧渲染时初始化图表
       window.requestAnimationFrame(() => {
-        initChart();
+        initChart_Process();
+        initChart_InandOut();
+        initChart_outMaterial();
       });
     }
   },
@@ -404,9 +760,9 @@ watch(
 
 // 组件卸载时清理
 onBeforeUnmount(() => {
-  if (myChart) {
-    myChart.dispose();
-    myChart = null;
+  if (myChart_Process) {
+    myChart_Process.dispose();
+    myChart_Process = null;
   }
 });
 </script>

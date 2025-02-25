@@ -9,9 +9,6 @@
       :model="drawerProps.row"
       :hide-required-asterisk="drawerProps.isView"
     >
-      <el-form-item label="产品编号" prop="productId">
-        <el-input v-model="drawerProps.row!.productId" placeholder="请填写产品编号" clearable></el-input>
-      </el-form-item>
       <el-form-item label="产品名称" prop="productName">
         <el-input v-model="drawerProps.row!.productName" placeholder="请填写产品名称" clearable></el-input>
       </el-form-item>
@@ -33,10 +30,10 @@
 </template>
 
 <script setup lang="ts" name="ProductDrawer">
-import { ref, reactive } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { ElMessage, FormInstance } from "element-plus";
-import { Product } from "@/api/interface";
-import { productList, productTree } from "@/assets/mock/mockData";
+import { Product, ProductTree } from "@/api/interface";
+import { getProductListData, setProductListData, getProductTreeData, setProductTreeData } from "@/utils/localStorageHandler";
 
 const rules = reactive({
   productId: [{ required: true, message: "请输入产品编号", trigger: "blur" }], // 产品编号
@@ -45,13 +42,24 @@ const rules = reactive({
 });
 
 interface DrawerProps {
+  owner: string;
   title: string;
   isView: boolean;
   row: Partial<Product.ResProduct>;
 }
+/**实际使用的产品列表 */
+const fetchedProductList = ref<Partial<Product.ResProduct>[]>([]);
+const fetchedProductTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([]);
+const emit = defineEmits(["submit"]);
+
+onMounted(() => {
+  fetchedProductList.value = getProductListData();
+  fetchedProductTree.value = getProductTreeData();
+});
 
 const drawerVisible = ref(false);
 const drawerProps = ref<DrawerProps>({
+  owner: "",
   isView: false,
   title: "",
   row: {}
@@ -79,17 +87,20 @@ const handleSubmit = () => {
   ruleFormRef.value!.validate(async valid => {
     if (!valid) return;
     try {
-      //后端启用调用新增或编辑方法
-      // await drawerProps.value.api!(drawerProps.value.row);
       //静态数组新增数据
       if (drawerProps.value.title === "新增") {
-        drawerProps.value.row.id = Date.now().toString();
+        // productList新增编号
+        let maxproductId = fetchedProductList.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
+        let newproductId = (maxproductId + 1).toString();
+        drawerProps.value.row.id = newproductId;
+        drawerProps.value.row.productId = `P00${newproductId}`;
         drawerProps.value.row.createTime = formatDate(new Date());
+        drawerProps.value.row.owner = drawerProps.value.owner;
         // productTree新增树根
-        let maxId = productTree.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
+        let maxId = fetchedProductTree.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
         let newId = (maxId + 1).toString();
         let treeId = `T00${newId}`;
-        productTree.value.push({
+        fetchedProductTree.value.push({
           id: newId,
           treeId: treeId,
           treeType: "2",
@@ -97,22 +108,23 @@ const handleSubmit = () => {
           edge: []
         });
         drawerProps.value.row.treeId = newId;
-        productList.value.push({ ...drawerProps.value.row });
+        fetchedProductList.value.push({ ...drawerProps.value.row });
       }
       //静态数组编辑数据
       else if (drawerProps.value.title === "编辑") {
-        const index = productList.value.findIndex(item => item.id === drawerProps.value.row.id);
+        const index = fetchedProductList.value.findIndex(item => item.id === drawerProps.value.row.id);
         if (index !== -1) {
-          productList.value[index] = { ...drawerProps.value.row }; // 更新对应数据
+          fetchedProductList.value[index] = { ...drawerProps.value.row }; // 更新对应数据
         } else {
           console.error("未找到要编辑的数据");
         }
       }
       // 使用时间戳作为 ID);
       ElMessage.success({ message: `${drawerProps.value.title}产品成功！` });
-      //后端启用时刷新列表
-      // drawerProps.value.getTableList!();
       drawerVisible.value = false;
+      setProductListData(fetchedProductList.value);
+      setProductTreeData(fetchedProductTree.value);
+      emit("submit"); // 触发 submit 事件并传递数据给父组件
     } catch (error) {
       console.log(error);
     }

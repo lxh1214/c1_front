@@ -56,7 +56,7 @@ const changeFilter = (val: typeof filterResult.value) => {
 const projectList = [
   {
     projectId: "1",
-    id:"1",
+    id: "1",
     productId: "P001",
     productName: "高压开关柜",
     description: "用于电力系统中高压设备的控制和保护。",
