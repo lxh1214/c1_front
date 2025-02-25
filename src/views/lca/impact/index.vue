@@ -310,9 +310,7 @@ const goToNextStep = () => {
   if (savedCarbonEmission) {
     carbonEmissionData = JSON.parse(savedCarbonEmission);
   } else {
-    carbonEmissionData = processCarbonEmissions.value.find(
-      item => item.projectId === projectId
-    );
+    carbonEmissionData = processCarbonEmissions.value.find(item => item.projectId === projectId);
   }
 
   if (!carbonEmissionData) {
@@ -345,7 +343,7 @@ const goToNextStep = () => {
         inputNode.inputPCF = (inputConsumption * parseFloat(factorValue)).toFixed(2);
       }
       console.log("inputNode.inputPCF", inputNode.inputPCF);
-      
+
       if (result[inputType]) {
         result[inputType] += inputConsumption;
       } else {
@@ -408,10 +406,8 @@ onMounted(() => {
     console.log("从 localStorage 加载碳排放数据:", processData.value);
   } else {
     // 如果没有找到本地存储的数据，从 processCarbonEmissions 中查找
-    const carbonEmissionData = processCarbonEmissions.value.find(
-      item => item.projectId === projectId
-    );
-    
+    const carbonEmissionData = processCarbonEmissions.value.find(item => item.projectId === projectId);
+
     if (carbonEmissionData) {
       processData.value = carbonEmissionData.nodes;
       console.log("从 processCarbonEmissions 加载节点数据:", processData.value);

@@ -4,7 +4,9 @@
       <button class="back-button" @click="handleBack">返回</button>
       <span class="title">内部工艺碳排放清单 / {{ materialOrProductName }}</span>
       <div class="header-buttons">
-        <el-button type="primary" link :icon="CirclePlus" @click="openAllocationWindow" v-if="typeId === '2'">设定分配数据</el-button>
+        <el-button type="primary" link :icon="CirclePlus" @click="openAllocationWindow" v-if="typeId === '2'"
+          >设定分配数据</el-button
+        >
         <el-button type="primary" link :icon="Document" @click="save">保存</el-button>
       </div>
     </div>
@@ -481,7 +483,7 @@ const initializeNodesAndEdges = async () => {
       if (projectId === "2") {
         // 变压器特殊处理：获取第5到第12个节点
         const transformerProcess = processNodeList.value.find(item => item.productId === "8");
-        
+
         if (!transformerProcess) {
           ElMessage({
             type: "warning",
@@ -556,22 +558,24 @@ const initializeNodesAndEdges = async () => {
           return;
         }
 
-        nodes.value = [{
-          id: "1",
-          type: "default",
-          data: {
-            id: assemblyNode.process.id,
-            label: assemblyNode.process.processName,
-            toolbarPosition: Position.Bottom,
-            processId: assemblyNode.process.processId,
-            description: assemblyNode.process.description,
-            createTime: assemblyNode.process.createTime
-          },
-          position: {
-            x: startX,
-            y: nodeSpacing + 50
+        nodes.value = [
+          {
+            id: "1",
+            type: "default",
+            data: {
+              id: assemblyNode.process.id,
+              label: assemblyNode.process.processName,
+              toolbarPosition: Position.Bottom,
+              processId: assemblyNode.process.processId,
+              description: assemblyNode.process.description,
+              createTime: assemblyNode.process.createTime
+            },
+            position: {
+              x: startX,
+              y: nodeSpacing + 50
+            }
           }
-        }];
+        ];
         edges.value = [];
       }
     } else {
@@ -606,7 +610,7 @@ const initializeNodesAndEdges = async () => {
             description: process ? process.description : "",
             createTime: process ? process.createTime : ""
           },
-           position: {
+          position: {
             x: startX,
             y: index * nodeSpacing + 50
           }
@@ -635,7 +639,7 @@ const initializeNodesAndEdges = async () => {
     }
     let key;
     // 先从 localStorage 中查找流程图数据
-    if (typeId === "2"||typeId==="0") {
+    if (typeId === "2" || typeId === "0") {
       key = `flowChart_${projectId}_${typeId}`;
     } else {
       key = `flowChart_${projectId}_${typeId}_${id}`;
@@ -916,7 +920,8 @@ const handleAllocationData = async () => {
     console.log("res.data.code", res.data.code);
     localStorage.setItem("allocationData_" + currentNode.data.label, JSON.stringify(res.data.data));
     console.log("分配得到的结果是:", res.data.data);
-  } catch (error) { //不是2xx
+  } catch (error) {
+    //不是2xx
     console.error("Error:", error);
     ElMessage.warning("未找到该工艺的分配数据");
     return;
@@ -926,7 +931,7 @@ const handleAllocationData = async () => {
   const allocationData = JSON.parse(localStorage.getItem("allocationData_" + currentNode.data.label) || "{}");
   console.log("找到的分配数据:", allocationData);
 
-  if (!allocationData || allocationData==null) {
+  if (!allocationData || allocationData == null) {
     ElMessage.warning("未找到该工艺的分配数据");
     return;
   }
@@ -1151,7 +1156,7 @@ const save = () => {
     } else {
       flowChartList.value.push(flowChartData as FlowChart.ResFlowChart);
     }
-    
+
     let key;
     // 保存当前流程图数据到 localStorage
     if (typeId === "2" || typeId === "0") {
