@@ -151,7 +151,7 @@
       <div class="table-header">
         <span class="table-title">工艺流程清单</span>
       </div>
-      <el-table :data="processData" style="width: 100%" border>
+      <el-table :data="chartOut" style="width: 100%" border>
         <!-- 单元过程 -->
         <el-table-column prop="process.processName" label="单元过程名称" width="220" fixed="left">
           <template #default="{ row }">
@@ -446,22 +446,18 @@ const outPCFValue = computed(() => {
   return PCFs_outMaterial.value.reduce((sum, current) => sum + current.PCF, 0);
 });
 
-// /**展示在表格上的内容 */
-// const ChartOut = computed(() => {
-//   if (project.value && project.value.outPCFs) {
-//     return project.value.outPCFs.map(out => {
-//       const material = materialList.value.find(m => m.id === out.outMaterialID);
-//       return {
-//         materialName: material ? material.materialName : "未知材料",
-//         PCF: Number(out.PCF) // 保留两位小数
-//       };
-//     });
-//   } else {
-//     console.error("项目未找到");
-//     return [];
-//   }
-// });
-
+/**展示在表格上的内容 */
+const chartOut = computed(() => [
+  {
+    rowName: "原材料获取",
+    activity_value: PCFs_outMaterial.value.map(item => ({
+      materialName: item.materialName,
+      PCF: item.PCF
+    }))
+  },
+  { rowName: "零部件生产制造" },
+  { rowName: "产品生产装配" }
+]);
 /**初始化工艺比较图 */
 const initChart_Process = () => {
   // 确保容器和数据都存在

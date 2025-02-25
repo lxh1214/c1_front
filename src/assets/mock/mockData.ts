@@ -175,7 +175,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "1",
     factorId: "EF001",
-    factorLabel:"柴油",
+    factorLabel: "柴油",
     factorName: 4, //柴油
     factorValue: 0.6369,
     region: 6,
@@ -186,7 +186,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "2",
     factorId: "EF002",
-    factorLabel:"水能",
+    factorLabel: "水能",
     factorName: 2, //水能
     factorValue: 0.5992,
     region: 6,
@@ -208,7 +208,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "4",
     factorId: "EF004",
-    factorLabel:"柴油",
+    factorLabel: "柴油",
     factorName: 4, //柴油
     factorValue: 2.86,
     region: 4,
@@ -274,7 +274,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "10",
     factorId: "EF010",
-    factorLabel:"麻疯树生物柴油",
+    factorLabel: "麻疯树生物柴油",
     factorName: 4, //柴油
     factorValue: 1.184,
     region: 6,
@@ -285,7 +285,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "11",
     factorId: "EF011",
-    factorLabel:"天然气",
+    factorLabel: "天然气",
     factorName: 3, //天然气
     factorValue: 0.017,
     region: 6,
@@ -296,7 +296,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "12",
     factorId: "EF012",
-    factorLabel:"城市用水",
+    factorLabel: "城市用水",
     factorName: 2, //水能
     factorValue: 0.15,
     region: 6,
@@ -307,7 +307,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "13",
     factorId: "EF013",
-    factorLabel:"脱盐产水",
+    factorLabel: "脱盐产水",
     factorName: 2, //水能
     factorValue: 3.45,
     region: 6,
@@ -318,7 +318,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "14",
     factorId: "EF014",
-    factorLabel:"柴油",
+    factorLabel: "柴油",
     factorName: 4, //水能
     factorValue: 3.0959,
     region: 6,
@@ -329,7 +329,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "15",
     factorId: "EF015",
-    factorLabel:"柴油",
+    factorLabel: "柴油",
     factorName: 4, //水能
     factorValue: 2.9251,
     region: 6,
@@ -340,7 +340,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "16",
     factorId: "EF016",
-    factorLabel:"电能",
+    factorLabel: "电能",
     factorName: 1, //水能
     factorValue: 0.581,
     region: 6,
@@ -351,7 +351,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "17",
     factorId: "EF017",
-    factorLabel:"水能",
+    factorLabel: "水能",
     factorName: 2, //水能
     factorValue: 0.1891,
     region: 6,
