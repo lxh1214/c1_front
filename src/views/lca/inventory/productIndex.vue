@@ -19,22 +19,44 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">工艺流程建模</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">内部工艺碳排放清单</el-button>
       </template>
     </ProTable>
     <ImportExcel ref="dialogRef" />
+    <!-- 添加核算层次选择对话框 -->
+    <el-dialog v-model="levelDialogVisible" title="选择核算层次" width="500px" append-to-body>
+      <div class="data-source-options">
+        <div
+          v-for="level in accountingLevels"
+          :key="level.value"
+          class="data-source-option"
+          @click="handleLevelSelect(level.value)"
+        >
+          <div class="source-icon">
+            <el-icon :size="24">
+              <component :is="level.icon" />
+            </el-icon>
+          </div>
+          <div class="source-info">
+            <h4>{{ level.label }}</h4>
+            <p>{{ level.description }}</p>
+          </div>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="tsx" name="useProTable">
 import { ref, onMounted } from "vue";
-import { Product } from "@/api/interface";
+import { ProcessCarbonEmission, Product } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import { EditPen } from "@element-plus/icons-vue";
+import { EditPen, Histogram, Box } from "@element-plus/icons-vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import { useRouter, useRoute } from "vue-router";
+import { flowChartList, processCarbonEmissions } from "@/assets/mock/mockData";
 
 const router = useRouter();
 const route = useRoute();
@@ -100,16 +122,153 @@ const filterData = [
   }
 ];
 
-const steps = ["外购部件PCF请求", "工艺流程建模"];
+const steps = ["外购部件PCF", "内部工艺碳排放清单"];
 
 // 上一步
 const goToPreviousStep = () => {
   router.push(`/lca/inventory/structureTree/${projectId}`);
 };
 
-// 下一步
+// 核算层次选择相关
+const levelDialogVisible = ref(false);
+const accountingLevels = [
+  {
+    label: "产品层",
+    value: "product",
+    description: "在产品层面进行碳足迹核算，关注产品全生命周期的碳排放",
+    icon: Box
+  },
+  {
+    label: "物料层",
+    value: "material",
+    description: "在物料层面进行碳足迹核算，关注物料生产和使用过程的碳排放",
+    icon: Histogram
+  }
+];
+
+// 修改下一步按钮的处理函数
 const goToNextStep = () => {
-  router.push(`/lca/impact/index/${projectId}`);
+  levelDialogVisible.value = true;
+};
+
+const handleLevelSelect = (level: string) => {
+  levelDialogVisible.value = false;
+  
+  if (level === "product") {
+    // 先从 localStorage 中查找数据
+    const key = `flowChart_${projectId}_2`;
+    const savedFlowChart = localStorage.getItem(key);
+    console.log("从 localStorage 中查找数据:", key);
+
+    let flowChartData;
+    if (savedFlowChart) {
+      flowChartData = JSON.parse(savedFlowChart);
+      console.log("从 localStorage 中找到数据:", flowChartData);
+    } else {
+      // 如果 localStorage 中没有，从 mockData 中查找
+      flowChartData = flowChartList.value.find(
+        item => item.projectId === projectId && item.objectType === "2"
+      );
+      console.log("从 mockData 中查找数据:", flowChartData);
+    }
+
+    if (flowChartData) {
+      // 将数据存储到 processCarbonEmissions
+      const carbonEmissionData: ProcessCarbonEmission.ProcessCarbonEmission = {
+        projectId: projectId as string,
+        objectId: flowChartData.objectId as string,
+        nodes: flowChartData.nodes as ProcessCarbonEmission.FlowChartNode[]
+      };
+      console.log("carbonEmissionData", carbonEmissionData);
+
+      // 查找是否已存在相同的数据
+      const existingIndex = processCarbonEmissions.value.findIndex(
+        item => item.projectId === projectId && item.objectId === flowChartData.objectId
+      );
+
+      if (existingIndex !== -1) {
+        processCarbonEmissions.value[existingIndex] = carbonEmissionData;
+        console.log("更新已存在的碳排放数据:", carbonEmissionData);
+      } else {
+        processCarbonEmissions.value.push(carbonEmissionData);
+        console.log("添加新的碳排放数据:", carbonEmissionData);
+      }
+
+      // 将数据存入 localStorage
+      const storageKey = `processCarbonEmission_${projectId}`;
+      localStorage.setItem(storageKey, JSON.stringify(carbonEmissionData));
+      console.log("将碳排放数据存入 localStorage:", storageKey);
+    }
+
+    // 跳转到 impact/index 页面
+    router.push(`/lca/impact/index/${projectId}`);
+  } else if (level === "material") {
+    // 从 localStorage 获取 purposeScopeData
+    const storedData = localStorage.getItem(`purposeScopeData_${projectId}`);
+    const purposeScopeData = storedData ? JSON.parse(storedData) : null;
+    const objectId = purposeScopeData?.id;
+
+    if (!objectId) {
+      console.error("未找到对应的 objectId");
+      return;
+    }
+
+    // 从 flowChartList 中查找所有相关的流程图数据
+    const materialFlowCharts = flowChartList.value.filter(
+      item => item.projectId === projectId && item.objectType === "1"
+    );
+    const assemblyFlowChart = flowChartList.value.find(
+      item => item.projectId === projectId && item.objectType === "0"
+    );
+
+    console.log("物料层流程图数据:", materialFlowCharts);
+    console.log("装配流程图数据:", assemblyFlowChart);
+
+    // 合并所有节点
+    let allNodes: ProcessCarbonEmission.FlowChartNode[] = [];
+
+    // 添加物料工艺节点
+    materialFlowCharts.forEach(flowChart => {
+      if (flowChart.nodes) {
+        allNodes = allNodes.concat(flowChart.nodes as ProcessCarbonEmission.FlowChartNode[]);
+      }
+    });
+
+    // 添加装配工艺节点
+    if (assemblyFlowChart?.nodes) {
+      allNodes = allNodes.concat(assemblyFlowChart.nodes as ProcessCarbonEmission.FlowChartNode[]);
+    }
+
+    // 创建碳排放数据
+    const carbonEmissionData: ProcessCarbonEmission.ProcessCarbonEmission = {
+      projectId: projectId as string,
+      objectId: objectId,
+      nodes: allNodes
+    };
+
+    console.log("合并后的碳排放数据:", carbonEmissionData);
+
+    // 查找是否已存在相同的数据
+    const existingIndex = processCarbonEmissions.value.findIndex(
+      item => item.projectId === projectId && item.objectId === objectId
+    );
+
+    if (existingIndex !== -1) {
+      processCarbonEmissions.value[existingIndex] = carbonEmissionData;
+      console.log("更新已存在的碳排放数据");
+    } else {
+      processCarbonEmissions.value.push(carbonEmissionData);
+      console.log("添加新的碳排放数据");
+    }
+
+    // 将数据存入 localStorage
+    const storageKey = `processCarbonEmission_${projectId}`;
+    localStorage.setItem(storageKey, JSON.stringify(carbonEmissionData));
+    console.log("将碳排放数据存入 localStorage:", storageKey);
+
+    // 跳转到 impact/index 页面
+    router.push(`/lca/impact/index/${projectId}`);
+  }
 };
 
 // 监听过滤器的变化
@@ -200,5 +359,52 @@ const columns: ColumnProps<Product.ResProduct>[] = [
 }
 .step-box:last-child::after {
   visibility: hidden;
+}
+
+/* 数据来源选择对话框样式 */
+.data-source-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+.data-source-option {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  cursor: pointer;
+  background: #ffffff;
+  border: 1px solid #e6f5f3;
+  border-radius: 8px;
+  transition: all 0.3s;
+}
+.data-source-option:hover {
+  border-color: #009688;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
+  transform: translateY(-2px);
+}
+.source-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 16px;
+  color: #009688;
+  background: #e6f5f3;
+  border-radius: 8px;
+}
+.source-info {
+  flex: 1;
+}
+.source-info h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: #303133;
+}
+.source-info p {
+  margin: 0;
+  font-size: 13px;
+  color: #909399;
 }
 </style>

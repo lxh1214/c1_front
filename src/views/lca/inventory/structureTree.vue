@@ -97,7 +97,7 @@ interface Memo {
   materialId: string;
 }
 
-const steps = ref(["外购部件PCF请求", "工艺流程建模"]);
+const steps = ref(["外购部件PCF", "内部工艺碳排放清单"]);
 const router = useRouter();
 const route = useRoute();
 /**当前指定的project编号 */

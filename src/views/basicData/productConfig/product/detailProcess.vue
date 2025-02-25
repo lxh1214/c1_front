@@ -374,7 +374,7 @@ const handleSelectEquipment = (equipment: any) => {
     <!-- 头部 -->
     <div class="header">
       <button class="back-button" @click="handleBack">返回</button>
-      <span class="title">工艺流程建模 / {{ productName }}</span>
+      <span class="title">内部工艺碳排放清单 / {{ productName }}</span>
       <div class="header-buttons">
         <el-button type="primary" link :icon="Document" @click="save">保存</el-button>
       </div>

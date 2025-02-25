@@ -293,7 +293,7 @@
 <script setup lang="ts" name="DataResults">
 import { ref, onMounted, computed, watch, onBeforeUnmount } from "vue";
 import * as echarts from "echarts";
-import { flowChartList, productList, materialList } from "@/assets/mock/mockData";
+import { materialList, processCarbonEmissions, productList } from "@/assets/mock/mockData";
 import { IOUnitType, factorType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import { Project } from "@/api/interface";
@@ -323,7 +323,7 @@ const isDataLoaded = ref(false);
 
 // 获取节点的碳足迹值
 const getNodeCF = (node: any) => {
-  return node.inputPCF || node.outputPCF || "0";
+  return node.inputPCF || "0";
 };
 
 // 获取单位标签
@@ -347,21 +347,32 @@ const goToPreviousStep = () => {
 const getFlowChartData = (projectId: string) => {
   if (isDataLoaded.value) return; // 如果数据已加载，直接返回
 
-  console.log("开始获取流程图数据...");
-  const key = `flowChart_${projectId}_2`;
-  const savedFlowChart = localStorage.getItem(key);
+  console.log("开始获取碳排放数据...");
+  
+  // 先从 localStorage 中查找碳排放数据
+  const storageKey = `processCarbonEmission_${projectId}`;
+  const savedCarbonEmission = localStorage.getItem(storageKey);
 
-  if (savedFlowChart) {
-    const flowChartData = JSON.parse(savedFlowChart);
-    processData.value = flowChartData.nodes || [];
-    return flowChartData;
+  if (savedCarbonEmission) {
+    // 如果找到本地存储的数据，直接使用
+    const carbonEmissionData = JSON.parse(savedCarbonEmission);
+    processData.value = carbonEmissionData.nodes || [];
+    console.log("从 localStorage 加载碳排放数据:", carbonEmissionData);
+    return carbonEmissionData;
   }
 
-  const productFlowChart = flowChartList.value.find(flow => flow.projectId === projectId && flow.objectType === "2");
-  if (productFlowChart) {
-    processData.value = productFlowChart.nodes || [];
-    return productFlowChart;
+  // 如果没有找到本地存储的数据，从 processCarbonEmissions 中查找
+  const carbonEmissionData = processCarbonEmissions.value.find(
+    item => item.projectId === projectId
+  );
+
+  if (carbonEmissionData) {
+    processData.value = carbonEmissionData.nodes || [];
+    console.log("从 processCarbonEmissions 加载节点数据:", carbonEmissionData);
+    return carbonEmissionData;
   }
+
+  console.warn("未找到匹配的碳排放数据");
   return null;
 };
 
@@ -411,12 +422,12 @@ const PCFs_outMaterial = computed(() => {
 
 // 计算每个工艺的总碳足迹
 const processTotalCF = computed(() => {
+  console.log("processData", processData.value);
   const result = processData.value.map((process: { inputNodes: any[]; outputNodes: any[]; process: { processName: any } }) => {
     // 计算输入节点的碳排放总和
     const inputTotal = process.inputNodes.reduce((sum: number, input: any) => {
       return sum + (parseFloat(getNodeCF(input)) || 0);
     }, 0);
-
     // 计算输出节点的碳排放总和
     const outputTotal = process.outputNodes.reduce((sum: number, output: any) => {
       return sum + (parseFloat(getNodeCF(output)) || 0);
