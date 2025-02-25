@@ -28,7 +28,10 @@ export const regionType = [
   { label: "北京", value: 1 },
   { label: "上海", value: 2 },
   { label: "广州", value: 3 },
-  { label: "深圳", value: 4 }
+  { label: "深圳", value: 4 },
+  { label: "未知", value: 5 },
+  { label: "中国", value: 6 },
+  { label: "其他", value: 7 }
 ];
 
 /**

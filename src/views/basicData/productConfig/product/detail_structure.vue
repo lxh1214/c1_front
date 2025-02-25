@@ -573,17 +573,17 @@ const saveModel = () => {
   background: rgb(0 0 0 / 50%);
 }
 .modal-content {
+  z-index: 9999;
   width: 400px;
   max-width: 90%;
-  z-index: 9999;
   padding: 20px;
   background-color: white;
   border-radius: 8px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
 }
 select {
-  width: 100%;
   z-index: 10000;
+  width: 100%;
   padding: 8px;
   margin: 10px 0;
   border: 1px solid #cccccc;
@@ -619,28 +619,25 @@ button:hover {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  background-color: #2d3748;
   padding: 8px;
+  background-color: #2d3748;
   border-radius: 8px;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 10px rgb(0 0 0 / 50%);
 }
-
 .vue-flow__node-toolbar button {
-  background: #4a5568;
+  padding: 0.5rem;
   color: white;
-  border: none;
-  padding: 0.5rem 0.5rem;
-  border-radius: 8px;
   cursor: pointer;
+  background: #4a5568;
+  border: none;
+  border-radius: 8px;
 }
 .vue-flow__node-toolbar button.selected {
   background: #2563eb;
 }
-
 .vue-flow__node-toolbar button:hover {
   background: #2563eb;
 }
-
 .vue-flow__node-productNode_homeMade {
   padding: 20px 24px;
   color: #009688;

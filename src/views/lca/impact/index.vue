@@ -151,35 +151,71 @@
     <el-dialog
       v-model="factorDialogVisible"
       :title="`选择${currentEnergyType?.label || ''}的碳排放因子`"
-      width="1200px"
-      class="factor-dialog"
+      width="1500px"
       destroy-on-close
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+      class="custom-dialog"
+      @close="handleFactorDialogClose"
     >
       <div class="factor-details">
-        <el-table :data="currentFactors" border stripe style="width: 100%">
-          <el-table-column prop="factorId" label="因子编号" width="120" />
-          <el-table-column label="因子类型" width="120">
+        <el-input
+          v-model="searchFactor"
+          size="small"
+          placeholder="请输入因子名称"
+          clearable
+          :prefix-icon="Search"
+          style="margin-bottom: 20px;"
+        />
+        <el-table
+          :data="filteredFactors"
+          style="width: 100%"
+          max-height="400px"
+          border
+          :header-cell-style="{
+            background: '#f5f7fa',
+            color: '#606266',
+            height: '50px',
+            fontWeight: 600
+          }"
+          :cell-style="{
+            height: '45px'
+          }"
+        >
+          <el-table-column prop="factorId" label="因子编号" width="120" show-overflow-tooltip/>
+          <el-table-column label="因子名称" min-width="180" show-overflow-tooltip>
+            <template #default="{ row: factor }">
+                <span class="factor-label">{{ factor.factorLabel }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="因子类型" width="110" show-overflow-tooltip>
             <template #default="{ row: factor }">
               {{ getFactorTypeLabel(factor.factorName) }}
             </template>
           </el-table-column>
-          <el-table-column prop="factorValue" label="因子数值" width="120" />
-          <el-table-column label="因子单位" width="120">
+          <el-table-column prop="factorValue" label="因子数值" width="110" show-overflow-tooltip/>
+          <el-table-column label="因子单位" width="150" show-overflow-tooltip>
             <template #default="{ row: factor }">
               {{ getFactorUnitLabel(factor.factorUnit) }}
             </template>
           </el-table-column>
-          <el-table-column label="地域代表性" width="130">
+          <el-table-column label="地域代表性" width="130" show-overflow-tooltip>
             <template #default="{ row: factor }">
               {{ getRegionLabel(factor.region) }}
             </template>
           </el-table-column>
           <el-table-column prop="source" label="数值来源" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="createTime" label="创建时间" width="160" />
-          <el-table-column label="操作" width="100">
+          <el-table-column prop="createTime" label="创建时间" width="200" show-overflow-tooltip/>
+          <el-table-column align="center"  label="操作" width="150" fixed="right" class-name="operation-column">
             <template #default="{ row: factor }">
-              <el-button type="primary" link :disabled="currentRow?.selectedFactor === factor.id" @click="selectFactor(factor)">
-                {{ currentRow?.selectedFactor === factor.id ? "已选择" : "选择" }}
+              <el-button 
+                type="primary" 
+                link 
+                :disabled="currentRow?.selectedFactor === factor.id" 
+                @click="selectFactor(factor)"
+              >
+               <el-icon><CirclePlus /></el-icon>
+                {{ currentRow?.selectedFactor === factor.id ? " 已选择" : " 选择" }}
               </el-button>
             </template>
           </el-table-column>
@@ -190,9 +226,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { ElMessage } from "element-plus";
-import { Operation, Monitor, Setting } from "@element-plus/icons-vue";
+import { Operation, Monitor, Setting, Search, CirclePlus } from "@element-plus/icons-vue";
 import { flowChartList, emissionFactorList } from "@/assets/mock/mockData";
 import { factorType, unitType, regionType, IOUnitType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
@@ -336,7 +372,7 @@ const goToNextStep = () => {
   const resData = {
     pcfTotal: ""
   };
-  axios.post("http://192.168.142.129:8888/api/carbon/calculatePcf", paramsData).then(res => {
+  axios.post("http://127.0.0.1:8888/api/carbon/calculatePcf", paramsData).then(res => {
     console.log(res.data);
     resData.pcfTotal = res.data.TotalPcf;
     const pcfKey = `pcfData_${projectId}`;
@@ -476,6 +512,18 @@ const factorDialogVisible = ref(false);
 const currentRow = ref<any>(null);
 const currentEnergyType = ref<any>(null);
 const currentFactors = ref<any[]>([]);
+
+const searchFactor = ref("");
+const filteredFactors = computed(() => {
+  if (!currentFactors.value) return [];
+  return currentFactors.value.filter(factor => 
+    factor.factorLabel.toLowerCase().includes(searchFactor.value.toLowerCase())
+  );
+});
+
+const handleFactorDialogClose = () => {
+  searchFactor.value = ""; // 清空搜索框
+};
 </script>
 
 <style scoped>
@@ -525,7 +573,7 @@ const currentFactors = ref<any[]>([]);
 .step-box:nth-child(1) {
   font-weight: bold;
   color: #009688;
-  background-color: #e6f5f3;
+  background-color: #e6f5f3 !important;
   border-color: #009688;
 }
 .step-box:nth-child(2) {
@@ -626,7 +674,7 @@ const currentFactors = ref<any[]>([]);
 :deep(.el-table) {
   --el-table-border-color: var(--el-border-color-lighter);
   --el-table-header-bg-color: var(--el-color-primary-light-9);
-  --el-table-row-hover-bg-color: var(--el-color-primary-light-9);
+  --el-table-row-hover-bg-color: var(#f5f7fa);
   --el-table-row-height: auto;
   --el-table-padding: 12px;
 }
@@ -710,13 +758,6 @@ const currentFactors = ref<any[]>([]);
 .no-factor {
   color: var(--el-text-color-secondary);
 }
-.factor-dialog :deep(.el-dialog) {
-  display: flex;
-  flex-direction: column;
-  max-height: 80vh;
-}
-.factor-dialog :deep(.el-dialog__body) {
-  flex: 1;
-  overflow-y: auto;
-}
+
 </style>
+
