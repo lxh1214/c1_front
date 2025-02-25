@@ -151,119 +151,58 @@
       <div class="table-header">
         <span class="table-title">工艺流程清单</span>
       </div>
-      <el-table :data="processData" style="width: 100%" border>
-        <!-- 单元过程 -->
-        <el-table-column prop="process.processName" label="单元过程名称" width="220" fixed="left">
+      <el-table :data="chartOut" style="width: 100%" border :span-method="objectSpanMethod">
+        <!-- 生产阶段 -->
+        <el-table-column prop="rowName" label="生产阶段" width="220" fixed="left">
           <template #default="{ row }">
             <div class="process-cell">
               <el-icon><Operation /></el-icon>
-              <span>{{ row.process.processName || "-" }}</span>
+              <span>{{ row.rowName || "-" }}</span>
             </div>
           </template>
         </el-table-column>
 
-        <!-- 所属设备 -->
-        <el-table-column prop="equipmentName" label="所属设备" width="220">
+        <!-- 生产活动 -->
+        <el-table-column label="生产活动" prop="activity" min-width="220" align="center">
           <template #default="{ row }">
-            <div class="equipment-cell">
-              <el-icon><Monitor /></el-icon>
-              <span>{{ row.equipmentName || "-" }}</span>
-            </div>
-          </template>
-        </el-table-column>
-
-        <!-- 输入/输出类型 -->
-        <el-table-column label="输入/输出" width="220">
-          <template #default="{ row }">
-            <div class="io-type">
-              <template v-if="row.inputNodes && row.inputNodes.length">
-                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="io-wrapper">
-                  <div class="io-item input">
-                    <span>输入</span>
-                  </div>
-                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
-                </div>
-              </template>
-              <template v-if="row.outputNodes && row.outputNodes.length">
-                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="io-wrapper">
-                  <div class="io-item output">
-                    <span>输出</span>
-                  </div>
-                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
-                </div>
-              </template>
+            <div class="emission-sources">
+              <div class="source-wrapper">
+                <span class="source-type">{{ row.activity }}</span>
+              </div>
             </div>
           </template>
         </el-table-column>
 
         <!-- 碳排放源 -->
-        <el-table-column label="碳排放源" min-width="220">
+        <el-table-column prop="source" label="碳排放源" min-width="220" align="center">
           <template #default="{ row }">
             <div class="emission-sources">
-              <template v-if="row.inputNodes && row.inputNodes.length">
-                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="source-wrapper">
-                  <span class="source-type">{{ getEmissionSourceLabel(input.inputType) || "-" }}</span>
-                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
-                </div>
-              </template>
-              <template v-if="row.outputNodes && row.outputNodes.length">
-                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="source-wrapper">
-                  <span class="source-type">{{ output.outputName || "-" }}</span>
-                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
-                </div>
-              </template>
+              <div class="source-wrapper">
+                <span class="source-type">{{ row.source }}</span>
+              </div>
             </div>
           </template>
         </el-table-column>
 
-        <!-- 用量 -->
-        <el-table-column label="用量" min-width="220">
+        <!-- 碳排因子 -->
+        <el-table-column prop="factor" label="碳排因子" min-width="220" align="center">
           <template #default="{ row }">
-            <div class="consumption-wrapper">
-              <template v-if="row.inputNodes && row.inputNodes.length">
-                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="consumption-container">
-                  <div class="consumption-item">
-                    <span class="amount">{{ input.inputConsumption || "-" }}</span>
-                    <span class="unit">{{ getUnitLabel(input.inputUnit) || "-" }}</span>
-                  </div>
-                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
-                </div>
-              </template>
-              <template v-if="row.outputNodes && row.outputNodes.length">
-                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="consumption-container">
-                  <div class="consumption-item">
-                    <span class="amount">{{ output.outputConsumption || "-" }}</span>
-                    <span class="unit">{{ getUnitLabel(output.outputUnit) || "-" }}</span>
-                  </div>
-                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
-                </div>
-              </template>
+            <div class="emission-sources">
+              <div class="source-wrapper">
+                <span class="source-type">{{ row.factor }}</span>
+              </div>
             </div>
           </template>
         </el-table-column>
 
         <!-- 碳足迹 -->
-        <el-table-column label="碳足迹" min-width="220">
+        <el-table-column label="碳足迹" min-width="220" align="center">
           <template #default="{ row }">
             <div class="consumption-wrapper">
-              <template v-if="row.inputNodes && row.inputNodes.length">
-                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="consumption-container">
-                  <div class="consumption-item">
-                    <span class="amount">{{ getNodeCF(input) }}</span>
-                    <span class="unit">kgCO2eq</span>
-                  </div>
-                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
-                </div>
-              </template>
-              <template v-if="row.outputNodes && row.outputNodes.length">
-                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="consumption-container">
-                  <div class="consumption-item">
-                    <span class="amount">{{ getNodeCF(output) }}</span>
-                    <span class="unit">kgCO2eq</span>
-                  </div>
-                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
-                </div>
-              </template>
+              <div class="consumption-item">
+                <span class="amount">{{ row.PCF }}</span>
+                <span class="unit">kgCO2eq</span>
+              </div>
             </div>
           </template>
         </el-table-column>
@@ -315,8 +254,16 @@ let myChart_outMaterial: echarts.ECharts | null = null;
 
 const productName = ref<string>("未知产品");
 const totalPcf = ref<string>("0");
+
+interface Factor {
+  factorType: number;
+  factorId: string;
+  factorValue: number;
+}
+const factors = ref<Factor[]>([]);
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
 const project = ref<Partial<Project.ResProject>>();
+const mountList = ["装配", "器身压服", "气箱干燥", "总装配", "真空注油", "出厂试验", "生产配套", "生产公共能耗"];
 
 // 添加数据加载状态标志
 const isDataLoaded = ref(false);
@@ -348,7 +295,7 @@ const getFlowChartData = (projectId: string) => {
   if (isDataLoaded.value) return; // 如果数据已加载，直接返回
 
   console.log("开始获取碳排放数据...");
-  
+
   // 先从 localStorage 中查找碳排放数据
   const storageKey = `processCarbonEmission_${projectId}`;
   const savedCarbonEmission = localStorage.getItem(storageKey);
@@ -362,9 +309,7 @@ const getFlowChartData = (projectId: string) => {
   }
 
   // 如果没有找到本地存储的数据，从 processCarbonEmissions 中查找
-  const carbonEmissionData = processCarbonEmissions.value.find(
-    item => item.projectId === projectId
-  );
+  const carbonEmissionData = processCarbonEmissions.value.find(item => item.projectId === projectId);
 
   if (carbonEmissionData) {
     processData.value = carbonEmissionData.nodes || [];
@@ -399,6 +344,16 @@ const getProductInfo = () => {
   project.value = fetchedProjectList.value.find(item => item.id === projectId);
   isDataLoaded.value = true; // 标记数据已加载
   console.log("processData值：", processData.value);
+  const key1 = `calcParams_${projectId}`;
+  const savedFactorData = localStorage.getItem(key1);
+  if (savedFactorData) {
+    try {
+      factors.value = JSON.parse(savedFactorData);
+      factors.value.shift();
+    } catch (error) {
+      factors.value = [];
+    }
+  }
 };
 
 /**
@@ -457,21 +412,151 @@ const outPCFValue = computed(() => {
   return PCFs_outMaterial.value.reduce((sum, current) => sum + current.PCF, 0);
 });
 
-// /**展示在表格上的内容 */
-// const ChartOut = computed(() => {
-//   if (project.value && project.value.outPCFs) {
-//     return project.value.outPCFs.map(out => {
-//       const material = materialList.value.find(m => m.id === out.outMaterialID);
-//       return {
-//         materialName: material ? material.materialName : "未知材料",
-//         PCF: Number(out.PCF) // 保留两位小数
-//       };
-//     });
-//   } else {
-//     console.error("项目未找到");
-//     return [];
-//   }
-// });
+/**展示在表格上的内容 */
+const chartOut = computed(() => {
+  let chartOut = [] as any[];
+  // 添加外购材料信息
+  PCFs_outMaterial.value.forEach(item => {
+    chartOut.push({
+      rowName: "原材料获取", // 固定的rowName
+      activity: item.materialName, // 提取materialName
+      PCF: item.PCF, // 提取PCF
+      source: "——", // 固定的source
+      factor: "——" // 固定的factor
+    });
+  });
+  // 添加零部件生产制造信息
+  processTotalCF.value.forEach(item => {
+    if (!mountList.includes(item.name)) {
+      // Find matching process in processData
+      const process = processData.value.find(row => row.process.processName === item.name);
+      if (process && process.inputNodes) {
+        // For each input node, create a new chart entry
+        process.inputNodes.forEach(x => {
+          chartOut.push({
+            rowName: "零部件生产制造",
+            activity: item.name,
+            PCF: item.value,
+            source: getEmissionSourceLabel(x.inputType),
+            factor: factors.value.find(f => f.factorType === x.inputType)?.factorValue || "—"
+          });
+        });
+      }
+      if (process && process.outputNodes) {
+        // For each output node, create a new chart entry
+        process.outputNodes.forEach(x => {
+          chartOut.push({
+            rowName: "零部件生产制造",
+            activity: item.name,
+            PCF: item.value,
+            source: x.outputName,
+            factor: factors.value.find(f => f.factorType === x.outputType)?.factorValue || "—"
+          });
+        });
+      }
+    }
+  });
+  // 添加装配信息
+  processTotalCF.value.forEach(item => {
+    if (mountList.includes(item.name)) {
+      // Find matching process in processData
+      const process = processData.value.find(row => row.process.processName === item.name);
+      if (process && process.inputNodes) {
+        // For each input node, create a new chart entry
+        process.inputNodes.forEach(x => {
+          chartOut.push({
+            rowName: "产品生产装配",
+            activity: item.name,
+            PCF: item.value,
+            source: getEmissionSourceLabel(x.inputType),
+            factor: factors.value.find(f => f.factorType === x.inputType)?.factorValue || "—"
+          });
+        });
+      }
+      if (process && process.outputNodes) {
+        // For each output node, create a new chart entry
+        process.outputNodes.forEach(x => {
+          chartOut.push({
+            rowName: "产品生产装配",
+            activity: item.name,
+            PCF: item.value,
+            source: x.outputName,
+            factor: factors.value.find(f => f.factorType === x.outputType)?.factorValue || "—"
+          });
+        });
+      }
+    }
+  });
+  return chartOut;
+});
+
+/** 要合并的列(这里只合并 rowName) */
+const mergeArr = ref(["rowName", "activity"]);
+/** 存放合并信息 */
+const mergeObj = ref<{ [key: string]: number[] }>({});
+/**
+ * 计算每个要合并的列的合并行数
+ * @param data chartOut 数组
+ */
+function getSpanArr(data: Array<Record<string, any>>) {
+  // 遍历需要合并的列
+  mergeArr.value.forEach(key => {
+    let countIndex = 0; // 记录该列连续分组开始的下标
+    mergeObj.value[key] = []; // 初始化存放行合并情况的数组
+
+    data.forEach((item, index) => {
+      if (index === 0) {
+        // 首行默认不跟上一行比，直接给 1
+        mergeObj.value[key].push(1);
+      } else {
+        // 若当前行与上一行的 key 值相同，则在“分组开头行”加 1，并给本行 push 0
+        if (item[key] === data[index - 1][key]) {
+          mergeObj.value[key][countIndex] += 1;
+          mergeObj.value[key].push(0);
+        } else {
+          // 不相同则更新 countIndex，从此行重新开始算
+          countIndex = index;
+          mergeObj.value[key].push(1);
+        }
+      }
+    });
+  });
+}
+
+/* eslint-disable @typescript-eslint/no-unused-vars */
+function objectSpanMethod({ row, column, rowIndex }: { row: any; column: any; rowIndex: number }) {
+  const prop = column.property; // 当前列的 prop
+  // 如果此列是需要合并的列
+  if (mergeArr.value.includes(prop)) {
+    const spanValue = mergeObj.value[prop]?.[rowIndex];
+    // spanValue 大于 0 表示本行是“分组第一行”或“独立行”，需要 [rowspan, colspan]
+    if (spanValue) {
+      return [spanValue, 1];
+    } else {
+      // 等于 0 表示与之前某行合并，这里直接 [0, 0] 跳过渲染
+      return [0, 0];
+    }
+  }
+  // 不在合并列表里的列，默认正常渲染
+  return [1, 1];
+}
+/* eslint-enable @typescript-eslint/no-unused-vars */
+
+// 监听 chartOut 的变化，在数据准备好时计算合并信息
+watch(
+  chartOut,
+  newData => {
+    if (newData && newData.length > 0) {
+      getSpanArr(newData);
+    } else {
+      // 如果没有数据，清空
+      mergeArr.value.forEach(key => {
+        mergeObj.value[key] = [];
+      });
+    }
+  },
+  { immediate: true }
+);
 
 /**初始化工艺比较图 */
 const initChart_Process = () => {

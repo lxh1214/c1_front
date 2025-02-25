@@ -165,7 +165,7 @@
           placeholder="请输入因子名称"
           clearable
           :prefix-icon="Search"
-          style="margin-bottom: 20px;"
+          style="margin-bottom: 20px"
         />
         <el-table
           :data="filteredFactors"
@@ -182,10 +182,10 @@
             height: '45px'
           }"
         >
-          <el-table-column prop="factorId" label="因子编号" width="120" show-overflow-tooltip/>
+          <el-table-column prop="factorId" label="因子编号" width="120" show-overflow-tooltip />
           <el-table-column label="因子名称" min-width="180" show-overflow-tooltip>
             <template #default="{ row: factor }">
-                <span class="factor-label">{{ factor.factorLabel }}</span>
+              <span class="factor-label">{{ factor.factorLabel }}</span>
             </template>
           </el-table-column>
           <el-table-column label="因子类型" width="110" show-overflow-tooltip>
@@ -193,7 +193,7 @@
               {{ getFactorTypeLabel(factor.factorName) }}
             </template>
           </el-table-column>
-          <el-table-column prop="factorValue" label="因子数值" width="110" show-overflow-tooltip/>
+          <el-table-column prop="factorValue" label="因子数值" width="110" show-overflow-tooltip />
           <el-table-column label="因子单位" width="150" show-overflow-tooltip>
             <template #default="{ row: factor }">
               {{ getFactorUnitLabel(factor.factorUnit) }}
@@ -205,16 +205,11 @@
             </template>
           </el-table-column>
           <el-table-column prop="source" label="数值来源" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="createTime" label="创建时间" width="200" show-overflow-tooltip/>
-          <el-table-column align="center"  label="操作" width="150" fixed="right" class-name="operation-column">
+          <el-table-column prop="createTime" label="创建时间" width="200" show-overflow-tooltip />
+          <el-table-column align="center" label="操作" width="150" fixed="right" class-name="operation-column">
             <template #default="{ row: factor }">
-              <el-button 
-                type="primary" 
-                link 
-                :disabled="currentRow?.selectedFactor === factor.id" 
-                @click="selectFactor(factor)"
-              >
-               <el-icon><CirclePlus /></el-icon>
+              <el-button type="primary" link :disabled="currentRow?.selectedFactor === factor.id" @click="selectFactor(factor)">
+                <el-icon><CirclePlus /></el-icon>
                 {{ currentRow?.selectedFactor === factor.id ? " 已选择" : " 选择" }}
               </el-button>
             </template>
@@ -315,9 +310,7 @@ const goToNextStep = () => {
   if (savedCarbonEmission) {
     carbonEmissionData = JSON.parse(savedCarbonEmission);
   } else {
-    carbonEmissionData = processCarbonEmissions.value.find(
-      item => item.projectId === projectId
-    );
+    carbonEmissionData = processCarbonEmissions.value.find(item => item.projectId === projectId);
   }
 
   if (!carbonEmissionData) {
@@ -350,7 +343,7 @@ const goToNextStep = () => {
         inputNode.inputPCF = (inputConsumption * parseFloat(factorValue)).toFixed(2);
       }
       console.log("inputNode.inputPCF", inputNode.inputPCF);
-      
+
       if (result[inputType]) {
         result[inputType] += inputConsumption;
       } else {
@@ -413,10 +406,8 @@ onMounted(() => {
     console.log("从 localStorage 加载碳排放数据:", processData.value);
   } else {
     // 如果没有找到本地存储的数据，从 processCarbonEmissions 中查找
-    const carbonEmissionData = processCarbonEmissions.value.find(
-      item => item.projectId === projectId
-    );
-    
+    const carbonEmissionData = processCarbonEmissions.value.find(item => item.projectId === projectId);
+
     if (carbonEmissionData) {
       processData.value = carbonEmissionData.nodes;
       console.log("从 processCarbonEmissions 加载节点数据:", processData.value);
@@ -534,9 +525,7 @@ const currentFactors = ref<any[]>([]);
 const searchFactor = ref("");
 const filteredFactors = computed(() => {
   if (!currentFactors.value) return [];
-  return currentFactors.value.filter(factor => 
-    factor.factorLabel.toLowerCase().includes(searchFactor.value.toLowerCase())
-  );
+  return currentFactors.value.filter(factor => factor.factorLabel.toLowerCase().includes(searchFactor.value.toLowerCase()));
 });
 
 const handleFactorDialogClose = () => {
@@ -776,6 +765,4 @@ const handleFactorDialogClose = () => {
 .no-factor {
   color: var(--el-text-color-secondary);
 }
-
 </style>
-

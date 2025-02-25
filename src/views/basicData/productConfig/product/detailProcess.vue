@@ -538,7 +538,7 @@ const handleSelectEquipment = (equipment: any) => {
         placeholder="请输入设备名称"
         clearable
         :prefix-icon="Search"
-        style="margin-bottom: 30px;"
+        style="margin-bottom: 30px"
       />
       <el-table
         :data="filteredEquipmentList"
@@ -563,21 +563,9 @@ const handleSelectEquipment = (equipment: any) => {
         <el-table-column prop="functionDescription" label="功能描述" min-width="240" show-overflow-tooltip />
         <el-table-column prop="safetyInstructions" label="操作文本" min-width="240" show-overflow-tooltip />
         <el-table-column prop="createTime" label="创建时间" min-width="180" />
-        <el-table-column 
-          align="center" 
-          width="150" 
-          fixed="right"
-          label="操作"
-        >
+        <el-table-column align="center" width="150" fixed="right" label="操作">
           <template #default="scope">
-            <el-button 
-              type="primary" 
-              link 
-              :icon="CirclePlus" 
-              @click="handleSelectEquipment(scope.row)"
-            > 
-              选择 
-            </el-button>
+            <el-button type="primary" link :icon="CirclePlus" @click="handleSelectEquipment(scope.row)"> 选择 </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -770,5 +758,4 @@ const handleSelectEquipment = (equipment: any) => {
   background-color: var(--el-bg-color-page);
   border-radius: 4px;
 }
-
 </style>
