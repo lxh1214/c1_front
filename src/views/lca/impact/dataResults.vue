@@ -28,129 +28,6 @@
       <div class="table-header">
         <span class="table-title">工艺流程清单</span>
       </div>
-      <el-table :data="processData" style="width: 100%" border>
-        <!-- 单元过程 -->
-        <el-table-column prop="process.processName" label="单元过程名称" width="220" fixed="left">
-          <template #default="{ row }">
-            <div class="process-cell">
-              <el-icon><Operation /></el-icon>
-              <span>{{ row.process.processName || "-" }}</span>
-            </div>
-          </template>
-        </el-table-column>
-
-        <!-- 所属设备 -->
-        <el-table-column prop="equipmentName" label="所属设备" width="220">
-          <template #default="{ row }">
-            <div class="equipment-cell">
-              <el-icon><Monitor /></el-icon>
-              <span>{{ row.equipmentName || "-" }}</span>
-            </div>
-          </template>
-        </el-table-column>
-
-        <!-- 输入/输出类型 -->
-        <el-table-column label="输入/输出" width="220">
-          <template #default="{ row }">
-            <div class="io-type">
-              <template v-if="row.inputNodes && row.inputNodes.length">
-                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="io-wrapper">
-                  <div class="io-item input">
-                    <span>输入</span>
-                  </div>
-                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
-                </div>
-              </template>
-              <template v-if="row.outputNodes && row.outputNodes.length">
-                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="io-wrapper">
-                  <div class="io-item output">
-                    <span>输出</span>
-                  </div>
-                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
-                </div>
-              </template>
-            </div>
-          </template>
-        </el-table-column>
-
-        <!-- 碳排放源 -->
-        <el-table-column label="碳排放源" min-width="220">
-          <template #default="{ row }">
-            <div class="emission-sources">
-              <template v-if="row.inputNodes && row.inputNodes.length">
-                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="source-wrapper">
-                  <span class="source-type">{{ getEmissionSourceLabel(input.inputType) || "-" }}</span>
-                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
-                </div>
-              </template>
-              <template v-if="row.outputNodes && row.outputNodes.length">
-                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="source-wrapper">
-                  <span class="source-type">{{ output.outputName || "-" }}</span>
-                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
-                </div>
-              </template>
-            </div>
-          </template>
-        </el-table-column>
-
-        <!-- 用量 -->
-        <el-table-column label="用量" min-width="220">
-          <template #default="{ row }">
-            <div class="consumption-wrapper">
-              <template v-if="row.inputNodes && row.inputNodes.length">
-                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="consumption-container">
-                  <div class="consumption-item">
-                    <span class="amount">{{ input.inputConsumption || "-" }}</span>
-                    <span class="unit">{{ getUnitLabel(input.inputUnit) || "-" }}</span>
-                  </div>
-                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
-                </div>
-              </template>
-              <template v-if="row.outputNodes && row.outputNodes.length">
-                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="consumption-container">
-                  <div class="consumption-item">
-                    <span class="amount">{{ output.outputConsumption || "-" }}</span>
-                    <span class="unit">{{ getUnitLabel(output.outputUnit) || "-" }}</span>
-                  </div>
-                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
-                </div>
-              </template>
-            </div>
-          </template>
-        </el-table-column>
-
-        <!-- 碳足迹 -->
-        <el-table-column label="碳足迹" min-width="220">
-          <template #default="{ row }">
-            <div class="consumption-wrapper">
-              <template v-if="row.inputNodes && row.inputNodes.length">
-                <div v-for="(input, index) in row.inputNodes" :key="input.inputType" class="consumption-container">
-                  <div class="consumption-item">
-                    <span class="amount">{{ getNodeCF(input) }}</span>
-                    <span class="unit">kgCO2eq</span>
-                  </div>
-                  <div v-if="index !== row.inputNodes.length - 1 || row.outputNodes.length > 0" class="divider"></div>
-                </div>
-              </template>
-              <template v-if="row.outputNodes && row.outputNodes.length">
-                <div v-for="(output, index) in row.outputNodes" :key="output.outputName" class="consumption-container">
-                  <div class="consumption-item">
-                    <span class="amount">{{ getNodeCF(output) }}</span>
-                    <span class="unit">kgCO2eq</span>
-                  </div>
-                  <div v-if="index !== row.outputNodes.length - 1" class="divider"></div>
-                </div>
-              </template>
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
-
-    <div class="table-container">
-      <div class="table-header">
-        <span class="table-title">工艺流程清单</span>
-      </div>
       <el-table :data="chartOut" style="width: 100%" border :span-method="objectSpanMethod">
         <!-- 生产阶段 -->
         <el-table-column prop="rowName" label="生产阶段" width="220" fixed="left">
@@ -169,6 +46,29 @@
               <div class="source-wrapper">
                 <span class="source-type">{{ row.activity }}</span>
               </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 输入/输出类型 -->
+        <el-table-column label="输入/输出" width="220" align="center">
+          <template #default="{ row }">
+            <div class="io-type">
+              <template v-if="row.in_out === '输入'">
+                <div class="io-item input">
+                  <span>输入</span>
+                </div>
+              </template>
+              <template v-if="row.in_out === '输出'">
+                <div class="io-item output">
+                  <span>输出</span>
+                </div>
+              </template>
+              <template v-if="row.in_out === '——'">
+                <div class="source-wrapper">
+                  <span class="source-type">{{ row.in_out }}</span>
+                </div>
+              </template>
             </div>
           </template>
         </el-table-column>
@@ -233,7 +133,7 @@
 import { ref, onMounted, computed, watch, onBeforeUnmount } from "vue";
 import * as echarts from "echarts";
 import { materialList, processCarbonEmissions, productList } from "@/assets/mock/mockData";
-import { IOUnitType, factorType } from "@/utils/serviceDict";
+import { factorType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import { Project } from "@/api/interface";
 import { getProjectData } from "@/utils/localStorageHandler";
@@ -273,11 +173,11 @@ const getNodeCF = (node: any) => {
   return node.inputPCF || "0";
 };
 
-// 获取单位标签
-const getUnitLabel = (unitValue: number) => {
-  const unit = IOUnitType.find(u => u.value === unitValue);
-  return unit ? unit.label : "";
-};
+// // 获取单位标签
+// const getUnitLabel = (unitValue: number) => {
+//   const unit = IOUnitType.find(u => u.value === unitValue);
+//   return unit ? unit.label : "";
+// };
 
 // 获取排放源标签
 const getEmissionSourceLabel = (type: number) => {
@@ -419,10 +319,11 @@ const chartOut = computed(() => {
   PCFs_outMaterial.value.forEach(item => {
     chartOut.push({
       rowName: "原材料获取", // 固定的rowName
-      activity: item.materialName, // 提取materialName
+      activity: "外购" + item.materialName, // 提取materialName
       PCF: item.PCF, // 提取PCF
       source: "——", // 固定的source
-      factor: "——" // 固定的factor
+      factor: "——", // 固定的factor
+      in_out: "——"
     });
   });
   // 添加零部件生产制造信息
@@ -438,7 +339,8 @@ const chartOut = computed(() => {
             activity: item.name,
             PCF: item.value,
             source: getEmissionSourceLabel(x.inputType),
-            factor: factors.value.find(f => f.factorType === x.inputType)?.factorValue || "—"
+            factor: factors.value.find(f => f.factorType === x.inputType)?.factorValue || "—",
+            in_out: "输入"
           });
         });
       }
@@ -450,7 +352,8 @@ const chartOut = computed(() => {
             activity: item.name,
             PCF: item.value,
             source: x.outputName,
-            factor: factors.value.find(f => f.factorType === x.outputType)?.factorValue || "—"
+            factor: factors.value.find(f => f.factorType === x.outputType)?.factorValue || "—",
+            in_out: "输出"
           });
         });
       }
@@ -469,7 +372,8 @@ const chartOut = computed(() => {
             activity: item.name,
             PCF: item.value,
             source: getEmissionSourceLabel(x.inputType),
-            factor: factors.value.find(f => f.factorType === x.inputType)?.factorValue || "—"
+            factor: factors.value.find(f => f.factorType === x.inputType)?.factorValue || "—",
+            in_out: "输入"
           });
         });
       }
@@ -481,7 +385,8 @@ const chartOut = computed(() => {
             activity: item.name,
             PCF: item.value,
             source: x.outputName,
-            factor: factors.value.find(f => f.factorType === x.outputType)?.factorValue || "—"
+            factor: factors.value.find(f => f.factorType === x.outputType)?.factorValue || "—",
+            in_out: "输出"
           });
         });
       }

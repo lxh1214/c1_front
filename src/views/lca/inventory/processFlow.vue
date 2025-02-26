@@ -146,14 +146,7 @@ import toolBarDefault from "@/views/proTable/components/toolBarDNode.vue";
 import toolBarInput from "@/views/proTable/components/toolBarINode.vue";
 import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
 import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
-import {
-  Edit,
-  Document,
-  Connection,
-  Share,
-  Platform,
-  CirclePlus
-} from "@element-plus/icons-vue";
+import { Edit, Document, Connection, Share, Platform, CirclePlus } from "@element-plus/icons-vue";
 import { factorType, IOUnitType, outputType } from "@/utils/serviceDict";
 // import { materialList, processList, flowChartList, processNodeList, energyAllocationResponse } from "@/assets/mock/mockData";
 import { materialList, processList, flowChartList, processNodeList } from "@/assets/mock/mockData";
@@ -860,7 +853,7 @@ const dataSources = computed(() => {
       description: "从企业信息系统中获取"
     }
   ];
-  
+
   // 只在 typeId 为 2 时添加分配获取选项
   if (typeId === "2") {
     baseOptions.splice(3, 0, {
@@ -870,7 +863,7 @@ const dataSources = computed(() => {
       description: "从分配数据中获取"
     });
   }
-  
+
   return baseOptions;
 });
 
@@ -939,7 +932,7 @@ const handleAllocationData = async () => {
 
   // 发送请求并等待结果
   try {
-    const res = await axios.post("http://127.0.0.1:8888/api/carbon/productAllocation", currentAllocation);
+    const res = await axios.post("http://192.168.220.130:8888/api/carbon/productAllocation", currentAllocation);
     console.log("res!:", res);
     console.log("res.data.code", res.data.code);
     localStorage.setItem("allocationData_" + currentNode.data.label, JSON.stringify(res.data.data));
