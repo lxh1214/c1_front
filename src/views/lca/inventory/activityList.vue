@@ -10,7 +10,6 @@
       </div>
       <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
-
     <!-- 表格部分 -->
     <div class="table-container">
       <div class="table-header">
@@ -36,7 +35,6 @@
             </div>
           </template>
         </el-table-column>
-
         <!-- 碳排放源 -->
         <el-table-column label="碳排放源">
           <template #default="{ row }">
@@ -56,7 +54,6 @@ import { useRouter, useRoute } from "vue-router";
 import axios from "axios";
 import { ElMessage } from "element-plus";
 // import { FlowChart } from "@/api/interface";
-
 // import { ElMessage, ElMessageBox } from "element-plus";
 const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
 const router = useRouter();

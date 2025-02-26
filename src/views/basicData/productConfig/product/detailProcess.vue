@@ -9,6 +9,7 @@ import "@vue-flow/core/dist/style.css";
 import FlowProcessNode from "@/components/ProcessNode/index.vue";
 import { Operation, Connection, Document, Search, CirclePlus } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
+import useDragAndDrop from "@/hooks/useDragAndDrop";
 
 // 初始化 VueFlow
 const { onConnect } = useVueFlow();
@@ -18,8 +19,14 @@ const nodes = ref<Node[]>([]);
 const edges = ref<Edge[]>([]);
 
 // 拖拽状态
-const isDragging = ref(false);
-const isDragOver = ref(false);
+const {
+  isDragOver,
+  onDragStart,
+  onDragEnd,
+  onDragOver: dragOverHandler,
+  onDragLeave: dragLeaveHandler,
+  onDrop
+} = useDragAndDrop();
 
 // 获取工艺节点数据
 const processNodes = ref<ProcessNode.ProcessNode[]>([]);
@@ -146,84 +153,16 @@ onMounted(() => {
   initializeCanvas();
 });
 
-// 处理节点拖拽开始
-const onDragStart = (event: DragEvent, process: any) => {
-  if (event.dataTransfer) {
-    // 设置拖拽数据和效果
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("application/processNode", JSON.stringify(process));
-
-    // 设置拖拽图像，使其以节点中心为基准点
-    const dragEl = event.target as HTMLElement;
-    if (dragEl) {
-      event.dataTransfer.setDragImage(dragEl, dragEl.offsetWidth / 2, dragEl.offsetHeight / 2);
-    }
-  }
-  isDragging.value = true;
-};
-
-// 处理拖拽结束
-const onDragEnd = () => {
-  isDragging.value = false;
-  isDragOver.value = false;
-};
-
-// 处理拖拽悬停
-const onDragOver = (event: DragEvent) => {
-  event.preventDefault();
-  if (event.dataTransfer) {
-    event.dataTransfer.dropEffect = "move";
-  }
-  isDragOver.value = true;
-};
-
-// 处理拖拽离开
-const onDragLeave = () => {
-  isDragOver.value = false;
-};
-
 // 处理节点放置
-const onDrop = async (event: DragEvent) => {
-  event.preventDefault();
-  const processData = JSON.parse(event.dataTransfer?.getData("application/processNode") || "{}");
+const handleDrop = (event: DragEvent) => {
+  const flowWrapper = document.querySelector(".vue-flow") as HTMLElement;
+  if (!flowWrapper) return;
 
-  // 检查节点是否已经在画布上
-  if (activeNodes.value.has(processData.nodeId)) {
-    return;
+  const newNode = onDrop(event, flowWrapper);
+  if (newNode && !activeNodes.value.has(newNode.id)) {
+    nodes.value.push(newNode);
+    activeNodes.value.add(newNode.id);
   }
-
-  // 获取画布容器的位置信息
-  const reactFlowBounds = document.querySelector(".vue-flow")?.getBoundingClientRect();
-  if (!reactFlowBounds) return;
-
-  // 获取 VueFlow 实例
-  const { project } = useVueFlow();
-
-  // 计算相对于画布的位置
-  const position = project({
-    x: event.clientX - reactFlowBounds.left,
-    y: event.clientY - reactFlowBounds.top
-  });
-
-  // 创建新节点
-  const newNode = {
-    id: processData.nodeId,
-    type: "custom",
-    position: {
-      x: position.x - 75, // 75 是节点宽度的一半
-      y: position.y - 25 // 25 是节点高度的一半
-    },
-    data: {
-      ...processData,
-      label: processData.process.processName,
-      nodeId: processData.nodeId
-    },
-    sourcePosition: Position.Bottom,
-    targetPosition: Position.Top
-  };
-
-  nodes.value.push(newNode);
-  activeNodes.value.add(processData.nodeId);
   isDragOver.value = false;
 };
 
@@ -417,9 +356,9 @@ const handleSelectEquipment = (equipment: any) => {
           v-model="nodes"
           :edges="edges"
           :default-edge-options="defaultEdgeOptions"
-          @dragover="onDragOver"
-          @dragleave="onDragLeave"
-          @drop="onDrop"
+          @dragover="dragOverHandler"
+          @dragleave="dragLeaveHandler"
+          @drop="handleDrop"
           @node-click="onNodeClick"
           fit-view-on-init
         >

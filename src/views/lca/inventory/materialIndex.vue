@@ -89,16 +89,16 @@ const selfMaterialList = ref<Partial<Material.ResMaterial>[]>([]);
 
 const filterData = [
   {
-    title: "类型",
+    title: "核算层次",
     key: "state",
     options: [
       {
-        label: "自制物料",
+        label: "物料层",
         value: "1",
         icon: "Guide"
       },
       {
-        label: "产品",
+        label: "产品层",
         value: "2",
         icon: "Van"
       }
@@ -119,13 +119,13 @@ const accountingLevels = [
   {
     label: "产品层",
     value: "product",
-    description: "在产品层面进行碳足迹核算，关注产品全生命周期的碳排放",
+    description: "在产品层面进行碳足迹核算",
     icon: Box
   },
   {
     label: "物料层",
     value: "material",
-    description: "在物料层面进行碳足迹核算，关注物料生产和使用过程的碳排放",
+    description: "在物料层面进行碳足迹核算",
     icon: Histogram
   }
 ];

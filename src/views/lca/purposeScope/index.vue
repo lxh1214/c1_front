@@ -81,7 +81,6 @@
         <!-- 按钮 -->
         <div class="form-actions">
           <el-button type="primary" @click="handleSubmit">保存</el-button>
-          <el-button @click="handleReset">重置</el-button>
           <el-button type="primary" @click="handleNext">下一步</el-button>
         </div>
       </el-form>
@@ -160,13 +159,6 @@ const handleSubmit = async () => {
       type: "error",
       message: "请完善必填项"
     });
-  }
-};
-
-// 重置表单
-const handleReset = () => {
-  if (formRef.value) {
-    formRef.value.resetFields();
   }
 };
 

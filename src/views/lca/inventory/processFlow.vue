@@ -496,7 +496,7 @@ const initializeNodesAndEdges = async () => {
         const selectedNodes = transformerProcess.nodes
           .filter(node => {
             const nodeIdNum = parseInt(node.nodeId);
-            return nodeIdNum >= 5 && nodeIdNum <= 12;
+            return nodeIdNum >= 5 && nodeIdNum <= 13;
           })
           .sort((a, b) => parseInt(a.nodeId) - parseInt(b.nodeId));
 
