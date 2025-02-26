@@ -14,13 +14,7 @@
       <template #tableHeader>
         <div class="header-container">
           <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
-          <el-button 
-            type="primary" 
-            @click="goToAssemblyProcess"
-            style="margin-left: 830px;"
-          >
-            装配工艺碳排放清单
-          </el-button>
+          <el-button type="primary" @click="goToAssemblyProcess" style="margin-left: 830px"> 装配工艺碳排放清单 </el-button>
         </div>
       </template>
       <!-- Expand -->
@@ -66,7 +60,14 @@ import { EditPen, Histogram, Box } from "@element-plus/icons-vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import { materialType } from "@/utils/serviceDict";
 import { useRouter, useRoute } from "vue-router";
-import { purposeScopeList, productList, productTree, materialList, flowChartList, processCarbonEmissions } from "@/assets/mock/mockData"; // 引入mock数据
+import {
+  purposeScopeList,
+  productList,
+  productTree,
+  materialList,
+  flowChartList,
+  processCarbonEmissions
+} from "@/assets/mock/mockData"; // 引入mock数据
 
 const router = useRouter();
 const route = useRoute();
@@ -88,16 +89,16 @@ const selfMaterialList = ref<Partial<Material.ResMaterial>[]>([]);
 
 const filterData = [
   {
-    title: "类型",
+    title: "核算层次",
     key: "state",
     options: [
       {
-        label: "自制物料",
+        label: "物料层",
         value: "1",
         icon: "Guide"
       },
       {
-        label: "产品",
+        label: "产品层",
         value: "2",
         icon: "Van"
       }
@@ -105,7 +106,7 @@ const filterData = [
   }
 ];
 
-const steps = ["产品碳排放源分析","外购零部件碳排放值收集", "产品生产装配碳排放值收集"];
+const steps = ["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"];
 
 // 上一步
 const goToPreviousStep = () => {
@@ -118,13 +119,13 @@ const accountingLevels = [
   {
     label: "产品层",
     value: "product",
-    description: "在产品层面进行碳足迹核算，关注产品全生命周期的碳排放",
+    description: "在产品层面进行碳足迹核算",
     icon: Box
   },
   {
     label: "物料层",
     value: "material",
-    description: "在物料层面进行碳足迹核算，关注物料生产和使用过程的碳排放",
+    description: "在物料层面进行碳足迹核算",
     icon: Histogram
   }
 ];
@@ -136,7 +137,7 @@ const goToNextStep = () => {
 
 const handleLevelSelect = (level: string) => {
   levelDialogVisible.value = false;
-  
+
   if (level === "product") {
     // 先从 localStorage 中查找数据
     const key = `flowChart_${projectId}_2`;
@@ -149,9 +150,7 @@ const handleLevelSelect = (level: string) => {
       console.log("从 localStorage 中找到数据:", flowChartData);
     } else {
       // 如果 localStorage 中没有，从 mockData 中查找
-      flowChartData = flowChartList.value.find(
-        item => item.projectId === projectId && item.objectType === "2"
-      );
+      flowChartData = flowChartList.value.find(item => item.projectId === projectId && item.objectType === "2");
       console.log("从 mockData 中查找数据:", flowChartData);
     }
 
@@ -198,12 +197,8 @@ const handleLevelSelect = (level: string) => {
     }
 
     // 从 flowChartList 中查找所有相关的流程图数据
-    const materialFlowCharts = flowChartList.value.filter(
-      item => item.projectId === projectId && item.objectType === "1"
-    );
-    const assemblyFlowChart = flowChartList.value.find(
-      item => item.projectId === projectId && item.objectType === "0"
-    );
+    const materialFlowCharts = flowChartList.value.filter(item => item.projectId === projectId && item.objectType === "1");
+    const assemblyFlowChart = flowChartList.value.find(item => item.projectId === projectId && item.objectType === "0");
 
     console.log("物料层流程图数据:", materialFlowCharts);
     console.log("装配流程图数据:", assemblyFlowChart);
@@ -280,16 +275,17 @@ onMounted(() => {
       const treeId = product.treeId; // 获取 treeId
       const productTreeData = productTree.value.find(tree => tree.id === treeId); // 查找产品树
       console.log("productTreeData", productTreeData);
-      if (productTreeData?.node) {  // 添加可选链操作符避免 undefined 错误
+      if (productTreeData?.node) {
+        // 添加可选链操作符避免 undefined 错误
         selfMaterialList.value = productTreeData.node
           .map(node => {
             const material = materialList.value.find(material => material.id === node.index); // 在 materialList 中查找物料
             return material;
           })
           .filter(material => material && material.sourceType === 1) as Partial<Material.ResMaterial>[]; // 筛选自制物料
-      } 
-    } 
-  } 
+      }
+    }
+  }
 });
 
 // 获取 ProTable 元素，调用其获取刷新数据方法（还能获取到当前查询参数，方便导出携带参数）

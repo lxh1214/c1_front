@@ -1344,7 +1344,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
     nodes: [
       {
         nodeId: "1",
-        order: 1,
         process: {
           id: "3",
           processId: "GX003",
@@ -1397,7 +1396,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "2",
-        order: 2,
         process: {
           id: "5",
           processId: "GX005",
@@ -1421,7 +1419,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "3",
-        order: 3,
         process: {
           id: "1",
           processId: "GX001",
@@ -1444,7 +1441,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "4",
-        order: 4,
         process: {
           id: "4",
           processId: "GX004",
@@ -1498,7 +1494,6 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "5",
-        order: 5,
         process: {
           id: "8",
           processId: "GX008",
@@ -1517,6 +1512,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
     nodes: [
       {
         nodeId: "1",
+        order: 1,
         process: {
           id: "9",
           processId: "GX009",
@@ -1539,6 +1535,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "2",
+        order: 2,
         process: {
           id: "10",
           processId: "GX010",
@@ -1561,6 +1558,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "3",
+        order: 3,
         process: {
           id: "11",
           processId: "GX011",
@@ -1582,6 +1580,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "4",
+        order: 4,
         process: {
           id: "12",
           processId: "GX012",
@@ -1603,6 +1602,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "5",
+        order: 5,
         process: {
           id: "13",
           processId: "GX013",
@@ -1614,6 +1614,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "6",
+        order: 6,
         process: {
           id: "14",
           processId: "GX014",
@@ -1625,6 +1626,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "7",
+        order: 7,
         process: {
           id: "15",
           processId: "GX015",
@@ -1636,6 +1638,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "8",
+        order: 8,
         process: {
           id: "16",
           processId: "GX016",
@@ -1647,6 +1650,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "9",
+        order: 9,
         process: {
           id: "17",
           processId: "GX017",
@@ -1658,6 +1662,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "10",
+        order: 10,
         process: {
           id: "18",
           processId: "GX018",
@@ -1669,6 +1674,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "11",
+        order: 11,
         process: {
           id: "19",
           processId: "GX019",
@@ -1680,6 +1686,7 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
       },
       {
         nodeId: "12",
+        order: 12,
         process: {
           id: "20",
           processId: "GX020",

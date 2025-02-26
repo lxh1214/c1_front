@@ -96,8 +96,7 @@ interface Memo {
   button: string;
   materialId: string;
 }
-
-const steps = ref(["产品碳排放源分析","外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
+const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
 const router = useRouter();
 const route = useRoute();
 /**当前指定的project编号 */

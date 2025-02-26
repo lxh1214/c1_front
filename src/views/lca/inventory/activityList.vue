@@ -10,7 +10,6 @@
       </div>
       <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
-   
     <!-- 表格部分 -->
     <div class="table-container">
       <div class="table-header">
@@ -20,8 +19,8 @@
         </div>
       </div>
       <el-table :data="activityList" style="width: 100%" border>
-         <!-- 单元过程 -->
-        <el-table-column prop="activity.type" label="生产阶段"  fixed="left">
+        <!-- 单元过程 -->
+        <el-table-column prop="activity.type" label="生产阶段" fixed="left">
           <template #default="{ row }">
             <div class="process-cell">
               <span>{{ row.type || "-" }}</span>
@@ -29,16 +28,15 @@
           </template>
         </el-table-column>
         <!-- 生产活动 -->
-        <el-table-column prop="activity.activityName" label="生产活动"  fixed="left">
+        <el-table-column prop="activity.activityName" label="生产活动" fixed="left">
           <template #default="{ row }">
             <div class="process-cell">
               <span>{{ row.activityName || "-" }}</span>
             </div>
           </template>
         </el-table-column>
-
         <!-- 碳排放源 -->
-        <el-table-column label="碳排放源" >
+        <el-table-column label="碳排放源">
           <template #default="{ row }">
             <div class="process-cell">
               <span>{{ row.emissions || "-" }}</span>
@@ -47,19 +45,17 @@
         </el-table-column>
       </el-table>
     </div>
-
   </div>
 </template>
 
 <script lang="tsx" setup name="useProtable">
-import {  ref, onMounted } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import axios from "axios";
 import { ElMessage } from "element-plus";
 // import { FlowChart } from "@/api/interface";
-
 // import { ElMessage, ElMessageBox } from "element-plus";
-const steps = ref(["产品碳排放源分析","外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
+const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
 const router = useRouter();
 const route = useRoute();
 /**当前指定的project编号 */
@@ -74,7 +70,7 @@ const fetchActivityList = async () => {
     console.error("Error:", error);
     ElMessage.warning("获取失败");
     return;
-    }
+  }
 };
 onMounted(() => {
   fetchActivityList();
@@ -319,6 +315,4 @@ const goToNextStep = () => {
 .no-factor {
   color: var(--el-text-color-secondary);
 }
-
 </style>
-
