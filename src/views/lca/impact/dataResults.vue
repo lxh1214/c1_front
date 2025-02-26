@@ -337,7 +337,7 @@ const chartOut = computed(() => {
           chartOut.push({
             rowName: "零部件生产制造",
             activity: item.name,
-            PCF: item.value,
+            PCF: x.inputPCF || "0",
             source: getEmissionSourceLabel(x.inputType),
             factor: factors.value.find(f => f.factorType === x.inputType)?.factorValue || "—",
             in_out: "输入"
@@ -350,7 +350,7 @@ const chartOut = computed(() => {
           chartOut.push({
             rowName: "零部件生产制造",
             activity: item.name,
-            PCF: item.value,
+            PCF: x.outputPCF || "0",
             source: x.outputName,
             factor: factors.value.find(f => f.factorType === x.outputType)?.factorValue || "—",
             in_out: "输出"
@@ -370,7 +370,7 @@ const chartOut = computed(() => {
           chartOut.push({
             rowName: "产品生产装配",
             activity: item.name,
-            PCF: item.value,
+            PCF: x.inputPCF || "0",
             source: getEmissionSourceLabel(x.inputType),
             factor: factors.value.find(f => f.factorType === x.inputType)?.factorValue || "—",
             in_out: "输入"
@@ -383,7 +383,7 @@ const chartOut = computed(() => {
           chartOut.push({
             rowName: "产品生产装配",
             activity: item.name,
-            PCF: item.value,
+            PCF: x.outputPCF || "0",
             source: x.outputName,
             factor: factors.value.find(f => f.factorType === x.outputType)?.factorValue || "—",
             in_out: "输出"
@@ -414,7 +414,7 @@ function getSpanArr(data: Array<Record<string, any>>) {
         // 首行默认不跟上一行比，直接给 1
         mergeObj.value[key].push(1);
       } else {
-        // 若当前行与上一行的 key 值相同，则在“分组开头行”加 1，并给本行 push 0
+        // 若当前行与上一行的 key 值相同，则在"分组开头行"加 1，并给本行 push 0
         if (item[key] === data[index - 1][key]) {
           mergeObj.value[key][countIndex] += 1;
           mergeObj.value[key].push(0);
@@ -434,7 +434,7 @@ function objectSpanMethod({ row, column, rowIndex }: { row: any; column: any; ro
   // 如果此列是需要合并的列
   if (mergeArr.value.includes(prop)) {
     const spanValue = mergeObj.value[prop]?.[rowIndex];
-    // spanValue 大于 0 表示本行是“分组第一行”或“独立行”，需要 [rowspan, colspan]
+    // spanValue 大于 0 表示本行是"分组第一行"或"独立行"，需要 [rowspan, colspan]
     if (spanValue) {
       return [spanValue, 1];
     } else {

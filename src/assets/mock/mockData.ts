@@ -410,7 +410,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     factorId: "EF017",
     factorLabel: "水能",
     factorName: 2, //水能
-    factorValue: 189.1,
+    factorValue: 0.1891,
     region: 6,
     factorUnit: 3,
     source: "中国产品全生命周期温室气体排放系数库（CPCD）",
