@@ -410,9 +410,9 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     factorId: "EF017",
     factorLabel: "水能",
     factorName: 2, //水能
-    factorValue: 0.1891,
+    factorValue: 189.1,
     region: 6,
-    factorUnit: 5,
+    factorUnit: 3,
     source: "中国产品全生命周期温室气体排放系数库（CPCD）",
     createTime: "2023-12-01 09:00:00"
   }
@@ -1678,8 +1678,8 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
         process: {
           id: "19",
           processId: "GX019",
-          processName: "生产配套",
-          description: "生产配套工序为设备生产提供必要的配件和材料，确保生产线的顺利运作。",
+          processName: "入库",
+          description: "入库工序负责产品的最终检验、包装和入库管理，确保产品质量符合标准并妥善存储。",
           createTime: "2023-12-08 11:00:00"
         },
         materials: []
@@ -1690,6 +1690,18 @@ export const processNodeList = ref<ProcessNode.ProcessNode[]>([
         process: {
           id: "20",
           processId: "GX020",
+          processName: "生产配套",
+          description: "生产配套工序为设备生产提供必要的配件和材料，确保生产线的顺利运作。",
+          createTime: "2023-12-08 11:00:00"
+        },
+        materials: []
+      },
+      {
+        nodeId: "13",
+        order: 13,
+        process: {
+          id: "21",
+          processId: "GX021",
           processName: "生产公共能耗",
           description: "生产公共能耗工序监测和管理生产过程中所需的公共能源，确保生产效率和资源的合理利用。",
           createTime: "2023-12-08 11:00:00"
