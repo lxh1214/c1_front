@@ -623,29 +623,7 @@ export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
     id: "1",
     treeId: "T001",
     treeType: "2", // 产品结构树类型，1为零部件，2为产品
-    node: [
-      { index: "-1", position: { x: 208, y: 110 } },
-      // 主母线隔板
-      { index: "17", position: { x: 112, y: 295 } },
-      // 灯罩垫块
-      { index: "18", position: { x: -188, y: 300 } },
-      // 传动条加强条
-      { index: "19", position: { x: 627, y: 298 } },
-      // 灯单盖板
-      { index: "20", position: { x: -34, y: 295 } },
-      // 五防底座
-      { index: "21", position: { x: 297, y: 293 } },
-      // 五防盖板
-      { index: "22", position: { x: 474, y: 293 } },
-      // 不锈钢板
-      { index: "32", position: { x: 361, y: 660 } },
-      // 环氧树脂
-      { index: "16", position: { x: 120, y: 489 } },
-      // 塑料
-      { index: "31", position: { x: 384, y: 392 } },
-      // 铝合金
-      { index: "33", position: { x: 653, y: 473 } }
-    ],
+    node: ["-1", "17", "18", "19", "20", "21", "22", "32", "16", "31", "33"],
     edge: [
       { source: "-1", target: "17" },
       { source: "-1", target: "18" },
@@ -666,37 +644,28 @@ export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
     id: "2",
     treeId: "T002",
     treeType: "1", // 产品结构树类型，1为零部件，2为产品
-    node: [
-      { index: "-1", position: { x: 100, y: 100 } },
-      { index: "16", position: { x: 92, y: 300 } }
-    ],
+    node: ["-1", "16"],
     edge: [{ source: "-1", target: "16" }]
   },
   {
     id: "3",
     treeId: "T003",
     treeType: "1", // 产品结构树类型，1为零部件，2为产品
-    node: [
-      { index: "-1", position: { x: 100, y: 100 } },
-      { index: "6", position: { x: 92, y: 300 } }
-    ],
+    node: ["-1", "6"],
     edge: [{ source: "-1", target: "6" }]
   },
   {
     id: "4",
     treeId: "T004",
     treeType: "1", // 产品结构树类型，1为零部件，2为产品
-    node: [{ index: "-1", position: { x: 100, y: 100 } }],
+    node: ["-1"],
     edge: []
   },
   {
     id: "5",
     treeId: "T005",
     treeType: "1", // 产品结构树类型，1为零部件，2为产品
-    node: [
-      { index: "-1", position: { x: 100, y: 100 } },
-      { index: "6", position: { x: 92, y: 300 } }
-    ],
+    node: ["-1", "6"],
     edge: [{ source: "-1", target: "6" }]
   },
   // 变压器
@@ -704,17 +673,7 @@ export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
     id: "6",
     treeId: "T006",
     treeType: "2", // 产品结构树类型，1为零部件，2为产品
-    node: [
-      { index: "-1", position: { x: 100, y: 100 } },
-      { index: "27", position: { x: -150, y: 300 } },
-      { index: "28", position: { x: 0, y: 300 } },
-      { index: "29", position: { x: 200, y: 300 } },
-      { index: "30", position: { x: 350, y: 300 } },
-      { index: "23", position: { x: -158, y: 500 } },
-      { index: "24", position: { x: 193, y: 500 } },
-      { index: "25", position: { x: -8, y: 500 } },
-      { index: "26", position: { x: 335, y: 500 } }
-    ],
+    node: ["-1", "27", "28", "29", "30", "23", "24", "25", "26"],
     edge: [
       { source: "-1", target: "27" },
       { source: "-1", target: "28" },
@@ -732,11 +691,7 @@ export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
     id: "7",
     treeId: "T007",
     treeType: "1", // 产品结构树类型，1为零部件，2为产品
-    node: [
-      { index: "-1", position: { x: 100, y: 100 } },
-      { index: "34", position: { x: 50, y: 300 } },
-      { index: "35", position: { x: 150, y: 300 } }
-    ],
+    node: ["-1", "34", "35"],
     edge: [
       { source: "-1", target: "34" },
       { source: "-1", target: "35" }
@@ -747,11 +702,7 @@ export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
     id: "8",
     treeId: "T008",
     treeType: "1", // 产品结构树类型，1为零部件，2为产品
-    node: [
-      { index: "-1", position: { x: 100, y: 100 } },
-      { index: "36", position: { x: 50, y: 300 } },
-      { index: "32", position: { x: 150, y: 300 } }
-    ],
+    node: ["-1", "32", "36"],
     edge: [
       { source: "-1", target: "36" },
       { source: "-1", target: "32" }
