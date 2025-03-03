@@ -301,8 +301,8 @@ export namespace FlowChart {
 
   // 输入类型的节点
   export interface InputNode {
-    inputConsumption: number; // 输入消耗量
-    inputUnit: number; // 输入单位
+    inputConsumption?: number; // 输入消耗量
+    inputUnit?: number; // 输入单位
     inputType: number; // 输入类型（水电气油）
     XLocation: number;
     YLocation: number;
@@ -313,8 +313,8 @@ export namespace FlowChart {
   export interface OutputNode {
     outputName: string; // 输出名称
     outputType: number; // 输出类型（固液气）
-    outputConsumption: number; // 输出消耗量
-    outputUnit: number; // 输出单位
+    outputConsumption?: number; // 输出消耗量
+    outputUnit?: number; // 输出单位
     XLocation: number;
     YLocation: number;
     outputPCF?: number;
@@ -471,5 +471,24 @@ export namespace ProcessCarbonEmission {
     projectId: string; // 项目ID
     objectId: string; // 对象ID
     nodes: FlowChartNode[]; // 节点列表
+  }
+}
+
+// 自制碳排放源分析模块
+export namespace SelfMadeEmission {
+  export interface ResSelfMadeEmission {
+    projectId: string; // 项目ID
+    processId: string; // 工序编号
+    processName: string; // 工序名称
+    emissions: string; // 碳排放源描述
+  }
+}
+
+// 装配流程模块
+export namespace AssemblyProcess {
+  export interface ResAssemblyProcess {
+    id: string;
+    productId: string;
+    processIds?: string[]; // 关联的工艺流程ID数组
   }
 }

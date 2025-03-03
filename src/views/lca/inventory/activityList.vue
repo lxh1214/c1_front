@@ -4,7 +4,7 @@
     <div class="header">
       <button class="nav-button" @click="goToPreviousStep">上一步</button>
       <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === 0 }]">
+        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === currentStepIndex }]">
           {{ step }}
         </div>
       </div>
@@ -13,17 +13,14 @@
     <!-- 表格部分 -->
     <div class="table-container">
       <div class="table-header">
-        <span class="table-title">产品碳排放源分析</span>
-        <div class="header-buttons">
-          <el-button type="primary" link :icon="Setting" @click="add">添加</el-button>
-        </div>
+        <span class="table-title">外购产品碳排放源分析</span>
       </div>
       <el-table :data="activityList" style="width: 100%" border>
         <!-- 单元过程 -->
         <el-table-column prop="activity.type" label="生产阶段" fixed="left">
           <template #default="{ row }">
             <div class="process-cell">
-              <span>{{ row.type || "-" }}</span>
+              <span>{{ row.type || "——" }}</span>
             </div>
           </template>
         </el-table-column>
@@ -31,7 +28,7 @@
         <el-table-column prop="activity.activityName" label="生产活动" fixed="left">
           <template #default="{ row }">
             <div class="process-cell">
-              <span>{{ row.activityName || "-" }}</span>
+              <span>{{ row.activityName || "——" }}</span>
             </div>
           </template>
         </el-table-column>
@@ -39,7 +36,48 @@
         <el-table-column label="碳排放源">
           <template #default="{ row }">
             <div class="process-cell">
-              <span>{{ row.emissions || "-" }}</span>
+              <span>{{ row.emissions || "——" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+
+    <!-- 表格部分 -->
+    <div class="table-container" style="margin-top: 20px">
+      <div class="table-header">
+        <span class="table-title">生产制造碳排放源分析</span>
+        <div class="header-buttons"></div>
+      </div>
+      <el-table :data="selfEmissionList" style="width: 100%" :key="tableKey" border>
+        <!-- 单元过程 -->
+        <el-table-column prop="activity.type" label="生产阶段" fixed="left">
+          <div class="process-cell">
+            <span>生产制造</span>
+          </div>
+        </el-table-column>
+        <!-- 生产活动 -->
+        <el-table-column prop="activity.activityName" label="生产活动" fixed="left">
+          <template #default="{ row }">
+            <div class="process-cell">
+              <span>
+                {{ row.processName ? (row.processName === "产品装配" ? "产品装配" : row.processName + "制造") : "——" }}
+              </span>
+            </div>
+          </template>
+        </el-table-column>
+        <!-- 碳排放源 -->
+        <el-table-column label="碳排放源">
+          <template #default="{ row }">
+            <div class="process-cell">
+              <span>{{ row.emissions || "暂未定义" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作">
+          <template #default="{ row }">
+            <div class="process-cell">
+              <el-button type="primary" link :icon="EditPen" @click="goToModal(row)">内部工艺碳排放清单</el-button>
             </div>
           </template>
         </el-table-column>
@@ -49,10 +87,13 @@
 </template>
 
 <script lang="tsx" setup name="useProtable">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, nextTick, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import axios from "axios";
-import { ElMessage } from "element-plus";
+import { EditPen } from "@element-plus/icons-vue";
+import { purposeScopeList, productList, productTree, materialList, selfMadeEmissionList } from "@/assets/mock/mockData";
+import { SelfMadeEmission } from "@/api/interface";
+// import axios from "axios";
+// import { ElMessage } from "element-plus";
 // import { FlowChart } from "@/api/interface";
 // import { ElMessage, ElMessageBox } from "element-plus";
 const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
@@ -60,20 +101,122 @@ const router = useRouter();
 const route = useRoute();
 /**当前指定的project编号 */
 const currentProjectId = route.params.projectId;
-const activityList = ref([]);
-const fetchActivityList = async () => {
-  try {
-    const res = await axios.get(`http://192.168.220.130:8888/api/carbon/getActivityList?currentProjectId=${currentProjectId}`);
-    console.log("res!:", res);
-    activityList.value = res.data;
-  } catch (error) {
-    console.error("Error:", error);
-    ElMessage.warning("获取失败");
-    return;
+// 自制物料列表
+const activityList = ref([
+  {
+    type: "原材料",
+    activityName: "灯罩垫块",
+    emissions: "灯罩垫块的生产、运输排放"
+  },
+  {
+    type: "原材料",
+    activityName: "灯单盖板",
+    emissions: "灯单盖板的生产、运输排放"
+  },
+  {
+    type: "原材料",
+    activityName: "环氧树脂",
+    emissions: "环氧树脂的生产、运输排放"
+  },
+  {
+    type: "原材料",
+    activityName: "塑料",
+    emissions: "塑料的生产、运输排放"
+  },
+  {
+    type: "原材料",
+    activityName: "不锈钢板",
+    emissions: "不锈钢板的生产、运输排放"
+  },
+  {
+    type: "原材料",
+    activityName: "铝合金",
+    emissions: "铝合金的生产、运输排放"
   }
+]);
+// 自制物料碳排放源列表
+const selfEmissionList = ref<SelfMadeEmission.ResSelfMadeEmission[]>([]);
+// 产品装配碳排放源列表
+
+// 添加表格 key 用于强制重新渲染
+const tableKey = ref(0);
+
+// 当前步骤索引
+const currentStepIndex = ref(0);
+
+// 修改获取列表方法
+const getSelfEmissionList = async () => {
+  selfEmissionList.value = [];
+
+  const purposeScopeData = purposeScopeList.value.find(item => item.projectId === currentProjectId);
+  if (purposeScopeData) {
+    const productId = purposeScopeData.id;
+    const product = productList.value.find(product => product.id === productId);
+    if (product) {
+      const treeId = product.treeId;
+      const productTreeData = productTree.value.find(tree => tree.id === treeId);
+      if (productTreeData?.node) {
+        // 获取所有自制物料
+        const selfMadeMaterials = productTreeData.node
+          .map(node => materialList.value.find(material => material.id === node.index))
+          .filter(material => material && material.sourceType === 1);
+
+        // 添加到 selfMadeEmissionList，如果不存在的话
+        selfMadeMaterials.forEach(material => {
+          if (!material) return;
+
+          // 检查是否已存在
+          const exists = selfMadeEmissionList.value.some(
+            item => item.projectId === currentProjectId.toString() && item.processId === material.id
+          );
+
+          if (!exists) {
+            selfMadeEmissionList.value.push({
+              projectId: currentProjectId.toString(),
+              processId: material.id || "",
+              processName: material.materialName || "",
+              emissions: ""
+            });
+          }
+        });
+      }
+    }
+  }
+
+  // 3. 检查并添加装配流程数据
+  const assemblyExists = selfMadeEmissionList.value.some(
+    item => item.projectId === currentProjectId.toString() && item.processId === "0"
+  );
+
+  if (!assemblyExists) {
+    selfMadeEmissionList.value.push({
+      projectId: currentProjectId.toString(),
+      processId: "0",
+      processName: "产品装配",
+      emissions: ""
+    });
+  }
+
+  // 4. 获取当前项目的所有数据到显示列表
+  selfEmissionList.value = selfMadeEmissionList.value.filter(
+    item => item.projectId === currentProjectId.toString()
+  ) as SelfMadeEmission.ResSelfMadeEmission[];
+
+  // 在数据更新后强制重新渲染表格
+  await nextTick();
+  tableKey.value += 1;
 };
-onMounted(() => {
-  fetchActivityList();
+
+// 监听路由变化
+watch(
+  () => route.path,
+  async () => {
+    await getSelfEmissionList();
+  }
+);
+
+onMounted(async () => {
+  await getSelfEmissionList();
 });
 const goToPreviousStep = () => {
   router.push(`/lca/purposeScope/${currentProjectId}`);
@@ -82,8 +225,21 @@ const goToPreviousStep = () => {
 const goToNextStep = () => {
   router.push(`/lca/inventory/structureTree/${currentProjectId}`);
 };
+const goToModal = (row: any) => {
+  // 跳转到工艺流程图页面
+  if (row.processName === "产品装配") {
+    router.push({
+      path: `/lca/inventory/selfMadeEmission/${currentProjectId}/0/${row.processId}`
+    });
+  } else {
+    router.push({
+      path: `/lca/inventory/selfMadeEmission/${currentProjectId}/1/${row.processId}`
+    });
+  }
+  console.log("row!:", row);
+};
 </script>
-<style scoped>
+<style>
 .header {
   display: flex;
   align-items: center;
@@ -118,6 +274,7 @@ const goToNextStep = () => {
   flex: 1;
   padding: 15px 10px;
   margin: 0 10px;
+  color: #777777;
   text-align: center;
   cursor: pointer;
   background-color: #f9f9f9;
@@ -125,17 +282,11 @@ const goToNextStep = () => {
   border-radius: 5px;
   transition: all 0.3s;
 }
-
-/* 默认样式 */
-.step-box:nth-child(1) {
+.step-box.active {
   font-weight: bold;
   color: #009688;
   background-color: #e6f5f3 !important;
   border-color: #009688;
-}
-.step-box:nth-child(2) {
-  color: #777777;
-  background-color: #f9f9f9;
 }
 
 /* 每个步骤框的箭头 */

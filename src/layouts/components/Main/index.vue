@@ -2,7 +2,7 @@
   <Maximize v-if="maximize" />
   <Tabs v-if="tabs" />
   <el-main>
-    <router-view v-slot="{ Component, route }">
+    <router-view :key="$route.fullPath" v-slot="{ Component, route }">
       <transition appear name="fade-transform" mode="out-in">
         <keep-alive :include="keepAliveName">
           <component :is="Component" :key="route.fullPath" v-if="isRouterShow" />

@@ -2,6 +2,7 @@
 import { Position, Handle } from "@vue-flow/core"; // 导入 Position 类型
 import { NodeToolbar } from "@vue-flow/node-toolbar";
 import { IOUnitType, factorType } from "@/utils/serviceDict";
+import { computed } from "vue";
 
 // props 类型定义
 const props = defineProps({
@@ -19,11 +20,14 @@ const props = defineProps({
   }
 });
 
-// 发射事件
-defineEmits(["toolbar-action"]);
-const actions = ["删除"];
-const handleType = "input";
+// 根据传入的 data.isEmission 计算显示的按钮
+const actions = computed(() => {
+  const baseActions = ["删除"];
+  return props.data.isEmission === 0 ? [...baseActions, "添加能耗量"] : baseActions;
+});
 
+const handleType = "input";
+defineEmits(["toolbar-action"]);
 // 单位值为标签的方法
 const getUnitLabel = (value: number) => {
   const unit = IOUnitType.find(item => item.value === value);

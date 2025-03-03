@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Position, Handle } from "@vue-flow/core"; // 导入 Position 类型
+import { Position, Handle } from "@vue-flow/core";
 import { NodeToolbar } from "@vue-flow/node-toolbar";
+import { computed } from "vue";
 
 // props 类型定义
 const props = defineProps({
@@ -16,9 +17,14 @@ const props = defineProps({
   }
 });
 
+// 根据传入的 data.isEmission 计算显示的按钮
+const actions = computed(() => {
+  const baseActions = ["查看详情"];
+  return props.data.isEmission === 1 ? [...baseActions, "添加输入", "添加输出"] : baseActions;
+});
+
 // 发射事件
 defineEmits(["toolbar-action"]);
-const actions = ["添加输入", "添加输出", "查看详情"];
 </script>
 
 <template>

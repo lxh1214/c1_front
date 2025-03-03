@@ -1,5 +1,5 @@
 <template>
-  <div style="height: 100vh" v-if="isComponentMounted">
+  <div style="flex-direction: column; height: 100vh" v-if="isComponentMounted" class="app-container">
     <div class="header">
       <button class="back-button" @click="handleBack">返回</button>
       <span class="title">产品生产装配碳排放值收集 / {{ materialOrProductName }}</span>
@@ -12,13 +12,8 @@
     </div>
     <allocation-window ref="allocationWindowRef" />
     <!-- 输入弹出窗口 -->
-    <el-dialog v-model="isInputModalOpen" title="输入" width="400px">
+    <el-dialog v-model="isInputModalOpen" title="输入能耗量" width="400px">
       <el-form :model="inputForm" :rules="inputRules" ref="inputRuleFormRef">
-        <el-form-item label="能源类型" prop="source" :label-width="formLabelWidth">
-          <el-select v-model="inputForm.source" placeholder="请选择能源类型">
-            <el-option v-for="item in factorType" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
         <el-form-item label="消耗量" prop="consumption" :label-width="formLabelWidth">
           <el-input
             v-model="inputForm.consumption"
@@ -35,7 +30,7 @@
       <template #footer>
         <div class="dialog-footer">
           <el-button @click="isInputModalOpen = false">取消</el-button>
-          <el-button type="primary" @click="addInputNode()"> 确定 </el-button>
+          <el-button type="primary" @click="updateNodeConsumption">确定</el-button>
         </div>
       </template>
     </el-dialog>
@@ -43,16 +38,12 @@
     <!-- 输出弹出窗口 -->
     <el-dialog v-model="isOutputModalOpen" title="输出" width="400px">
       <el-form :model="outputForm" :rules="outputRules" ref="outputRuleFormRef">
-        <el-form-item label="输出类型" prop="output" :label-width="formLabelWidth">
-          <el-select v-model="outputForm.output" placeholder="请选择输出类型">
-            <el-option v-for="item in outputType" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="输出名称" prop="label" :label-width="formLabelWidth">
-          <el-input v-model="outputForm.label" placeholder="请输入输出名称" />
-        </el-form-item>
-        <el-form-item label="数量" prop="amount" :label-width="formLabelWidth">
-          <el-input v-model="outputForm.amount" placeholder="请输入数量" @input="validateNumber('amount', outputForm)" />
+        <el-form-item label="数量" prop="consumption" :label-width="formLabelWidth">
+          <el-input
+            v-model="outputForm.consumption"
+            placeholder="请输入数量"
+            @input="validateNumber('consumption', outputForm)"
+          />
         </el-form-item>
         <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
           <el-select v-model="outputForm.unit" placeholder="请选择单位">
@@ -63,7 +54,7 @@
       <template #footer>
         <div class="dialog-footer">
           <el-button @click="isOutputModalOpen = false">取消</el-button>
-          <el-button type="primary" @click="addOutputNode()"> 确定 </el-button>
+          <el-button type="primary" @click="updateNodeOutput()"> 确定 </el-button>
         </div>
       </template>
     </el-dialog>
@@ -147,9 +138,9 @@ import toolBarInput from "@/views/proTable/components/toolBarINode.vue";
 import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
 import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
 import { Edit, Document, Connection, Share, Platform, CirclePlus } from "@element-plus/icons-vue";
-import { factorType, IOUnitType, outputType } from "@/utils/serviceDict";
+import { IOUnitType } from "@/utils/serviceDict";
 // import { materialList, processList, flowChartList, processNodeList, energyAllocationResponse } from "@/assets/mock/mockData";
-import { materialList, processList, flowChartList, processNodeList } from "@/assets/mock/mockData";
+import { materialList, processList, flowChartList, processNodeList, assemblyProcessList } from "@/assets/mock/mockData";
 import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
 import { FlowChart } from "@/api/interface";
@@ -172,14 +163,11 @@ const materialOrProductName = ref<string>("");
 const inputRuleFormRef = ref<FormInstance>();
 const outputRuleFormRef = ref<FormInstance>();
 const inputForm = reactive({
-  source: "",
   consumption: "",
   unit: ""
 });
 const outputForm = reactive({
-  output: "",
-  label: "",
-  amount: "",
+  consumption: "",
   unit: ""
 });
 const detailForm = reactive({
@@ -220,204 +208,16 @@ const fetchProcessIds = (typeId: string, currentId: string) => {
 };
 
 const inputRules = reactive({
-  source: [{ required: true, message: "请选择能源类型", trigger: "blur" }], // 工艺编号
-  consumption: [{ required: true, message: "请输入能源消耗量", trigger: "blur" }], // 工艺名称
-  unit: [{ required: true, message: "请选择单位", trigger: "blur" }] // 所需设备
+  consumption: [{ required: true, message: "请输入能源消耗量", trigger: "blur" }],
+  unit: [{ required: true, message: "请选择单位", trigger: "blur" }]
 });
 const outputRules = reactive({
-  output: [{ required: true, message: "请选择输出类型", trigger: "blur" }], // 输出类型
-  label: [{ required: true, message: "请输入输出名称", trigger: "blur" }], // 输出名称
-  amount: [{ required: true, message: "请输入数量", trigger: "blur" }], // 数量
+  consumption: [{ required: true, message: "请输入数量", trigger: "blur" }], // 数量
   unit: [{ required: true, message: "请选择单位", trigger: "blur" }] // 单位
 });
 
-const addInputNode = () => {
-  inputRuleFormRef.value!.validate(async valid => {
-    if (!valid) return;
-    const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
-    if (!currentNode) {
-      ElMessage({
-        type: "error",
-        message: "未找到对应的节点！"
-      });
-      return;
-    }
-    // 获取当前节点的所有目标边（即当前节点被指向的边，且目标节点类型为 output）
-    const targetEdges = edges.value.filter(
-      edge => edge.target === currentNodeId.value && nodes.value.find(node => node.id === edge.source)?.type === "output"
-    );
-
-    const newNodeX = currentNode.position.x - 300;
-    let newNodePosition = { x: newNodeX, y: currentNode.position.y + 10 }; // 默认位置
-    const yOffset = 40; // 每个节点之间的偏移量
-    if (targetEdges.length === 0) {
-      newNodePosition = { x: newNodeX, y: currentNode.position.y + 12 };
-    } else {
-      targetEdges.forEach((targetEdge, index) => {
-        const targetNode = nodes.value.find(node => node.id === targetEdge.source);
-        if (targetNode && targetNode.type === "output") {
-          targetNode.position = {
-            x: newNodeX,
-            y: currentNode.position.y - yOffset * (targetEdges.length - 1 - index)
-          };
-        }
-      });
-      const lastTargetNode =
-        targetEdges.length > 0 ? nodes.value.find(node => node.id === targetEdges[targetEdges.length - 1].source) : null;
-      if (lastTargetNode && lastTargetNode.type === "output") {
-        newNodePosition = { x: newNodeX, y: lastTargetNode.position.y + yOffset }; // 新节点在目标节点下方
-      }
-    }
-    const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
-
-    const newNode: Node = {
-      id: newNodeId,
-      type: "output",
-      data: { label: inputForm.source, toolbarPosition: Position.Left, consumption: inputForm.consumption, unit: inputForm.unit },
-      position: newNodePosition
-    };
-
-    nodes.value.push(newNode);
-
-    const newEdge: Edge = {
-      id: `e${newNodeId}-${currentNodeId.value}`,
-      source: newNodeId,
-      target: currentNodeId.value || "",
-      sourceHandle: "right",
-      targetHandle: "left",
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        color: "#999999"
-      },
-      style: {
-        stroke: "#999999",
-        strokeWidth: 1
-      }
-    };
-
-    edges.value.push(newEdge);
-    inputForm.source = "";
-    inputForm.consumption = "";
-    inputForm.unit = "";
-
-    isInputModalOpen.value = false;
-
-    ElMessage({
-      type: "success",
-      message: "输入节点添加成功！"
-    });
-
-    inputRuleFormRef.value!.clearValidate();
-  });
-};
-
-const addOutputNode = () => {
-  outputRuleFormRef.value!.validate(async valid => {
-    if (!valid) return;
-
-    // 查找当前节点
-    const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
-    if (!currentNode) {
-      ElMessage({
-        type: "error",
-        message: "未找到对应的节点！"
-      });
-      return;
-    }
-
-    // 获取当前节点的所有目标边（即当前节点的 target 指向的边）
-    // 获取当前节点的所有目标边（即当前节点的 target 指向的边，且目标节点类型为 input）
-    const targetEdges = edges.value.filter(
-      edge => edge.source === currentNodeId.value && nodes.value.find(node => node.id === edge.target)?.type === "input"
-    );
-
-    // 设置新节点的位置（在 currentNode 右侧）
-    const newNodeX = currentNode.position.x + 250; // 将新节点放置在当前节点右侧
-    let newNodePosition = { x: newNodeX, y: currentNode.position.y }; // 默认位置
-    const yOffset = 40; // 每个节点之间的偏移量
-
-    // 如果没有目标节点，设置默认位置
-    if (targetEdges.length === 0) {
-      newNodePosition.y = currentNode.position.y + 12;
-    } else {
-      // 如果有目标节点，逐个调整目标节点的位置
-      targetEdges.forEach((targetEdge, index) => {
-        const targetNode = nodes.value.find(node => node.id === targetEdge.target);
-        if (targetNode && targetNode.type === "input") {
-          targetNode.position = {
-            x: newNodePosition.x,
-            y: currentNode.position.y - yOffset * (targetEdges.length - 1 - index) // 调整y坐标
-          };
-        }
-      });
-
-      // 设置新节点位置为目标节点下方
-      const lastTargetNode =
-        targetEdges.length > 0 ? nodes.value.find(node => node.id === targetEdges[targetEdges.length - 1].target) : null;
-
-      if (lastTargetNode && lastTargetNode.type === "input") {
-        newNodePosition.y = lastTargetNode.position.y + yOffset; // 新节点在目标节点下方
-      }
-    }
-
-    // 获取新节点ID
-    const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
-
-    // 创建新节点，类型为 input
-    const newNode: Node = {
-      id: newNodeId,
-      type: "input", // 设置节点类型为 input
-      data: {
-        label: outputForm.label, // 输出名称
-        output: outputForm.output, // 输出类型
-        amount: outputForm.amount, // 输出数量
-        unit: outputForm.unit, // 输出单位
-        toolbarPosition: Position.Right // 工具栏位置
-      },
-      position: newNodePosition
-    };
-
-    // 将新节点添加到节点列表
-    nodes.value.push(newNode);
-
-    // 创建新边，从 currentNode 指向新节点
-    const newEdge: Edge = {
-      id: `e${currentNodeId.value}-${newNodeId}`,
-      source: currentNodeId.value || "",
-      target: newNodeId,
-      sourceHandle: "right",
-      targetHandle: "left",
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        color: "#999999"
-      },
-      style: {
-        stroke: "#999999",
-        strokeWidth: 1
-      }
-    };
-
-    // 将新连线添加到边列表
-    edges.value.push(newEdge);
-
-    // 清空表单数据
-    outputForm.output = "";
-    outputForm.label = "";
-    outputForm.amount = "";
-    outputForm.unit = "";
-
-    isOutputModalOpen.value = false;
-
-    // 清除表单验证
-    outputRuleFormRef.value!.clearValidate();
-  });
-};
-
 const initializeNodesAndEdges = async () => {
   isDataProcessing.value = true;
-  const containerWidth = window.innerWidth;
-  const nodeSpacing = 200;
-  const startX = containerWidth * 0.4;
 
   try {
     if (typeId === "2") {
@@ -451,12 +251,10 @@ const initializeNodesAndEdges = async () => {
             equipmentId: node.equipment?.equipmentId || "",
             equipmentName: node.equipment?.equipmentName || "",
             description: node.process.description,
-            createTime: node.process.createTime
+            createTime: node.process.createTime,
+            isEmission: 0
           },
-          position: {
-            x: startX,
-            y: index * nodeSpacing + 50
-          }
+          position: { x: 250, y: index * 200 }
         };
       });
 
@@ -480,104 +278,71 @@ const initializeNodesAndEdges = async () => {
       nodes.value = newNodes;
       edges.value = newEdges;
     } else if (typeId === "0") {
-      if (projectId === "2") {
-        // 变压器特殊处理：获取第5到第12个节点
-        const transformerProcess = processNodeList.value.find(item => item.productId === "8");
+      // 从 localStorage 获取 purposeScopeData
+      const purposeScopeDataStr = localStorage.getItem(`purposeScopeData_${projectId}`);
+      if (!purposeScopeDataStr) {
+        ElMessage({
+          type: "warning",
+          message: "未找到项目范围数据"
+        });
+        return;
+      }
 
-        if (!transformerProcess) {
-          ElMessage({
-            type: "warning",
-            message: "未找到变压器工艺节点"
-          });
-          return;
-        }
+      // 解析数据获取产品ID
+      const purposeScopeData = JSON.parse(purposeScopeDataStr);
+      const productId = purposeScopeData.id;
 
-        // 获取第5到第12个节点
-        const selectedNodes = transformerProcess.nodes
-          .filter(node => {
-            const nodeIdNum = parseInt(node.nodeId);
-            return nodeIdNum >= 5 && nodeIdNum <= 13;
-          })
-          .sort((a, b) => parseInt(a.nodeId) - parseInt(b.nodeId));
+      // 从 assemblyProcessList 获取对应产品的装配流程数据
+      const assembly = assemblyProcessList.value.find(item => item.productId === productId);
 
-        if (selectedNodes.length === 0) {
-          ElMessage({
-            type: "warning",
-            message: "未找到指定范围的工艺节点"
-          });
-          return;
-        }
+      if (!assembly) {
+        ElMessage({
+          type: "warning",
+          message: "未找到装配流程数据"
+        });
+        return;
+      }
 
-        // 创建节点
-        const newNodes: Node[] = selectedNodes.map((node, index) => ({
+      // 根据 processIds 创建节点
+      const newNodes: Node[] = assembly.processIds.map((processId, index) => {
+        // 查找对应的工序信息
+        const process = processList.value.find(p => p.id === processId);
+
+        return {
           id: (index + 1).toString(),
           type: "default",
           data: {
-            id: node.process.id,
-            label: node.process.processName,
+            id: process?.id || "",
+            label: process?.processName || "未知工序",
             toolbarPosition: Position.Bottom,
-            processId: node.process.processId,
-            description: node.process.description,
-            createTime: node.process.createTime
+            processId: process?.processId || "",
+            description: process?.description || "",
+            createTime: process?.createTime || "",
+            isEmission: 0
           },
-          position: {
-            x: startX,
-            y: index * nodeSpacing + 50
-          }
-        }));
+          position: { x: 250, y: index * 200 }
+        };
+      });
 
-        // 生成边
-        const newEdges: Edge[] = newNodes.slice(0, -1).map((_, index) => ({
-          id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
-          source: newNodes[index].id,
-          target: newNodes[index + 1].id,
-          markerEnd: {
-            type: MarkerType.ArrowClosed,
-            color: "#999999"
-          },
-          style: {
-            stroke: "#999999",
-            strokeWidth: 1
-          },
-          sourceHandle: "bottom",
-          targetHandle: "top"
-        }));
+      // 生成边
+      const newEdges: Edge[] = newNodes.slice(0, -1).map((_, index) => ({
+        id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
+        source: newNodes[index].id,
+        target: newNodes[index + 1].id,
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: "#999999"
+        },
+        style: {
+          stroke: "#999999",
+          strokeWidth: 1
+        },
+        sourceHandle: "bottom",
+        targetHandle: "top"
+      }));
 
-        nodes.value = newNodes;
-        edges.value = newEdges;
-      } else {
-        // 保持原有的装配节点逻辑不变
-        const allProcessNodes = processNodeList.value.flatMap(product => product.nodes);
-        const assemblyNode = allProcessNodes.find(node => node.process.processName === "装配");
-
-        if (!assemblyNode) {
-          ElMessage({
-            type: "warning",
-            message: "未找到装配工艺节点"
-          });
-          return;
-        }
-
-        nodes.value = [
-          {
-            id: "1",
-            type: "default",
-            data: {
-              id: assemblyNode.process.id,
-              label: assemblyNode.process.processName,
-              toolbarPosition: Position.Bottom,
-              processId: assemblyNode.process.processId,
-              description: assemblyNode.process.description,
-              createTime: assemblyNode.process.createTime
-            },
-            position: {
-              x: startX,
-              y: nodeSpacing + 50
-            }
-          }
-        ];
-        edges.value = [];
-      }
+      nodes.value = newNodes;
+      edges.value = newEdges;
     } else {
       // 原有的物料工艺建模逻辑保持不变
       if (!processIds.value || processIds.value.length === 0) {
@@ -608,12 +373,10 @@ const initializeNodesAndEdges = async () => {
             processId: process ? process.processId : "",
             // equipmentId: process ? process.equipmentId : "",
             description: process ? process.description : "",
-            createTime: process ? process.createTime : ""
+            createTime: process ? process.createTime : "",
+            isEmission: 0
           },
-          position: {
-            x: startX,
-            y: index * nodeSpacing + 50
-          }
+          position: { x: 250, y: index * 200 }
         };
       });
 
@@ -640,8 +403,10 @@ const initializeNodesAndEdges = async () => {
     let key;
     // 先从 localStorage 中查找流程图数据
     if (typeId === "2" || typeId === "0") {
+      //产品和装配
       key = `flowChart_${projectId}_${typeId}`;
     } else {
+      //自制物料
       key = `flowChart_${projectId}_${typeId}_${id}`;
     }
     const savedFlowChart = localStorage.getItem(key);
@@ -653,11 +418,27 @@ const initializeNodesAndEdges = async () => {
       existingFlowChart = JSON.parse(savedFlowChart);
       console.log("从 localStorage 加载流程图数据:", existingFlowChart);
     } else {
-      // 如果没有本地存储的数据，从 flowChartList 中查找
-      existingFlowChart = flowChartList.value.find(
-        item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
-      );
-      console.log("从 flowChartList 加载流程图数据:", existingFlowChart);
+      // 如果没找到流程图数据，尝试查找碳排放数据
+      let carbonKey;
+      if (typeId === "2" || typeId === "0") {
+        carbonKey = `selfMadeEmission_${projectId}_${typeId}`;
+      } else {
+        carbonKey = `selfMadeEmission_${projectId}_${typeId}_${id}`;
+      }
+
+      const savedCarbonData = localStorage.getItem(carbonKey);
+
+      if (savedCarbonData) {
+        // 如果找到碳排放数据，使用它
+        existingFlowChart = JSON.parse(savedCarbonData);
+        console.log("从 localStorage 的selfMadeEmission加载碳排放数据:", existingFlowChart);
+      } else {
+        // 如果都没找到，从 flowChartList 中查找
+        existingFlowChart = flowChartList.value.find(
+          item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
+        );
+        console.log("从 flowChartList 加载流程图数据:", existingFlowChart);
+      }
     }
 
     if (existingFlowChart) {
@@ -715,7 +496,8 @@ const initializeNodesAndEdges = async () => {
                   label: input.inputType,
                   consumption: input.inputConsumption,
                   unit: input.inputUnit,
-                  toolbarPosition: Position.Left
+                  toolbarPosition: Position.Left,
+                  isEmission: 0
                 },
                 position: {
                   x: input.XLocation,
@@ -760,9 +542,10 @@ const initializeNodesAndEdges = async () => {
                 data: {
                   label: output.outputName,
                   output: output.outputType,
-                  amount: output.outputConsumption,
+                  consumption: output.outputConsumption,
                   unit: output.outputUnit,
-                  toolbarPosition: Position.Right
+                  toolbarPosition: Position.Right,
+                  isEmission: 0
                 },
                 position: {
                   x: output.XLocation,
@@ -813,6 +596,10 @@ const openOutputModal = () => {
 };
 const openDetailModal = () => {
   isDetailOpen.value = true;
+};
+
+const openDataSourceDialog = () => {
+  dataSourceDialogVisible.value = true;
 };
 
 const openAllocationWindow = () => {
@@ -1029,7 +816,8 @@ const addAllocationNodes = (currentNode: Node, allocationData: any) => {
         label: input.inputType,
         toolbarPosition: Position.Left,
         consumption: input.inputConsumption,
-        unit: input.inputUnit
+        unit: input.inputUnit,
+        isEmission: 0
       },
       position: newNodePosition
     };
@@ -1063,10 +851,11 @@ const addAllocationNodes = (currentNode: Node, allocationData: any) => {
 };
 
 const handleToolbarAction = (action: string, nodeId: string, type: string) => {
-  if (action === "添加输入") {
+  if (action === "添加能耗量") {
     currentNodeId.value = nodeId;
-    dataSourceDialogVisible.value = true;
-  } else if (action === "添加输出") {
+    // openInputModal();
+    openDataSourceDialog();
+  } else if (action === "添加输出量") {
     currentNodeId.value = nodeId;
     openOutputModal();
   } else if (action === "查看详情") {
@@ -1146,16 +935,16 @@ const save = () => {
           equipmentName: defaultNode.data.equipmentName || "",
           inputNodes: connectedOutputs.map(node => ({
             inputType: node.data?.label || "",
-            inputConsumption: node.data?.consumption || 0,
-            inputUnit: node.data?.unit || 1,
+            inputConsumption: node.data?.consumption || "",
+            inputUnit: node.data?.unit || "",
             XLocation: node.position.x,
             YLocation: node.position.y
           })),
           outputNodes: connectedInputs.map(node => ({
-            outputType: node.data?.output || 1,
-            outputConsumption: node.data?.amount || 0,
+            outputType: node.data?.output || "",
+            outputConsumption: node.data?.consumption || "",
             outputName: node.data?.label || "",
-            outputUnit: node.data?.unit || 1,
+            outputUnit: node.data?.unit || "",
             XLocation: node.position.x,
             YLocation: node.position.y
           }))
@@ -1177,6 +966,7 @@ const save = () => {
     let key;
     // 保存当前流程图数据到 localStorage
     if (typeId === "2" || typeId === "0") {
+      //产品或装配
       key = `flowChart_${projectId}_${typeId}`;
     } else {
       key = `flowChart_${projectId}_${typeId}_${id}`;
@@ -1391,6 +1181,7 @@ watch(processIds, async newIds => {
   }
 });
 
+// 修改 onBeforeUnmount，保持一致的清理逻辑
 onBeforeUnmount(async () => {
   // 等待数据处理完成
   if (isDataProcessing.value) {
@@ -1404,9 +1195,14 @@ onBeforeUnmount(async () => {
     });
   }
 
+  // 使用相同的清理逻辑
   isComponentMounted.value = false;
+  isDataProcessing.value = false;
   nodes.value = [];
   edges.value = [];
+  processIds.value = [];
+  materialOrProductName.value = "";
+  currentNodeId.value = null;
 });
 
 // 添加路由进入的钩子
@@ -1436,6 +1232,66 @@ const validateNumber = (field: string, formData: any) => {
   }
   // 移除开头的零
   formData[field] = formData[field].replace(/^0+(?=\d)/, "");
+};
+
+// 添加更新节点能耗数据的方法
+const updateNodeConsumption = () => {
+  inputRuleFormRef.value!.validate(async valid => {
+    if (!valid) return;
+
+    // 使用 map 创建新的数组，以触发响应式更新
+    nodes.value = nodes.value.map(node => {
+      if (node.id === currentNodeId.value) {
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            consumption: inputForm.consumption,
+            unit: inputForm.unit
+          }
+        };
+      }
+      return node;
+    });
+
+    // 清空表单
+    inputForm.consumption = "";
+    inputForm.unit = "";
+
+    // 关闭模态框
+    isInputModalOpen.value = false;
+    ElMessage.success("能耗数据更新成功！");
+  });
+};
+
+// 添加更新节点输出数据的方法
+const updateNodeOutput = () => {
+  outputRuleFormRef.value!.validate(async valid => {
+    if (!valid) return;
+
+    // 使用 map 创建新的数组，以触发响应式更新
+    nodes.value = nodes.value.map(node => {
+      if (node.id === currentNodeId.value) {
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            consumption: outputForm.consumption,
+            unit: outputForm.unit
+          }
+        };
+      }
+      return node;
+    });
+    console.log("更新节点输出数据:", nodes.value);
+    // 清空表单
+    outputForm.consumption = "";
+    outputForm.unit = "";
+
+    // 关闭模态框
+    isOutputModalOpen.value = false;
+    ElMessage.success("输出数据更新成功！");
+  });
 };
 </script>
 

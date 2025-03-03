@@ -9,12 +9,11 @@
       </div>
       <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
-    <ProTable ref="proTable" title="外购物料列表" :columns="columns" :data="selfMaterialList">
+    <ProTable ref="proTable" title="生产活动列表" :columns="columns" :data="projectActivities">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <div class="header-container">
           <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
-          <el-button type="primary" @click="goToAssemblyProcess" style="margin-left: 830px"> 装配工艺碳排放清单 </el-button>
         </div>
       </template>
       <!-- Expand -->
@@ -22,7 +21,7 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">内部工艺碳排放清单</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">碳排放数值收集</el-button>
       </template>
     </ProTable>
     <ImportExcel ref="dialogRef" />
@@ -52,22 +51,15 @@
 
 <script setup lang="tsx" name="useProTable">
 import { ref, onMounted } from "vue";
-import { Material, ProcessCarbonEmission } from "@/api/interface";
+import { ProcessCarbonEmission, SelfMadeEmission } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { EditPen, Histogram, Box } from "@element-plus/icons-vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
-import { materialType } from "@/utils/serviceDict";
+// import { materialType } from "@/utils/serviceDict";
 import { useRouter, useRoute } from "vue-router";
-import {
-  purposeScopeList,
-  productList,
-  productTree,
-  materialList,
-  flowChartList,
-  processCarbonEmissions
-} from "@/assets/mock/mockData"; // 引入mock数据
+import { flowChartList, processCarbonEmissions, selfMadeEmissionList } from "@/assets/mock/mockData"; // 引入mock数据
 
 const router = useRouter();
 const route = useRoute();
@@ -84,8 +76,6 @@ const changeFilter = (val: typeof filterResult.value) => {
     });
   }
 };
-
-const selfMaterialList = ref<Partial<Material.ResMaterial>[]>([]);
 
 const filterData = [
   {
@@ -250,73 +240,55 @@ const handleLevelSelect = (level: string) => {
   }
 };
 
-// 添加跳转到装配工艺流程的方法
-const goToAssemblyProcess = () => {
-  router.push({
-    path: `/lca/inventory/processFlow/${projectId}/0/0`
-  });
-};
-
-// 初始化 selfMaterialList
-onMounted(() => {
-  console.log("Initializing selfMaterialList...");
-  const storedData = localStorage.getItem(`purposeScopeData_${projectId}`);
-  let purposeScopeData: any = storedData ? JSON.parse(storedData) : null; // 确保从 localStorage 获取的数据是有效的
-  console.log("purposeScopeData", purposeScopeData);
-  if (!purposeScopeData) {
-    purposeScopeData = purposeScopeList.value.find(item => item.projectId === projectId);
-  }
-
-  if (purposeScopeData) {
-    const productId = purposeScopeData.id; // 获取产品 ID
-    console.log("productId", productId);
-    const product = productList.value.find(product => product.id === productId); // 查找产品
-    if (product) {
-      const treeId = product.treeId; // 获取 treeId
-      const productTreeData = productTree.value.find(tree => tree.id === treeId); // 查找产品树
-      console.log("productTreeData", productTreeData);
-      if (productTreeData?.node) {
-        // 添加可选链操作符避免 undefined 错误
-        selfMaterialList.value = productTreeData.node
-          .map(node => {
-            const material = materialList.value.find(material => material.id === node.index); // 在 materialList 中查找物料
-            return material;
-          })
-          .filter(material => material && material.sourceType === 1) as Partial<Material.ResMaterial>[]; // 筛选自制物料
-      }
-    }
-  }
-});
-
 // 获取 ProTable 元素，调用其获取刷新数据方法（还能获取到当前查询参数，方便导出携带参数）
 const proTable = ref<ProTableInstance>();
 
 const goToModal = (row: any) => {
-  let typeId = 1; // 默认值为2（产品建模）
-  router.push({
-    path: `/lca/inventory/processFlow/${projectId}/${typeId}/${row.id}`
-  });
+  // 如果是产品装配（processId为0），使用特殊的路由参数
+  if (row.processId === "0") {
+    router.push({
+      path: `/lca/inventory/processFlow/${projectId}/0/0`
+    });
+  } else {
+    // 其他情况保持原有逻辑
+    router.push({
+      path: `/lca/inventory/processFlow/${projectId}/1/${row.processId}`
+    });
+  }
 };
 
-// 表格配置项
-const columns: ColumnProps<Material.ResMaterial>[] = [
+const projectActivities = ref<SelfMadeEmission.ResSelfMadeEmission[]>([]);
+
+// 修改表格配置项以匹配新的数据结构
+const columns: ColumnProps<SelfMadeEmission.ResSelfMadeEmission>[] = [
   {
-    prop: "materialId",
-    label: "物料编号"
+    prop: "processName",
+    label: "生产活动"
   },
   {
-    prop: "materialName",
-    label: "物料名称"
+    prop: "emissions",
+    label: "碳排放源"
   },
-  {
-    prop: "materialType",
-    label: "物料类型",
-    width: 200,
-    enum: materialType, // 使用字典映射物料类型
-    fieldNames: { label: "label", value: "value" }
-  },
-  { prop: "operation", label: "操作", fixed: "right", width: 400 } // 操作列
+  { prop: "operation", label: "操作", fixed: "right", width: 400 }
 ];
+
+// 获取当前项目的所有生产活动
+const getCurrentProjectActivities = () => {
+  const currentProjectId = route.params.projectId;
+  const activities = selfMadeEmissionList.value.filter(item => item.projectId === currentProjectId.toString());
+
+  return activities.map(activity => ({
+    projectId: activity.projectId || currentProjectId.toString(),
+    processId: activity.processId || "0",
+    processName: activity.processName === "产品装配" ? "产品装配" : activity.processName + "制造",
+    emissions: activity.emissions || "暂未定义"
+  }));
+};
+
+onMounted(() => {
+  // 获取当前项目的生产活动
+  projectActivities.value = getCurrentProjectActivities();
+});
 </script>
 
 <style>

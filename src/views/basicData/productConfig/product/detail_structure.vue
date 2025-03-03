@@ -633,10 +633,10 @@ button:hover {
   border-radius: 8px;
 }
 .vue-flow__node-toolbar button.selected {
-  background: #2563eb;
+  background: #009688;
 }
 .vue-flow__node-toolbar button:hover {
-  background: #2563eb;
+  background: #009688;
 }
 .vue-flow__node-productNode_homeMade {
   padding: 20px 24px;

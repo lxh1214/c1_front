@@ -2,6 +2,7 @@
 import { Position, Handle } from "@vue-flow/core"; // 导入 Position 类型
 import { NodeToolbar } from "@vue-flow/node-toolbar";
 import { IOUnitType } from "@/utils/serviceDict";
+import { computed } from "vue"; // 添加 computed 导入
 
 // props 类型定义
 const props = defineProps({
@@ -14,16 +15,24 @@ const props = defineProps({
       toolbarPosition: "top" as Position,
       output: "",
       label: "",
-      amount: "",
+      consumption: "",
       unit: ""
     })
   }
 });
-const unitLabel = IOUnitType.find(unit => unit.value === props.data.unit)?.label || "";
+
+// 根据 isEmission 计算显示的按钮
+const actions = computed(() => {
+  const baseActions = ["删除"];
+  return props.data.isEmission === 1 ? baseActions : [...baseActions, "添加输出量"];
+});
+
+const unitLabel = computed(() => {
+  return IOUnitType.find(unit => unit.value === props.data.unit)?.label || "";
+});
 
 // 发射事件
 defineEmits(["toolbar-action"]);
-const actions = ["删除"];
 const handleType = "output";
 </script>
 <template>
@@ -41,7 +50,7 @@ const handleType = "output";
     </div>
 
     <div style="display: flex; align-items: center">
-      <span>{{ data.amount }}</span>
+      <span>{{ data.consumption }}</span>
       <span style="margin-left: 4px">{{ unitLabel }}</span>
     </div>
   </div>

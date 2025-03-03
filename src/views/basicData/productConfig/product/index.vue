@@ -56,8 +56,11 @@ const toDetail_structure = (row: any) => {
 
 /**打开详细工艺信息 */
 const handleProcessClick = (row: any) => {
+  // router.push({
+  //   path: `/basicData/productConfig/product/detailProcess/${row.id}` // 使用完整路径
+  // });
   router.push({
-    path: `/basicData/productConfig/product/detailProcess/${row.id}` // 使用完整路径
+    path: `/basicData/productConfig/product/assembleProcess/${row.id}` // 使用完整路径
   });
 };
 
