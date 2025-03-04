@@ -35,5 +35,5 @@ const actions = ["详情", "删除"];
     </button>
   </NodeToolbar>
   {{ data.label }}
-  <Handle type="target" :position="Position.Top" />
+  <Handle type="target" :position="Position.Left" id="left" />
 </template>
