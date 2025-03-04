@@ -82,6 +82,7 @@ import productNode_outBuy1 from "./components/productNode_outbuy1.vue";
 import Structure_Information from "./components/structure_Information.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import OutMaterial_Information from "./components/outMaterial_Information.vue";
+import { calculateNodeCoordinates, assignNodeIndices, NodeLocation } from "@/utils/nodePositionHandler";
 import {
   getProductListData,
   getProductTreeData,
@@ -127,6 +128,12 @@ const InformationWindowRef = ref<InstanceType<typeof Structure_Information> | nu
 const OutMaterialWindowRef = ref<InstanceType<typeof OutMaterial_Information> | null>(null);
 /**获取所有外购产品并在左侧展示 */
 const outMaterialList = ref<string[]>([]);
+/**节点和其坐标 */
+const nodeCoordinates = ref<NodeLocation[]>([]);
+/**节点序号与materialId的映射关系 */
+const indexToNodeMap = ref<Map<string, string>>(new Map());
+/**以节点序号的边描述 */
+const indexedEdges = ref<{ source: string; target: string }[]>([]);
 
 // 页面加载时初始化节点和连线
 onMounted(() => {
@@ -153,16 +160,17 @@ function handleMemoClick(memo: Memo) {
   console.log("Memo clicked:", memo);
   // 在这里添加您希望在点击时执行的操作
 }
+/**初始化左边的外购物料信息 */
 function initializeLeft() {
   tree.value?.node?.map(unitnode => {
-    if (unitnode.index !== "-1") {
-      let materialIndex = findMaterialIndexById(unitnode.index);
+    if (unitnode !== "-1") {
+      let materialIndex = findMaterialIndexById(unitnode);
       let material = materialList.value[materialIndex];
       // 判断是否是外购件
       if (material.sourceType === 2) {
-        outMaterialList.value.push(unitnode.index);
+        outMaterialList.value.push(unitnode);
         // 在项目中的outPCF中寻找该材料是否接受到PCF值
-        let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === unitnode.index);
+        let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === unitnode);
         if (PCF?.status === 0)
           memos.value.push({
             name: material.materialName || "",
@@ -285,27 +293,30 @@ function onNodeClick(node: any) {
 }
 
 /**
- * 通过材料id查询其对应node的
- * @param id 材料id
- */
-const findNodeById = (id: string) => {
-  return nodes.value.find(node => node.data.materialID === id);
-};
-
-/**
  * 初始化节点和连线
  */
 const initializeNodesAndEdges = () => {
   // 注册树中提到的所有材料
+  if (!tree.value || !tree.value.node || !tree.value.edge) {
+    ElMessage({
+      type: "warning",
+      message: "产品树为空!"
+    });
+    return;
+  }
+  const result = assignNodeIndices(tree.value.edge);
+  indexToNodeMap.value = result.indexToNodeMap;
+  indexedEdges.value = result.indexedEdges;
+  nodeCoordinates.value = calculateNodeCoordinates(indexedEdges.value, "1", 300, 80);
   const newNodes: (Node & { selected?: boolean })[] =
-    // 遍历树
-    tree.value?.node?.map((unitnode, index) => {
-      const materialIndex = findMaterialIndexById(unitnode.index);
+    nodeCoordinates.value.map(unitnode => {
+      const materialID = indexToNodeMap.value.get(unitnode.index);
+      const materialIndex = findMaterialIndexById(materialID);
       // 没找到，则产品节点
-      if (unitnode.index === "-1") {
+      if (materialID === "-1") {
         return {
-          id: (index + 1).toString(),
-          position: { x: unitnode.position.x, y: unitnode.position.y }, // 节点垂直排列
+          id: unitnode.index,
+          position: { x: unitnode.x, y: unitnode.y },
           data: {
             selected: false,
             materialID: "-1",
@@ -323,11 +334,11 @@ const initializeNodesAndEdges = () => {
         if (material.sourceType === 1) nodeType = "productNode_homeMade";
         else nodeType = "productNode_outBuy1";
         return {
-          id: (index + 1).toString(),
-          position: { x: unitnode.position.x, y: unitnode.position.y }, // 节点垂直排列
+          id: unitnode.index,
+          position: { x: unitnode.x, y: unitnode.y }, // 节点垂直排列
           data: {
             selected: false,
-            materialID: unitnode.index,
+            materialID: materialID,
             label: material.materialName
           },
           style: {
@@ -340,23 +351,16 @@ const initializeNodesAndEdges = () => {
   nodes.value = newNodes; // 更新节点
   // 添加边
   const newEdges: Edge[] =
-    tree.value?.edge?.map((unitnode, index) => {
-      if (unitnode.source === "-1")
-        return {
-          id: (index + 1).toString(),
-          source: "1",
-          target: findNodeById(unitnode.target)?.id || "",
-          markerEnd: MarkerType.ArrowClosed
-        };
-      else {
-        return {
-          id: (index + 1).toString(),
-          source: findNodeById(unitnode.source)?.id || "",
-          target: findNodeById(unitnode.target)?.id || "",
-          type: "button",
-          markerEnd: MarkerType.ArrowClosed
-        };
-      }
+    indexedEdges.value.map((unitnode, index) => {
+      return {
+        id: (index + 1).toString(),
+        source: unitnode.source,
+        target: unitnode.target,
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: "#999999"
+        }
+      };
     }) || [];
   // 更新 edges.value
   edges.value = newEdges;
