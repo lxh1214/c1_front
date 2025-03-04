@@ -646,7 +646,7 @@ const initializeNodesAndEdges = () => {
   const result = assignNodeIndices(tree.value.edge);
   indexToNodeMap.value = result.indexToNodeMap;
   indexedEdges.value = result.indexedEdges;
-  nodeCoordinates.value = calculateNodeCoordinates(indexedEdges.value, "1", 300, 100);
+  nodeCoordinates.value = calculateNodeCoordinates(indexedEdges.value, "1", 300, 80);
   // 添加节点
   const newNodes: (Node & { selected?: boolean })[] =
     nodeCoordinates.value.map(unitnode => {

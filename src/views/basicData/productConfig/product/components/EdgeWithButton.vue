@@ -1,5 +1,5 @@
 <script setup>
-import { BaseEdge, EdgeLabelRenderer, useVueFlow } from "@vue-flow/core";
+import { BaseEdge, EdgeLabelRenderer, useVueFlow, getBezierPath } from "@vue-flow/core";
 import { computed } from "vue";
 
 const props = defineProps({
@@ -43,14 +43,14 @@ const props = defineProps({
 
 const { removeEdges } = useVueFlow();
 
-const path = computed(() => {
-  const { sourceX, sourceY, targetX, targetY } = props;
-  const midX = (sourceX + targetX) / 2;
-  const midY = (sourceY + targetY) / 2;
-  const d = `M ${sourceX} ${sourceY} L ${targetX} ${targetY}`;
-  return [d, midX, midY];
-});
-// const path = computed(() => getBezierPath(props))
+// const path = computed(() => {
+//   const { sourceX, sourceY, targetX, targetY } = props;
+//   const midX = (sourceX + targetX) / 2;
+//   const midY = (sourceY + targetY) / 2;
+//   const d = `M ${sourceX} ${sourceY} L ${targetX} ${targetY}`;
+//   return [d, midX, midY];
+// });
+const path = computed(() => getBezierPath(props));
 </script>
 
 <script>
