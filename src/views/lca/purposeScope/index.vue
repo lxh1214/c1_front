@@ -33,10 +33,21 @@
           <el-form-item label="系统边界" prop="systemBoundary">
             <el-select v-model="formData.systemBoundary" placeholder="请选择系统边界">
               <el-option label="从摇篮到大门" value="从摇篮到大门" />
-              <el-option label="从摇篮到坟墓" value="从摇篮到坟墓" />
             </el-select>
           </el-form-item>
-          <el-form-item label="功能单位" prop="functionalUnit">
+          <el-form-item prop="functionalUnit">
+            <template #label>
+              <div class="label-with-icon">
+                <el-tooltip
+                  effect="dark"
+                  content="功能单位用于统一碳足迹计算基准，确保结果可比。请填写可量化的单位，如 '1kg 产品'、'1m² 涂层（1年）'、'1kWh 电力' 等。"
+                  placement="top"
+                >
+                  <el-icon class="info-icon"><InfoFilled /></el-icon>
+                </el-tooltip>
+                <span>功能单位</span>
+              </div>
+            </template>
             <el-input v-model="formData.functionalUnit" placeholder="请输入功能单位" />
           </el-form-item>
           <el-form-item label="数据采集时间" prop="dataCollectionTime">
@@ -92,6 +103,7 @@
 import { ref, onMounted, watchEffect } from "vue";
 import { ElMessage } from "element-plus";
 import { useRouter, useRoute } from "vue-router";
+import { InfoFilled } from "@element-plus/icons-vue";
 import { purposeScopeList } from "@/assets/mock/mockData";
 
 const formRef = ref();
@@ -225,5 +237,22 @@ const handleNext = async () => {
 }
 :deep(.el-date-editor.el-input__wrapper) {
   width: 100%;
+}
+.label-with-icon {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.info-icon {
+  font-size: 14px;
+  color: #909399;
+  cursor: help;
+}
+.info-icon:hover {
+  color: #009688;
+}
+:deep(.el-form-item__label) {
+  display: inline-flex;
+  align-items: center;
 }
 </style>

@@ -17,7 +17,7 @@
     </div>
     <div class="table-container" style="margin-top: 20px">
       <div class="table-header">
-        <span class="table-title">内部工艺与外部材料PCF比较</span>
+        <span class="table-title">内部工序与外部材料PCF比较</span>
       </div>
       <div ref="echarts2Ref" class="echarts"></div>
       <div class="description-container" style="margin-top: 20px">
@@ -63,7 +63,7 @@ const processTotalCF = computed(() => {
     // 如果缓存中有数据，直接返回
     return JSON.parse(savedData);
   } else {
-    console.error("工艺数据未找到");
+    console.error("工序数据未找到");
     return [];
   }
 });
@@ -127,14 +127,14 @@ const totalProcessValue = computed(() => {
   return processTotalCF.value.reduce((sum, current) => sum + current.value, 0);
 });
 
-/**内部工艺与外部材料PCF比较 */
+/**内部工序与外部材料PCF比较 */
 const comparePCF = computed(() => {
   if (totalPCFValue.value > totalProcessValue.value) {
     return "外购材料的碳排放更大";
   } else if (totalPCFValue.value < totalProcessValue.value) {
-    return "内部工艺的碳排放更大";
+    return "内部工序的碳排放更大";
   } else {
-    return "外购材料和内部工艺的碳排放相等";
+    return "外购材料和内部工序的碳排放相等";
   }
 });
 
@@ -203,7 +203,7 @@ const initChart_inAndOut = () => {
   // 数据来源
   const pieData = [
     { name: "外购材料", value: totalPCFValue.value },
-    { name: "内部工艺", value: totalProcessValue.value }
+    { name: "内部工序", value: totalProcessValue.value }
   ];
 
   const option = {

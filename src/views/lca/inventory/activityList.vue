@@ -77,7 +77,7 @@
         <el-table-column label="操作">
           <template #default="{ row }">
             <div class="process-cell">
-              <el-button type="primary" link :icon="EditPen" @click="goToModal(row)">内部工艺碳排放清单</el-button>
+              <el-button type="primary" link :icon="EditPen" @click="goToModal(row)">内部工序碳排放清单</el-button>
             </div>
           </template>
         </el-table-column>

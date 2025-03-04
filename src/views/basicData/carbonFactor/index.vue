@@ -98,10 +98,6 @@ const columns: ColumnProps<EmissionFactor.ResEmissionFactor>[] = [
     label: "因子类型",
     // 字典数据
     enum: factorType,
-    // 字典请求不带参数
-    // enum: getUserGender,
-    // 字典请求携带参数
-    // enum: () => getUserGender({ id: 1 }),
     search: { el: "select", props: { filterable: true } },
     fieldNames: { label: "label", value: "value" }
   },
@@ -114,10 +110,6 @@ const columns: ColumnProps<EmissionFactor.ResEmissionFactor>[] = [
     label: "因子单位",
     // 字典数据
     enum: unitType,
-    // 字典请求不带参数
-    // enum: getUserGender,
-    // 字典请求携带参数
-    // enum: () => getUserGender({ id: 1 }),
     search: { el: "select", props: { filterable: true } },
     fieldNames: { label: "label", value: "value" }
   },
@@ -126,16 +118,17 @@ const columns: ColumnProps<EmissionFactor.ResEmissionFactor>[] = [
     label: "地域代表性",
     // 字典数据
     enum: regionType,
-    // 字典请求不带参数
-    // enum: getUserGender,
-    // 字典请求携带参数
-    // enum: () => getUserGender({ id: 1 }),
     search: { el: "select", props: { filterable: true } },
     fieldNames: { label: "label", value: "value" }
   },
   {
+    prop: "dataYear",
+    label: "数据时间",
+    search: { el: "input" }
+  },
+  {
     prop: "source",
-    label: "数值来源",
+    label: "数据来源",
     width: 200
   },
   {

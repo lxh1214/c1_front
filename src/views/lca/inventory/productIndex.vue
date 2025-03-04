@@ -19,7 +19,7 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">内部工艺碳排放清单</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="goToModal(scope.row)">内部工序碳排放清单</el-button>
       </template>
     </ProTable>
     <ImportExcel ref="dialogRef" />

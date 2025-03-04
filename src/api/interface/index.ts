@@ -53,7 +53,7 @@ export namespace User {
   }
 }
 
-//工艺管理模块
+//工序管理模块
 export namespace Process {
   export interface ResProcess {
     id: string; // ID
@@ -89,7 +89,8 @@ export namespace EmissionFactor {
     factorValue: number; // 因子数值
     factorUnit: number; // 因子单位
     region: number; // 地区
-    source: string;
+    source: string; // 数据来源
+    dataYear: string; // 数据时间(年份)
     createTime?: string; // 创建时间
   }
 }

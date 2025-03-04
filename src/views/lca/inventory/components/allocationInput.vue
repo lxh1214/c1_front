@@ -327,15 +327,15 @@ const tabConfigs: TabConfig[] = [
   },
   {
     name: "process",
-    label: "工艺层",
+    label: "工序层",
     level: 1,
     columns: [
-      { prop: "processName", label: "特征工艺" },
+      { prop: "processName", label: "特征工序" },
       { prop: "equipment", label: "所属设备" },
-      { prop: "processTime", label: "特征工艺加工时长" },
-      { prop: "totalProcessTime", label: "所有特征工艺加工时长" },
-      { prop: "processCount", label: "特征工艺加工次数" },
-      { prop: "totalProcessCount", label: "所有特征工艺加工次数" }
+      { prop: "processTime", label: "特征工序加工时长" },
+      { prop: "totalProcessTime", label: "所有特征工序加工时长" },
+      { prop: "processCount", label: "特征工序加工次数" },
+      { prop: "totalProcessCount", label: "所有特征工序加工次数" }
     ]
   }
 ];
@@ -517,7 +517,7 @@ const nextStep = () => {
 
   // 初始化工艺层数据 - 只包含有 order 值的工艺
   tableData.value.process = nodes
-    .filter(node => node.order !== undefined) // 过滤掉 order 为 undefined 的工艺
+    .filter(node => node.order !== undefined) // 过滤掉 order 为 undefined 的工序
     .map(node => ({
       processName: node.process.processName,
       equipment: node.equipment?.equipmentName || "",
@@ -572,7 +572,7 @@ const saveData = () => {
     if (incompleteProcess) {
       ElMessage({
         type: "warning",
-        message: `工艺"${incompleteProcess.processName}"的数据不完整，请填写所有必填项`,
+        message: `工序"${incompleteProcess.processName}"的数据不完整，请填写所有必填项`,
         offset: 0,
         zIndex: 20001
       });
@@ -604,7 +604,7 @@ const saveData = () => {
     validationErrors.push("设备层");
   }
   if (tableData.value.process.length === 0) {
-    validationErrors.push("工艺层");
+    validationErrors.push("工序层");
   }
 
   if (validationErrors.length > 0) {
@@ -617,7 +617,7 @@ const saveData = () => {
       组织层: "organization",
       产线层: "productionLine",
       设备层: "equipment",
-      工艺层: "process"
+      工序层: "process"
     }[firstError];
     if (tabName) {
       activeTab.value = tabName;
@@ -694,10 +694,10 @@ const layers = [
     description: "生产设备的能源分配数据"
   },
   {
-    label: "工艺层",
+    label: "工序层",
     value: "1",
     icon: Tools,
-    description: "生产工艺的能源分配数据"
+    description: "生产工序的能源分配数据"
   }
 ];
 

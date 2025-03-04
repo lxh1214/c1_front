@@ -234,6 +234,392 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
   {
     id: "1",
     factorId: "EF001",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.558,
+    region: 1,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022",
+    createTime: "2023-12-01 09:00:00"
+  }, // 北京
+  {
+    id: "2",
+    factorId: "EF002",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.7041,
+    region: 2,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 天津
+  {
+    id: "3",
+    factorId: "EF003",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.7252,
+    region: 3,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 河北
+  {
+    id: "4",
+    factorId: "EF004",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.7096,
+    region: 4,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 山西
+  {
+    id: "5",
+    factorId: "EF005",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.6849,
+    region: 5,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 内蒙古
+  {
+    id: "6",
+    factorId: "EF006",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.5626,
+    region: 6,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 辽宁
+  {
+    id: "7",
+    factorId: "EF007",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.4932,
+    region: 7,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 吉林
+  {
+    id: "8",
+    factorId: "EF008",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.5368,
+    region: 8,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 黑龙江
+  {
+    id: "9",
+    factorId: "EF009",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.5849,
+    region: 9,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 上海
+  {
+    id: "10",
+    factorId: "EF010",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.5978,
+    region: 10,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 江苏
+  {
+    id: "11",
+    factorId: "EF011",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.5153,
+    region: 11,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 浙江
+  {
+    id: "12",
+    factorId: "EF012",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.6782,
+    region: 12,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 安徽
+  {
+    id: "13",
+    factorId: "EF013",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.4092,
+    region: 13,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 福建
+  {
+    id: "14",
+    factorId: "EF014",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.5752,
+    region: 14,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 江西
+  {
+    id: "15",
+    factorId: "EF015",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.641,
+    region: 15,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 山东
+  {
+    id: "16",
+    factorId: "EF016",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.6058,
+    region: 16,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 河南
+  {
+    id: "17",
+    factorId: "EF017",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.4364,
+    region: 17,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 湖北
+  {
+    id: "18",
+    factorId: "EF018",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.49,
+    region: 18,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 湖南
+  {
+    id: "19",
+    factorId: "EF019",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.4403,
+    region: 19,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 广东
+  {
+    id: "20",
+    factorId: "EF020",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.4044,
+    region: 20,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 广西
+  {
+    id: "21",
+    factorId: "EF021",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.4184,
+    region: 21,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 海南
+  {
+    id: "22",
+    factorId: "EF022",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.5227,
+    region: 22,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 重庆
+  {
+    id: "23",
+    factorId: "EF023",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.1404,
+    region: 23,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 四川
+  {
+    id: "24",
+    factorId: "EF024",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.4989,
+    region: 24,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 贵州
+  {
+    id: "25",
+    factorId: "EF025",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.1073,
+    region: 25,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 云南
+  {
+    id: "26",
+    factorId: "EF026",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.6558,
+    region: 26,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 陕西
+  {
+    id: "27",
+    factorId: "EF027",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.4772,
+    region: 27,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 甘肃
+  {
+    id: "28",
+    factorId: "EF028",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.1567,
+    region: 28,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 青海
+  {
+    id: "29",
+    factorId: "EF029",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.6423,
+    region: 29,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 宁夏
+  {
+    id: "30",
+    factorId: "EF030",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.6231,
+    region: 30,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 新疆
+  {
+    id: "31",
+    factorId: "EF031",
+    factorLabel: "电力",
+    factorName: 1,
+    factorValue: 0.5856,
+    region: 32,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  }, // 全国
+  {
+    id: "32",
+    factorId: "EF032",
+    factorLabel: "化石能源电力",
+    factorName: 1,
+    factorValue: 0.8325,
+    region: 32,
+    factorUnit: 1,
+    source: "关于发布2022年电力二氧化碳排放因子的公告",
+    dataYear: "2022", // 添加数据时间
+    createTime: "2023-12-01 09:00:00"
+  },
+
+  //乱写的↓
+  {
+    id: "33",
+    factorId: "EF033",
     factorLabel: "柴油",
     factorName: 4, //柴油
     factorValue: 0.6369,
@@ -243,8 +629,8 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     createTime: "2023-12-01 09:00:00"
   },
   {
-    id: "2",
-    factorId: "EF002",
+    id: "34",
+    factorId: "EF034",
     factorLabel: "水能",
     factorName: 2, //水能
     factorValue: 0.5992,
@@ -254,8 +640,8 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     createTime: "2023-12-02 10:30:00"
   },
   {
-    id: "3",
-    factorId: "EF003",
+    id: "35",
+    factorId: "EF035",
     factorLabel: "天然气",
     factorName: 3, //天然气
     factorValue: 2.146,
@@ -265,8 +651,8 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     createTime: "2023-12-03 14:00:00"
   },
   {
-    id: "4",
-    factorId: "EF004",
+    id: "36",
+    factorId: "EF036",
     factorLabel: "柴油",
     factorName: 4, //柴油
     factorValue: 2.86,
@@ -276,8 +662,8 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     createTime: "2023-12-04 15:45:00"
   },
   {
-    id: "5",
-    factorId: "EF005",
+    id: "37",
+    factorId: "EF037",
     factorLabel: "天然气",
     factorName: 3, //天然气
     factorValue: 2.16,
@@ -287,8 +673,8 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     createTime: "2023-12-03 14:00:00"
   },
   {
-    id: "6",
-    factorId: "EF006",
+    id: "38",
+    factorId: "EF038",
     factorLabel: "燃煤发电",
     factorName: 1, //电能
     factorValue: 0.93,
@@ -298,8 +684,8 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     createTime: "2023-12-03 14:00:00"
   },
   {
-    id: "7",
-    factorId: "EF007",
+    id: "39",
+    factorId: "EF039",
     factorLabel: "燃气发电",
     factorName: 1, //电能
     factorValue: 0.39,
@@ -309,8 +695,8 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     createTime: "2023-12-03 14:00:00"
   },
   {
-    id: "8",
-    factorId: "EF008",
+    id: "40",
+    factorId: "EF040",
     factorLabel: "垃圾发电",
     factorName: 1, //电能
     factorValue: 0.92,
@@ -320,8 +706,8 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     createTime: "2023-12-03 14:00:00"
   },
   {
-    id: "9",
-    factorId: "EF009",
+    id: "41",
+    factorId: "EF041",
     factorLabel: "中国2020年电网平均二氧化碳排放",
     factorName: 1, //电能
     factorValue: 0.53,
@@ -331,8 +717,8 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     createTime: "2023-12-03 14:00:00"
   },
   {
-    id: "10",
-    factorId: "EF010",
+    id: "42",
+    factorId: "EF042",
     factorLabel: "麻疯树生物柴油",
     factorName: 4, //柴油
     factorValue: 1.184,
@@ -342,8 +728,8 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     createTime: "2023-12-01 09:00:00"
   },
   {
-    id: "11",
-    factorId: "EF011",
+    id: "43",
+    factorId: "EF043",
     factorLabel: "天然气",
     factorName: 3, //天然气
     factorValue: 0.017,
@@ -351,74 +737,9 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     factorUnit: 5,
     source: "中国产品全生命周期温室气体排放系数库（CPCD）",
     createTime: "2023-12-01 09:00:00"
-  },
-  {
-    id: "12",
-    factorId: "EF012",
-    factorLabel: "城市用水",
-    factorName: 2, //水能
-    factorValue: 0.15,
-    region: 6,
-    factorUnit: 5,
-    source: "中国产品全生命周期温室气体排放系数库（CPCD）",
-    createTime: "2023-12-01 09:00:00"
-  },
-  {
-    id: "13",
-    factorId: "EF013",
-    factorLabel: "脱盐产水",
-    factorName: 2, //水能
-    factorValue: 3.45,
-    region: 6,
-    factorUnit: 5,
-    source: "中国产品全生命周期温室气体排放系数库（CPCD）",
-    createTime: "2023-12-01 09:00:00"
-  },
-  {
-    id: "14",
-    factorId: "EF014",
-    factorLabel: "柴油",
-    factorName: 4, //水能
-    factorValue: 3.0959,
-    region: 6,
-    factorUnit: 3,
-    source: "《企业温室气体排放核算方法与报告指南发电设施(2022 年修订版)》",
-    createTime: "2023-12-01 09:00:00"
-  },
-  {
-    id: "15",
-    factorId: "EF015",
-    factorLabel: "柴油",
-    factorName: 4, //水能
-    factorValue: 2.9251,
-    region: 6,
-    factorUnit: 3,
-    source: "《企业温室气体排放核算方法与报告指南发电设施(2022 年修订版)》",
-    createTime: "2023-12-01 09:00:00"
-  },
-  {
-    id: "16",
-    factorId: "EF016",
-    factorLabel: "电能",
-    factorName: 1, //水能
-    factorValue: 0.581,
-    region: 6,
-    factorUnit: 1,
-    source: "《企业温室气体排放核算方法与报告指南发电设施(2022 年修订版)》",
-    createTime: "2023-12-01 09:00:00"
-  },
-  {
-    id: "17",
-    factorId: "EF017",
-    factorLabel: "水能",
-    factorName: 2, //水能
-    factorValue: 0.1891,
-    region: 6,
-    factorUnit: 3,
-    source: "中国产品全生命周期温室气体排放系数库（CPCD）",
-    createTime: "2023-12-01 09:00:00"
   }
 ]);
+
 // 供应商1
 export const supplierList = ref<Partial<Supplier.ResSupplier>[]>([
   {

@@ -1,11 +1,11 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="工艺列表" :columns="columns" :data="processList">
+    <ProTable ref="proTable" title="工序列表" :columns="columns" :data="processList">
       <!-- 表格 header 按钮 -->
       <template #tableHeader="scope">
-        <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增工艺</el-button>
+        <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增工序</el-button>
         <el-button type="danger" :icon="Delete" plain @click="batchDelete(scope.selectedListIds)" :disabled="!scope.isSelected">
-          批量删除工艺
+          批量删除工序
         </el-button>
       </template>
       <!-- Expand -->
@@ -83,7 +83,7 @@ const columns: ColumnProps<Process.ResProcess>[] = [
   },
   {
     prop: "processName",
-    label: "工艺名称",
+    label: "工序名称",
     search: { el: "input" }
   },
 
@@ -105,7 +105,7 @@ const columns: ColumnProps<Process.ResProcess>[] = [
   { prop: "operation", label: "操作", fixed: "right", width: 330 }
 ];
 
-// 删除工艺信息后端api
+// 删除工序信息后端api
 // const deleteAccount = async (params: User.ResUserList) => {
 //   await useHandleData(deleteUser, { id: [params.id] }, `删除【${params.username}】用户`);
 //   proTable.value?.getTableList();
@@ -127,7 +127,7 @@ const deleteAccount = async (params: Process.ResProcess) => {
         processList.value.splice(index, 1);
         ElMessage({
           type: "success",
-          message: "删除工艺成功!"
+          message: "删除工序成功!"
         });
       }
     })
@@ -160,7 +160,7 @@ const batchDelete = async (ids: string[]) => {
       });
       ElMessage({
         type: "success",
-        message: "批量删除工艺成功!"
+        message: "批量删除工序成功!"
       });
       proTable.value?.clearSelection();
     })

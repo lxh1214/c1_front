@@ -28,7 +28,7 @@ const {
   onDrop
 } = useDragAndDrop();
 
-// 获取工艺节点数据
+// 获取工序节点数据
 const processNodes = ref<ProcessNode.ProcessNode[]>([]);
 const productName = ref("");
 // 跟踪哪些节点在画布上
@@ -325,10 +325,10 @@ const handleSelectEquipment = (equipment: any) => {
         <div class="sidebar-header">
           <div class="sidebar-title-wrapper">
             <el-icon><Operation /></el-icon>
-            <span class="sidebar-title">工艺节点</span>
+            <span class="sidebar-title">工序节点</span>
           </div>
         </div>
-        <div class="sidebar-desc">拖拽节点到右侧画布进行工艺流程配置</div>
+        <div class="sidebar-desc">拖拽节点到右侧画布进行工序流程配置</div>
         <div class="sidebar-nodes">
           <div
             v-for="processNode in processNodes[0]?.nodes"
@@ -378,25 +378,25 @@ const handleSelectEquipment = (equipment: any) => {
     <!-- 详情对话框 -->
     <el-dialog
       v-model="dialogVisible"
-      title="工艺节点详情"
+      title="工序节点详情"
       width="65%"
       :close-on-click-modal="false"
       destroy-on-close
       append-to-body
     >
       <div v-if="currentNodeData" class="node-details">
-        <!-- 工艺信息 -->
+        <!-- 工序信息 -->
         <div class="detail-section">
-          <h3 class="section-title">工艺信息</h3>
-          <div v-if="!currentNodeData?.process">暂无工艺数据</div>
+          <h3 class="section-title">工序信息</h3>
+          <div v-if="!currentNodeData?.process">暂无工序数据</div>
           <el-descriptions v-else :column="1" border>
-            <el-descriptions-item label="工艺名称">
+            <el-descriptions-item label="工序名称">
               {{ currentNodeData.process.processName }}
             </el-descriptions-item>
-            <el-descriptions-item label="工艺编号">
+            <el-descriptions-item label="工序编号">
               {{ currentNodeData.process.processId }}
             </el-descriptions-item>
-            <el-descriptions-item label="工艺描述" :span="2">
+            <el-descriptions-item label="工序描述" :span="2">
               {{ currentNodeData.process.description }}
             </el-descriptions-item>
           </el-descriptions>

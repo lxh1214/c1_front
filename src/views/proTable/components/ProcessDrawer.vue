@@ -1,5 +1,5 @@
 <template>
-  <el-drawer v-model="drawerVisible" :destroy-on-close="true" size="450px" :title="`${drawerProps.title}工艺`">
+  <el-drawer v-model="drawerVisible" :destroy-on-close="true" size="450px" :title="`${drawerProps.title}工序`">
     <el-form
       ref="ruleFormRef"
       label-width="100px"
@@ -9,18 +9,18 @@
       :model="drawerProps.row"
       :hide-required-asterisk="drawerProps.isView"
     >
-      <el-form-item label="工艺编号" prop="processId">
-        <el-input v-model="drawerProps.row!.processId" placeholder="请填写工艺编号" clearable></el-input>
+      <el-form-item label="工序编号" prop="processId">
+        <el-input v-model="drawerProps.row!.processId" placeholder="请填写工序编号" clearable></el-input>
       </el-form-item>
-      <el-form-item label="工艺名称" prop="processName">
-        <el-input v-model="drawerProps.row!.processName" placeholder="请填写工艺名称" clearable></el-input>
+      <el-form-item label="工序名称" prop="processName">
+        <el-input v-model="drawerProps.row!.processName" placeholder="请填写工序名称" clearable></el-input>
       </el-form-item>
 
-      <el-form-item label="工艺描述" prop="description">
+      <el-form-item label="工序描述" prop="description">
         <el-input
           type="textarea"
           v-model="drawerProps.row!.description"
-          placeholder="请填写工艺描述"
+          placeholder="请填写工序描述"
           clearable
           :rows="5"
         ></el-input>
@@ -40,9 +40,9 @@ import { Process } from "@/api/interface";
 import { processList } from "@/assets/mock/mockData";
 
 const rules = reactive({
-  processId: [{ required: true, message: "请填写工艺编号" }], // 工艺编号
-  processName: [{ required: true, message: "请填写工艺名称" }], // 工艺名称
-  description: [{ required: true, message: "请填写工艺描述" }] // 工艺描述
+  processId: [{ required: true, message: "请填写工序编号" }], // 工序编号
+  processName: [{ required: true, message: "请填写工序名称" }], // 工序名称
+  description: [{ required: true, message: "请填写工序描述" }] // 工序描述
 });
 
 interface DrawerProps {
@@ -100,7 +100,7 @@ const handleSubmit = () => {
         }
       }
       // 使用时间戳作为 ID);
-      ElMessage.success({ message: `${drawerProps.value.title}工艺成功！` });
+      ElMessage.success({ message: `${drawerProps.value.title}工序成功！` });
       //后端启用时刷新列表
       // drawerProps.value.getTableList!();
       drawerVisible.value = false;

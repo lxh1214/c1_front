@@ -26,7 +26,7 @@
 
     <div class="table-container">
       <div class="table-header">
-        <span class="table-title">工艺流程清单</span>
+        <span class="table-title">工序流程清单</span>
       </div>
       <el-table :data="chartOut" style="width: 100%" border :span-method="objectSpanMethod">
         <!-- 生产阶段 -->
@@ -582,7 +582,7 @@ const initChart_InandOut = () => {
   // 数据来源
   const pieData = [
     { name: "外购材料", value: processPCFSum.value },
-    { name: "内部工艺", value: outPCFValue.value }
+    { name: "内部工序", value: outPCFValue.value }
   ];
 
   const option = {

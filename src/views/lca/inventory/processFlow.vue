@@ -61,16 +61,16 @@
 
     <el-drawer v-model="isDetailOpen" :destroy-on-close="true" size="450px" :title="'查看详情'">
       <el-form label-width="100px" label-suffix=" :" :disabled="true" :model="detailForm">
-        <el-form-item label="工艺编号">
+        <el-form-item label="工序编号">
           <el-input v-model="detailForm.processId" clearable></el-input>
         </el-form-item>
-        <el-form-item label="工艺名称">
+        <el-form-item label="工序名称">
           <el-input v-model="detailForm.processName" clearable></el-input>
         </el-form-item>
         <el-form-item label="所属设备">
           <el-input v-model="detailForm.equipmentName" clearable></el-input>
         </el-form-item>
-        <el-form-item label="工艺描述">
+        <el-form-item label="工序描述">
           <el-input type="textarea" v-model="detailForm.description" clearable :rows="5"></el-input>
         </el-form-item>
       </el-form>
@@ -239,7 +239,7 @@ const initializeNodesAndEdges = async () => {
       }
 
       const newNodes: Node[] = sortedNodes.map((node, index) => {
-        console.log(`创建工艺节点: ${node.process.processName}`);
+        console.log(`创建工序节点: ${node.process.processName}`);
         return {
           id: (index + 1).toString(),
           type: "default",
@@ -727,7 +727,7 @@ const handleAllocationData = async () => {
   } catch (error) {
     //不是2xx
     console.error("Error:", error);
-    ElMessage.warning("未找到该工艺的分配数据");
+    ElMessage.warning("未找到该工序的分配数据");
     return;
   }
 
@@ -736,7 +736,7 @@ const handleAllocationData = async () => {
   console.log("找到的分配数据:", allocationData);
 
   if (!allocationData || allocationData == null) {
-    ElMessage.warning("未找到该工艺的分配数据");
+    ElMessage.warning("未找到该工序的分配数据");
     return;
   }
   // 检查是否存在输入节点

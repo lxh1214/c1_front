@@ -33,8 +33,17 @@
           <el-option v-for="item in regionType" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="数值来源" prop="source">
-        <el-input type="textarea" v-model="drawerProps.row!.source" placeholder="请填写数值来源" clearable :rows="5"></el-input>
+      <el-form-item label="数据时间" prop="dataYear">
+        <el-date-picker
+          v-model="drawerProps.row!.dataYear"
+          type="year"
+          placeholder="请选择数据时间"
+          value-format="YYYY"
+          clearable
+        />
+      </el-form-item>
+      <el-form-item label="数据来源" prop="source">
+        <el-input type="textarea" v-model="drawerProps.row!.source" placeholder="请填写数据来源" clearable :rows="5"></el-input>
       </el-form-item>
     </el-form>
     <template #footer>
@@ -58,7 +67,8 @@ const rules = reactive({
   factorValue: [{ required: true, message: "请填写因子数值" }], // 所需碳排因子
   factorUnit: [{ required: true, message: "请选择因子单位" }], // 碳排因子描述
   region: [{ required: true, message: "请选择地域" }], // 碳排因子描述
-  source: [{ required: true, message: "请填写数值来源" }] // 碳排因子描述
+  dataYear: [{ required: true, message: "请选择数据时间" }], // 修改提示文本
+  source: [{ required: true, message: "请填写数据来源" }] // 碳排因子描述
 });
 
 interface DrawerProps {
@@ -128,3 +138,9 @@ defineExpose({
   acceptParams
 });
 </script>
+
+<style scoped>
+:deep(.el-date-editor.el-input) {
+  width: 100%; /* 让日期选择器宽度与其他输入框一致 */
+}
+</style>

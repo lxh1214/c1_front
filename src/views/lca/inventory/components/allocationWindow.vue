@@ -73,19 +73,19 @@
             </el-table>
             <el-empty v-else description="暂无数据" />
           </el-tab-pane>
-          <el-tab-pane v-if="showTabs.process" label="工艺层" name="process">
+          <el-tab-pane v-if="showTabs.process" label="工序层" name="process">
             <el-table
               v-if="currentAllocation?.processLevel?.length"
               :data="currentAllocation.processLevel"
               border
               class="allocation-table"
             >
-              <el-table-column prop="processName" label="特征工艺" />
+              <el-table-column prop="processName" label="特征工序" />
               <el-table-column prop="equipment" label="所属设备" />
-              <el-table-column prop="processTime" label="特征工艺加工时长" />
-              <el-table-column prop="totalProcessTime" label="所有特征工艺加工时长" />
-              <el-table-column prop="processCount" label="特征工艺加工次数" />
-              <el-table-column prop="totalProcessCount" label="所有特征工艺加工次数" />
+              <el-table-column prop="processTime" label="特征工序加工时长" />
+              <el-table-column prop="totalProcessTime" label="所有特征工序加工时长" />
+              <el-table-column prop="processCount" label="特征工序加工次数" />
+              <el-table-column prop="totalProcessCount" label="所有特征工序加工次数" />
             </el-table>
             <el-empty v-else description="暂无数据" />
           </el-tab-pane>
@@ -162,7 +162,7 @@ const startLayerText = computed(() => {
   if (!currentAllocation.value) return "未定义";
   const startLayerId = currentAllocation.value.startLayerId;
   const layerMap: Record<string, string> = {
-    "1": "工艺层",
+    "1": "工序层",
     "2": "设备层",
     "3": "产线层",
     "4": "组织层"

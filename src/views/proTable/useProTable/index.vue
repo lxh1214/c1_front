@@ -126,7 +126,7 @@ const columns: ColumnProps<User.ResUserList>[] = [
   { type: "expand", label: "Expand", width: 100 },
   {
     prop: "processName",
-    label: "工艺名称",
+    label: "工序名称",
     search: { el: "input" }
   },
   {

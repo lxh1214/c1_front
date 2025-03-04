@@ -51,16 +51,16 @@
 
       <el-drawer v-model="isDetailOpen" :destroy-on-close="true" size="450px" :title="'查看详情'">
         <el-form label-width="100px" label-suffix=" :" :disabled="true" :model="detailForm">
-          <el-form-item label="工艺编号">
+          <el-form-item label="工序编号">
             <el-input v-model="detailForm.processId" clearable></el-input>
           </el-form-item>
-          <el-form-item label="工艺名称">
+          <el-form-item label="工序名称">
             <el-input v-model="detailForm.processName" clearable></el-input>
           </el-form-item>
           <el-form-item label="所属设备">
             <el-input v-model="detailForm.equipmentName" clearable></el-input>
           </el-form-item>
-          <el-form-item label="工艺描述">
+          <el-form-item label="工序描述">
             <el-input type="textarea" v-model="detailForm.description" clearable :rows="5"></el-input>
           </el-form-item>
         </el-form>
@@ -500,14 +500,14 @@ const initializeNodesAndEdges = async () => {
       const savedProcessIds = existingFlowChart.nodes.map((node: { process: { id: string } }) => node.process.id);
 
       console.log("当前工艺顺序:", currentProcessIds);
-      console.log("保存的工艺顺序:", savedProcessIds);
+      console.log("保存的工序顺序:", savedProcessIds);
 
       // 检查数组是否完全相等
       const isSequenceMatch =
         currentProcessIds.length === savedProcessIds.length &&
         currentProcessIds.every((id, index) => id === savedProcessIds[index]);
 
-      console.log("工艺顺序是否匹配:", isSequenceMatch);
+      console.log("工序顺序是否匹配:", isSequenceMatch);
 
       if (!isSequenceMatch) {
         console.log("工艺顺序不匹配，删除保存的数据");

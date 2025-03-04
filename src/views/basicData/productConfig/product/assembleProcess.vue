@@ -2,7 +2,7 @@
   <div style="height: 100vh">
     <div class="header">
       <button class="back-button" @click="back">返回</button>
-      <span class="title">工艺流程建模 / 装配</span>
+      <span class="title">工序流程建模 / 装配</span>
       <div class="header-buttons">
         <el-button v-if="showInitialNodeButton" type="primary" link :icon="CirclePlus" @click="openModal">创建初始节点</el-button>
         <el-button type="primary" link :icon="Document" @click="save">保存</el-button>
@@ -11,7 +11,7 @@
     <!-- 弹出窗口 -->
     <el-dialog
       v-model="isModalOpen"
-      title="添加工艺流程节点"
+      title="添加工序流程节点"
       width="852px"
       destroy-on-close
       :close-on-click-modal="false"
@@ -34,8 +34,8 @@
           height: '45px'
         }"
       >
-        <el-table-column prop="processId" label="工艺ID" align="center" width="120" />
-        <el-table-column prop="processName" label="工艺名称" align="center" width="150" />
+        <el-table-column prop="processId" label="工序ID" align="center" width="120" />
+        <el-table-column prop="processName" label="工序名称" align="center" width="150" />
         <el-table-column prop="description" label="描述" align="center" width="400" show-overflow-tooltip>
           <template #default="scope">
             {{ scope.row.description?.slice(0, 50) }}{{ scope.row.description?.length > 50 ? "..." : "" }}
@@ -43,7 +43,7 @@
         </el-table-column>
         <el-table-column align="center" width="150">
           <template #header>
-            <el-input v-model="search" size="small" placeholder="请输入工艺名称" clearable :prefix-icon="Search" />
+            <el-input v-model="search" size="small" placeholder="请输入工序名称" clearable :prefix-icon="Search" />
           </template>
           <template #default="scope">
             <el-button type="primary" link :icon="CirclePlus" @click="handleAddNode(scope.row.processName)"> 添加 </el-button>
@@ -123,7 +123,7 @@ const back = () => {
 // 获取对应产品信息
 const assembly = computed(() => assemblyProcessList.value.find(item => item.productId === productId));
 // const productName = computed(() => assembly.value?.productName || "未知产品");
-// 获取工艺名称列表
+// 获取工序名称列表
 const processNames = computed(() => {
   if (!assembly.value || !assembly.value.processIds) {
     return [];
@@ -131,7 +131,7 @@ const processNames = computed(() => {
   return assembly.value.processIds
     .map(processId => {
       const process = processList.value.find(item => item.id === processId);
-      return process?.processName || "未知工艺";
+      return process?.processName || "未知工序";
     })
     .filter((name): name is string => !!name);
 });
