@@ -67,7 +67,7 @@ const rules = reactive({
   factorValue: [{ required: true, message: "请填写因子数值" }], // 所需碳排因子
   factorUnit: [{ required: true, message: "请选择因子单位" }], // 碳排因子描述
   region: [{ required: true, message: "请选择地域" }], // 碳排因子描述
-  dataYear: [{ required: true, message: "请选择数据时间" }], // 修改提示文本
+  dataYear: [{ required: true, message: "请填写数据时间" }], // 添加数据时间的验证规则
   source: [{ required: true, message: "请填写数据来源" }] // 碳排因子描述
 });
 
@@ -138,9 +138,3 @@ defineExpose({
   acceptParams
 });
 </script>
-
-<style scoped>
-:deep(.el-date-editor.el-input) {
-  width: 100%; /* 让日期选择器宽度与其他输入框一致 */
-}
-</style>

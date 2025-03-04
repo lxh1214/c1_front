@@ -109,7 +109,14 @@ import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
 import { Document, CirclePlus } from "@element-plus/icons-vue";
 import { factorType, outputType, inputType } from "@/utils/serviceDict";
 // import { materialList, processList, flowChartList, processNodeList, energyAllocationResponse } from "@/assets/mock/mockData";
-import { materialList, processList, flowChartList, selfMadeEmissionList, assemblyProcessList } from "@/assets/mock/mockData";
+import {
+  materialList,
+  processList,
+  flowChartList,
+  selfMadeEmissionList,
+  assemblyProcessList,
+  equipmentList
+} from "@/assets/mock/mockData";
 import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
 import { FlowChart } from "@/api/interface";
@@ -376,6 +383,8 @@ const initializeNodesAndEdges = async () => {
       const newNodes: Node[] = assembly.processIds.map((processId, index) => {
         // 查找对应的工序信息
         const process = processList.value.find(p => p.id === processId);
+        // 查找对应的设备信息
+        const equipment = process?.equipmentId ? equipmentList.value.find(e => e.id === process.equipmentId) : null;
 
         return {
           id: (index + 1).toString(),
@@ -385,6 +394,7 @@ const initializeNodesAndEdges = async () => {
             label: process?.processName || "未知工序",
             toolbarPosition: Position.Bottom,
             processId: process?.processId || "",
+            equipmentName: equipment?.equipmentName || "未绑定设备", // 直接存储设备名称
             description: process?.description || "",
             createTime: process?.createTime || "",
             isEmission: 1
@@ -430,6 +440,9 @@ const initializeNodesAndEdges = async () => {
       // 遍历 processIds，生成节点
       const newNodes: Node[] = processIds.value.map((id, index) => {
         const process = processList.value.find(p => p.id === id);
+        // 查找对应的设备信息
+        const equipment = process?.equipmentId ? equipmentList.value.find(e => e.id === process.equipmentId) : null;
+
         console.log(`创建工艺节点: ${process?.processName || "未知工序"}`);
         const newNodeId = nodeIdCounter++;
         return {
@@ -440,7 +453,7 @@ const initializeNodesAndEdges = async () => {
             label: process ? process.processName : "未知工序",
             toolbarPosition: Position.Bottom,
             processId: process ? process.processId : "",
-            // equipmentId: process ? process.equipmentId : "",
+            equipmentName: equipment?.equipmentName || "未绑定设备", // 直接存储设备名称
             description: process ? process.description : "",
             createTime: process ? process.createTime : "",
             isEmission: 1

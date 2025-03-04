@@ -206,7 +206,19 @@ const getSelfEmissionList = async () => {
   await nextTick();
   tableKey.value += 1;
 };
+// 获取产品装配碳排放源列表
 
+// const fetchActivityList = async () => {
+//   try {
+//     const res = await axios.get(`http://192.168.142.129:8888/api/carbon/getActivityList?currentProjectId=${currentProjectId}`);
+//     console.log("res!:", res);
+//     activityList.value = res.data;
+//   } catch (error) {
+//     console.error("Error:", error);
+//     ElMessage.warning("获取失败");
+//     return;
+//   }
+// };
 // 监听路由变化
 watch(
   () => route.path,

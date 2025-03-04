@@ -39,6 +39,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "1",
     processId: "GX001",
     processName: "焊接",
+    equipmentId: "2", // 焊接机
     description: "该工序使用自动化焊接设备进行金属部件的焊接，保证焊接接头的高强度与稳定性，适用于高要求的结构件。",
     createTime: "2023-12-01 10:00:00"
   },
@@ -46,6 +47,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "2",
     processId: "GX002",
     processName: "喷涂",
+    equipmentId: "3", // 涂装设备
     description: "该工序使用自动化喷涂设备对工件表面进行涂层处理，提高产品的防腐蚀性能和外观质量，确保涂层均匀和附着力。",
     createTime: "2023-12-02 11:30:00"
   },
@@ -53,6 +55,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "3",
     processId: "GX003",
     processName: "激光",
+    equipmentId: "5", // 激光切割机
     description: "此工序利用高精度激光切割机进行金属材料的精密切割，确保切割边缘平滑且无毛刺，适用于复杂形状和精细加工。",
     createTime: "2023-12-03 14:00:00"
   },
@@ -60,6 +63,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "4",
     processId: "GX004",
     processName: "低压",
+    equipmentId: "4", // 数控机床
     description: "低压加工工序用于控制设备内的电流和电压，确保设备在低压环境下稳定运行，避免过载现象，常用于电气部件的安全测试。",
     createTime: "2023-12-04 09:00:00"
   },
@@ -67,6 +71,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "5",
     processId: "GX005",
     processName: "弯曲",
+    equipmentId: "1", // 冲孔机（也可用于弯曲）
     description:
       "金属弯曲成型工序通过液压机和模具对金属材料进行弯曲，确保产品达到所需的角度和尺寸，适用于钢板、铝合金等金属材料的成型。",
     createTime: "2023-12-05 16:00:00"
@@ -75,6 +80,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "6",
     processId: "GX006",
     processName: "备料",
+    equipmentId: "1", // 冲孔机
     description: "备料工序包括原材料的检验、切割、整理和分配，确保每个工序使用的材料符合规格要求，且按时供应到生产线。",
     createTime: "2023-12-06 10:00:00"
   },
@@ -82,6 +88,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "7",
     processId: "GX007",
     processName: "塔冲",
+    equipmentId: "1", // 冲孔机
     description:
       "塔式冲压工序使用冲压机对金属板材进行成型，适用于高效批量生产，确保零件形状的准确性和一致性，广泛应用于汽车、家电等行业。",
     createTime: "2023-12-07 11:00:00"
@@ -90,6 +97,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "8",
     processId: "GX008",
     processName: "装配",
+    equipmentId: "4", // 数控机床
     description: "在装配工序中，各种机械部件按图纸要求进行组装，确保零部件的精准配合和功能正常，使用自动化装配线以提高生产效率。",
     createTime: "2023-12-08 11:00:00"
   },
@@ -97,6 +105,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "9",
     processId: "GX009",
     processName: "油箱制作",
+    equipmentId: "1", // 冲孔机
     description: "油箱制作工序包括金属板材的冲压和焊接，通过精确的工艺确保油箱的密封性和结构强度，广泛应用于汽车、航空等行业。",
     createTime: "2023-12-09 11:00:00"
   },
@@ -104,6 +113,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "10",
     processId: "GX010",
     processName: "铁芯制作",
+    equipmentId: "1", // 冲孔机
     description: "铁芯制作工序通过冲压和切割工艺将金属材料加工成所需形状，确保铁芯的磁性性能，广泛应用于电机、变压器等设备。",
     createTime: "2023-12-10 11:00:00"
   },
@@ -111,6 +121,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "11",
     processId: "GX011",
     processName: "线圈制作",
+    equipmentId: "4", // 数控机床
     description: "线圈制作工序包括绕制和绝缘处理，确保线圈的电气性能和机械强度，广泛应用于变压器、电机等行业。",
     createTime: "2023-12-11 11:00:00"
   },
@@ -118,6 +129,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "12",
     processId: "GX012",
     processName: "引线装配",
+    equipmentId: "2", // 焊接机
     description: "引线制作工序通过精密的焊接技术将导线连接到元件上，确保电流传导的稳定性和安全性，常用于电子元件的组装中。",
     createTime: "2023-12-12 11:00:00"
   },
@@ -125,6 +137,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "13",
     processId: "GX013",
     processName: "器身装配",
+    equipmentId: "4", // 数控机床
     description: "器身装配工序通过精密的机械装配技术，将各个部件组装成完整的器身，确保结构的稳定性和功能的正常运作。",
     createTime: "2023-12-08 11:00:00"
   },
@@ -132,6 +145,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "14",
     processId: "GX014",
     processName: "气箱干燥",
+    equipmentId: "3", // 涂装设备
     description: "气箱干燥工序通过热风循环和抽真空技术，去除气箱内的水分，确保气箱的密封性和使用寿命。",
     createTime: "2023-12-08 11:00:00"
   },
@@ -139,6 +153,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "15",
     processId: "GX015",
     processName: "器身压服",
+    equipmentId: "1", // 冲孔机
     description: "器身压服工序通过高压设备对器身进行成型，确保器身的强度和形状符合设计要求。",
     createTime: "2023-12-08 11:00:00"
   },
@@ -146,6 +161,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "16",
     processId: "GX016",
     processName: "总装配",
+    equipmentId: "4", // 数控机床
     description: "总装配工序将所有部件进行最终组装，确保各个部件的配合精度和整体功能的正常运作。",
     createTime: "2023-12-08 11:00:00"
   },
@@ -153,6 +169,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "17",
     processId: "GX017",
     processName: "真空注油",
+    equipmentId: "3", // 涂装设备
     description: "真空注油工序通过真空技术将润滑油注入设备内部，确保设备的正常运转和延长使用寿命。",
     createTime: "2023-12-08 11:00:00"
   },
@@ -160,6 +177,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "18",
     processId: "GX018",
     processName: "出厂试验",
+    equipmentId: "4", // 数控机床
     description: "出厂试验工序对组装完成的设备进行全面测试，确保其性能和安全性符合出厂标准。",
     createTime: "2023-12-08 11:00:00"
   },
@@ -167,6 +185,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "19",
     processId: "GX019",
     processName: "生产配套",
+    equipmentId: "4", // 数控机床
     description: "生产配套工序为设备生产提供必要的配件和材料，确保生产线的顺利运作。",
     createTime: "2023-12-08 11:00:00"
   },
@@ -174,6 +193,7 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
     id: "20",
     processId: "GX020",
     processName: "生产公共能耗",
+    equipmentId: "4", // 数控机床
     description: "生产公共能耗工序监测和管理生产过程中所需的公共能源，确保生产效率和资源的合理利用。",
     createTime: "2023-12-08 11:00:00"
   }

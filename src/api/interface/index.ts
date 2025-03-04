@@ -59,7 +59,7 @@ export namespace Process {
     id: string; // ID
     processId: string; // 工序ID
     processName: string; // 工序名称
-    // equipmentId: string; // 设备名称
+    equipmentId?: string; // 设备名称
     description: string; // 描述
     createTime: string; // 创建时间
   }
@@ -493,3 +493,30 @@ export namespace AssemblyProcess {
     processIds?: string[]; // 关联的工艺流程ID数组
   }
 }
+
+// 设备绑定模块
+// export namespace ProcessEquipment {
+//   // 产品-物料-工序-设备的绑定关系
+//   export interface ProductMaterialProcessBinding {
+//     id: string; // 绑定关系ID
+//     productId: string; // 产品ID
+//     productName: string; // 产品名称
+//     materials: MaterialProcessBinding[]; // 产品包含的物料及其工序绑定
+//   }
+
+//   // 物料-工序-设备绑定
+//   export interface MaterialProcessBinding {
+//     materialId: string; // 物料ID
+//     materialName: string; // 物料名称
+//     processes: ProcessEquipmentBinding[]; // 物料包含的工序设备绑定
+//   }
+
+//   // 工序-设备绑定
+//   export interface ProcessEquipmentBinding {
+//     processId: string; // 工序ID
+//     processName: string; // 工序名称
+//     equipmentId: string; // 设备ID
+//     equipmentName: string; // 设备名称
+//     ratedPower: number; // 设备额定功率
+//   }
+// }

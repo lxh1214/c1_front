@@ -12,7 +12,7 @@
     <el-dialog
       v-model="isModalOpen"
       title="添加工序流程节点"
-      width="852px"
+      width="1000px"
       destroy-on-close
       :close-on-click-modal="false"
       :close-on-press-escape="false"
@@ -36,6 +36,11 @@
       >
         <el-table-column prop="processId" label="工序ID" align="center" width="120" />
         <el-table-column prop="processName" label="工序名称" align="center" width="150" />
+        <el-table-column prop="equipmentId" label="所需设备" align="center" width="150">
+          <template #default="scope">
+            {{ getEquipmentName(scope.row.equipmentId) }}
+          </template>
+        </el-table-column>
         <el-table-column prop="description" label="描述" align="center" width="400" show-overflow-tooltip>
           <template #default="scope">
             {{ scope.row.description?.slice(0, 50) }}{{ scope.row.description?.length > 50 ? "..." : "" }}
@@ -95,7 +100,7 @@ import { VueFlow, type Node, type Edge, Position, MarkerType } from "@vue-flow/c
 import { Background } from "@vue-flow/background";
 // import { MiniMap } from "@vue-flow/minimap";
 // import { Controls } from "@vue-flow/controls";
-import { materialList, processList } from "@/assets/mock/mockData";
+import { materialList, processList, equipmentList } from "@/assets/mock/mockData";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import toolBarNode from "@/views/proTable/components/toolBarNode.vue";
@@ -384,6 +389,13 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
     type: "success",
     message: "添加成功!"
   });
+};
+
+// 添加获取设备名称的方法
+const getEquipmentName = (equipmentId: string | undefined) => {
+  if (!equipmentId) return "未绑定设备";
+  const equipment = equipmentList.value.find(item => item.id === equipmentId);
+  return equipment ? equipment.equipmentName : "未知设备";
 };
 
 onMounted(() => {

@@ -29,8 +29,8 @@ import { Process } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
+import { equipmentList, processList } from "@/assets/mock/mockData";
 import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
-import { processList } from "@/assets/mock/mockData";
 import ProcessDrawer from "@/views/proTable/components/ProcessDrawer.vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 
@@ -86,7 +86,18 @@ const columns: ColumnProps<Process.ResProcess>[] = [
     label: "工序名称",
     search: { el: "input" }
   },
-
+  {
+    prop: "equipmentId",
+    label: "所需设备",
+    // 字典数据
+    enum: equipmentList.value,
+    // 字典请求不带参数
+    // enum: getUserGender,
+    // 字典请求携带参数
+    // enum: () => getUserGender({ id: 1 }),
+    search: { el: "select", props: { filterable: true } },
+    fieldNames: { label: "equipmentName", value: "id" }
+  },
   {
     prop: "description",
     label: "工序描述"
