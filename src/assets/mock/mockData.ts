@@ -647,7 +647,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     factorValue: 2.146,
     region: 3,
     factorUnit: 3,
-    source: "第三方机构提供：《中国燃气排放因子研究2023》",
+    source: "第三方机构提供：《中国燃气排放因子研究2021》",
     createTime: "2023-12-03 14:00:00"
   },
   {
