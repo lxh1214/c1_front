@@ -9,59 +9,104 @@
         <el-button type="primary" link :icon="Document" @click="saveModel">保存</el-button>
       </div>
     </div>
-    <!-- 原有界面内容 -->
-    <div style="position: relative; height: 100%">
-      <Structure_Input ref="InputWindowRef" @node_add="handleNodeAdd"></Structure_Input>
-      <Structure_Information ref="InformationWindowRef"></Structure_Information>
-      <!-- 删除窗口 -->
-      <div v-if="isModalDelOpen" class="modal">
-        <div class="modal-content">
-          <h4>确定要删除吗</h4>
-          <button @click="deleteNode">确定</button>
-          <button @click="closeDelModal">取消</button>
+    <!-- 主内容区域，分为左侧的侧边栏和右侧的主工作区 -->
+    <div class="content" style="display: flex; height: 100%; overflow: hidden">
+      <!-- 左侧侧边栏 -->
+      <aside class="sidebar">
+        <!-- 添加侧边栏顶部的切换按钮 -->
+        <div class="sidebar-tabs">
+          <button :class="['sidebar-tab', { active: sidebarView === 'add' }]" @click="sidebarView = 'add'">快速添加材料</button>
+          <button :class="['sidebar-tab', { active: sidebarView === 'current' }]" @click="sidebarView = 'current'">
+            展示当前材料
+          </button>
         </div>
-      </div>
 
-      <VueFlow
-        v-model:nodes="nodes"
-        v-model:edges="edges"
-        fit-view-on-init
-        class="confirm-flow"
-        :default-zoom="1.5"
-        :min-zoom="0.2"
-        :max-zoom="4"
-        @node-click="onNodeClick"
-        @connect-start="onConnect1"
-        @connect="onConnect2"
-      >
-        <Background color="white" />
-        <!-- #node后面的东西(这里是input)，使得后续节点type=input时使用该自定义节点，样式沿用input
-        #node后面的东西(这里是input)，使得后续节点type=input时使用该自定义节点，样式沿用input
-        若此处为#node-aaa="props"，则后续新建节点时type="aaa"，样式需要自己定义，名称为.vue-flow__node-aaa 
-        productNode_homeMade里用到的组件样式（例如NodeToolbar）需要在这里定义（如vue-flow__node-toolbar）-->
-        <template #node-productNode_homeMade="props">
-          <productNode_homeMade :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
-        </template>
-        <template #node-productNode_outBuy="props">
-          <productNode_outBuy :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
-        </template>
-        <template #node-productNode_outBuy1="props">
-          <productNode_outBuy1 :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
-        </template>
-        <template #edge-button="buttonEdgeProps">
-          <EdgeWithButton
-            :id="buttonEdgeProps.id"
-            :source-x="buttonEdgeProps.sourceX"
-            :source-y="buttonEdgeProps.sourceY"
-            :target-x="buttonEdgeProps.targetX"
-            :target-y="buttonEdgeProps.targetY"
-            :source-position="buttonEdgeProps.sourcePosition"
-            :target-position="buttonEdgeProps.targetPosition"
-            :marker-end="buttonEdgeProps.markerEnd"
-            :style="buttonEdgeProps.style"
-          />
-        </template>
-      </VueFlow>
+        <!-- 快速添加材料视图 -->
+        <div v-if="sidebarView === 'add'" class="sidebar-content">
+          <div
+            v-for="(material, index) in sidebarMaterials"
+            :key="index"
+            class="memo-item"
+            @click="handleMaterialClick(material)"
+          >
+            <!-- 物料名称在顶部 -->
+            <div class="memo-name">{{ material.materialName }}</div>
+            <!-- 下方分为左右两部分 -->
+            <div class="memo-content">
+              <div class="memo-status">类型：{{ material.sourceType === 1 ? "自制" : "外购" }}</div>
+              <button class="memo-button" @click.stop="addMaterial(material)">添加</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 当前材料视图 -->
+        <div v-else class="sidebar-content">
+          <div
+            v-for="(material, index) in currentMaterials"
+            :key="index"
+            :class="['memo-item', { 'memo-item-selected': selectedMaterialId === material.id }]"
+            @click="highlightMaterialNodes(material)"
+          >
+            <div class="memo-name">{{ material.materialName }}</div>
+            <div class="memo-content">
+              <div class="memo-status">类型：{{ material.sourceType === 1 ? "自制" : "外购" }}</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右侧主工作区 -->
+      <div class="flow-container">
+        <Structure_Input ref="InputWindowRef" @node_add="handleNodeAdd"></Structure_Input>
+        <Structure_Information ref="InformationWindowRef"></Structure_Information>
+        <!-- 删除窗口 -->
+        <div v-if="isModalDelOpen" class="modal">
+          <div class="modal-content">
+            <h4>确定要删除吗</h4>
+            <button @click="deleteNode">确定</button>
+            <button @click="closeDelModal">取消</button>
+          </div>
+        </div>
+
+        <VueFlow
+          v-model:nodes="nodes"
+          v-model:edges="edges"
+          fit-view-on-init
+          class="confirm-flow"
+          :default-zoom="1.5"
+          :min-zoom="0.2"
+          :max-zoom="4"
+          @node-click="onNodeClick"
+          @connect-start="onConnect1"
+          @connect="onConnect2"
+          @pane-click="clearSelection"
+        >
+          <Background color="white" />
+          <!-- 节点模板 -->
+          <template #node-productNode_homeMade="props">
+            <productNode_homeMade :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+          </template>
+          <template #node-productNode_outBuy="props">
+            <productNode_outBuy :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+          </template>
+          <template #node-productNode_outBuy1="props">
+            <productNode_outBuy1 :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+          </template>
+          <template #edge-button="buttonEdgeProps">
+            <EdgeWithButton
+              :id="buttonEdgeProps.id"
+              :source-x="buttonEdgeProps.sourceX"
+              :source-y="buttonEdgeProps.sourceY"
+              :target-x="buttonEdgeProps.targetX"
+              :target-y="buttonEdgeProps.targetY"
+              :source-position="buttonEdgeProps.sourcePosition"
+              :target-position="buttonEdgeProps.targetPosition"
+              :marker-end="buttonEdgeProps.markerEnd"
+              :style="buttonEdgeProps.style"
+            />
+          </template>
+        </VueFlow>
+      </div>
     </div>
   </div>
 </template>
@@ -84,7 +129,6 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { CirclePlus, Document } from "@element-plus/icons-vue";
 import { getProductListData, getProductTreeData, setProductTreeData } from "@/utils/localStorageHandler";
 import EdgeWithButton from "./components/EdgeWithButton.vue";
-
 const route = useRoute();
 /**当前分析的产品id */
 const productId = route.params.id as string;
@@ -115,6 +159,7 @@ const nodeCoordinates = ref<NodeLocation[]>([]);
 const indexToNodeMap = ref<Map<string, string>>(new Map());
 /**以节点序号的边描述 */
 const indexedEdges = ref<{ source: string; target: string }[]>([]);
+const selectedMaterialId = ref<string | null>(null);
 interface NodeLocation {
   index: string;
   x: number;
@@ -133,6 +178,79 @@ interface EdgePair {
 function findMaterialIndexById(id: string | undefined) {
   return materialList.value.findIndex(material => material.id === id);
 }
+
+/**展示在左边的信息 */
+const sidebarMaterials = computed(() => {
+  // 过滤出不在当前树中的材料，可以根据需要修改这个逻辑
+  return materialList.value.filter(material => {
+    // 如果 tree.value?.node 包含此 material.id，则不显示在侧边栏
+    return !material.id || !tree.value?.node?.includes(material.id);
+  });
+});
+
+// 处理材料点击
+const handleMaterialClick = material => {
+  console.log("Material clicked:", material);
+  // 可以添加点击处理逻辑
+};
+
+// 快速添加材料
+const addMaterial = material => {
+  console.log("Adding material:", material);
+  addNode(material.id);
+};
+// 添加到现有的 script 部分中
+// 侧边栏视图控制
+const sidebarView = ref("add"); // 'add' 或 'current'
+
+// 获取当前已添加的材料
+const currentMaterials = computed(() => {
+  if (!tree.value?.node) return [];
+
+  // 过滤出当前树中包含的材料
+  return materialList.value.filter(material => {
+    // 排除产品节点 (-1)
+    return material.id && tree.value?.node?.includes(material.id) && material.id !== "-1";
+  });
+});
+
+/**
+ * 高亮显示与所选材料相关的节点
+ * @param material 被点击的材料
+ */
+const highlightMaterialNodes = material => {
+  // 更新选中的材料ID
+  selectedMaterialId.value = material.id;
+  // 首先重置所有节点的高亮状态
+  nodes.value.forEach(node => {
+    if (node.data) {
+      node.style = { ...node.style, background: "#fff" };
+    }
+  });
+
+  // 找到所有匹配该材料ID的节点并高亮显示
+  nodes.value.forEach(node => {
+    if (node.data && node.data.materialID === material.id) {
+      node.style = { ...node.style, background: "#e0f2f1" };
+    }
+  });
+
+  // 更新节点数组以触发重新渲染
+  nodes.value = [...nodes.value];
+};
+
+/**
+ * 清除选中状态
+ */
+const clearSelection = () => {
+  selectedMaterialId.value = null;
+  nodes.value.forEach(node => {
+    if (node.data) {
+      node.style = { ...node.style, background: "#fff" };
+    }
+  });
+  nodes.value = [...nodes.value];
+};
 
 onMounted(() => {
   // 获取产品
@@ -834,6 +952,131 @@ const saveModel = () => {
 </script>
 
 <style>
+.content {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sidebar {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  width: 18%;
+  min-width: 180px;
+  max-width: 300px;
+  padding: 20px;
+  overflow-y: auto;
+  background-color: #f4f6f8;
+  border-right: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
+}
+
+.sidebar .memo-item {
+  padding: 12px 16px;
+  margin-bottom: 3px;
+  cursor: pointer;
+  background-color: #ffffff;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 10%);
+  transition: background-color 0.3s;
+}
+
+.sidebar .memo-item:hover {
+  background-color: #e6f5f3;
+}
+
+.sidebar .memo-name {
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.sidebar .memo-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sidebar .memo-status {
+  flex: 1;
+  padding-right: 10px;
+  font-size: 14px;
+}
+
+.sidebar .memo-button {
+  padding: 6px 12px;
+  color: white;
+  cursor: pointer;
+  background-color: #009688;
+  border: none;
+  border-radius: 5px;
+  transition: background-color 0.3s;
+}
+
+.sidebar .memo-button:hover {
+  background-color: #007d6a;
+}
+/* 选中材料项的样式 */
+.memo-item-selected {
+  background-color: #b2dfdb !important; /* 改为更浅的绿色 */
+  border-left: 4px solid #009688; /* 保持深绿色边框作为高亮指示 */
+  transform: translateX(15px);
+  /* 移除文字颜色修改，保持原来的黑色文字以提高可读性 */
+}
+
+/* 确保选中效果优先级高于悬停效果 */
+.sidebar .memo-item-selected:hover {
+  background-color: #b2dfdb !important; /* 鼠标悬停时保持相同的浅色 */
+}
+
+.sidebar-tabs {
+  display: flex;
+  margin-bottom: 15px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.sidebar-tab {
+  flex: 1;
+  padding: 8px 0;
+  margin: 0;
+  font-size: 14px;
+  color: #555;
+  cursor: pointer;
+  background-color: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  transition: all 0.3s ease;
+}
+
+.sidebar-tab:hover {
+  color: #009688;
+  background-color: transparent;
+}
+
+.sidebar-tab.active {
+  color: #009688;
+  font-weight: bold;
+  background-color: transparent;
+  border-bottom: 2px solid #009688;
+}
+
+.sidebar-content {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  overflow-y: auto;
+}
+
+.flow-container {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
 .header {
   display: flex;
   align-items: center;
