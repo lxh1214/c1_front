@@ -26,7 +26,7 @@
 
     <div class="table-container">
       <div class="table-header">
-        <span class="table-title">工序流程清单</span>
+        <span class="table-title">工艺流程清单</span>
       </div>
       <el-table :data="chartOut" style="width: 100%" border :span-method="objectSpanMethod">
         <!-- 生产阶段 -->
@@ -132,7 +132,7 @@
 <script setup lang="ts" name="DataResults">
 import { ref, onMounted, computed, watch, onBeforeUnmount } from "vue";
 import * as echarts from "echarts";
-import { materialList, processCarbonEmissions, productList } from "@/assets/mock/mockData";
+import { materialList } from "@/assets/mock/mockData";
 import { factorType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import { Project } from "@/api/interface";
@@ -163,21 +163,9 @@ interface Factor {
 const factors = ref<Factor[]>([]);
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
 const project = ref<Partial<Project.ResProject>>();
-const mountList = ["装配", "器身压服", "气箱干燥", "总装配", "真空注油", "出厂试验", "生产配套", "生产公共能耗"];
 
 // 添加数据加载状态标志
 const isDataLoaded = ref(false);
-
-// 获取节点的碳足迹值
-const getNodeCF = (node: any) => {
-  return node.inputPCF || "0";
-};
-
-// // 获取单位标签
-// const getUnitLabel = (unitValue: number) => {
-//   const unit = IOUnitType.find(u => u.value === unitValue);
-//   return unit ? unit.label : "";
-// };
 
 // 获取排放源标签
 const getEmissionSourceLabel = (type: number) => {
@@ -192,45 +180,51 @@ const goToPreviousStep = () => {
 
 // 获取产品流程图数据的方法
 const getFlowChartData = (projectId: string) => {
-  if (isDataLoaded.value) return; // 如果数据已加载，直接返回
+  if (isDataLoaded.value) {
+    console.log("数据已加载，跳过获取");
+    return;
+  }
 
   console.log("开始获取碳排放数据...");
-
-  // 先从 localStorage 中查找碳排放数据
   const storageKey = `processCarbonEmission_${projectId}`;
-  const savedCarbonEmission = localStorage.getItem(storageKey);
+  const savedData = localStorage.getItem(storageKey);
 
-  if (savedCarbonEmission) {
-    // 如果找到本地存储的数据，直接使用
-    const carbonEmissionData = JSON.parse(savedCarbonEmission);
-    processData.value = carbonEmissionData.nodes || [];
-    console.log("从 localStorage 加载碳排放数据:", carbonEmissionData);
-    return carbonEmissionData;
+  if (savedData) {
+    try {
+      const flowCharts = JSON.parse(savedData);
+      processData.value = flowCharts;
+      isDataLoaded.value = true;
+      return flowCharts;
+    } catch (error) {
+      console.error("解析流程图数据失败:", error);
+    }
   }
 
-  // 如果没有找到本地存储的数据，从 processCarbonEmissions 中查找
-  const carbonEmissionData = processCarbonEmissions.value.find(item => item.projectId === projectId);
-
-  if (carbonEmissionData) {
-    processData.value = carbonEmissionData.nodes || [];
-    console.log("从 processCarbonEmissions 加载节点数据:", carbonEmissionData);
-    return carbonEmissionData;
-  }
-
-  console.warn("未找到匹配的碳排放数据");
+  console.warn("未找到匹配的流程图数据");
   return null;
 };
 
 // 获取产品信息，碳足迹数据，外购PCF数据
 const getProductInfo = () => {
   const projectId = route.params.projectId?.toString() || "";
-  const flowChartData = getFlowChartData(projectId);
-  //根据objectId找到产品名称
-  if (flowChartData) {
-    const product = productList.value.find(item => item.id === flowChartData.objectId);
-    productName.value = product?.productName || "未知产品";
+
+  // 从 purposeScope 缓存中获取产品名称
+  const purposeScopeKey = `purposeScopeData_${projectId}`;
+  const purposeScopeData = localStorage.getItem(purposeScopeKey);
+  if (purposeScopeData) {
+    try {
+      const purposeScope = JSON.parse(purposeScopeData);
+      productName.value = purposeScope.productName || "未知产品";
+    } catch (error) {
+      console.error("解析 purposeScope 数据失败:", error);
+      productName.value = "未知产品";
+    }
   }
 
+  // 获取流程图数据
+  getFlowChartData(projectId);
+
+  // 获取 PCF 数据
   const key = `pcfData_${projectId}`;
   const savedPcfData = localStorage.getItem(key);
   if (savedPcfData) {
@@ -241,9 +235,8 @@ const getProductInfo = () => {
       totalPcf.value = "0";
     }
   }
-  project.value = fetchedProjectList.value.find(item => item.id === projectId);
-  isDataLoaded.value = true; // 标记数据已加载
-  console.log("processData值：", processData.value);
+
+  // 获取因子数据
   const key1 = `calcParams_${projectId}`;
   const savedFactorData = localStorage.getItem(key1);
   if (savedFactorData) {
@@ -254,6 +247,8 @@ const getProductInfo = () => {
       factors.value = [];
     }
   }
+
+  isDataLoaded.value = true;
 };
 
 /**
@@ -277,28 +272,38 @@ const PCFs_outMaterial = computed(() => {
 
 // 计算每个工艺的总碳足迹
 const processTotalCF = computed(() => {
-  console.log("processData", processData.value);
-  const result = processData.value.map((process: { inputNodes: any[]; outputNodes: any[]; process: { processName: any } }) => {
-    // 计算输入节点的碳排放总和
-    const inputTotal = process.inputNodes.reduce((sum: number, input: any) => {
-      return sum + (parseFloat(getNodeCF(input)) || 0);
-    }, 0);
-    // 计算输出节点的碳排放总和
-    const outputTotal = process.outputNodes.reduce((sum: number, output: any) => {
-      return sum + (parseFloat(getNodeCF(output)) || 0);
-    }, 0);
+  if (!Array.isArray(processData.value)) {
+    return [];
+  }
 
-    // 总碳排放为输入和输出的总和
-    const total = inputTotal + outputTotal;
+  const result = [];
 
-    return {
-      name: process.process.processName,
-      value: Number(total.toFixed(2))
-    };
-  });
-  // 将结果写入缓存
-  const key = `processData_${route.params.projectId}`;
-  localStorage.setItem(key, JSON.stringify(result));
+  // 遍历所有流程图
+  for (const flowChart of processData.value) {
+    // 遍历每个节点
+    for (const node of flowChart.nodes) {
+      // 计算输入节点的碳排放总和
+      const inputTotal =
+        node.inputNodes?.reduce((sum, input) => {
+          return sum + (parseFloat(input.inputPCF) || 0);
+        }, 0) || 0;
+
+      // 计算输出节点的碳排放总和
+      const outputTotal =
+        node.outputNodes?.reduce((sum, output) => {
+          return sum + (parseFloat(output.outputPCF) || 0);
+        }, 0) || 0;
+
+      // 总碳排放为输入和输出的总和
+      const total = inputTotal + outputTotal;
+
+      result.push({
+        name: node.process.processName,
+        value: Number(total.toFixed(2))
+      });
+    }
+  }
+
   return result;
 });
 
@@ -314,154 +319,94 @@ const outPCFValue = computed(() => {
 
 /**展示在表格上的内容 */
 const chartOut = computed(() => {
-  let chartOut = [] as any[];
-  // 添加外购材料信息
+  const result: any[] = [];
+
+  // 1. 添加外购材料信息
   PCFs_outMaterial.value.forEach(item => {
-    chartOut.push({
-      rowName: "原材料获取", // 固定的rowName
-      activity: "外购" + item.materialName, // 提取materialName
-      PCF: item.PCF, // 提取PCF
-      source: "——", // 固定的source
-      factor: "——", // 固定的factor
+    result.push({
+      rowName: "原材料获取",
+      activity: "外购" + item.materialName,
+      PCF: item.PCF || "0", // PCF 为空时显示 0
+      source: "——",
+      factor: "——",
       in_out: "——"
     });
   });
-  // 添加零部件生产制造信息
-  processTotalCF.value.forEach(item => {
-    if (!mountList.includes(item.name)) {
-      // Find matching process in processData
-      const process = processData.value.find(row => row.process.processName === item.name);
-      if (process && process.inputNodes) {
-        // For each input node, create a new chart entry
-        process.inputNodes.forEach(x => {
-          chartOut.push({
-            rowName: "零部件生产制造",
-            activity: item.name,
-            PCF: x.inputPCF || "0",
-            source: getEmissionSourceLabel(x.inputType),
-            factor: factors.value.find(f => f.factorType === x.inputType)?.factorValue || "—",
+
+  // 2. 处理零部件生产制造和产品装配信息
+  if (Array.isArray(processData.value)) {
+    processData.value.forEach(flowChart => {
+      // 获取物料名称
+      const materialName =
+        flowChart.objectType === "0"
+          ? "产品装配"
+          : materialList.value.find(m => m.id === flowChart.objectId)?.materialName || "——";
+
+      // 遍历每个节点
+      flowChart.nodes.forEach(node => {
+        // 判断是否为装配工序
+        const rowName = flowChart.objectType === "0" ? "产品生产装配" : "零部件生产制造";
+
+        // 处理输入节点
+        node.inputNodes?.forEach(input => {
+          result.push({
+            rowName: rowName,
+            activity: materialName,
+            PCF: input.inputPCF || "0", // PCF 为空时显示 0
+            source: getEmissionSourceLabel(input.inputType) || "—",
+            factor: factors.value.find(f => f.factorType === input.inputType)?.factorValue || "——",
             in_out: "输入"
           });
         });
-      }
-      if (process && process.outputNodes) {
-        // For each output node, create a new chart entry
-        process.outputNodes.forEach(x => {
-          chartOut.push({
-            rowName: "零部件生产制造",
-            activity: item.name,
-            PCF: x.outputPCF || "0",
-            source: x.outputName,
-            factor: factors.value.find(f => f.factorType === x.outputType)?.factorValue || "—",
+
+        // 处理输出节点
+        node.outputNodes?.forEach(output => {
+          result.push({
+            rowName: rowName,
+            activity: materialName,
+            PCF: output.outputPCF || "0", // PCF 为空时显示 0
+            source: output.outputName || "——",
+            factor: "——",
             in_out: "输出"
           });
         });
-      }
-    }
-  });
-  // 添加装配信息
-  processTotalCF.value.forEach(item => {
-    if (mountList.includes(item.name)) {
-      // Find matching process in processData
-      const process = processData.value.find(row => row.process.processName === item.name);
-      if (process && process.inputNodes) {
-        // For each input node, create a new chart entry
-        process.inputNodes.forEach(x => {
-          chartOut.push({
-            rowName: "产品生产装配",
-            activity: item.name,
-            PCF: x.inputPCF || "0",
-            source: getEmissionSourceLabel(x.inputType),
-            factor: factors.value.find(f => f.factorType === x.inputType)?.factorValue || "—",
-            in_out: "输入"
+
+        // 如果没有输入输出节点，添加一个空行
+        if (!node.inputNodes?.length && !node.outputNodes?.length) {
+          result.push({
+            rowName: rowName,
+            activity: materialName,
+            PCF: "0",
+            source: "——",
+            factor: "——",
+            in_out: "——"
           });
-        });
-      }
-      if (process && process.outputNodes) {
-        // For each output node, create a new chart entry
-        process.outputNodes.forEach(x => {
-          chartOut.push({
-            rowName: "产品生产装配",
-            activity: item.name,
-            PCF: x.outputPCF || "0",
-            source: x.outputName,
-            factor: factors.value.find(f => f.factorType === x.outputType)?.factorValue || "—",
-            in_out: "输出"
-          });
-        });
-      }
-    }
-  });
-  return chartOut;
+        }
+      });
+    });
+  }
+
+  return result;
 });
 
-/** 要合并的列(这里只合并 rowName) */
-const mergeArr = ref(["rowName", "activity"]);
-/** 存放合并信息 */
-const mergeObj = ref<{ [key: string]: number[] }>({});
-/**
- * 计算每个要合并的列的合并行数
- * @param data chartOut 数组
- */
-function getSpanArr(data: Array<Record<string, any>>) {
-  // 遍历需要合并的列
-  mergeArr.value.forEach(key => {
-    let countIndex = 0; // 记录该列连续分组开始的下标
-    mergeObj.value[key] = []; // 初始化存放行合并情况的数组
+// 修改单元格合并方法
+const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: number; columnIndex: number }) => {
+  if (columnIndex > 1) return { rowspan: 1, colspan: 1 };
 
-    data.forEach((item, index) => {
-      if (index === 0) {
-        // 首行默认不跟上一行比，直接给 1
-        mergeObj.value[key].push(1);
-      } else {
-        // 若当前行与上一行的 key 值相同，则在"分组开头行"加 1，并给本行 push 0
-        if (item[key] === data[index - 1][key]) {
-          mergeObj.value[key][countIndex] += 1;
-          mergeObj.value[key].push(0);
-        } else {
-          // 不相同则更新 countIndex，从此行重新开始算
-          countIndex = index;
-          mergeObj.value[key].push(1);
-        }
-      }
-    });
-  });
-}
-
-/* eslint-disable @typescript-eslint/no-unused-vars */
-function objectSpanMethod({ row, column, rowIndex }: { row: any; column: any; rowIndex: number }) {
-  const prop = column.property; // 当前列的 prop
-  // 如果此列是需要合并的列
-  if (mergeArr.value.includes(prop)) {
-    const spanValue = mergeObj.value[prop]?.[rowIndex];
-    // spanValue 大于 0 表示本行是"分组第一行"或"独立行"，需要 [rowspan, colspan]
-    if (spanValue) {
-      return [spanValue, 1];
-    } else {
-      // 等于 0 表示与之前某行合并，这里直接 [0, 0] 跳过渲染
-      return [0, 0];
+  const prevRow = chartOut.value[rowIndex - 1];
+  const getSpanCount = (condition: boolean) => {
+    if (!condition) return { rowspan: 0, colspan: 0 };
+    let count = 0;
+    for (let i = rowIndex; i < chartOut.value.length; i++) {
+      const currentRow = chartOut.value[i];
+      if (columnIndex === 0 ? currentRow.rowName !== row.rowName : currentRow.activity !== row.activity) break;
+      count++;
     }
-  }
-  // 不在合并列表里的列，默认正常渲染
-  return [1, 1];
-}
-/* eslint-enable @typescript-eslint/no-unused-vars */
+    return { rowspan: count, colspan: 1 };
+  };
 
-// 监听 chartOut 的变化，在数据准备好时计算合并信息
-watch(
-  chartOut,
-  newData => {
-    if (newData && newData.length > 0) {
-      getSpanArr(newData);
-    } else {
-      // 如果没有数据，清空
-      mergeArr.value.forEach(key => {
-        mergeObj.value[key] = [];
-      });
-    }
-  },
-  { immediate: true }
-);
+  return getSpanCount(!prevRow || (columnIndex === 0 ? prevRow.rowName !== row.rowName : prevRow.activity !== row.activity));
+};
 
 /**初始化工艺比较图 */
 const initChart_Process = () => {
@@ -582,7 +527,7 @@ const initChart_InandOut = () => {
   // 数据来源
   const pieData = [
     { name: "外购材料", value: processPCFSum.value },
-    { name: "内部工序", value: outPCFValue.value }
+    { name: "内部工艺", value: outPCFValue.value }
   ];
 
   const option = {

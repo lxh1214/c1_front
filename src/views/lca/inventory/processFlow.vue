@@ -129,24 +129,22 @@
 
 <script lang="tsx" setup>
 import { onMounted, onBeforeUnmount, reactive, ref, nextTick, watch, computed } from "vue";
-import { VueFlow, type Node, type Edge, Position, MarkerType } from "@vue-flow/core";
+import { VueFlow, type Node, type Edge } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
 // import { MiniMap } from "@vue-flow/minimap";
 // import { Controls } from "@vue-flow/controls";
 import toolBarDefault from "@/views/proTable/components/toolBarDNode.vue";
 import toolBarInput from "@/views/proTable/components/toolBarINode.vue";
 import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
-import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
+import { ElMessage, FormInstance } from "element-plus";
 import { Edit, Document, Connection, Share, Platform, CirclePlus } from "@element-plus/icons-vue";
 import { IOUnitType } from "@/utils/serviceDict";
 // import { materialList, processList, flowChartList, processNodeList, energyAllocationResponse } from "@/assets/mock/mockData";
 import { materialList, processList, flowChartList, processNodeList, assemblyProcessList } from "@/assets/mock/mockData";
 import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
-import { FlowChart } from "@/api/interface";
 // import axios from "axios";
-import { allocationList } from "@/assets/mock/mockData"; // 确保引入 allocationList
-import axios from "axios";
+import { initializeFlowChart, initializeIONodes, saveFlowChart } from "@/utils/flowPositionHandler";
 const formLabelWidth = "80px";
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
 const nodes = ref<Node[]>([]);
@@ -216,75 +214,14 @@ const outputRules = reactive({
   unit: [{ required: true, message: "请选择单位", trigger: "blur" }] // 单位
 });
 
-const initializeNodesAndEdges = async () => {
+const initializeProcessFlow = async () => {
   isDataProcessing.value = true;
-
   try {
-    if (typeId === "2") {
-      // 从 processNodeList 获取产品对应的工艺节点数据
-      const processData = processNodeList.value.find(item => item.productId === id);
-      // 检查是否存在工艺节点数据，以及是否所有节点都有 order
-      if (!processData || processData.nodes.every(node => node.order === undefined)) {
-        // ElMessage({
-        //   type: "warning",
-        //   message: "对象未在基础数据管理中完成工艺建模"
-        // });
-        return;
-      }
-
-      const sortedNodes = processData.nodes.filter(node => node.order !== undefined).sort((a, b) => a.order! - b.order!);
-
-      if (sortedNodes.length === 0) {
-        return;
-      }
-
-      const newNodes: Node[] = sortedNodes.map((node, index) => {
-        console.log(`创建工序节点: ${node.process.processName}`);
-        return {
-          id: (index + 1).toString(),
-          type: "default",
-          data: {
-            id: node.process.id,
-            label: node.process.processName,
-            toolbarPosition: Position.Bottom,
-            processId: node.process.processId,
-            equipmentId: node.equipment?.equipmentId || "",
-            equipmentName: node.equipment?.equipmentName || "",
-            description: node.process.description,
-            createTime: node.process.createTime,
-            isEmission: 0
-          },
-          position: { x: 250, y: index * 200 }
-        };
-      });
-
-      // 生成边
-      const newEdges: Edge[] = sortedNodes.slice(0, -1).map((_, index) => ({
-        id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
-        source: newNodes[index].id,
-        target: newNodes[index + 1].id,
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          color: "#999999"
-        },
-        style: {
-          stroke: "#999999",
-          strokeWidth: 1
-        },
-        sourceHandle: "bottom",
-        targetHandle: "top"
-      }));
-
-      nodes.value = newNodes;
-      edges.value = newEdges;
-    } else if (typeId === "0") {
+    if (typeId === "0") {
       // 从 localStorage 获取 purposeScopeData
       const purposeScopeDataStr = localStorage.getItem(`purposeScopeData_${projectId}`);
       if (!purposeScopeDataStr) {
-        ElMessage({
-          type: "warning",
-          message: "未找到项目范围数据"
-        });
+        ElMessage.warning("未找到项目范围数据");
         return;
       }
 
@@ -295,289 +232,37 @@ const initializeNodesAndEdges = async () => {
       // 从 assemblyProcessList 获取对应产品的装配流程数据
       const assembly = assemblyProcessList.value.find(item => item.productId === productId);
 
-      if (!assembly) {
-        ElMessage({
-          type: "warning",
-          message: "未找到装配流程数据"
-        });
+      if (!assembly?.processIds) {
+        ElMessage.warning("未找到装配流程数据");
         return;
       }
 
-      // 根据 processIds 创建节点
-      const newNodes: Node[] = assembly.processIds.map((processId, index) => {
-        // 查找对应的工序信息
-        const process = processList.value.find(p => p.id === processId);
-
-        return {
-          id: (index + 1).toString(),
-          type: "default",
-          data: {
-            id: process?.id || "",
-            label: process?.processName || "未知工序",
-            toolbarPosition: Position.Bottom,
-            processId: process?.processId || "",
-            description: process?.description || "",
-            createTime: process?.createTime || "",
-            isEmission: 0
-          },
-          position: { x: 250, y: index * 200 }
-        };
-      });
-
-      // 生成边
-      const newEdges: Edge[] = newNodes.slice(0, -1).map((_, index) => ({
-        id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
-        source: newNodes[index].id,
-        target: newNodes[index + 1].id,
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          color: "#999999"
-        },
-        style: {
-          stroke: "#999999",
-          strokeWidth: 1
-        },
-        sourceHandle: "bottom",
-        targetHandle: "top"
-      }));
+      // 使用 handler 初始化节点和边
+      const { nodes: newNodes, edges: newEdges } = initializeFlowChart(assembly.processIds, processList.value, { isEmission: 0 });
 
       nodes.value = newNodes;
       edges.value = newEdges;
-    } else {
-      // 原有的物料工艺建模逻辑保持不变
-      if (!processIds.value || processIds.value.length === 0) {
-        // ElMessage({
-        //   type: "warning",
-        //   message: "对象未在基础数据管理中完成工艺建模"
-        // });
-        return;
-      }
-
-      console.log("物料——————开始初始化节点和边...");
-      console.log("当前 processIds:", processIds.value);
-
-      let nodeIdCounter = 1;
-
-      // 遍历 processIds，生成节点
-      const newNodes: Node[] = processIds.value.map((id, index) => {
-        const process = processList.value.find(p => p.id === id);
-        console.log(`创建工艺节点: ${process?.processName || "未知工序"}`);
-        const newNodeId = nodeIdCounter++;
-        return {
-          id: newNodeId.toString(),
-          type: "default",
-          data: {
-            id: process ? process.id : "",
-            label: process ? process.processName : "未知工序",
-            toolbarPosition: Position.Bottom,
-            processId: process ? process.processId : "",
-            // equipmentId: process ? process.equipmentId : "",
-            description: process ? process.description : "",
-            createTime: process ? process.createTime : "",
-            isEmission: 0
-          },
-          position: { x: 250, y: index * 200 }
-        };
-      });
-
-      // 生成边
-      const newEdges: Edge[] = processIds.value.slice(0, -1).map((_, index) => ({
-        id: `e${newNodes[index].id}-${newNodes[index + 1].id}`,
-        source: newNodes[index].id,
-        target: newNodes[index + 1].id,
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          color: "#999999"
-        },
-        style: {
-          stroke: "#999999",
-          strokeWidth: 1
-        },
-        sourceHandle: "bottom",
-        targetHandle: "top"
-      }));
+    } else if (typeId === "1") {
+      // 使用 handler 初始化节点和边
+      const { nodes: newNodes, edges: newEdges } = initializeFlowChart(processIds.value, processList.value, { isEmission: 0 });
 
       nodes.value = newNodes;
       edges.value = newEdges;
     }
-    let key;
-    // 先从 localStorage 中查找流程图数据
-    if (typeId === "2" || typeId === "0") {
-      //产品和装配
-      key = `flowChart_${projectId}_${typeId}`;
-    } else {
-      //自制物料
-      key = `flowChart_${projectId}_${typeId}_${id}`;
-    }
-    const savedFlowChart = localStorage.getItem(key);
-    let existingFlowChart;
-    console.log("savedFlowChart", savedFlowChart);
 
-    if (savedFlowChart) {
-      // 如果找到本地存储的数据，使用localstorage
-      existingFlowChart = JSON.parse(savedFlowChart);
-      console.log("从 localStorage 加载流程图数据:", existingFlowChart);
-    } else {
-      // 如果没找到流程图数据，尝试查找碳排放数据
-      let carbonKey;
-      if (typeId === "2" || typeId === "0") {
-        carbonKey = `selfMadeEmission_${projectId}_${typeId}`;
-      } else {
-        carbonKey = `selfMadeEmission_${projectId}_${typeId}_${id}`;
-      }
+    // 使用 handler 初始化输入输出节点，传入 isProcessFlow: true
+    const { nodes: updatedNodes, edges: updatedEdges } = initializeIONodes(
+      projectId,
+      typeId,
+      id,
+      nodes.value,
+      edges.value,
+      flowChartList.value,
+      { isProcessFlow: true }
+    );
 
-      const savedCarbonData = localStorage.getItem(carbonKey);
-
-      if (savedCarbonData) {
-        // 如果找到碳排放数据，使用它
-        existingFlowChart = JSON.parse(savedCarbonData);
-        console.log("从 localStorage 的selfMadeEmission加载碳排放数据:", existingFlowChart);
-      } else {
-        // 如果都没找到，从 flowChartList 中查找
-        existingFlowChart = flowChartList.value.find(
-          item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
-        );
-        console.log("从 flowChartList 加载流程图数据:", existingFlowChart);
-      }
-    }
-
-    if (existingFlowChart) {
-      console.log("=== 开始检查工艺顺序匹配 ===");
-      // 获取当前节点的工艺ID数组
-      const currentProcessIds = nodes.value.map((node: Node) => node.data.id);
-      // 获取保存的节点的工艺ID数组
-      const savedProcessIds = existingFlowChart.nodes.map((node: { process: { id: string } }) => node.process.id);
-
-      console.log("当前工艺顺序:", currentProcessIds);
-      console.log("保存的工艺顺序:", savedProcessIds);
-
-      // 检查数组是否完全相等
-      const isSequenceMatch =
-        currentProcessIds.length === savedProcessIds.length &&
-        currentProcessIds.every((id, index) => id === savedProcessIds[index]);
-
-      console.log("工艺顺序是否匹配:", isSequenceMatch);
-
-      if (!isSequenceMatch) {
-        console.log("工艺顺序不匹配，删除保存的数据");
-        // 删除 localStorage 中的数据
-        localStorage.removeItem(key);
-        // 从 flowChartList 中删除数据
-        const index = flowChartList.value.findIndex(
-          item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
-        );
-        if (index !== -1) {
-          flowChartList.value.splice(index, 1);
-        }
-        return;
-      }
-
-      console.log("工艺顺序匹配，开始生成输入输出节点");
-    }
-
-    console.log("找到已保存的流程图数据:", existingFlowChart);
-
-    if (existingFlowChart) {
-      existingFlowChart?.nodes?.forEach((flowNode: { nodeId: string; inputNodes: any[]; outputNodes: any[] }) => {
-        const defaultNode = nodes.value.find(node => node.id === flowNode.nodeId);
-        if (defaultNode) {
-          console.log(`为工艺节点 ${defaultNode.data.label} 添加输入输出节点:`);
-          console.log("- 输入节点数量:", flowNode.inputNodes.length);
-          console.log("- 输出节点数量:", flowNode.outputNodes.length);
-
-          // 添加输入节点（type="output"）
-          flowNode.inputNodes.forEach(
-            (input: { inputType: any; inputConsumption: any; inputUnit: any; XLocation: any; YLocation: any }) => {
-              const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
-              const inputNode: Node = {
-                id: newNodeId,
-                type: "output",
-                data: {
-                  label: input.inputType,
-                  consumption: input.inputConsumption,
-                  unit: input.inputUnit,
-                  toolbarPosition: Position.Left,
-                  isEmission: 0
-                },
-                position: {
-                  x: input.XLocation,
-                  y: input.YLocation
-                }
-              };
-              nodes.value.push(inputNode);
-
-              // 添加连接边
-              edges.value.push({
-                id: `e${inputNode.id}-${defaultNode.id}`,
-                source: inputNode.id,
-                target: defaultNode.id,
-                sourceHandle: "right",
-                targetHandle: "left",
-                markerEnd: {
-                  type: MarkerType.ArrowClosed,
-                  color: "#999999"
-                },
-                style: {
-                  stroke: "#999999",
-                  strokeWidth: 1
-                }
-              });
-            }
-          );
-
-          // 添加输出节点（type="input"）
-          flowNode.outputNodes.forEach(
-            (output: {
-              outputName: any;
-              outputType: any;
-              outputConsumption: any;
-              outputUnit: any;
-              XLocation: any;
-              YLocation: any;
-            }) => {
-              const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
-              const outputNode: Node = {
-                id: newNodeId,
-                type: "input",
-                data: {
-                  label: output.outputName,
-                  output: output.outputType,
-                  consumption: output.outputConsumption,
-                  unit: output.outputUnit,
-                  toolbarPosition: Position.Right,
-                  isEmission: 0
-                },
-                position: {
-                  x: output.XLocation,
-                  y: output.YLocation
-                }
-              };
-              nodes.value.push(outputNode);
-
-              // 添加连接边
-              edges.value.push({
-                id: `e${defaultNode.id}-${outputNode.id}`,
-                source: defaultNode.id,
-                target: outputNode.id,
-                sourceHandle: "right",
-                targetHandle: "left",
-                markerEnd: {
-                  type: MarkerType.ArrowClosed,
-                  color: "#999999"
-                },
-                style: {
-                  stroke: "#999999",
-                  strokeWidth: 1
-                }
-              });
-            }
-          );
-        }
-      });
-    }
-
-    console.log("节点初始化完成。总节点数:", nodes.value.length);
-    console.log("边初始化完成。总边数:", edges.value.length);
+    nodes.value = updatedNodes;
+    edges.value = updatedEdges;
   } finally {
     isDataProcessing.value = false;
   }
@@ -638,19 +323,14 @@ const dataSources = computed(() => {
       value: "enterpriseSystem",
       icon: Platform,
       description: "从企业信息系统中获取"
-    }
-  ];
-
-  // 只在 typeId 为 2 时添加分配获取选项
-  if (typeId === "2") {
-    baseOptions.splice(3, 0, {
+    },
+    {
       label: "分配获取",
       value: "allocation",
       icon: Share,
       description: "从分配数据中获取"
-    });
-  }
-
+    }
+  ];
   return baseOptions;
 });
 
@@ -670,7 +350,8 @@ const handleDataSourceSelect = (sourceType: string) => {
       ElMessage.info("物联网设备获取功能开发中");
       break;
     case "allocation":
-      handleAllocationData();
+      // handleAllocationData();
+      ElMessage.info("分配获取功能开发中");
       break;
     case "enterpriseSystem":
       ElMessage.info("企业信息系统获取功能开发中");
@@ -678,179 +359,7 @@ const handleDataSourceSelect = (sourceType: string) => {
   }
 };
 
-// 处理分配数据的方法
-const handleAllocationData = async () => {
-  const projectId = route.params.projectId as string;
-  const objectType = "2"; // 假设 objectType 是 2
-  let currentAllocation: any = null;
-
-  // 从 localStorage 查找 currentAllocation
-  const storedAllocation = localStorage.getItem(`currentAllocation_${projectId}_2`);
-
-  if (storedAllocation) {
-    // 如果存在，直接解析并使用
-    currentAllocation = JSON.parse(storedAllocation);
-    console.log("从 localStorage 获取到的分配数据:", JSON.stringify(currentAllocation));
-  } else {
-    // 如果不存在，根据 projectId 和 objectType 查找分配数据
-    currentAllocation = allocationList.value.find(
-      allocation => allocation.projectId === projectId && allocation.objectType === objectType
-    );
-
-    if (currentAllocation) {
-      // 保存到 localStorage
-      localStorage.setItem(`currentAllocation_${projectId}_2`, JSON.stringify(currentAllocation));
-      console.log("当前分配数据:", JSON.stringify(currentAllocation));
-    } else {
-      console.error("请输入分配数据");
-      return; // 如果没有找到分配数据，直接返回
-    }
-  }
-
-  // 找到分配节点
-  const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
-  if (!currentNode) {
-    return; // 如果未找到节点，直接返回
-  }
-
-  // 获取分配节点的工艺名称
-  currentAllocation.processName = currentNode.data.label;
-  console.log("拿到分配的数据:", JSON.stringify(currentAllocation));
-
-  // 发送请求并等待结果
-  try {
-    const res = await axios.post("http://192.168.220.130:8888/api/carbon/productAllocation", currentAllocation);
-    console.log("res!:", res);
-    console.log("res.data.code", res.data.code);
-    localStorage.setItem("allocationData_" + currentNode.data.label, JSON.stringify(res.data.data));
-    console.log("分配得到的结果是:", res.data.data);
-  } catch (error) {
-    //不是2xx
-    console.error("Error:", error);
-    ElMessage.warning("未找到该工序的分配数据");
-    return;
-  }
-
-  // 获取分配结果
-  const allocationData = JSON.parse(localStorage.getItem("allocationData_" + currentNode.data.label) || "{}");
-  console.log("找到的分配数据:", allocationData);
-
-  if (!allocationData || allocationData == null) {
-    ElMessage.warning("未找到该工序的分配数据");
-    return;
-  }
-  // 检查是否存在输入节点
-  const existingInputEdges = edges.value.filter(
-    edge => edge.target === currentNodeId.value && nodes.value.find(node => node.id === edge.source)?.type === "output"
-  );
-
-  if (existingInputEdges.length > 0) {
-    ElMessageBox.confirm("该节点已有输入数据，分配获取将清空现有输入节点，是否继续？", "警告", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning"
-    })
-      .then(() => {
-        // 使用 filter 方法一次性更新边和节点
-        const edgesToRemove = new Set(existingInputEdges.map(edge => edge.id));
-        const nodesToRemove = new Set(existingInputEdges.map(edge => edge.source));
-
-        edges.value = edges.value.filter(edge => !edgesToRemove.has(edge.id));
-        nodes.value = nodes.value.filter(node => !nodesToRemove.has(node.id));
-
-        console.log("删除后的边:", edges.value);
-        console.log("删除后的节点:", nodes.value);
-
-        // 添加新的分配数据节点
-        addAllocationNodes(currentNode, allocationData);
-      })
-      .catch(() => {
-        // 用户取消操作
-        return;
-      });
-  } else {
-    // 直接添加新的分配数据节点
-    addAllocationNodes(currentNode, allocationData);
-  }
-};
-
-// 添加分配数据节点的方法
-const addAllocationNodes = (currentNode: Node, allocationData: any) => {
-  console.log("开始添加分配节点，当前节点:", currentNode);
-  console.log("分配数据:", allocationData);
-
-  // 过滤掉 inputConsumption 为 "0.00" 的节点
-  const filteredInputs = allocationData.allocationInput.filter((input: any) => input.inputConsumption !== "0.00");
-
-  filteredInputs.forEach((input: any, index: number) => {
-    const newNodeX = currentNode.position.x - 300; // 新节点的X坐标
-    const yOffset = 40; // 每个节点之间的偏移量
-
-    // 计算新节点的Y坐标
-    let newNodePosition;
-    if (filteredInputs.length === 1) {
-      // 如果只有一个输入节点，Y轴位置为 currentNode.position.y + 12
-      newNodePosition = {
-        x: newNodeX,
-        y: currentNode.position.y + 12
-      };
-    } else if (filteredInputs.length === 2) {
-      newNodePosition = {
-        x: newNodeX,
-        y: currentNode.position.y + index * yOffset - 12 // 根据索引调整Y坐标
-      };
-    } else {
-      newNodePosition = {
-        x: newNodeX,
-        y: currentNode.position.y + index * yOffset - 37 // 根据索引调整Y坐标
-      };
-    }
-
-    const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
-    console.log("新节点ID:", newNodeId);
-
-    const newNode: Node = {
-      id: newNodeId,
-      type: "output",
-      data: {
-        label: input.inputType,
-        toolbarPosition: Position.Left,
-        consumption: input.inputConsumption,
-        unit: input.inputUnit,
-        isEmission: 0
-      },
-      position: newNodePosition
-    };
-    console.log("创建的新节点:", newNode);
-
-    nodes.value.push(newNode);
-    console.log("添加节点后的所有节点:", nodes.value);
-
-    const newEdge: Edge = {
-      id: `e${newNodeId}-${currentNodeId.value}`,
-      source: newNodeId,
-      target: currentNodeId.value || "",
-      sourceHandle: "right",
-      targetHandle: "left",
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        color: "#999999"
-      },
-      style: {
-        stroke: "#999999",
-        strokeWidth: 1
-      }
-    };
-    console.log("创建的新边:", newEdge);
-
-    edges.value.push(newEdge);
-    console.log("添加边后的所有边:", edges.value);
-  });
-
-  ElMessage.success("分配数据添加成功！");
-};
-
-const handleToolbarAction = (action: string, nodeId: string, type: string) => {
+const handleToolbarAction = (action: string, nodeId: QueryString) => {
   if (action === "添加能耗量") {
     currentNodeId.value = nodeId;
     // openInputModal();
@@ -871,258 +380,23 @@ const handleToolbarAction = (action: string, nodeId: string, type: string) => {
     }
 
     openDetailModal();
-  } else if (action === "删除" && type === "input") {
-    currentNodeId.value = nodeId;
-    ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-      draggable: true
-    }).then(() => {
-      deleteInputNode(nodeId); // 调用删除逻辑
-      ElMessage({
-        type: "success",
-        message: "删除成功!"
-      });
-    });
-  } else if (action === "删除" && type === "output") {
-    currentNodeId.value = nodeId;
-    ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-      draggable: true
-    }).then(() => {
-      deleteOutputNode(nodeId); // 调用删除逻辑
-      ElMessage({
-        type: "success",
-        message: "删除成功!"
-      });
-    });
   }
 };
 
 const save = () => {
   try {
-    const defaultNodes = nodes.value.filter(node => node.type === "default");
-    console.log("开始保存流程图...");
-    console.log("默认节点:", defaultNodes);
-
-    const flowChartData: Partial<FlowChart.ResFlowChart> = {
-      projectId,
-      objectId: id,
-      objectType: typeId,
-      nodes: defaultNodes.map(defaultNode => {
-        // 获取与当前 default 节点相连的 input 和 output 节点
-        const connectedInputs = nodes.value.filter(
-          node => node.type === "input" && edges.value.some(edge => edge.target === node.id && edge.source === defaultNode.id)
-        );
-
-        const connectedOutputs = nodes.value.filter(
-          node => node.type === "output" && edges.value.some(edge => edge.target === defaultNode.id && edge.source === node.id)
-        );
-
-        return {
-          nodeId: defaultNode.id,
-          process: {
-            id: defaultNode.data.id,
-            processId: defaultNode.data.processId,
-            processName: defaultNode.data.label,
-            equipmentId: defaultNode.data.equipmentId,
-            description: defaultNode.data.description,
-            createTime: defaultNode.data.createTime
-          },
-          equipmentName: defaultNode.data.equipmentName || "",
-          inputNodes: connectedOutputs.map(node => ({
-            inputType: node.data?.label || "",
-            inputConsumption: node.data?.consumption || "",
-            inputUnit: node.data?.unit || "",
-            XLocation: node.position.x,
-            YLocation: node.position.y
-          })),
-          outputNodes: connectedInputs.map(node => ({
-            outputType: node.data?.output || "",
-            outputConsumption: node.data?.consumption || "",
-            outputName: node.data?.label || "",
-            outputUnit: node.data?.unit || "",
-            XLocation: node.position.x,
-            YLocation: node.position.y
-          }))
-        };
-      })
-    };
-
-    // 查找并更新或添加数据
-    const existingIndex = flowChartList.value.findIndex(
-      item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
-    );
-
-    if (existingIndex !== -1) {
-      flowChartList.value[existingIndex] = flowChartData as FlowChart.ResFlowChart;
-    } else {
-      flowChartList.value.push(flowChartData as FlowChart.ResFlowChart);
-    }
-
-    let key;
-    // 保存当前流程图数据到 localStorage
-    if (typeId === "2" || typeId === "0") {
-      //产品或装配
-      key = `flowChart_${projectId}_${typeId}`;
-    } else {
-      key = `flowChart_${projectId}_${typeId}_${id}`;
-    }
-    localStorage.setItem(key, JSON.stringify(flowChartData));
+    saveFlowChart(nodes.value, edges.value, projectId, typeId, id, flowChartList.value, { isProcessFlow: true });
     ElMessage({
       type: "success",
       message: "保存成功！"
     });
   } catch (error) {
-    console.error("保存流程图数据到 localStorage 失败:", error);
+    console.error("保存失败:", error);
     ElMessage({
       type: "error",
       message: "保存失败，请重试！"
     });
   }
-};
-const deleteInputNode = (nodeId: string) => {
-  const nodeToDelete = nodes.value.find(node => node.id === nodeId);
-  if (!nodeToDelete) {
-    ElMessage({
-      type: "error",
-      message: "未找到对应的节点！"
-    });
-    return;
-  }
-
-  const targetEdges = edges.value.filter(edge => edge.source === nodeId);
-  const targetNodeId = targetEdges.length > 0 ? targetEdges[0].target : null;
-
-  if (!targetNodeId) {
-    ElMessage({
-      type: "error",
-      message: "没有找到目标节点！"
-    });
-    return;
-  }
-
-  const targetNode = nodes.value.find(node => node.id === targetNodeId);
-  if (!targetNode) {
-    ElMessage({
-      type: "error",
-      message: "未找到目标节点！"
-    });
-    return;
-  }
-
-  const sourceEdges = edges.value.filter(edge => edge.target === targetNodeId);
-  const sourceNodes = sourceEdges
-    .map(edge => nodes.value.find(node => node.id === edge.source))
-    .filter(node => node && node.type === "output" && node.id !== nodeId); // 只保留类型为 "output" 的源节点
-
-  const nodeIndex = nodes.value.findIndex(node => node.id === nodeId);
-  if (nodeIndex !== -1) {
-    nodes.value.splice(nodeIndex, 1);
-  }
-
-  targetEdges.forEach(edge => {
-    const edgeIndex = edges.value.findIndex(e => e.id === edge.id);
-    if (edgeIndex !== -1) {
-      edges.value.splice(edgeIndex, 1);
-    }
-  });
-
-  const yOffset = 40;
-  const sourceNodeCount = sourceNodes.length;
-
-  let startY = targetNode.position.y;
-
-  if (sourceNodeCount === 1) {
-    startY = targetNode.position.y + 12;
-  } else {
-    startY = targetNode.position.y - ((sourceNodeCount - 1) * yOffset) / 2;
-  }
-
-  sourceNodes.forEach((sourceNode, index) => {
-    if (sourceNode) {
-      sourceNode.position = {
-        x: targetNode.position.x - 300,
-        y: startY + index * yOffset
-      };
-    }
-  });
-};
-
-const deleteOutputNode = (nodeId: string) => {
-  // 1. 查找要删除的目标节点
-  const nodeToDelete = nodes.value.find(node => node.id === nodeId);
-  if (!nodeToDelete) {
-    ElMessage({
-      type: "error",
-      message: "未找到对应的节点！"
-    });
-    return;
-  }
-
-  // 2. 获取指向当前节点的唯一一条边（即 target === nodeId 的边）
-  const targetEdge = edges.value.find(edge => edge.target === nodeId);
-  if (!targetEdge) {
-    ElMessage({
-      type: "error",
-      message: "没有找到指向该节点的边！"
-    });
-    return;
-  }
-
-  // 3. 获取源节点
-  const sourceNode = nodes.value.find(node => node.id === targetEdge.source);
-  if (!sourceNode) {
-    ElMessage({
-      type: "error",
-      message: "没有找到源节点！"
-    });
-    return;
-  }
-
-  // 4. 删除与目标节点相关的边
-  const targetEdges = edges.value.filter(edge => edge.target === nodeId);
-  targetEdges.forEach(edge => {
-    const edgeIndex = edges.value.findIndex(e => e.id === edge.id);
-    if (edgeIndex !== -1) {
-      edges.value.splice(edgeIndex, 1); // 删除所有指向目标节点的边
-    }
-  });
-
-  // 5. 删除目标节点
-  const nodeIndex = nodes.value.findIndex(node => node.id === nodeId);
-  if (nodeIndex !== -1) {
-    nodes.value.splice(nodeIndex, 1); // 删除目标节点
-  }
-
-  // 6. 获取指向目标节点的所有边，且目标节点为 `input` 的
-  const yOffset = 40; // 每个节点之间的偏移量
-  const targetEdgesAfterDeletion = edges.value.filter(
-    edge => edge.source === sourceNode.id && nodes.value.find(node => node.id === edge.target)?.type === "input"
-  );
-
-  let startY = sourceNode.position.y; // 默认是目标节点的y坐标
-
-  // 判断目标节点的数量，按需调整位置
-  if (targetEdgesAfterDeletion.length === 1) {
-    startY = sourceNode.position.y + 12; // 如果只有一个目标节点，稍微下移
-  } else {
-    startY = sourceNode.position.y - ((targetEdgesAfterDeletion.length - 1) * yOffset) / 2; // 多个目标节点均匀分布
-  }
-
-  // 7. 调整源节点指向的目标节点的位置
-  targetEdgesAfterDeletion.forEach((targetEdge, index) => {
-    const targetNode = nodes.value.find(node => node.id === targetEdge.target);
-    if (targetNode && targetNode.type === "input") {
-      targetNode.position = {
-        x: sourceNode.position.x + 250, // 确保目标节点在源节点右侧
-        y: startY + index * yOffset // 根据索引调整目标节点的y坐标
-      };
-    }
-  });
 };
 
 // 返回按钮处理函数
@@ -1148,9 +422,7 @@ const handleBack = async () => {
   edges.value = [];
   await nextTick();
 
-  // 根据 typeId 判断返回到哪个页面
-  const path = typeId === "2" ? "productIndex" : "materialIndex";
-  router.push(`/lca/inventory/${path}/${projectId}`);
+  router.push(`/lca/inventory/materialIndex/${projectId}`);
 };
 
 onMounted(async () => {
@@ -1162,14 +434,12 @@ onMounted(async () => {
   // 确保 processIds 已经获取到后再初始化节点
   if (processIds.value && processIds.value.length > 0) {
     console.log("直接初始化节点和边");
-    await initializeNodesAndEdges();
+    await initializeProcessFlow();
   } else {
     console.log("等待下一个 tick 初始化节点和边");
     await nextTick();
-    await initializeNodesAndEdges();
+    await initializeProcessFlow();
   }
-
-  handleAllocationData(); // 在组件挂载时调用处理分配数据的方法
 });
 
 // 监听 processIds 的变化
@@ -1177,7 +447,7 @@ watch(processIds, async newIds => {
   console.log("processIds 发生变化:", newIds);
   if (newIds && newIds.length > 0) {
     console.log("重新初始化节点和边");
-    await initializeNodesAndEdges();
+    await initializeProcessFlow();
   }
 });
 
@@ -1211,7 +481,7 @@ const init = () => {
   isComponentMounted.value = true;
   fetchProcessIds(typeId, id);
   nextTick(() => {
-    initializeNodesAndEdges();
+    initializeProcessFlow();
   });
 };
 

@@ -17,7 +17,6 @@ import {
   PCFrequest,
   EnergyAllocation,
   PurposeScope,
-  ProcessCarbonEmission,
   SelfMadeEmission,
   AssemblyProcess
 } from "@/api/interface";
@@ -2046,10 +2045,16 @@ export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
 ]);
 
 // 工艺碳排放清单数据
-export const processCarbonEmissions = ref<ProcessCarbonEmission.ProcessCarbonEmission[]>([]);
+export const processCarbonEmissions = ref<Partial<FlowChart.ResFlowChart>[]>([{}]);
 
 // 自制碳排放源分析数据
 export const selfMadeEmissionList = ref<Partial<SelfMadeEmission.ResSelfMadeEmission>[]>([]);
 
 // 装配流程数据
-export const assemblyProcessList = ref<Partial<AssemblyProcess.ResAssemblyProcess>[]>([]);
+export const assemblyProcessList = ref<Partial<AssemblyProcess.ResAssemblyProcess>[]>([
+  {
+    id: "1",
+    productId: "1",
+    processIds: ["1", "2", "3"]
+  }
+]);

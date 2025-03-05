@@ -158,7 +158,7 @@ const getSelfEmissionList = async () => {
       if (productTreeData?.node) {
         // 获取所有自制物料
         const selfMadeMaterials = productTreeData.node
-          .map(node => materialList.value.find(material => material.id === node.index))
+          .map(nodeId => materialList.value.find(material => material.id === nodeId))
           .filter(material => material && material.sourceType === 1);
 
         // 添加到 selfMadeEmissionList，如果不存在的话
