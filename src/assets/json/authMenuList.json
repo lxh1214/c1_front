@@ -449,6 +449,20 @@
             "isAffix": false,
             "isKeepAlive": true
           }
+        },
+        {
+          "path": "/lca/projectCompare",
+          "name": "projectCompare",
+          "component": "/lca/projectCompare/projectCompare",
+          "meta": {
+            "icon": "Menu",
+            "title": "项目对比",
+            "isLink": "",
+            "isHide": true,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
         }
       ]
     },

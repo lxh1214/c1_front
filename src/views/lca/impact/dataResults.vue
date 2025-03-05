@@ -7,6 +7,7 @@
           {{ step }}
         </div>
       </div>
+      <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
 
     <!-- 添加产品信息和碳足迹容器 -->
@@ -176,6 +177,27 @@ const getEmissionSourceLabel = (type: number) => {
 // 上一步跳转
 const goToPreviousStep = () => {
   router.push(`/lca/impact/index/${route.params.projectId}`);
+};
+// 上一步跳转
+const goToNextStep = () => {
+  router.push(`/lca/interpretation/${route.params.projectId}`);
+};
+
+// 添加一个保存工艺碳足迹数据到本地存储的方法
+const saveProcessTotalCF = () => {
+  const projectId = route.params.projectId?.toString() || "";
+  if (!projectId) return;
+
+  // 创建一个与项目ID相关的键
+  const storageKey = `processData_${projectId}`;
+
+  // 将数据序列化并存储
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(processTotalCF.value));
+    console.log("工艺碳足迹数据已保存到本地存储");
+  } catch (error) {
+    console.error("保存工艺碳足迹数据失败:", error);
+  }
 };
 
 // 获取产品流程图数据的方法
@@ -497,9 +519,9 @@ const initChart_Process = () => {
   // 返回清理函数，供 onBeforeUnmount 使用
   return () => {
     window.removeEventListener("resize", handleResize);
-    if (myChart_Process) {
-      myChart_Process.dispose();
-      myChart_Process = null;
+    if (myChart_outMaterial) {
+      myChart_outMaterial.dispose();
+      myChart_outMaterial = null;
     }
   };
 };
@@ -511,7 +533,6 @@ const initChart_InandOut = () => {
     console.warn("容器或数据未就绪");
     return;
   }
-
   if (echartsRef_InandOut.value.clientWidth === 0 || echartsRef_InandOut.value.clientHeight === 0) {
     setTimeout(initChart_InandOut, 100);
     return;
@@ -674,6 +695,10 @@ const initChart_outMaterial = () => {
 // 组件挂载时初始化一次
 onMounted(() => {
   fetchedProjectList.value = getProjectData();
+  const projectId = route.params.projectId?.toString();
+  if (projectId) {
+    project.value = fetchedProjectList.value.find(p => p.id === projectId);
+  }
   getProductInfo();
 });
 
@@ -698,6 +723,37 @@ watch(
         initChart_Process();
         initChart_InandOut();
         initChart_outMaterial();
+        saveProcessTotalCF();
+      });
+    }
+  },
+  { deep: true }
+);
+
+watch(
+  () => project.value,
+  newProject => {
+    if (newProject && newProject.outPCFs?.length > 0) {
+      window.requestAnimationFrame(() => {
+        initChart_InandOut();
+        initChart_outMaterial();
+      });
+    }
+  },
+  { deep: true }
+);
+
+watch(
+  () => processData.value,
+  newData => {
+    if (newData && newData.length > 0) {
+      // 使用 requestAnimationFrame 确保在下一帧渲染时初始化图表
+      window.requestAnimationFrame(() => {
+        initChart_Process();
+        initChart_InandOut();
+        initChart_outMaterial();
+        // 在数据更新后保存工艺碳足迹数据
+        saveProcessTotalCF();
       });
     }
   },
@@ -706,9 +762,20 @@ watch(
 
 // 组件卸载时清理
 onBeforeUnmount(() => {
+  // 在组件卸载前保存最新的工艺碳足迹数据
+  saveProcessTotalCF();
+  // 原有的清理代码
   if (myChart_Process) {
     myChart_Process.dispose();
     myChart_Process = null;
+  }
+  if (myChart_InandOut) {
+    myChart_InandOut.dispose();
+    myChart_InandOut = null;
+  }
+  if (myChart_outMaterial) {
+    myChart_outMaterial.dispose();
+    myChart_outMaterial = null;
   }
 });
 </script>

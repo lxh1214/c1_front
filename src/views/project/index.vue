@@ -7,6 +7,15 @@
         <el-button type="danger" :icon="Delete" plain @click="batchDelete(scope.selectedListIds)" :disabled="!scope.isSelected">
           批量删除项目
         </el-button>
+        <el-button
+          type="primary"
+          :icon="DataAnalysis"
+          plain
+          @click="compareProjects(scope.selectedListIds)"
+          :disabled="scope.selectedListIds.length !== 2"
+        >
+          项目对比分析
+        </el-button>
       </template>
       <!-- Expand -->
       <template #expand="scope">
@@ -29,7 +38,7 @@ import { Supplier, Project, Product } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import { CirclePlus, Delete, EditPen } from "@element-plus/icons-vue";
+import { CirclePlus, Delete, EditPen, DataAnalysis } from "@element-plus/icons-vue";
 import { supplierList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
 import SupplierDrawer from "@/views/proTable/components/SupplierDrawer.vue";
@@ -159,6 +168,57 @@ const openDrawerStatic = (title: string, row: Partial<Supplier.ResSupplier> = {}
 };
 
 const openResult = (row: Partial<Project.ResProject> = {}) => {
-  router.push(`/lca/impact/dataResults/${row.id}`);
+  router.push(`/lca/interpretation/${row.id}`);
+};
+
+// 添加项目对比分析功能
+const compareProjects = (ids: string[]) => {
+  if (ids.length !== 2) {
+    ElMessage({
+      type: "warning",
+      message: "请选择恰好两个项目进行对比分析!"
+    });
+    return;
+  }
+  // 检查两个项目是否都已完成分析
+  const key1 = `processCarbonEmission_${ids[0]}`;
+  const key2 = `processCarbonEmission_${ids[1]}`;
+
+  const data1 = localStorage.getItem(key1);
+  const data2 = localStorage.getItem(key2);
+
+  if (!data1 || !data2) {
+    // 找出哪些项目未完成
+    const project1 = fetchedProjectList.value.find(item => item.id === ids[0]);
+    const project2 = fetchedProjectList.value.find(item => item.id === ids[1]);
+
+    let message = "无法进行对比分析：";
+
+    if (!data1 && !data2) {
+      message += "两个项目都未完成分析";
+    } else if (!data1) {
+      message += `项目"${project1?.productId || ids[0]}"未完成分析`;
+    } else {
+      message += `项目"${project2?.productId || ids[1]}"未完成分析`;
+    }
+
+    ElMessage({
+      type: "error",
+      message: message
+    });
+    return;
+  }
+
+  // 获取两个项目数据
+  const project1 = fetchedProjectList.value.find(item => item.id === ids[0]);
+  const project2 = fetchedProjectList.value.find(item => item.id === ids[1]);
+
+  // 这里可以直接导航到对比分析页面，或者打开一个对话框进行对比
+  router.push({
+    path: "/lca/projectCompare",
+    query: { projectId1: ids[0], projectId2: ids[1] }
+  });
+
+  console.log("对比项目:", project1, project2);
 };
 </script>

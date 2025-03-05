@@ -2,6 +2,22 @@
   <div class="data-results">
     <div class="table-container">
       <div class="table-header">
+        <span class="table-title">项目基本信息</span>
+      </div>
+      <el-descriptions :column="1" border>
+        <el-descriptions-item label="项目名称">{{ purposeScopeData.projectName || "未知项目" }}</el-descriptions-item>
+        <el-descriptions-item label="产品名称">{{ purposeScopeData.productName || "未知产品" }}</el-descriptions-item>
+        <el-descriptions-item label="项目目的">{{ purposeScopeData.purpose || "未设定" }}</el-descriptions-item>
+        <el-descriptions-item label="系统边界">{{ purposeScopeData.systemBoundary || "未设定" }}</el-descriptions-item>
+        <el-descriptions-item label="功能单位">{{ purposeScopeData.functionalUnit || "未设定" }}</el-descriptions-item>
+        <el-descriptions-item label="核算依据">{{ purposeScopeData.accountingBasis || "未设定" }}</el-descriptions-item>
+        <el-descriptions-item label="核算方法">{{ purposeScopeData.accountingMethod || "未设定" }}</el-descriptions-item>
+        <el-descriptions-item label="数据取舍原则">{{ purposeScopeData.dataPrinciple || "未设定" }}</el-descriptions-item>
+        <el-descriptions-item label="数据质量要求">{{ purposeScopeData.dataQuality || "未设定" }}</el-descriptions-item>
+      </el-descriptions>
+    </div>
+    <div class="table-container" style="margin-top: 20px">
+      <div class="table-header">
         <span class="table-title">外购材料碳排放分析</span>
       </div>
       <div ref="echarts1Ref" class="echarts"></div>
@@ -31,7 +47,30 @@
         <span class="table-title">单元过程碳排放值</span>
       </div>
       <div ref="echarts3Ref" class="echarts"></div>
-      <div class="description-container" style="margin-top: 20px"></div>
+      <div class="description-container" style="margin-top: 20px">
+        <p>
+          <span>单元过程中碳排放值较高的工序需要重点关注。其中，</span>
+          <span>{{ highPCFProcessName }}</span>
+          <span>的PCF值为</span>
+          <span>{{ highPCFProcessValue }}</span>
+          <span>kgCO₂eq，是碳排放量最大的单元过程。</span>
+        </p>
+      </div>
+    </div>
+    <div class="table-container" style="margin-top: 20px">
+      <div class="table-header">
+        <span class="table-title">AD消耗分析</span>
+      </div>
+      <div ref="echarts4Ref" class="echarts"></div>
+      <div class="description-container" style="margin-top: 20px">
+        <p>
+          <span>活动数据(AD)消耗中，</span>
+          <span>{{ highADTypeName }}</span>
+          <span>的碳排放值为</span>
+          <span>{{ highADTypeValue }}</span>
+          <span>kgCO₂eq，在总体碳足迹中占比较大。</span>
+        </p>
+      </div>
     </div>
   </div>
 </template>
@@ -44,15 +83,35 @@ import { materialList } from "@/assets/mock/mockData";
 import { Project } from "@/api/interface";
 import { getProjectData } from "@/utils/localStorageHandler";
 import { useRoute } from "vue-router";
+import { factorType } from "@/utils/serviceDict";
 
 const route = useRoute();
 const projectId = route.params.projectId;
 const echarts1Ref = ref<HTMLElement>();
 const echarts2Ref = ref<HTMLElement>();
 const echarts3Ref = ref<HTMLElement>();
+const echarts4Ref = ref<HTMLElement>();
 /**实际使用的项目列表 */
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
 const project = computed(() => fetchedProjectList.value.find(item => item.id === projectId));
+
+// 添加获取项目基本信息的计算属性
+const purposeScopeData = computed(() => {
+  const projectId = route.params.projectId?.toString() || "";
+  const purposeScopeKey = `purposeScopeData_${projectId}`;
+  const savedData = localStorage.getItem(purposeScopeKey);
+
+  if (savedData) {
+    try {
+      return JSON.parse(savedData);
+    } catch (error) {
+      console.error("解析项目基本信息数据失败:", error);
+      return {};
+    }
+  }
+
+  return {};
+});
 
 // 计算 `processTotalCF`
 const processTotalCF = computed(() => {
@@ -84,6 +143,12 @@ const PCFs_outMaterial = computed(() => {
   }
 });
 
+// 获取排放源标签
+const getEmissionSourceLabel = (type: number) => {
+  const source = factorType.find(f => f.value === type);
+  return source ? source.label : type;
+};
+
 // 挂载函数
 onMounted(async () => {
   // 初始化项目
@@ -92,6 +157,7 @@ onMounted(async () => {
   initChart_outMaterial();
   initChart_inAndOut();
   initChart_Process();
+  initChart_ADConsumption();
 });
 
 // 监听 fetchedProjectList 的变化并更新图表
@@ -102,6 +168,7 @@ watch(
       initChart_outMaterial();
       initChart_inAndOut();
       initChart_Process();
+      initChart_ADConsumption();
     }
   },
   { immediate: true }
@@ -127,6 +194,16 @@ const totalProcessValue = computed(() => {
   return processTotalCF.value.reduce((sum, current) => sum + current.value, 0);
 });
 
+// 计算PCF最高的单元过程
+const highPCFProcess = computed(() => {
+  if (!processTotalCF.value || processTotalCF.value.length === 0) return { name: "未知", value: 0 };
+  return processTotalCF.value.reduce((max, current) => (current.value > max.value ? current : max), processTotalCF.value[0]);
+});
+
+// 提取高PCF的过程名称和数值
+const highPCFProcessName = computed(() => highPCFProcess.value.name || "未知过程");
+const highPCFProcessValue = computed(() => highPCFProcess.value.value || 0);
+
 /**内部工序与外部材料PCF比较 */
 const comparePCF = computed(() => {
   if (totalPCFValue.value > totalProcessValue.value) {
@@ -135,6 +212,70 @@ const comparePCF = computed(() => {
     return "内部工序的碳排放更大";
   } else {
     return "外购材料和内部工序的碳排放相等";
+  }
+});
+
+// 找出碳排放最高的AD类型
+const highADType = computed(() => {
+  if (!adConsumptionData.value || adConsumptionData.value.length === 0) {
+    return { name: "未知", value: 0 };
+  }
+  return adConsumptionData.value.reduce(
+    (max, current) => (current.value > max.value ? current : max),
+    adConsumptionData.value[0]
+  );
+});
+
+// 提取高AD类型的名称和数值
+const highADTypeName = computed(() => highADType.value.name || "未知类型");
+const highADTypeValue = computed(() => highADType.value.value || 0);
+
+// AD消耗数据
+const adConsumptionData = computed(() => {
+  const key = `processCarbonEmission_${projectId}`;
+  const savedData = localStorage.getItem(key);
+
+  if (!savedData) {
+    console.error("AD消耗数据未找到");
+    return [];
+  }
+
+  try {
+    const processData = JSON.parse(savedData);
+    const adTypeMap = new Map();
+
+    // 遍历所有流程图数据
+    if (Array.isArray(processData)) {
+      processData.forEach(flowChart => {
+        if (flowChart.nodes && Array.isArray(flowChart.nodes)) {
+          // 遍历每个节点
+          flowChart.nodes.forEach(node => {
+            if (node.inputNodes && Array.isArray(node.inputNodes)) {
+              // 遍历每个输入节点
+              node.inputNodes.forEach(input => {
+                if (input.inputType && input.inputPCF) {
+                  const typeName = getEmissionSourceLabel(input.inputType);
+                  const pcfValue = parseFloat(input.inputPCF) || 0;
+
+                  // 如果已存在该类型，则累加PCF值
+                  if (adTypeMap.has(typeName)) {
+                    adTypeMap.set(typeName, adTypeMap.get(typeName) + pcfValue);
+                  } else {
+                    adTypeMap.set(typeName, pcfValue);
+                  }
+                }
+              });
+            }
+          });
+        }
+      });
+    }
+
+    // 转换为数组形式以便在图表中使用
+    return Array.from(adTypeMap).map(([name, value]) => ({ name, value }));
+  } catch (error) {
+    console.error("处理AD消耗数据出错:", error);
+    return [];
   }
 });
 
@@ -272,6 +413,63 @@ const initChart_Process = () => {
         type: "bar",
         barWidth: "45px",
         data: processTotalCF.value.map((item: { value: any }) => item.value),
+        itemStyle: {
+          color: "#C5D8FF",
+          borderRadius: [12, 12, 0, 0]
+        },
+        emphasis: {
+          itemStyle: {
+            color: "#6B9DFE"
+          }
+        },
+        label: {
+          show: true,
+          position: "top",
+          formatter: "{c} kgCO2eq"
+        }
+      }
+    ]
+  };
+  useEcharts(myChart, option);
+};
+
+// 初始化AD消耗分析图表
+const initChart_ADConsumption = () => {
+  if (!echarts4Ref.value) return;
+  const myChart = echarts.init(echarts4Ref.value);
+  const option = {
+    tooltip: {
+      trigger: "axis",
+      axisPointer: {
+        type: "shadow"
+      }
+    },
+    grid: {
+      left: "3%",
+      right: "10%",
+      bottom: "15%",
+      containLabel: true
+    },
+    xAxis: {
+      type: "category",
+      data: adConsumptionData.value.map(item => item.name),
+      axisLabel: {
+        interval: 0,
+        rotate: 45,
+        fontSize: 12
+      }
+    },
+    yAxis: {
+      type: "value",
+      name: "kgCO2eq",
+      nameLocation: "middle",
+      nameGap: 40
+    },
+    series: [
+      {
+        type: "bar",
+        barWidth: "45px",
+        data: adConsumptionData.value.map(item => item.value),
         itemStyle: {
           color: "#C5D8FF",
           borderRadius: [12, 12, 0, 0]
