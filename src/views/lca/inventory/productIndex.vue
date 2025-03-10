@@ -91,6 +91,14 @@ const projectList = [
     productName: "变压器",
     description: "变压器是电力系统中重要的电气设备，用于电压的升降和电流的传输。",
     createTime: "2023-12-01 10:00:00"
+  },
+  {
+    projectId: "3",
+    id: "19",
+    productId: "P019",
+    productName: "高压开关柜_新",
+    description: "用于电力系统中高压设备的控制和保护。",
+    createTime: "2023-12-01 10:00:00"
   }
 ];
 

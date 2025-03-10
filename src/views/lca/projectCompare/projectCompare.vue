@@ -2,11 +2,36 @@
   <div class="data-results">
     <div class="table-container" style="margin-top: 20px">
       <div class="table-header">
+        <span class="table-title">项目信息对比</span>
+      </div>
+      <el-table :data="projectInfoData" stripe style="width: 100%">
+        <el-table-column prop="infoName" label="对比项" width="180" />
+        <el-table-column prop="project1Value" label="项目1" />
+        <el-table-column prop="project2Value" label="项目2" />
+      </el-table>
+    </div>
+    <div class="table-container" style="margin-top: 20px">
+      <div class="table-header">
         <span class="table-title">AD对比分析</span>
       </div>
       <div ref="echarts1Ref" class="echarts"></div>
       <div class="description-container" style="margin-top: 20px">
         <p>{{ comparisonText }}</p>
+      </div>
+    </div>
+    <!-- 新增PCF对比分析部分 -->
+    <div class="table-container" style="margin-top: 20px">
+      <div class="table-header">
+        <span class="table-title">外购产品PCF对比分析</span>
+      </div>
+      <el-table :data="supplierComparisonData" stripe style="width: 100%">
+        <el-table-column prop="materialName" label="材料名称" width="180" />
+        <el-table-column prop="project1Supplier" label="项目1供应商" />
+        <el-table-column prop="project2Supplier" label="项目2供应商" />
+      </el-table>
+      <div ref="echarts2Ref" class="echarts"></div>
+      <div class="description-container" style="margin-top: 20px">
+        <p>{{ pcfComparisonText }}</p>
       </div>
     </div>
   </div>
@@ -20,9 +45,11 @@ import { Project } from "@/api/interface";
 import { getProjectData } from "@/utils/localStorageHandler";
 import { useRoute } from "vue-router";
 import { factorType } from "@/utils/serviceDict";
+import { materialList, supplierList } from "@/assets/mock/mockData";
 
 const route = useRoute();
 const echarts1Ref = ref<HTMLElement>();
+const echarts2Ref = ref<HTMLElement>(); // 新增PCF图表的引用
 /**实际使用的项目列表 */
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
 const projectId1 = computed(() => route.query.projectId1 as string);
@@ -123,18 +150,6 @@ const highADType2 = computed(() => {
   );
 });
 
-// 获取所有项目中碳排放最高的AD类型
-const highADType = computed(() => {
-  if (highADType1.value.value >= highADType2.value.value) {
-    return highADType1.value;
-  } else {
-    return highADType2.value;
-  }
-});
-
-// 提取高AD类型的名称和数值
-const highADTypeName = computed(() => highADType.value.name || "未知类型");
-
 // 初始化AD消耗对比分析图表
 const initChart_ADConsumption = () => {
   if (!echarts1Ref.value) return;
@@ -161,6 +176,20 @@ const initChart_ADConsumption = () => {
       trigger: "axis",
       axisPointer: {
         type: "shadow"
+      },
+      formatter: function (params) {
+        return (
+          params[0].name +
+          "<br/>" +
+          params[0].seriesName +
+          ": " +
+          params[0].value.toFixed(2) +
+          " kgCO2eq<br/>" +
+          params[1].seriesName +
+          ": " +
+          params[1].value.toFixed(2) +
+          " kgCO2eq"
+        );
       }
     },
     legend: {
@@ -175,6 +204,172 @@ const initChart_ADConsumption = () => {
     xAxis: {
       type: "category",
       data: allADTypes.value,
+      axisLabel: {
+        interval: 0,
+        rotate: 45,
+        fontSize: 12
+      }
+    },
+    yAxis: {
+      type: "value",
+      name: "kgCO2eq",
+      nameLocation: "middle",
+      nameGap: 40
+    },
+    series: [
+      {
+        name: project1Name,
+        type: "bar",
+        barWidth: "30%",
+        data: project1Data,
+        itemStyle: {
+          color: "#6B9DFE",
+          borderRadius: [8, 8, 0, 0]
+        },
+        label: {
+          show: true,
+          position: "top",
+          formatter: function (params) {
+            return params.value.toFixed(2) + " kgCO2eq";
+          }
+        }
+      },
+      {
+        name: project2Name,
+        type: "bar",
+        barWidth: "30%",
+        data: project2Data,
+        itemStyle: {
+          color: "#4ECB73",
+          borderRadius: [8, 8, 0, 0]
+        },
+        label: {
+          show: true,
+          position: "top",
+          formatter: function (params) {
+            return params.value.toFixed(2) + " kgCO2eq";
+          }
+        }
+      }
+    ]
+  };
+  useEcharts(myChart, option);
+};
+
+// 更新描述文本
+const comparisonText = computed(() => {
+  const highType1 = highADType1.value;
+  const highType2 = highADType2.value;
+  return `在两个项目的活动数据(AD)消耗对比中，项目1的${highType1.name}消耗最高，项目2的${highType2.name}消耗最高`;
+});
+
+// 获取项目PCF数据的通用函数
+function getProjectPCFData(projectId: string) {
+  const key = `PCF_values_${projectId}`;
+  const savedData = localStorage.getItem(key);
+
+  if (!savedData) {
+    console.error(`项目 ${projectId} 的PCF数据未找到`);
+    return [];
+  }
+
+  try {
+    const pcfData = JSON.parse(savedData);
+
+    if (Array.isArray(pcfData)) {
+      return pcfData.map(item => ({
+        name: item.material_Name || "未知材料",
+        value: parseFloat(item.PCFvalue) || 0
+      }));
+    }
+
+    return [];
+  } catch (error) {
+    console.error(`处理项目 ${projectId} 的PCF数据出错:`, error);
+    return [];
+  }
+}
+
+// 创建项目1的PCF数据计算属性
+const pcfData1 = computed(() => {
+  return getProjectPCFData(projectId1.value);
+});
+
+// 创建项目2的PCF数据计算属性
+const pcfData2 = computed(() => {
+  return getProjectPCFData(projectId2.value);
+});
+// 获取所有唯一的材料名称
+const allMaterialNames = computed(() => {
+  const allNames = new Set();
+  pcfData1.value.forEach(item => allNames.add(item.name));
+  pcfData2.value.forEach(item => allNames.add(item.name));
+  return Array.from(allNames) as string[];
+});
+
+// 找出项目1中PCF值最高的材料
+const highPCFMaterial1 = computed(() => {
+  if (!pcfData1.value || pcfData1.value.length === 0) {
+    return { name: "未知", value: 0 };
+  }
+  return pcfData1.value.reduce((max, current) => (current.value > max.value ? current : max), pcfData1.value[0]);
+});
+
+// 找出项目2中PCF值最高的材料
+const highPCFMaterial2 = computed(() => {
+  if (!pcfData2.value || pcfData2.value.length === 0) {
+    return { name: "未知", value: 0 };
+  }
+  return pcfData2.value.reduce((max, current) => (current.value > max.value ? current : max), pcfData2.value[0]);
+});
+
+// 生成PCF对比文本
+const pcfComparisonText = computed(() => {
+  const highMaterial1 = highPCFMaterial1.value;
+  const highMaterial2 = highPCFMaterial2.value;
+  return `在两个项目的PCF对比中，项目1的${highMaterial1.name}PCF值为${highMaterial1.value}kgCO₂eq，项目2的${highMaterial2.name}PCF值为${highMaterial2.value}kgCO₂eq。`;
+});
+
+// 初始化PCF对比分析图表
+const initChart_PCFComparison = () => {
+  if (!echarts2Ref.value) return;
+  const myChart = echarts.init(echarts2Ref.value);
+
+  // 构建项目1的数据
+  const project1Data = allMaterialNames.value.map(materialName => {
+    const item = pcfData1.value.find(d => d.name === materialName);
+    return item ? item.value : 0;
+  });
+
+  // 构建项目2的数据
+  const project2Data = allMaterialNames.value.map(materialName => {
+    const item = pcfData2.value.find(d => d.name === materialName);
+    return item ? item.value : 0;
+  });
+
+  // 获取项目名称
+  const project1Name = "项目1";
+  const project2Name = "项目2";
+
+  const option = {
+    tooltip: {
+      trigger: "axis",
+      axisPointer: {
+        type: "shadow"
+      }
+    },
+    legend: {
+      data: [project1Name, project2Name]
+    },
+    grid: {
+      left: "3%",
+      right: "10%",
+      bottom: "15%",
+      containLabel: true
+    },
+    xAxis: {
+      type: "category",
+      data: allMaterialNames.value,
       axisLabel: {
         interval: 0,
         rotate: 45,
@@ -223,11 +418,144 @@ const initChart_ADConsumption = () => {
   useEcharts(myChart, option);
 };
 
-// 更新描述文本
-const comparisonText = computed(() => {
-  const highType1 = highADType1.value;
-  const highType2 = highADType2.value;
-  return `在两个项目的活动数据(AD)消耗对比中，项目1的${highType1.name}消耗为${highType1.value}kgCO₂eq，项目2的${highType2.name}消耗为${highType2.value}kgCO₂eq。总体来看，${highADTypeName.value}的碳排放值都较高。`;
+// 供应商对比数据
+const supplierComparisonData = computed(() => {
+  // 如果PCF数据为空，返回空数组
+  if (!pcfData1.value.length || !pcfData2.value.length) return [];
+
+  // 获取原始PCF数据，包含材料ID
+  const rawPcfData1 = getRawProjectPCFData(projectId1.value);
+  const rawPcfData2 = getRawProjectPCFData(projectId2.value);
+
+  // 找出两个项目中共同的材料名称
+  const commonMaterials = new Set();
+  pcfData1.value.forEach(item1 => {
+    pcfData2.value.forEach(item2 => {
+      if (item1.name === item2.name) {
+        commonMaterials.add(item1.name);
+      }
+    });
+  });
+
+  // 生成供应商对比数据
+  return Array.from(commonMaterials).map(materialName => {
+    // 获取两个项目中该材料的实际ID
+    const materialInfo1 = rawPcfData1.find(item => item.material_Name === materialName);
+    const materialInfo2 = rawPcfData2.find(item => item.material_Name === materialName);
+
+    // 使用材料ID查找材料
+    const material1 = materialInfo1?.material_ID
+      ? materialList.value.find(m => m.id === materialInfo1.material_ID)
+      : materialList.value.find(m => m.materialName === materialName);
+
+    const material2 = materialInfo2?.material_ID
+      ? materialList.value.find(m => m.id === materialInfo2.material_ID)
+      : materialList.value.find(m => m.materialName === materialName);
+
+    // 查找供应商
+    const supplier1 = material1?.supplierId
+      ? supplierList.value.find(s => s.id === material1.supplierId)?.supplierName || "未知供应商"
+      : "未知供应商";
+
+    const supplier2 = material2?.supplierId
+      ? supplierList.value.find(s => s.id === material2.supplierId)?.supplierName || "未知供应商"
+      : "未知供应商";
+
+    return {
+      materialName,
+      project1Supplier: supplier1,
+      project2Supplier: supplier2
+    };
+  });
+});
+
+// 新增：获取原始PCF数据（包含材料ID）
+function getRawProjectPCFData(projectId: string) {
+  const key = `PCF_values_${projectId}`;
+  const savedData = localStorage.getItem(key);
+
+  if (!savedData) {
+    console.error(`项目 ${projectId} 的PCF数据未找到`);
+    return [];
+  }
+
+  try {
+    return JSON.parse(savedData) || [];
+  } catch (error) {
+    console.error(`处理项目 ${projectId} 的PCF数据出错:`, error);
+    return [];
+  }
+}
+
+// 获取项目的目标与范围数据
+function getProjectPurposeScope(projectId: string) {
+  const key = `purposeScopeData_${projectId}`;
+  const savedData = localStorage.getItem(key);
+
+  if (!savedData) {
+    console.error(`项目 ${projectId} 的目标与范围数据未找到`);
+    return null;
+  }
+
+  try {
+    return JSON.parse(savedData);
+  } catch (error) {
+    console.error(`处理项目 ${projectId} 的目标与范围数据出错:`, error);
+    return null;
+  }
+}
+
+// 项目信息对比数据
+const projectInfoData = computed(() => {
+  const project1Data = getProjectPurposeScope(projectId1.value);
+  const project2Data = getProjectPurposeScope(projectId2.value);
+
+  // 如果任一项目数据为空，返回空数组
+  if (!project1Data || !project2Data) return [];
+
+  // 构建对比数据
+  return [
+    {
+      infoName: "产品名称",
+      project1Value: project1Data.productName || "未设置",
+      project2Value: project2Data.productName || "未设置"
+    },
+    {
+      infoName: "系统边界",
+      project1Value: project1Data.systemBoundary || "未设置",
+      project2Value: project2Data.systemBoundary || "未设置"
+    },
+    {
+      infoName: "功能单位",
+      project1Value: project1Data.functionalUnit || "未设置",
+      project2Value: project2Data.functionalUnit || "未设置"
+    },
+    {
+      infoName: "数据采集开始时间",
+      project1Value: project1Data.dataCollectionTime?.[0] || "未设置",
+      project2Value: project2Data.dataCollectionTime?.[0] || "未设置"
+    },
+    {
+      infoName: "数据采集结束时间",
+      project1Value: project1Data.dataCollectionTime?.[1] || "未设置",
+      project2Value: project2Data.dataCollectionTime?.[1] || "未设置"
+    },
+    {
+      infoName: "数据取舍原则",
+      project1Value: project1Data.dataPrinciple || "未设置",
+      project2Value: project2Data.dataPrinciple || "未设置"
+    },
+    {
+      infoName: "数据质量要求",
+      project1Value: project1Data.dataQuality || "未设置",
+      project2Value: project2Data.dataQuality || "未设置"
+    },
+    {
+      infoName: "核算依据",
+      project1Value: project1Data.accountingBasis || "未设置",
+      project2Value: project2Data.accountingBasis || "未设置"
+    }
+  ];
 });
 
 // 挂载函数
@@ -237,6 +565,7 @@ onMounted(async () => {
   await nextTick(); // 确保数据加载完成
   console.log(111);
   initChart_ADConsumption();
+  initChart_PCFComparison();
 });
 
 // 监听 fetchedProjectList 的变化并更新图表
@@ -245,6 +574,7 @@ watch(
   newVal => {
     if (newVal.length > 0) {
       initChart_ADConsumption();
+      initChart_PCFComparison();
     }
   },
   { immediate: true }
@@ -255,6 +585,13 @@ watch(
   [() => adConsumptionData1.value, () => adConsumptionData2.value],
   () => {
     initChart_ADConsumption();
+  },
+  { deep: true }
+);
+watch(
+  [() => pcfData1.value, () => pcfData2.value],
+  () => {
+    initChart_PCFComparison();
   },
   { deep: true }
 );

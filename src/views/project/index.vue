@@ -27,7 +27,7 @@
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
-    <supplierDrawer ref="drawerRef" />
+    <ProjectDrawer ref="drawerRef" />
     <ImportExcel ref="dialogRef" />
   </div>
 </template>
@@ -41,7 +41,7 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, DataAnalysis } from "@element-plus/icons-vue";
 import { supplierList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
-import SupplierDrawer from "@/views/proTable/components/SupplierDrawer.vue";
+import ProjectDrawer from "@/views/proTable/components/projectDrawer.vue";
 import { getProjectData, getProductListData } from "@/utils/localStorageHandler";
 import { useRouter } from "vue-router";
 
@@ -155,7 +155,7 @@ const batchDelete = async (ids: string[]) => {
 };
 
 /**项目新增/编辑界面 */
-const drawerRef = ref<InstanceType<typeof SupplierDrawer> | null>(null);
+const drawerRef = ref<InstanceType<typeof ProjectDrawer> | null>(null);
 
 /**查看界面 */
 const openDrawerStatic = (title: string, row: Partial<Supplier.ResSupplier> = {}) => {
