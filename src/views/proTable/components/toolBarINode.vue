@@ -22,8 +22,10 @@ const props = defineProps({
 
 // 根据传入的 data.isEmission 计算显示的按钮
 const actions = computed(() => {
-  const baseActions = ["删除"];
-  return props.data.isEmission === 0 ? [...baseActions, "添加能耗量"] : baseActions;
+  if (props.data.isEmission === 0) {
+    return ["添加能耗量", "查看详情"];
+  }
+  return ["删除"];
 });
 
 const handleType = "input";
@@ -56,8 +58,8 @@ const getLabel = (value: number) => {
     </div>
 
     <div style="display: flex; align-items: center">
-      <span>{{ data.consumption }}</span>
-      <span style="margin-left: 4px">{{ getUnitLabel(data.unit) }}</span>
+      <span v-if="data.isEmission === 0">{{ data.consumption }}</span>
+      <span v-if="data.isEmission === 0" style="margin-left: 4px">{{ getUnitLabel(data.unit) }}</span>
     </div>
   </div>
 

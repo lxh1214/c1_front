@@ -3,7 +3,7 @@
     <div class="header">
       <button class="nav-button" @click="goToPreviousStep">上一步</button>
       <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === 1 }]">
+        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === 2 }]">
           {{ step }}
         </div>
       </div>
@@ -142,7 +142,7 @@ import { getProjectData } from "@/utils/localStorageHandler";
 const route = useRoute();
 const router = useRouter();
 const processData = ref<any[]>([]);
-const steps = ref(["选择碳排放因子", "碳足迹计算结果"]);
+const steps = ref(["分配参数配置", "选择碳排放因子", "碳足迹计算结果"]);
 /**用于单元过程柱状图 */
 const echartsRef_Process = ref<HTMLElement>();
 /**用于内外比例饼状图 */
@@ -178,9 +178,10 @@ const getEmissionSourceLabel = (type: number) => {
 const goToPreviousStep = () => {
   router.push(`/lca/impact/index/${route.params.projectId}`);
 };
-// 上一步跳转
+
+// 下一步（如果有的话）
 const goToNextStep = () => {
-  router.push(`/lca/interpretation/${route.params.projectId}`);
+  // ... 其他逻辑 ...
 };
 
 // 添加一个保存工艺碳足迹数据到本地存储的方法
@@ -815,6 +816,7 @@ onBeforeUnmount(() => {
   flex: 1;
   padding: 15px 10px;
   margin: 0 10px;
+  color: #777777;
   text-align: center;
   cursor: pointer;
   background-color: #f9f9f9;
@@ -822,17 +824,18 @@ onBeforeUnmount(() => {
   border-radius: 5px;
   transition: all 0.3s;
 }
-
-/* 默认样式 */
-.step-box:nth-child(1) {
-  color: #777777;
-  background-color: #f9f9f9;
-}
-.step-box:nth-child(2) {
+.step-box.active {
   font-weight: bold;
   color: #009688;
   background-color: #e6f5f3;
   border-color: #009688;
+}
+
+/* 确保非活动状态的步骤显示为默认样式 */
+.step-box:not(.active) {
+  color: #777777;
+  background-color: #f9f9f9;
+  border-color: #dcdcdc;
 }
 
 /* 每个步骤框的箭头 */

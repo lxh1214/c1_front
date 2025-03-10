@@ -4,13 +4,9 @@
       <button class="back-button" @click="handleBack">返回</button>
       <span class="title">产品生产装配碳排放值收集 / {{ materialOrProductName }}</span>
       <div class="header-buttons">
-        <el-button type="primary" link :icon="CirclePlus" @click="openAllocationWindow" v-if="typeId === '2'"
-          >设定分配数据</el-button
-        >
         <el-button type="primary" link :icon="Document" @click="save">保存</el-button>
       </div>
     </div>
-    <allocation-window ref="allocationWindowRef" />
     <!-- 输入弹出窗口 -->
     <el-dialog v-model="isInputModalOpen" title="输入能耗量" width="400px">
       <el-form :model="inputForm" :rules="inputRules" ref="inputRuleFormRef">
@@ -78,6 +74,44 @@
         <el-button type="primary" @click="isDetailOpen = false">关闭</el-button>
       </template>
     </el-drawer>
+
+    <!-- 节点详情对话框 -->
+    <el-dialog v-model="nodeDetailDialogVisible" title="节点详情" width="500px">
+      <el-descriptions :column="1" border>
+        <!-- 输出节点详情 -->
+        <template v-if="currentNodeType === 'input'">
+          <el-descriptions-item label="碳排放源">
+            {{ getFactorTypeLabel(currentNodeDetail.label) || "暂未定义" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="消耗量">
+            {{ currentNodeDetail.consumption || "暂未定义" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="单位">
+            {{ getUnitLabel(currentNodeDetail.unit) || "暂未定义" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="数据来源">
+            {{ currentNodeDetail.dataSource || "暂未定义" }}
+          </el-descriptions-item>
+        </template>
+
+        <!-- 输入节点详情 -->
+        <template v-if="currentNodeType === 'output'">
+          <el-descriptions-item label="碳排放源">
+            {{ currentNodeDetail.label || "暂未定义" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="类型">
+            {{ getOutputTypeLabel(currentNodeDetail.output) || "暂未定义" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="输出量">
+            {{ currentNodeDetail.consumption || "暂未定义" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="单位">
+            {{ getUnitLabel(currentNodeDetail.unit) || "暂未定义" }}
+          </el-descriptions-item>
+        </template>
+      </el-descriptions>
+    </el-dialog>
+
     <div class="process-flow-container">
       <VueFlow
         v-model:nodes="nodes"
@@ -124,6 +158,28 @@
         </div>
       </div>
     </el-dialog>
+
+    <!-- 选择分配层次对话框 -->
+    <el-dialog v-model="allocationLevelDialogVisible" title="选择分配层次" width="500px" append-to-body>
+      <div class="allocation-level-options">
+        <div
+          v-for="level in allocationLevels"
+          :key="level.value"
+          class="allocation-level-option"
+          @click="handleAllocationLevelSelect(level.value)"
+        >
+          <div class="level-icon">
+            <el-icon :size="24">
+              <component :is="level.icon" />
+            </el-icon>
+          </div>
+          <div class="level-info">
+            <h4>{{ level.label }}</h4>
+            <p>{{ level.description }}</p>
+          </div>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -137,12 +193,12 @@ import toolBarDefault from "@/views/proTable/components/toolBarDNode.vue";
 import toolBarInput from "@/views/proTable/components/toolBarINode.vue";
 import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
 import { ElMessage, FormInstance } from "element-plus";
-import { Edit, Document, Connection, Share, Platform, CirclePlus } from "@element-plus/icons-vue";
-import { IOUnitType } from "@/utils/serviceDict";
+import { Edit, Document, Connection, Share, Platform } from "@element-plus/icons-vue";
+import { IOUnitType, factorType, outputType } from "@/utils/serviceDict";
 // import { materialList, processList, flowChartList, processNodeList, energyAllocationResponse } from "@/assets/mock/mockData";
 import { materialList, processList, flowChartList, processNodeList, assemblyProcessList } from "@/assets/mock/mockData";
 import { useRoute, useRouter } from "vue-router";
-import AllocationWindow from "./components/allocationWindow.vue";
+// import AllocationWindow from "./components/allocationWindow.vue";
 // import axios from "axios";
 import { initializeFlowChart, initializeIONodes, saveFlowChart } from "@/utils/flowPositionHandler";
 const formLabelWidth = "80px";
@@ -154,7 +210,7 @@ const router = useRouter();
 const projectId = route.params.projectId as string;
 const typeId = route.params.typeId as string;
 const id = route.params.id as string;
-const allocationWindowRef = ref<InstanceType<typeof AllocationWindow> | null>(null);
+// const allocationWindowRef = ref<InstanceType<typeof AllocationWindow> | null>(null);
 // test工艺名称列表
 const processIds = ref<string[]>([]);
 const materialOrProductName = ref<string>("");
@@ -218,6 +274,7 @@ const initializeProcessFlow = async () => {
   isDataProcessing.value = true;
   try {
     if (typeId === "0") {
+      // 装配类型
       // 从 localStorage 获取 purposeScopeData
       const purposeScopeDataStr = localStorage.getItem(`purposeScopeData_${projectId}`);
       if (!purposeScopeDataStr) {
@@ -243,6 +300,7 @@ const initializeProcessFlow = async () => {
       nodes.value = newNodes;
       edges.value = newEdges;
     } else if (typeId === "1") {
+      // 物料类型
       // 使用 handler 初始化节点和边
       const { nodes: newNodes, edges: newEdges } = initializeFlowChart(processIds.value, processList.value, { isEmission: 0 });
 
@@ -279,22 +337,17 @@ const openInputModal = () => {
 const openOutputModal = () => {
   isOutputModalOpen.value = true;
 };
-const openDetailModal = () => {
-  isDetailOpen.value = true;
-};
+// const openDetailModal = () => {
+//   isDetailOpen.value = true;
+// };
 
 const openDataSourceDialog = () => {
   dataSourceDialogVisible.value = true;
 };
 
-const openAllocationWindow = () => {
-  if (allocationWindowRef.value) {
-    allocationWindowRef.value.openDialog({
-      projectId,
-      typeId,
-      id
-    });
-  }
+// 打开选择分配层次对话框
+const openAllocationLevelModal = () => {
+  allocationLevelDialogVisible.value = true; // 打开选择分配层次对话框
 };
 
 // 数据来源选项
@@ -335,6 +388,36 @@ const dataSources = computed(() => {
 });
 
 const dataSourceDialogVisible = ref(false);
+const allocationLevelDialogVisible = ref(false);
+const selectedAllocationLevel = ref("");
+
+// 分配层次选项
+const allocationLevels = computed(() => [
+  {
+    label: "产品层",
+    value: "产品层",
+    icon: Document,
+    description: "按产品进行分配"
+  },
+  {
+    label: "产线层",
+    value: "产线层",
+    icon: Connection,
+    description: "按产线进行分配"
+  },
+  {
+    label: "设备层",
+    value: "设备层",
+    icon: Platform,
+    description: "按设备进行分配"
+  }
+]);
+
+// 处理分配层次选择
+const handleAllocationLevelSelect = (level: string) => {
+  selectedAllocationLevel.value = level;
+  confirmAllocationLevel();
+};
 
 // 处理数据来源选择
 const handleDataSourceSelect = (sourceType: string) => {
@@ -350,8 +433,7 @@ const handleDataSourceSelect = (sourceType: string) => {
       ElMessage.info("物联网设备获取功能开发中");
       break;
     case "allocation":
-      // handleAllocationData();
-      ElMessage.info("分配获取功能开发中");
+      openAllocationLevelModal();
       break;
     case "enterpriseSystem":
       ElMessage.info("企业信息系统获取功能开发中");
@@ -359,27 +441,73 @@ const handleDataSourceSelect = (sourceType: string) => {
   }
 };
 
-const handleToolbarAction = (action: string, nodeId: QueryString) => {
+// 确认选择的分配层次
+const confirmAllocationLevel = () => {
+  // 更新节点数据
+  nodes.value = nodes.value.map(node => {
+    if (node.id === currentNodeId.value) {
+      return {
+        ...node,
+        data: {
+          ...node.data,
+          dataSource: "分配获取", // 添加数据来源字段
+          consumption: "", // 清空消耗量
+          unit: "" // 清空单位
+        }
+      };
+    }
+    return node;
+  });
+
+  console.log("更新后的节点数据:", nodes.value);
+  allocationLevelDialogVisible.value = false; // 关闭对话框
+  ElMessage.success("分配层次选择成功！");
+};
+
+// 添加新的响应式变量
+const nodeDetailDialogVisible = ref(false);
+const currentNodeType = ref<"input" | "output">("input");
+const currentNodeDetail = ref<any>({});
+
+// 添加工具函数
+const getFactorTypeLabel = (value: string | number) => {
+  return factorType.find(item => item.value === value)?.label || "暂未定义";
+};
+
+const getOutputTypeLabel = (value: string | number) => {
+  return outputType.find(item => item.value === value)?.label || "暂未定义";
+};
+
+const getUnitLabel = (value: string | number) => {
+  return IOUnitType.find(item => item.value === value)?.label || "暂未定义";
+};
+
+// 修改 handleToolbarAction 函数
+const handleToolbarAction = (action: string, nodeId: string, type?: string) => {
+  currentNodeId.value = nodeId;
   if (action === "添加能耗量") {
-    currentNodeId.value = nodeId;
-    // openInputModal();
     openDataSourceDialog();
   } else if (action === "添加输出量") {
-    currentNodeId.value = nodeId;
     openOutputModal();
   } else if (action === "查看详情") {
-    currentNodeId.value = nodeId;
+    // 处理查看详情的逻辑
     const currentNode = nodes.value.find(node => node.id === nodeId);
-
     if (currentNode) {
-      // 直接从 currentNode.data 中获取数据
-      detailForm.processId = currentNode.data.processId || "";
-      detailForm.processName = currentNode.data.label || ""; // 使用 label 作为工艺名称
-      detailForm.equipmentName = currentNode.data.equipmentName || ""; // 直接取 equipmentName
-      detailForm.description = currentNode.data.description || ""; // 直接取 description
+      // 使用传入的 type 参数来确定节点类型
+      if (type === "default") {
+        // 如果是默认节点，显示工序详情
+        detailForm.processId = currentNode.data.processId || "";
+        detailForm.processName = currentNode.data.label || "";
+        detailForm.equipmentName = currentNode.data.equipmentName || "";
+        detailForm.description = currentNode.data.description || "";
+        isDetailOpen.value = true;
+      } else {
+        // 如果是输入输出节点，显示节点详情
+        currentNodeType.value = type as "input" | "output";
+        currentNodeDetail.value = currentNode.data;
+        nodeDetailDialogVisible.value = true;
+      }
     }
-
-    openDetailModal();
   }
 };
 
@@ -517,13 +645,13 @@ const updateNodeConsumption = () => {
           data: {
             ...node.data,
             consumption: inputForm.consumption,
-            unit: inputForm.unit
+            unit: inputForm.unit,
+            dataSource: "手工输入" // 添加数据来源字段
           }
         };
       }
       return node;
     });
-
     // 清空表单
     inputForm.consumption = "";
     inputForm.unit = "";
@@ -707,7 +835,7 @@ select {
   border-radius: 8px;
   transition: all 0.3s;
 }
-.data-source-option:hover {
+.data-source-options > .data-source-option:hover {
   border-color: #009688;
   box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
   transform: translateY(-2px);
@@ -756,5 +884,65 @@ select {
 .vue-flow__viewport {
   width: 100%;
   height: 100%;
+}
+.allocation-level-dialog .dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px;
+}
+.allocation-level-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+.allocation-level-option {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  cursor: pointer;
+  background: #ffffff;
+  border: 1px solid #e6f5f3;
+  border-radius: 8px;
+  transition: all 0.3s;
+}
+.allocation-level-option:hover {
+  border-color: #009688;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
+  transform: translateY(-2px);
+}
+.level-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 16px;
+  color: #009688;
+  background: #e6f5f3;
+  border-radius: 8px;
+}
+.level-info {
+  flex: 1;
+}
+.level-info h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: #303133;
+}
+.level-info p {
+  margin: 0;
+  font-size: 13px;
+  color: #909399;
+}
+.el-descriptions {
+  padding: 20px;
+}
+.el-descriptions-item__label {
+  width: 120px;
+  color: #606266;
+}
+.el-descriptions-item__content {
+  color: #303133;
 }
 </style>
