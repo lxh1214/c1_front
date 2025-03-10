@@ -433,6 +433,21 @@
                 "isAffix": false,
                 "isKeepAlive": true
               }
+            },
+            {
+              "path": "/lca/impact/allocation/:projectId",
+              "name": "allocation",
+              "component": "/lca/impact/allocation",
+              "meta": {
+                "icon": "Menu",
+                "title": "分配参数配置",
+                "activeMenu": "/lca/impact",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
             }
           ]
         },

@@ -64,24 +64,9 @@ const goToPreviousStep = () => {
 
 // 修改下一步按钮的处理函数
 const handleNext = () => {
-  // 从 localStorage 获取 purposeScopeData
-  const storedData = localStorage.getItem(`purposeScopeData_${projectId}`);
-  const purposeScopeData = storedData ? JSON.parse(storedData) : null;
-  console.log("purposeScopeData", purposeScopeData);
-  const objectId = purposeScopeData?.id;
-  console.log("objectId", objectId);
-
-  if (!objectId) {
-    console.error("未找到对应的 objectId");
-    return;
-  }
-
-  // 从 flowChartList 中查找所有相关的流程图数据
+  // 获取当前项目的所有流程图数据
   const materialFlowCharts = flowChartList.value.filter(item => item.projectId === projectId && item.objectType === "1");
   const assemblyFlowChart = flowChartList.value.find(item => item.projectId === projectId && item.objectType === "0");
-
-  console.log("物料层流程图数据:", materialFlowCharts);
-  console.log("装配流程图数据:", assemblyFlowChart);
 
   // 创建合并后的节点数组
   const allFlowCharts: FlowChart.ResFlowChart[] = [];
@@ -107,14 +92,32 @@ const handleNext = () => {
       nodes: assemblyFlowChart.nodes
     });
   }
-  console.log("合并后的流程图节点数据:", allFlowCharts);
-  // 将数据存入 localStorage
-  const storageKey = `processCarbonEmission_${projectId}`;
-  localStorage.setItem(storageKey, JSON.stringify(allFlowCharts));
-  console.log("将流程图节点数据存入 localStorage:", storageKey);
 
-  // 跳转到 impact/index 页面
-  router.push(`/lca/impact/index/${projectId}`);
+  // 检查是否有分配获取的数据源
+  const hasAllocationDataSource = allFlowCharts.some(flowChart =>
+    flowChart.nodes.some(node => node.inputNodes.some(input => input.dataSource === "分配获取"))
+  );
+
+  // 处理 localStorage
+  const storageKey = `needAllocation_${projectId}`;
+  if (hasAllocationDataSource) {
+    localStorage.setItem(storageKey, "true");
+  } else {
+    // 如果没有分配节点，删除对应的 localStorage
+    localStorage.removeItem(storageKey);
+  }
+
+  // 将数据存入 localStorage
+  const carbonEmissionStorageKey = `processCarbonEmission_${projectId}`;
+  localStorage.setItem(carbonEmissionStorageKey, JSON.stringify(allFlowCharts));
+  console.log("将流程图节点数据存入 localStorage:", carbonEmissionStorageKey);
+
+  // 根据是否有分配获取的数据源决定跳转路径
+  if (hasAllocationDataSource) {
+    router.push(`/lca/impact/allocation/${projectId}`);
+  } else {
+    router.push(`/lca/impact/index/${projectId}`);
+  }
 };
 
 // 获取 ProTable 元素，调用其获取刷新数据方法（还能获取到当前查询参数，方便导出携带参数）

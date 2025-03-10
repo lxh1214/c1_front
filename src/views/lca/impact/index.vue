@@ -3,7 +3,7 @@
     <div class="header">
       <button class="nav-button" @click="goToPreviousStep">上一步</button>
       <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="step" :class="['step-box', { active: index === 0 }]">
+        <div v-for="(step, index) in steps" :key="step" :class="['step-box', { active: index === 1 }]">
           {{ step }}
         </div>
       </div>
@@ -209,7 +209,7 @@ import axios from "axios";
 const route = useRoute();
 const router = useRouter();
 const processData = ref<FlowChart.FlowChartNode[]>([]);
-const steps = ref(["选择碳排放因子", "碳足迹计算结果"]);
+const steps = ref(["分配参数配置", "选择碳排放因子", "碳足迹计算结果"]);
 
 // 计算参数配置相关
 const calcParamsVisible = ref(false);
@@ -241,9 +241,16 @@ const getEmissionSourceLabel = (type: number) => {
   return source ? source.label : type;
 };
 
-// 上一步跳转
+// 上一步
 const goToPreviousStep = () => {
-  router.push(`/lca/inventory/materialIndex/${route.params.projectId}`);
+  const projectId = route.params.projectId;
+  const needAllocation = localStorage.getItem(`needAllocation_${projectId}`) === "true";
+
+  if (needAllocation) {
+    router.push(`/lca/impact/allocation/${projectId}`);
+  } else {
+    router.push(`/lca/inventory/materialIndex/${projectId}`);
+  }
 };
 
 // 下一步跳转
@@ -653,6 +660,7 @@ const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: 
   flex: 1;
   padding: 15px 10px;
   margin: 0 10px;
+  color: #777777;
   text-align: center;
   cursor: pointer;
   background-color: #f9f9f9;
@@ -660,11 +668,18 @@ const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: 
   border-radius: 5px;
   transition: all 0.3s;
 }
-.step-box:nth-child(1) {
+.step-box.active {
   font-weight: bold;
   color: #009688;
-  background-color: #e6f5f3 !important;
+  background-color: #e6f5f3;
   border-color: #009688;
+}
+
+/* 确保非活动状态的步骤显示为默认样式 */
+.step-box:not(.active) {
+  color: #777777;
+  background-color: #f9f9f9;
+  border-color: #dcdcdc;
 }
 .step-box::after {
   position: absolute;
@@ -677,11 +692,6 @@ const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: 
 }
 .step-box:last-child::after {
   visibility: hidden;
-}
-
-/* 表格容器样式 */
-.impact-container {
-  padding: 20px;
 }
 .table-container {
   padding: 20px;

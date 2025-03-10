@@ -261,9 +261,6 @@ export namespace Allocation {
     projectId: string; // 碳足迹项目ID
     startLayerId: string; // 用户录入的起始层次ID (组织层、产线层、设备层、工艺层)
     totalEnergy: TotalEnergy; // 整体项目的总能耗
-    objectId: string; // 目标对象编号
-    objectType: string; //对象是物料or产品
-    processName: string; //要分配的结构
     organizationLevel: OrganizationLevel[]; // 组织层数据
     productionLineLevel: ProductionLineLevel[]; // 产线层数据
     equipmentLevel: EquipmentLevel[]; // 设备层数据
@@ -293,6 +290,7 @@ export namespace FlowChart {
     inputConsumption?: number; // 输入消耗量
     inputUnit?: number; // 输入单位
     inputType: number; // 输入类型（水电气油）
+    dataSource: string; // 数据来源
     XLocation: number;
     YLocation: number;
     inputPCF?: number;
@@ -440,6 +438,7 @@ export namespace ProcessCarbonEmission {
     inputConsumption: number; // 输入消耗量
     inputUnit: number; // 输入单位
     inputType: number; // 输入类型（水电气油）
+    dataSource: string; // 数据来源
     XLocation: number;
     YLocation: number;
     inputPCF?: number;

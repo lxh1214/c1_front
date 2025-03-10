@@ -61,7 +61,7 @@ const realignIONodes = (nodes: Node[], edges: Edge[], parentNodeId: string) => {
 
   const spacingY = 43; // 节点之间的垂直间距
   const spacingX = 300; // 水平间距
-  const centerOffsetY = 12; // 调整Y轴位置使节点中心对齐
+  const centerOffsetY = 12;
   const inputOffsetX = 250; // 减小输入节点的水平偏移
 
   // 计算输入节点位置
@@ -221,20 +221,15 @@ const initializeIONodes = (
 
   let existingFlowChart;
 
-  if (isProcessFlow) {
-    // processFlow界面直接从flowChartList查找
-    existingFlowChart = flowChartList.find(
-      item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
-    );
-  } else {
-    // selfMadeEmission界面先从localStorage查找
-    const selfKey = typeId === "0" ? `selfMadeEmission_${projectId}_${typeId}` : `selfMadeEmission_${projectId}_${typeId}_${id}`;
-    const savedFlowChart = localStorage.getItem(selfKey);
+  // 统一从 flowChartList_ key 中查找数据
+  const flowChartKey = typeId === "0" ? `flowChartList_${projectId}_${typeId}` : `flowChartList_${projectId}_${typeId}_${id}`;
 
-    existingFlowChart = savedFlowChart
-      ? JSON.parse(savedFlowChart)
-      : flowChartList.find(item => item.projectId === projectId && item.objectId === id && item.objectType === typeId);
-  }
+  const savedFlowChart = localStorage.getItem(flowChartKey);
+
+  // 先从 localStorage 查找，如果没有再从 mockData 的 flowChartList 中查找
+  existingFlowChart = savedFlowChart
+    ? JSON.parse(savedFlowChart)
+    : flowChartList.find(item => item.projectId === projectId && item.objectId === id && item.objectType === typeId);
 
   if (!existingFlowChart?.nodes) return { nodes: newNodes, edges: newEdges };
 
@@ -242,7 +237,7 @@ const initializeIONodes = (
   const isSequenceMatch = checkAndCleanProcessSequence(
     currentNodes,
     existingFlowChart,
-    isProcessFlow ? "" : `selfMadeEmission_${projectId}_${typeId}_${id}`, // processFlow不需要存储键
+    flowChartKey,
     projectId,
     typeId,
     id,
@@ -267,10 +262,11 @@ const initializeIONodes = (
         type: "output",
         data: {
           label: input.inputType,
-          ...(isProcessFlow && {
-            consumption: input.inputConsumption,
-            unit: input.inputUnit
-          }),
+
+          consumption: input.inputConsumption,
+          unit: input.inputUnit,
+          dataSource: input.dataSource,
+
           toolbarPosition: Position.Left,
           isEmission: isProcessFlow ? 0 : 1
         },
@@ -294,10 +290,10 @@ const initializeIONodes = (
         data: {
           label: output.outputName,
           output: output.outputType,
-          ...(isProcessFlow && {
-            consumption: output.outputConsumption,
-            unit: output.outputUnit
-          }),
+
+          consumption: output.outputConsumption,
+          unit: output.outputUnit,
+
           toolbarPosition: Position.Right,
           isEmission: isProcessFlow ? 0 : 1
         },
@@ -384,6 +380,7 @@ const buildFlowChartData = (
         inputType: node.data?.label || "",
         inputConsumption: node.data?.consumption || "",
         inputUnit: node.data?.unit || "",
+        dataSource: node.data?.dataSource || "",
         XLocation: node.position.x,
         YLocation: node.position.y
       })),
@@ -425,7 +422,7 @@ const saveFlowChart = (
   id: string,
   flowChartList: any[],
   options: {
-    isProcessFlow?: boolean;
+    isProcessFlow?: boolean; // 是否是工艺流程界面
   } = {}
 ): void => {
   try {
@@ -449,11 +446,10 @@ const saveFlowChart = (
     // 更新 flowChartList
     updateFlowChartList(flowChartData, projectId, typeId, id, flowChartList);
 
-    // 只在 selfMadeEmission 界面保存到 localStorage
-    if (!options.isProcessFlow) {
-      const key = typeId === "0" ? `selfMadeEmission_${projectId}_${typeId}` : `selfMadeEmission_${projectId}_${typeId}_${id}`;
-      localStorage.setItem(key, JSON.stringify(flowChartData));
-    }
+    // 统一保存到 localStorage，使用新的 key
+    const flowChartKey = typeId === "0" ? `flowChartList_${projectId}_${typeId}` : `flowChartList_${projectId}_${typeId}_${id}`;
+
+    localStorage.setItem(flowChartKey, JSON.stringify(flowChartData));
 
     console.log("保存成功");
   } catch (error) {
