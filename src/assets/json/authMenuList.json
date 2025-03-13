@@ -440,6 +440,21 @@
               "component": "/lca/impact/allocation",
               "meta": {
                 "icon": "Menu",
+                "title": "分配方法选择",
+                "activeMenu": "/lca/impact",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/impact/allocationParams/:projectId",
+              "name": "allocationParams",
+              "component": "/lca/impact/allocationParams",
+              "meta": {
+                "icon": "Menu",
                 "title": "分配参数配置",
                 "activeMenu": "/lca/impact",
                 "isLink": "",

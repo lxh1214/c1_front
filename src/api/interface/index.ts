@@ -217,54 +217,71 @@ export namespace MPpair {
 
 // 分配数据模块
 export namespace Allocation {
-  // 总能耗数据结构
+  export interface AllocationRequest {
+    totalEnergy: TotalEnergy; // 总能耗
+    organizationLayer: OrganizationLayer;
+    productionLineLayer: ProductionLineLayer;
+    productLayer: ProductLayer;
+    equipmentLayer: EquipmentLayer;
+  }
+
   export interface TotalEnergy {
-    waterUsage: string; // 总用水量
-    gasUsage: string; // 总天然气量
-    oilUsage: string; // 总油量
-    electricityUsage: string; // 总电量
+    waterUsage?: string | null;
+    electricityUsage?: string | null;
+    gasUsage?: string | null;
+    oilUsage?: string | null;
   }
 
-  // 组织层数据结构
-  export interface OrganizationLevel {
-    directEnergy: string; // 直接能耗
-    indirectEnergy: string; // 间接能耗
+  export interface OrganizationLayer {
+    method: "预估能耗" | "专家意见" | null;
+    parameters: {
+      productionEnergy?: string | null;
+      officeEnergy?: string | null;
+      expertPercentage: number;
+    };
   }
 
-  // 产线层数据结构
-  export interface ProductionLineLevel {
-    lineName: string; // 产线名称
-    productQuantity: string; // 产品产量
-    totalProductQuantity: string; // 所有产品产量
+  export interface ProductionLineLayer {
+    method: "产品产量" | "专家意见" | null;
+    parameters: {
+      productQuantity?: string | null;
+      totalProductQuantity?: string | null;
+      expertPercentage: number;
+    };
   }
 
-  // 设备层数据结构
-  export interface EquipmentLevel {
-    equipmentName: string; // 设备名称
-    productionLine: string; // 所处产线
-    estimatedEnergy: string; // 设备预计能耗
-    totalEstimatedEnergy: string; // 所有设备预计能耗
+  export interface ProductLayer {
+    method: "产品产量" | "产品生产时长" | null; // 选择的分配方法
+    parameters: {
+      // 产量相关参数
+      productQuantity?: string | null; // 产品产量
+      totalProductQuantity?: string | null; // 所有产品产量
+      // 生产时长相关参数
+      productProcessingTime?: string | null; // 产品加工时长
+      totalProcessingTime?: string | null; // 产品总加工时长
+    };
   }
 
-  // 工艺层数据结构
-  export interface ProcessLevel {
-    processName: string; // 特征工艺
-    equipment: string; // 所属设备
-    processTime: string; // 特征工艺时长
-    totalProcessTime: string; // 所有特征工艺加工时长
-    processCount: string; // 特征工艺加工次数
-    totalProcessCount: string; // 所有特征工艺加工次数
+  // 修改设备层的数据结构
+  export interface EquipmentData {
+    equipmentName: string | null; // 设备名称
+    estimatedEnergy: string | null; // 设备预计能耗
+    totalEstimatedEnergy: string | null; // 所有设备预计能耗
+  }
+
+  export interface EquipmentLayer {
+    method: "预估能耗" | null; // 选择的分配方法
+    equipmentList: EquipmentData[]; // 设备列表
   }
 
   // 分配数据主结构
   export interface AllocationList {
     projectId: string; // 碳足迹项目ID
-    startLayerId: string; // 用户录入的起始层次ID (组织层、产线层、设备层、工艺层)
     totalEnergy: TotalEnergy; // 整体项目的总能耗
-    organizationLevel: OrganizationLevel[]; // 组织层数据
-    productionLineLevel: ProductionLineLevel[]; // 产线层数据
-    equipmentLevel: EquipmentLevel[]; // 设备层数据
-    processLevel: ProcessLevel[]; // 工艺层数据
+    organizationLayer: OrganizationLayer; // 组织层数据
+    productionLineLayer: ProductionLineLayer; // 产线层数据
+    productLayer: ProductLayer; // 产品层数据
+    equipmentLayer: EquipmentLayer; // 设备层数据
   }
 }
 
