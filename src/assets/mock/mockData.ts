@@ -1124,6 +1124,82 @@ export const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([
       { source: "19", target: "40" }, // 替换32→40
       { source: "19", target: "41" } // 替换33→41
     ]
+  },
+  // 主母线隔板
+  {
+    id: "10",
+    treeId: "T010",
+    treeType: "2", // 产品结构树类型，2为产品
+    node: ["-1", "32", "16"],
+    edge: [
+      { source: "-1", target: "32" },
+      { source: "-1", target: "16" } // 替换18→37
+    ]
+  },
+  // 传动条加强条
+  {
+    id: "11",
+    treeId: "T011",
+    treeType: "2", // 产品结构树类型，2为产品
+    node: ["-1", "32", "33"],
+    edge: [
+      { source: "-1", target: "32" },
+      { source: "-1", target: "33" } // 替换18→37
+    ]
+  },
+  // 五防底座
+  {
+    id: "12",
+    treeId: "T012",
+    treeType: "2", // 产品结构树类型，2为产品
+    node: ["-1", "32", "31"],
+    edge: [
+      { source: "-1", target: "32" },
+      { source: "-1", target: "31" } // 替换18→37
+    ]
+  },
+  // 五防盖板
+  {
+    id: "13",
+    treeId: "T013",
+    treeType: "2", // 产品结构树类型，2为产品
+    node: ["-1", "32"],
+    edge: [{ source: "-1", target: "32" }]
+  },
+  // 铁芯
+  {
+    id: "14",
+    treeId: "T014",
+    treeType: "2", // 产品结构树类型，2为产品
+    node: ["-1", "23"],
+    edge: [{ source: "-1", target: "23" }]
+  },
+  // 线圈
+  {
+    id: "15",
+    treeId: "T015",
+    treeType: "2", // 产品结构树类型，2为产品
+    node: ["-1", "25"],
+    edge: [{ source: "-1", target: "25" }]
+  },
+  // 引线
+  {
+    id: "16",
+    treeId: "T016",
+    treeType: "2", // 产品结构树类型，2为产品
+    node: ["-1", "24", "25"],
+    edge: [
+      { source: "-1", target: "24" },
+      { source: "-1", target: "25" }
+    ]
+  },
+  // 油箱
+  {
+    id: "17",
+    treeId: "T017",
+    treeType: "2", // 产品结构树类型，2为产品
+    node: ["-1", "26"],
+    edge: [{ source: "-1", target: "26" }]
   }
 ]);
 
@@ -1174,17 +1250,17 @@ export const projectList = ref<Partial<Project.ResProject>[]>([
 ]);
 
 export const materialList = ref<Partial<Material.ResMaterial>[]>([
-  {
-    id: "1",
-    materialId: "M001",
-    materialName: "不锈钢板",
-    materialType: 3, // 原材料
-    sourceType: 1, // 自制
-    processIds: ["5", "4", "3"], // 关联的工艺流程ID
-    createTime: "2023-12-01 10:00:00",
-    treeId: "3", // 关联的产品结构树 ID
-    owner: "admin"
-  },
+  // {
+  //   id: "1",
+  //   materialId: "M001",
+  //   materialName: "不锈钢板",
+  //   materialType: 3, // 原材料
+  //   sourceType: 1, // 自制
+  //   processIds: ["5", "4", "3"], // 关联的工艺流程ID
+  //   createTime: "2023-12-01 10:00:00",
+  //   treeId: "3", // 关联的产品结构树 ID
+  //   owner: "admin"
+  // },
   {
     id: "2",
     materialId: "M002",
@@ -1207,17 +1283,17 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     status: 2, // 关联的产品结构树 ID
     owner: "admin"
   },
-  {
-    id: "4",
-    materialId: "M004",
-    materialName: "铝合金框架",
-    materialType: 2, // 部件
-    sourceType: 1, // 自制
-    processIds: ["1", "2"],
-    createTime: "2023-12-04 15:00:00",
-    treeId: "2", // 关联的产品结构树 ID
-    owner: "admin"
-  },
+  // {
+  //   id: "4",
+  //   materialId: "M004",
+  //   materialName: "铝合金框架",
+  //   materialType: 2, // 部件
+  //   sourceType: 1, // 自制
+  //   processIds: ["1", "2"],
+  //   createTime: "2023-12-04 15:00:00",
+  //   treeId: "2", // 关联的产品结构树 ID
+  //   owner: "admin"
+  // },
   {
     id: "5",
     materialId: "M005",
@@ -1252,17 +1328,17 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     status: 1, // 关联的产品结构树 ID
     owner: "admin"
   },
-  {
-    id: "11",
-    materialId: "M011",
-    materialName: "钣金",
-    materialType: 3, // 原材料
-    sourceType: 1, // 自制
-    processIds: ["2", "5"],
-    createTime: "2023-12-10 11:30:00",
-    treeId: "7", // 关联的产品结构树 ID
-    owner: "admin"
-  },
+  // {
+  //   id: "11",
+  //   materialId: "M011",
+  //   materialName: "钣金",
+  //   materialType: 3, // 原材料
+  //   sourceType: 1, // 自制
+  //   processIds: ["2", "5"],
+  //   createTime: "2023-12-10 11:30:00",
+  //   treeId: "7", // 关联的产品结构树 ID
+  //   owner: "admin"
+  // },
   {
     id: "12",
     materialId: "M012",
@@ -1285,17 +1361,17 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     status: 3, // 关联的产品结构树 ID
     owner: "admin"
   },
-  {
-    id: "14",
-    materialId: "M014",
-    materialName: "钛合金",
-    materialType: 3, // 原材料
-    sourceType: 1, // 自制
-    processIds: ["4", "5", "6"],
-    createTime: "2023-12-13 16:00:00",
-    treeId: "8", // 关联的产品结构树 ID
-    owner: "admin"
-  },
+  // {
+  //   id: "14",
+  //   materialId: "M014",
+  //   materialName: "钛合金",
+  //   materialType: 3, // 原材料
+  //   sourceType: 1, // 自制
+  //   processIds: ["4", "5", "6"],
+  //   createTime: "2023-12-13 16:00:00",
+  //   treeId: "8", // 关联的产品结构树 ID
+  //   owner: "admin"
+  // },
   {
     id: "15",
     materialId: "M015",
@@ -1324,6 +1400,7 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialName: "主母线隔板",
     materialType: 2,
     sourceType: 1,
+    treeId: "10",
     processIds: ["3", "4"], // 激光、低压
     createTime: "2023-12-01 10:00:00"
   },
@@ -1343,6 +1420,7 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialName: "传动条加强条",
     materialType: 2,
     sourceType: 1,
+    treeId: "11",
     processIds: ["3", "1", "4"], // 激光、焊接、低压
     createTime: "2023-12-01 10:00:00"
   },
@@ -1362,6 +1440,7 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialName: "五防底座",
     materialType: 2,
     sourceType: 1,
+    treeId: "12",
     processIds: ["3", "5", "4"], // 激光、弯曲、低压
     createTime: "2023-12-01 10:00:00"
   },
@@ -1371,6 +1450,7 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialName: "五防盖板",
     materialType: 2,
     sourceType: 1,
+    treeId: "13",
     processIds: ["3", "5", "4"], // 激光、弯曲、低压
     createTime: "2023-12-01 10:00:00"
   },
@@ -1416,6 +1496,7 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialName: "铁芯",
     materialType: 2,
     sourceType: 1,
+    treeId: "14",
     processIds: ["10"],
     createTime: "2023-12-01 10:00:00"
   },
@@ -1425,6 +1506,7 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialName: "线圈",
     materialType: 2,
     sourceType: 1,
+    treeId: "15",
     processIds: ["11"],
     createTime: "2023-12-01 10:00:00"
   },
@@ -1434,6 +1516,7 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialName: "引线",
     materialType: 2,
     sourceType: 1,
+    treeId: "16",
     processIds: ["12"],
     createTime: "2023-12-01 10:00:00"
   },
@@ -1443,6 +1526,7 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     materialName: "油箱",
     materialType: 2,
     sourceType: 1,
+    treeId: "17",
     processIds: ["9"],
     createTime: "2023-12-01 10:00:00"
   },

@@ -104,7 +104,7 @@ const handleSubmit = () => {
           id: newId,
           treeId: treeId,
           treeType: "2",
-          node: [{ index: "-1", position: { x: 100, y: 100 } }],
+          node: ["-1"],
           edge: []
         });
         drawerProps.value.row.treeId = newId;

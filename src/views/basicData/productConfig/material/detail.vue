@@ -103,7 +103,8 @@ import { Background } from "@vue-flow/background";
 import { processList, equipmentList } from "@/assets/mock/mockData";
 import { getMaterialListData, setMaterialListData } from "@/utils/localStorageHandler";
 import { computed } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useTabsStore } from "@/stores/modules/tabs";
+import { useRoute } from "vue-router";
 import toolBarNode from "@/views/proTable/components/toolBarNode.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { CirclePlus, Document, Search } from "@element-plus/icons-vue";
@@ -116,18 +117,24 @@ const nodes = ref<Node[]>([]);
 const edges = ref<Edge[]>([]);
 const search = ref("");
 const showInitialNodeButton = computed(() => nodes.value.length === 0);
-const router = useRouter();
+const tabStore = useTabsStore();
 //test
 const filterTableData = computed(() =>
   processList.value.filter(
     data => !search.value || (data.processName && data.processName.toLowerCase().includes(search.value.toLowerCase()))
   )
 );
+/**返回主界面 */
 const back = () => {
-  router.push({
-    path: "/basicData/productConfig/material"
-  });
+  // 判断该标签页是否固定
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
 };
+// const back = () => {
+//   router.push({
+//     path: "/basicData/productConfig/material"
+//   });
+// };
 // 获取对应产品信息
 const material = computed(() => materialList.value.find(item => item.id === materialId));
 const materialName = computed(() => material.value?.materialName || "未知产品");

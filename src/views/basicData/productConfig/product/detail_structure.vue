@@ -762,6 +762,28 @@ const initializeNodesAndEdges = () => {
     });
     return;
   }
+  // 处理特殊情况：只有根节点，没有边
+  if (!tree.value.edge || tree.value.edge.length === 0) {
+    // 创建单独的根节点
+    nodes.value = [
+      {
+        id: "1",
+        position: { x: 0, y: 0 },
+        data: {
+          selected: false,
+          materialID: "-1",
+          label: rootname.value,
+          rootid: product.value?.id
+        },
+        style: {
+          background: "#fff"
+        },
+        type: "productNode_outBuy"
+      }
+    ];
+    edges.value = []; // 边为空数组
+    return; // 提前返回，不执行后续逻辑
+  }
   const result = assignNodeIndices(tree.value.edge);
   indexToNodeMap.value = result.indexToNodeMap;
   indexedEdges.value = result.indexedEdges;
