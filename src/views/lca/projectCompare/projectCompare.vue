@@ -34,6 +34,16 @@
         <p>{{ pcfComparisonText }}</p>
       </div>
     </div>
+    <!-- 工艺PCF对比分析部分 -->
+    <div class="table-container" style="margin-top: 20px">
+      <div class="table-header">
+        <span class="table-title">工艺PCF对比分析</span>
+      </div>
+      <div ref="echarts3Ref" class="echarts"></div>
+      <div class="description-container" style="margin-top: 20px">
+        <p>{{ processComparisonText }}</p>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -50,6 +60,7 @@ import { materialList, supplierList } from "@/assets/mock/mockData";
 const route = useRoute();
 const echarts1Ref = ref<HTMLElement>();
 const echarts2Ref = ref<HTMLElement>(); // 新增PCF图表的引用
+const echarts3Ref = ref<HTMLElement>(); // 新增工艺PCF图表的引用
 /**实际使用的项目列表 */
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
 const projectId1 = computed(() => route.query.projectId1 as string);
@@ -558,6 +569,193 @@ const projectInfoData = computed(() => {
   ];
 });
 
+// 获取项目工艺PCF数据的通用函数
+function getProjectProcessData(projectId: string) {
+  const key = `processData_${projectId}`;
+  const savedData = localStorage.getItem(key);
+
+  if (!savedData) {
+    console.error(`项目 ${projectId} 的工艺PCF数据未找到`);
+    return [];
+  }
+
+  try {
+    const processData = JSON.parse(savedData);
+
+    if (Array.isArray(processData)) {
+      // 合并相同name的项，value相加
+      const processMap = new Map();
+
+      processData.forEach(item => {
+        const name = item.name || "未知工艺";
+        const value = parseFloat(item.value) || 0;
+
+        if (processMap.has(name)) {
+          processMap.set(name, processMap.get(name) + value);
+        } else {
+          processMap.set(name, value);
+        }
+      });
+
+      return Array.from(processMap).map(([name, value]) => ({ name, value }));
+    }
+
+    return [];
+  } catch (error) {
+    console.error(`处理项目 ${projectId} 的工艺PCF数据出错:`, error);
+    return [];
+  }
+}
+
+// 创建项目1的工艺PCF数据计算属性
+const processData1 = computed(() => {
+  return getProjectProcessData(projectId1.value);
+});
+
+// 创建项目2的工艺PCF数据计算属性
+const processData2 = computed(() => {
+  return getProjectProcessData(projectId2.value);
+});
+
+// 获取所有唯一的工艺名称
+const allProcessNames = computed(() => {
+  const allNames = new Set();
+  processData1.value.forEach(item => allNames.add(item.name));
+  processData2.value.forEach(item => allNames.add(item.name));
+  return Array.from(allNames) as string[];
+});
+
+// 找出项目1中PCF值最高的工艺
+const highProcessPCF1 = computed(() => {
+  if (!processData1.value || processData1.value.length === 0) {
+    return { name: "未知", value: 0 };
+  }
+  return processData1.value.reduce((max, current) => (current.value > max.value ? current : max), processData1.value[0]);
+});
+
+// 找出项目2中PCF值最高的工艺
+const highProcessPCF2 = computed(() => {
+  if (!processData2.value || processData2.value.length === 0) {
+    return { name: "未知", value: 0 };
+  }
+  return processData2.value.reduce((max, current) => (current.value > max.value ? current : max), processData2.value[0]);
+});
+
+// 生成工艺PCF对比文本
+const processComparisonText = computed(() => {
+  const highProcess1 = highProcessPCF1.value;
+  const highProcess2 = highProcessPCF2.value;
+  return `在两个项目的工艺PCF对比中，项目1的${highProcess1.name}PCF值为${highProcess1.value.toFixed(2)}kgCO₂eq，项目2的${
+    highProcess2.name
+  }PCF值为${highProcess2.value.toFixed(2)}kgCO₂eq。`;
+});
+
+// 初始化工艺PCF对比分析图表
+const initChart_ProcessComparison = () => {
+  if (!echarts3Ref.value) return;
+  const myChart = echarts.init(echarts3Ref.value);
+
+  // 构建项目1的数据
+  const project1Data = allProcessNames.value.map(processName => {
+    const item = processData1.value.find(d => d.name === processName);
+    return item ? parseFloat(item.value.toFixed(2)) : 0;
+  });
+
+  // 构建项目2的数据
+  const project2Data = allProcessNames.value.map(processName => {
+    const item = processData2.value.find(d => d.name === processName);
+    return item ? parseFloat(item.value.toFixed(2)) : 0;
+  });
+
+  // 获取项目名称
+  const project1Name = "项目1";
+  const project2Name = "项目2";
+
+  const option = {
+    tooltip: {
+      trigger: "axis",
+      axisPointer: {
+        type: "shadow"
+      },
+      formatter: function (params) {
+        return (
+          params[0].name +
+          "<br/>" +
+          params[0].seriesName +
+          ": " +
+          params[0].value.toFixed(2) +
+          " kgCO2eq<br/>" +
+          params[1].seriesName +
+          ": " +
+          params[1].value.toFixed(2) +
+          " kgCO2eq"
+        );
+      }
+    },
+    legend: {
+      data: [project1Name, project2Name]
+    },
+    grid: {
+      left: "3%",
+      right: "10%",
+      bottom: "15%",
+      containLabel: true
+    },
+    xAxis: {
+      type: "category",
+      data: allProcessNames.value,
+      axisLabel: {
+        interval: 0,
+        rotate: 45,
+        fontSize: 12
+      }
+    },
+    yAxis: {
+      type: "value",
+      name: "kgCO2eq",
+      nameLocation: "middle",
+      nameGap: 40
+    },
+    series: [
+      {
+        name: project1Name,
+        type: "bar",
+        barWidth: "30%",
+        data: project1Data,
+        itemStyle: {
+          color: "#6B9DFE",
+          borderRadius: [8, 8, 0, 0]
+        },
+        label: {
+          show: true,
+          position: "top",
+          formatter: function (params) {
+            return params.value.toFixed(2) + " kgCO2eq";
+          }
+        }
+      },
+      {
+        name: project2Name,
+        type: "bar",
+        barWidth: "30%",
+        data: project2Data,
+        itemStyle: {
+          color: "#4ECB73",
+          borderRadius: [8, 8, 0, 0]
+        },
+        label: {
+          show: true,
+          position: "top",
+          formatter: function (params) {
+            return params.value.toFixed(2) + " kgCO2eq";
+          }
+        }
+      }
+    ]
+  };
+  useEcharts(myChart, option);
+};
+
 // 挂载函数
 onMounted(async () => {
   // 初始化项目
@@ -566,6 +764,7 @@ onMounted(async () => {
   console.log(111);
   initChart_ADConsumption();
   initChart_PCFComparison();
+  initChart_ProcessComparison();
 });
 
 // 监听 fetchedProjectList 的变化并更新图表
@@ -575,6 +774,7 @@ watch(
     if (newVal.length > 0) {
       initChart_ADConsumption();
       initChart_PCFComparison();
+      initChart_ProcessComparison();
     }
   },
   { immediate: true }
@@ -592,6 +792,13 @@ watch(
   [() => pcfData1.value, () => pcfData2.value],
   () => {
     initChart_PCFComparison();
+  },
+  { deep: true }
+);
+watch(
+  [() => processData1.value, () => processData2.value],
+  () => {
+    initChart_ProcessComparison();
   },
   { deep: true }
 );

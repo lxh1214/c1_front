@@ -179,9 +179,9 @@ const goToPreviousStep = () => {
   router.push(`/lca/impact/index/${route.params.projectId}`);
 };
 
-// 下一步（如果有的话）
+// 下一步
 const goToNextStep = () => {
-  // ... 其他逻辑 ...
+  router.push(`/lca/interpretation/${route.params.projectId}`);
 };
 
 // 添加一个保存工艺碳足迹数据到本地存储的方法

@@ -2388,7 +2388,7 @@ export const processCarbonEmissions = ref<Partial<FlowChart.ResFlowChart>[]>([{}
 // 自制碳排放源分析数据
 export const selfMadeEmissionList = ref<Partial<SelfMadeEmission.ResSelfMadeEmission>[]>([]);
 
-// 装配流程数据
+/**用于存储产品装配过程的数据 */
 export const assemblyProcessList = ref<Partial<AssemblyProcess.ResAssemblyProcess>[]>([
   {
     id: "1",
@@ -2398,6 +2398,11 @@ export const assemblyProcessList = ref<Partial<AssemblyProcess.ResAssemblyProces
   {
     id: "2",
     productId: "19", // 新产品ID
+    processIds: ["1", "2", "3"]
+  },
+  {
+    id: "2",
+    productId: "8", // 新产品ID
     processIds: ["1", "2", "3"]
   }
 ]);
