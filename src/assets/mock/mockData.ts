@@ -1592,164 +1592,118 @@ export const PCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([
   // { id: "2", startUser: "admin", endUser: "user", projectId: "1", MPpairId: "2", requestTime: "2022-01-01" }
 ]);
 
+// 分配数据列表
 export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
-  // 从组织层开始录入
   {
     projectId: "1",
-    startLayerId: "4", // 组织层
-    objectId: "1",
-    objectType: "2", //产品
-    processName: "焊接",
     totalEnergy: {
-      waterUsage: "10000",
-      gasUsage: "5000",
-      oilUsage: "2000",
-      electricityUsage: "300000"
+      waterUsage: "1000",
+      electricityUsage: "5000",
+      gasUsage: "2000",
+      oilUsage: "500"
     },
-    organizationLevel: [
-      {
-        directEnergy: "150000",
-        indirectEnergy: "50000"
+    organizationLayer: {
+      method: "预估能耗",
+      parameters: {
+        productionEnergy: "4000",
+        officeEnergy: "1000",
+        expertPercentage: 60
       }
-    ],
-    productionLineLevel: [
-      {
-        lineName: "产线1",
-        productQuantity: "1000",
-        totalProductQuantity: "10000"
-      },
-      {
-        lineName: "产线2",
-        productQuantity: "500",
-        totalProductQuantity: "7000"
+    },
+    productionLineLayer: {
+      method: "产品产量",
+      parameters: {
+        productQuantity: "100",
+        totalProductQuantity: "500",
+        expertPercentage: 80
       }
-    ],
-    equipmentLevel: [
-      {
-        equipmentName: "焊接设备1",
-        productionLine: "产线1",
-        estimatedEnergy: "20000",
-        totalEstimatedEnergy: "100000"
+    },
+    productLayer: {
+      method: "产品产量",
+      parameters: {
+        productQuantity: "100",
+        totalProductQuantity: "500",
+        productProcessingTime: "10", // 不使用生产时长时为 null
+        totalProcessingTime: "100"
       }
-    ],
-    processLevel: [
-      {
-        processName: "焊接",
-        equipment: "焊接设备1",
-        processTime: "1.5",
-        totalProcessTime: "15",
-        processCount: "100",
-        totalProcessCount: "1000"
-      }
-    ]
+    },
+    equipmentLayer: {
+      method: "预估能耗",
+      equipmentList: [
+        {
+          equipmentName: "激光切割机",
+          estimatedEnergy: "1000",
+          totalEstimatedEnergy: "3000"
+        },
+        {
+          equipmentName: "焊接机",
+          estimatedEnergy: "1000",
+          totalEstimatedEnergy: "3000"
+        },
+        {
+          equipmentName: "数控机床",
+          estimatedEnergy: "1000",
+          totalEstimatedEnergy: "3000"
+        },
+        {
+          equipmentName: "涂装设备",
+          estimatedEnergy: "1000",
+          totalEstimatedEnergy: "3000"
+        },
+        {
+          equipmentName: "冲孔机",
+          estimatedEnergy: "1000",
+          totalEstimatedEnergy: "3000"
+        }
+      ]
+    }
   },
-  // 从产线层开始录入
   {
-    projectId: "1",
-    startLayerId: "3", // 产线层
-    objectId: "1",
-    objectType: "1", //物料
+    projectId: "2",
     totalEnergy: {
-      waterUsage: "15000",
-      gasUsage: "7000",
-      oilUsage: "3000",
-      electricityUsage: "500000"
+      waterUsage: "800",
+      electricityUsage: "4000",
+      gasUsage: "1500",
+      oilUsage: "300"
     },
-    productionLineLevel: [
-      {
-        lineName: "产线A",
-        productQuantity: "2000",
-        totalProductQuantity: "15000"
-      },
-      {
-        lineName: "产线B",
-        productQuantity: "1000",
-        totalProductQuantity: "7000"
-      },
-      {
-        lineName: "产线C",
-        productQuantity: "2000",
-        totalProductQuantity: "15000"
+    organizationLayer: {
+      method: "专家意见",
+      parameters: {
+        productionEnergy: null,
+        officeEnergy: null,
+        expertPercentage: 50
       }
-    ],
-    equipmentLevel: [
-      {
-        equipmentName: "组装设备Atest",
-        productionLine: "产线A",
-        estimatedEnergy: "25000",
-        totalEstimatedEnergy: "150000"
-      },
-      {
-        equipmentName: "组装设备Btest",
-        productionLine: "产线B",
-        estimatedEnergy: "25000",
-        totalEstimatedEnergy: "150000"
-      }
-    ],
-    processLevel: [
-      {
-        processName: "组装",
-        equipment: "组装设备A",
-        processTime: "3",
-        totalProcessTime: "30",
-        processCount: "150",
-        totalProcessCount: "1500"
-      }
-    ]
-  },
-  // 从设备层开始录入
-  {
-    projectId: "CF003",
-    startLayerId: "2", // 设备层
-    objectId: "OBJ003",
-    totalEnergy: {
-      waterUsage: "12000",
-      gasUsage: "6000",
-      oilUsage: "2500",
-      electricityUsage: "400000"
     },
-    equipmentLevel: [
-      {
-        equipmentName: "喷涂设备B",
-        productionLine: "产线B",
-        estimatedEnergy: "20000",
-        totalEstimatedEnergy: "120000"
+    productionLineLayer: {
+      method: "专家意见",
+      parameters: {
+        productQuantity: null,
+        totalProductQuantity: null,
+        expertPercentage: 45
       }
-    ],
-    processLevel: [
-      {
-        processName: "喷涂",
-        equipment: "喷涂设备B",
-        processTime: "2.5",
-        totalProcessTime: "25",
-        processCount: "200",
-        totalProcessCount: "2000"
-      }
-    ]
-  },
-  // 从工艺层开始录入
-  {
-    projectId: "CF004",
-    startLayerId: "1", // 工艺层
-    objectId: "OBJ004",
-    totalEnergy: {
-      waterUsage: "13000",
-      gasUsage: "8000",
-      oilUsage: "3500",
-      electricityUsage: "450000"
     },
-    processLevel: [
-      {
-        processName: "打磨",
-        equipment: "打磨设备C",
-        processTime: "3.5",
-        totalProcessTime: "35",
-        processCount: "250",
-        totalProcessCount: "2500"
+    productLayer: {
+      method: "产品生产时长",
+      parameters: {
+        productQuantity: null,
+        totalProductQuantity: null,
+        productProcessingTime: "15", // 产品加工时长
+        totalProcessingTime: "80" // 产品总加工时长
       }
-    ]
+    },
+    equipmentLayer: {
+      method: "预估能耗",
+      equipmentList: [
+        {
+          equipmentName: "焊接机",
+          estimatedEnergy: "500",
+          totalEstimatedEnergy: "2000"
+        }
+      ]
+    }
   }
 ]);
+
 // 能耗分配响应
 export const energyAllocationResponse = ref<EnergyAllocation.EnergyAllocationResponse[]>([
   {

@@ -47,7 +47,6 @@
     <div class="table-container" style="margin-top: 20px">
       <div class="table-header">
         <span class="table-title">生产制造碳排放源分析</span>
-        <div class="header-buttons"></div>
       </div>
       <el-table :data="selfEmissionList" style="width: 100%" :key="tableKey" border>
         <!-- 单元过程 -->
