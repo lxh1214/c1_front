@@ -25,13 +25,14 @@
 </template>
 
 <script setup lang="tsx" name="useProTable">
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import { Material } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
-import { materialList, supplierList } from "@/assets/mock/mockData";
+import { supplierList } from "@/assets/mock/mockData";
+import { getMaterialListData, setMaterialListData } from "@/utils/localStorageHandler";
 import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialP from "@/views/proTable/components/MaterialP.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
@@ -40,10 +41,21 @@ import { useRouter, useRoute } from "vue-router";
 import { getPurchased, purchasedList } from "@/utils/materialUtils";
 import { useTabsStore } from "@/stores/modules/tabs";
 
+// 添加材料列表引用
+const materialList = ref<Partial<Material.ResMaterial>[]>([]);
 const router = useRouter();
 const route = useRoute();
 const tabStore = useTabsStore();
 const filterResult = ref({ state: "2" });
+
+// 添加组件加载时的初始化
+onMounted(() => {
+  // 从localStorage获取数据
+  materialList.value = getMaterialListData();
+  // 更新外购材料列表
+  purchasedList.value = getPurchased(materialList.value);
+});
+
 const changeFilter = (val: typeof filterResult.value) => {
   filterResult.value = val;
   if (val.state === "1") {
@@ -135,6 +147,8 @@ const deleteAccount = async (params: Material.ResMaterial) => {
         // 删除指定的行
         materialList.value.splice(index, 1);
         purchasedList.value = getPurchased(materialList.value);
+        // 保存回 localStorage 并更新原始数据
+        setMaterialListData(materialList.value);
         ElMessage({
           type: "success",
           message: "删除物料成功!"
@@ -162,6 +176,8 @@ const batchDelete = async (ids: string[]) => {
         }
       });
       purchasedList.value = getPurchased(materialList.value);
+      // 保存回 localStorage 并更新原始数据
+      setMaterialListData(materialList.value);
       ElMessage({
         type: "success",
         message: "批量删除物料成功!"

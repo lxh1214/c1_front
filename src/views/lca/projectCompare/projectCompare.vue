@@ -52,10 +52,10 @@ import { ref, onMounted, computed, watch, nextTick } from "vue";
 import * as echarts from "echarts";
 import { useEcharts } from "@/hooks/useEcharts";
 import { Project } from "@/api/interface";
-import { getProjectData } from "@/utils/localStorageHandler";
+import { getProjectData, getMaterialListData } from "@/utils/localStorageHandler";
 import { useRoute } from "vue-router";
 import { factorType } from "@/utils/serviceDict";
-import { materialList, supplierList } from "@/assets/mock/mockData";
+import { supplierList } from "@/assets/mock/mockData";
 
 const route = useRoute();
 const echarts1Ref = ref<HTMLElement>();
@@ -65,6 +65,8 @@ const echarts3Ref = ref<HTMLElement>(); // 新增工艺PCF图表的引用
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
 const projectId1 = computed(() => route.query.projectId1 as string);
 const projectId2 = computed(() => route.query.projectId2 as string);
+// 添加 materialList 本地引用
+const materialList = ref(getMaterialListData());
 
 // 获取排放源标签
 const getEmissionSourceLabel = (type: number) => {

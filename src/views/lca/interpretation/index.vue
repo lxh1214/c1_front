@@ -79,9 +79,8 @@
 import { ref, onMounted, computed, watch, nextTick } from "vue";
 import * as echarts from "echarts";
 import { useEcharts } from "@/hooks/useEcharts";
-import { materialList } from "@/assets/mock/mockData";
 import { Project } from "@/api/interface";
-import { getProjectData } from "@/utils/localStorageHandler";
+import { getProjectData, getMaterialListData } from "@/utils/localStorageHandler";
 import { useRoute } from "vue-router";
 import { factorType } from "@/utils/serviceDict";
 
@@ -94,6 +93,7 @@ const echarts4Ref = ref<HTMLElement>();
 /**实际使用的项目列表 */
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
 const project = computed(() => fetchedProjectList.value.find(item => item.id === projectId));
+const materialList = ref(getMaterialListData());
 
 // 添加获取项目基本信息的计算属性
 const purposeScopeData = computed(() => {

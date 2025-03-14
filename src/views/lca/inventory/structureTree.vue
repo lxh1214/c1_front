@@ -72,8 +72,8 @@
 import { onMounted, ref } from "vue";
 import { VueFlow, type Node, type Edge, MarkerType } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
-import { Product, ProductTree, Project, PCFrequest } from "@/api/interface";
-import { materialList, MPpairList } from "@/assets/mock/mockData";
+import { Product, ProductTree, Project, PCFrequest, Material } from "@/api/interface";
+import { MPpairList } from "@/assets/mock/mockData";
 import { computed } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import productNode_homeMade from "./components/productNode_homeMade.vue";
@@ -89,7 +89,8 @@ import {
   getProjectData,
   setProjectData,
   getPCFrequestListData,
-  setPCFrequestListData
+  setPCFrequestListData,
+  getMaterialListData
 } from "@/utils/localStorageHandler";
 interface Memo {
   name: string;
@@ -97,6 +98,7 @@ interface Memo {
   button: string;
   materialId: string;
 }
+const materialList = ref<Partial<Material.ResMaterial>[]>([]);
 const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
 const router = useRouter();
 const route = useRoute();
@@ -141,6 +143,7 @@ onMounted(() => {
   fetchedProductTree.value = getProductTreeData();
   fetchedProjectList.value = getProjectData();
   fetchedPCFrequestList.value = getPCFrequestListData();
+  materialList.value = getMaterialListData();
   initializeNodesAndEdges();
   initializeLeft();
 });

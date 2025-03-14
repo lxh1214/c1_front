@@ -196,11 +196,14 @@ import { ElMessage, FormInstance } from "element-plus";
 import { Edit, Document, Connection, Share, Platform } from "@element-plus/icons-vue";
 import { IOUnitType, factorType, outputType } from "@/utils/serviceDict";
 // import { materialList, processList, flowChartList, processNodeList, energyAllocationResponse } from "@/assets/mock/mockData";
-import { materialList, processList, flowChartList, processNodeList, assemblyProcessList } from "@/assets/mock/mockData";
+import { processList, flowChartList, processNodeList, assemblyProcessList } from "@/assets/mock/mockData";
 import { useRoute, useRouter } from "vue-router";
 // import AllocationWindow from "./components/allocationWindow.vue";
 // import axios from "axios";
 import { initializeFlowChart, initializeIONodes, saveFlowChart } from "@/utils/flowPositionHandler";
+import { getMaterialListData } from "@/utils/localStorageHandler";
+// 添加本地 materialList 引用
+const materialList = ref(getMaterialListData());
 const formLabelWidth = "80px";
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
 const nodes = ref<Node[]>([]);

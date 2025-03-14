@@ -18,14 +18,20 @@
 
 <script setup lang="ts" name="useProTable">
 import { ref, computed, onMounted } from "vue";
-import { PCFrequest, Project } from "@/api/interface";
+import { PCFrequest, Project, Material } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { Close, Check } from "@element-plus/icons-vue";
-import { productList, MPpairList, materialList, userList, supplierList } from "@/assets/mock/mockData";
+import { productList, MPpairList, userList, supplierList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
-import { getPCFrequestListData, setPCFrequestListData, getProjectData, setProjectData } from "@/utils/localStorageHandler";
+import {
+  getPCFrequestListData,
+  setPCFrequestListData,
+  getProjectData,
+  setProjectData,
+  getMaterialListData
+} from "@/utils/localStorageHandler";
 import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
 import DialogComponent from "./components/DialogComponent.vue"; // 根据你的目录结构调整
 const PCFinputRef = ref<InstanceType<typeof DialogComponent> | null>(null);
@@ -33,10 +39,12 @@ const userName = ref("");
 const proTable = ref<ProTableInstance>();
 const fetchedPCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([]);
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
+const materialList = ref<Partial<Material.ResMaterial>[]>([]);
 onMounted(() => {
   // 初始化登录者信息
   fetchedPCFrequestList.value = getPCFrequestListData();
   fetchedProjectList.value = getProjectData();
+  materialList.value = getMaterialListData(); // 从本地存储加载材料列表
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
   if (userInfo.userName) {
     userName.value = userInfo.userName;

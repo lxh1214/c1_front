@@ -133,12 +133,11 @@
 <script setup lang="ts" name="DataResults">
 import { ref, onMounted, computed, watch, onBeforeUnmount } from "vue";
 import * as echarts from "echarts";
-import { materialList } from "@/assets/mock/mockData";
+import { getProjectData, getMaterialListData } from "@/utils/localStorageHandler";
 import { factorType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import { Project } from "@/api/interface";
-import { getProjectData } from "@/utils/localStorageHandler";
-
+const materialList = ref(getMaterialListData());
 const route = useRoute();
 const router = useRouter();
 const processData = ref<any[]>([]);

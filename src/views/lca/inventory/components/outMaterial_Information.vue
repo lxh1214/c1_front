@@ -33,7 +33,9 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
-import { materialList } from "@/assets/mock/mockData";
+import { getMaterialListData } from "@/utils/localStorageHandler";
+// 创建本地 materialList 引用并初始化
+const materialList = ref(getMaterialListData());
 
 const dialogVisible = ref(false);
 const isInputMode = ref(false);

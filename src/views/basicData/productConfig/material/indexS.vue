@@ -27,15 +27,16 @@
 </template>
 
 <script setup lang="tsx" name="useProTable">
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import { Material } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, View, Setting } from "@element-plus/icons-vue";
-import { materialList, MPpairList } from "@/assets/mock/mockData";
+import { MPpairList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialS from "@/views/proTable/components/MaterialS.vue";
+import { getMaterialListData, setMaterialListData } from "@/utils/localStorageHandler";
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import { materialType } from "@/utils/serviceDict";
 import { useRouter, useRoute } from "vue-router";
@@ -46,6 +47,16 @@ const router = useRouter();
 const route = useRoute();
 const tabStore = useTabsStore();
 const filterResult = ref({ state: "1" });
+const materialList = ref<Partial<Material.ResMaterial>[]>([]);
+
+// 在组件挂载时初始化数据
+onMounted(() => {
+  // 从localStorage获取材料列表
+  materialList.value = getMaterialListData();
+  // 更新自制材料列表
+  selfMadeList.value = getSelfMade(materialList.value);
+});
+
 const changeFilter = (val: typeof filterResult.value) => {
   filterResult.value = val;
   if (val.state === "2") {
@@ -134,6 +145,7 @@ const deleteAccount = async (params: Material.ResMaterial) => {
         // 删除指定的行
         materialList.value.splice(index, 1);
         selfMadeList.value = getSelfMade(materialList.value);
+        setMaterialListData(materialList.value);
         ElMessage({
           type: "success",
           message: "删除物料成功!"
@@ -161,6 +173,7 @@ const batchDelete = async (ids: string[]) => {
         }
       });
       selfMadeList.value = getSelfMade(materialList.value);
+      setMaterialListData(materialList.value);
       ElMessage({
         type: "success",
         message: "批量删除物料成功!"

@@ -56,9 +56,10 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
-import { materialList } from "@/assets/mock/mockData";
+import { getMaterialListData } from "@/utils/localStorageHandler";
 import { ElMessage } from "element-plus";
 
+const materialList = ref(getMaterialListData());
 const dialogVisible = ref(false);
 const isInputMode = ref(false);
 /**树中已经出现过的叶子 */

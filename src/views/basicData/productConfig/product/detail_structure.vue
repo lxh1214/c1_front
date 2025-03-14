@@ -116,7 +116,6 @@ import { onMounted, ref } from "vue";
 import { VueFlow, type Node, type Edge, MarkerType } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
 import { Product, ProductTree } from "@/api/interface";
-import { materialList } from "@/assets/mock/mockData";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
@@ -127,7 +126,7 @@ import Structure_Input from "./components/structure_Input.vue";
 import Structure_Information from "./components/structure_Information.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { CirclePlus, Document } from "@element-plus/icons-vue";
-import { getProductListData, getProductTreeData, setProductTreeData } from "@/utils/localStorageHandler";
+import { getProductListData, getProductTreeData, setProductTreeData, getMaterialListData } from "@/utils/localStorageHandler";
 import EdgeWithButton from "./components/EdgeWithButton.vue";
 const route = useRoute();
 /**当前分析的产品id */
@@ -140,6 +139,8 @@ const product = computed(() => fetchedProductList.value.find(item => item.id ===
 const fetchedproductTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([]);
 /**产品结构树 */
 const tree = computed(() => fetchedproductTree.value.find(item => item.id === product.value?.treeId));
+// 添加materialList本地引用，从localStorage初始化
+const materialList = ref(getMaterialListData());
 // type TreeType = typeof tree;
 /**产品名称 */
 const rootname = computed(() => product.value?.productName);

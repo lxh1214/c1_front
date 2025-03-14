@@ -39,9 +39,16 @@
 import { ref } from "vue";
 import { ElMessage, FormInstance, FormRules } from "element-plus";
 import { Material } from "@/api/interface";
-import { materialList, supplierList } from "@/assets/mock/mockData";
+// 修改这行引用，删除materialList的导入
+// import { materialList, supplierList } from "@/assets/mock/mockData";
+import { supplierList } from "@/assets/mock/mockData";
+// 添加这行引用
+import { getMaterialListData, setMaterialListData } from "@/utils/localStorageHandler";
 import { materialType } from "@/utils/serviceDict";
 import { getPurchased, purchasedList } from "@/utils/materialUtils";
+
+// 添加这行，从localStorage获取材料列表
+const materialList = ref(getMaterialListData());
 
 const rules: FormRules = {
   materialId: [{ required: true, message: "请输入物料编号", trigger: "blur" }],
@@ -94,6 +101,8 @@ const handleSubmit = () => {
         drawerProps.value.row.sourceType = 2;
         materialList.value.push({ ...drawerProps.value.row }); //添加到物料表
         purchasedList.value = getPurchased(materialList.value); //筛选出外购
+        // 添加这行保存数据到localStorage
+        setMaterialListData(materialList.value);
       }
       //静态数组编辑数据
       else if (drawerProps.value.title === "编辑") {
@@ -101,6 +110,8 @@ const handleSubmit = () => {
         if (index !== -1) {
           materialList.value[index] = { ...drawerProps.value.row }; // 更新对应数据
           purchasedList.value = getPurchased(materialList.value);
+          // 添加这行保存数据到localStorage
+          setMaterialListData(materialList.value);
         } else {
           console.error("未找到要编辑的数据");
         }

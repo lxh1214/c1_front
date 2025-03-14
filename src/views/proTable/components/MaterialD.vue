@@ -34,10 +34,11 @@
 import { ref } from "vue";
 import { ElMessage, FormInstance, FormRules } from "element-plus";
 import { Material } from "@/api/interface";
-import { materialList } from "@/assets/mock/mockData";
+import { getMaterialListData, setMaterialListData } from "@/utils/localStorageHandler";
 import { materialType } from "@/utils/serviceDict";
 import { getSelfMade, selfMadeList } from "@/utils/materialUtils";
-
+// 添加本地materialList引用
+const materialList = ref(getMaterialListData());
 const rules: FormRules = {
   materialId: [{ required: true, message: "请输入物料编号", trigger: "blur" }],
   materialName: [{ required: true, message: "请输入物料名称", trigger: "blur" }],
@@ -88,6 +89,8 @@ const handleSubmit = () => {
         drawerProps.value.row.sourceType = 1;
         materialList.value.push({ ...drawerProps.value.row }); //添加到物料表
         selfMadeList.value = getSelfMade(materialList.value); //筛选出自制自制
+        // 添加这行来保存数据
+        setMaterialListData(materialList.value);
       }
       //静态数组编辑数据
       else if (drawerProps.value.title === "编辑") {
@@ -95,6 +98,8 @@ const handleSubmit = () => {
         if (index !== -1) {
           materialList.value[index] = { ...drawerProps.value.row }; // 更新对应数据
           selfMadeList.value = getSelfMade(materialList.value);
+          // 添加这行来保存数据
+          setMaterialListData(materialList.value);
         } else {
           console.error("未找到要编辑的数据");
         }

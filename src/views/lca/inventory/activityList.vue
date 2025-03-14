@@ -89,12 +89,14 @@
 import { ref, onMounted, nextTick, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { EditPen } from "@element-plus/icons-vue";
-import { purposeScopeList, productList, productTree, materialList, selfMadeEmissionList } from "@/assets/mock/mockData";
+import { purposeScopeList, productList, productTree, selfMadeEmissionList } from "@/assets/mock/mockData";
 import { SelfMadeEmission } from "@/api/interface";
+import { getMaterialListData } from "@/utils/localStorageHandler";
 // import axios from "axios";
 // import { ElMessage } from "element-plus";
 // import { FlowChart } from "@/api/interface";
 // import { ElMessage, ElMessageBox } from "element-plus";
+const materialList = ref(getMaterialListData());
 const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
 const router = useRouter();
 const route = useRoute();

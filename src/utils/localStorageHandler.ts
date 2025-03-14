@@ -1,5 +1,5 @@
-import { productList, projectList, productTree, PCFrequestList } from "@/assets/mock/mockData";
-import { Product, ProductTree, Project, PCFrequest } from "@/api/interface";
+import { productList, projectList, productTree, PCFrequestList, materialList } from "@/assets/mock/mockData";
+import { Product, ProductTree, Project, PCFrequest, Material } from "@/api/interface";
 
 /**从缓存或mock中获取产品列表信息 */
 const getProductListData = (): Partial<Product.ResProduct>[] => {
@@ -28,6 +28,7 @@ const setProductListData = (products: Partial<Product.ResProduct>[]): void => {
   const key = "productList";
   try {
     localStorage.setItem(key, JSON.stringify(products));
+    productList.value = products;
     console.log("产品列表已成功写入缓存:6", products);
   } catch (error) {
     console.error("写入缓存时出错:", error);
@@ -61,6 +62,7 @@ const setProductTreeData = (trees: Partial<ProductTree.ResProduct_Tree>[]): void
   const key = "productTree";
   try {
     localStorage.setItem(key, JSON.stringify(trees));
+    productTree.value = trees;
     console.log("产品结构树已成功写入缓存:", trees);
   } catch (error) {
     console.error("写入缓存时出错:", error);
@@ -95,6 +97,7 @@ const setProjectData = (projects: Partial<Project.ResProject>[]): void => {
   const projectKey = "projectList";
   try {
     localStorage.setItem(projectKey, JSON.stringify(projects));
+    projectList.value = projects;
     console.log("项目列表已成功写入缓存:", projects);
   } catch (error) {
     console.error("写入缓存时出错:", error);
@@ -128,11 +131,48 @@ const setPCFrequestListData = (pcfRequests: Partial<PCFrequest.ResPCFrequest>[])
   const key = "PCFrequestList";
   try {
     localStorage.setItem(key, JSON.stringify(pcfRequests));
+    PCFrequestList.value = pcfRequests;
     console.log("PCF请求列表已成功写入缓存:", pcfRequests);
   } catch (error) {
     console.error("写入缓存时出错:", error);
   }
 };
+
+/**从缓存或mock中获取物料列表信息 */
+const getMaterialListData = (): Partial<Material.ResMaterial>[] => {
+  const key = "materialList";
+  const savedMaterials = localStorage.getItem(key);
+
+  if (savedMaterials) {
+    try {
+      const materialsData = JSON.parse(savedMaterials);
+      console.log("从缓存中读取的物料列表:", materialsData);
+      return materialsData;
+    } catch (error) {
+      console.error("解析缓存数据时出错:", error);
+      localStorage.setItem(key, JSON.stringify(materialList.value));
+      console.log("缓存数据无效，已重新写入默认物料列表:", materialList.value);
+      return materialList.value;
+    }
+  } else {
+    localStorage.setItem(key, JSON.stringify(materialList.value));
+    console.log("缓存中没有找到物料列表，已写入默认物料列表:", materialList.value);
+    return materialList.value;
+  }
+};
+
+/**将传入的物料列表信息写入缓存 */
+const setMaterialListData = (materials: Partial<Material.ResMaterial>[]): void => {
+  const key = "materialList";
+  try {
+    localStorage.setItem(key, JSON.stringify(materials));
+    materialList.value = materials;
+    console.log("物料列表已成功写入缓存:", materials);
+  } catch (error) {
+    console.error("写入缓存时出错:", error);
+  }
+};
+
 export {
   getProductListData,
   setProductListData,
@@ -141,5 +181,7 @@ export {
   getProjectData,
   setProjectData,
   getPCFrequestListData,
-  setPCFrequestListData
+  setPCFrequestListData,
+  getMaterialListData,
+  setMaterialListData
 };

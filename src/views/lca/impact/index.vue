@@ -200,12 +200,14 @@
 import { ref, onMounted, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { Box, Operation, Monitor, Setting, Search, CirclePlus } from "@element-plus/icons-vue";
-import { emissionFactorList, processCarbonEmissions, materialList } from "@/assets/mock/mockData";
+import { emissionFactorList, processCarbonEmissions } from "@/assets/mock/mockData";
 import { factorType, unitType, regionType, IOUnitType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import { FlowChart } from "@/api/interface";
 import axios from "axios";
+import { getMaterialListData } from "@/utils/localStorageHandler";
 
+const materialList = ref(getMaterialListData());
 const route = useRoute();
 const router = useRouter();
 const processData = ref<FlowChart.FlowChartNode[]>([]);

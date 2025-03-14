@@ -109,9 +109,10 @@ import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
 import { Document, CirclePlus } from "@element-plus/icons-vue";
 import { factorType, outputType } from "@/utils/serviceDict";
 // import { materialList, processList, flowChartList, processNodeList, energyAllocationResponse } from "@/assets/mock/mockData";
-import { materialList, processList, flowChartList, assemblyProcessList } from "@/assets/mock/mockData";
+import { processList, flowChartList, assemblyProcessList } from "@/assets/mock/mockData";
 import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
+import { getMaterialListData } from "@/utils/localStorageHandler";
 
 import {
   createNewNode,
@@ -137,6 +138,7 @@ const processIds = ref<string[]>([]);
 const materialOrProductName = ref<string>("");
 const inputRuleFormRef = ref<FormInstance>();
 const outputRuleFormRef = ref<FormInstance>();
+const materialList = ref(getMaterialListData());
 const inputForm = reactive({
   source: ""
 });

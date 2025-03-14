@@ -100,12 +100,15 @@ import { VueFlow, type Node, type Edge, Position, MarkerType } from "@vue-flow/c
 import { Background } from "@vue-flow/background";
 // import { MiniMap } from "@vue-flow/minimap";
 // import { Controls } from "@vue-flow/controls";
-import { materialList, processList, equipmentList } from "@/assets/mock/mockData";
+import { processList, equipmentList } from "@/assets/mock/mockData";
+import { getMaterialListData, setMaterialListData } from "@/utils/localStorageHandler";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import toolBarNode from "@/views/proTable/components/toolBarNode.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { CirclePlus, Document, Search } from "@element-plus/icons-vue";
+// 添加本地materialList引用
+const materialList = ref(getMaterialListData());
 const route = useRoute();
 const materialId = route.params.id as string;
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
@@ -217,6 +220,7 @@ const save = () => {
   const materialIndex = materialList.value.findIndex(item => item.id === materialId);
   if (materialIndex !== -1) {
     materialList.value[materialIndex].processIds = processIds;
+    setMaterialListData(materialList.value);
     ElMessage({
       type: "success",
       message: "保存成功!"
