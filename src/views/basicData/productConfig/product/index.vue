@@ -31,7 +31,6 @@ import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, Setting } from "@element-plus/icons-vue";
-import { productList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { useRouter } from "vue-router";
 import { getProductListData, setProductListData } from "@/utils/localStorageHandler";
@@ -139,9 +138,9 @@ const batchDelete = async (ids: string[]) => {
     .then(() => {
       // 批量删除操作
       ids.forEach(id => {
-        const index = productList.value.findIndex(item => item.id === id);
+        const index = fetchedProductList.value.findIndex(item => item.id === id);
         if (index !== -1) {
-          productList.value.splice(index, 1);
+          fetchedProductList.value.splice(index, 1);
         }
       });
       ElMessage({

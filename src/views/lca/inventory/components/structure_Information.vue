@@ -27,9 +27,9 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
-import { productList } from "@/assets/mock/mockData";
-import { getMaterialListData } from "@/utils/localStorageHandler";
+import { getMaterialListData, getProductListData } from "@/utils/localStorageHandler";
 const materialList = ref(getMaterialListData());
+const productList = ref(getProductListData());
 
 const dialogVisible = ref(false);
 const isInputMode = ref(false);

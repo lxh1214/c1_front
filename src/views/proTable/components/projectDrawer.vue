@@ -44,9 +44,9 @@
 import { ref, computed, onMounted } from "vue";
 import { ElMessage, FormInstance, FormRules } from "element-plus";
 import { Project } from "@/api/interface";
-import { productList } from "@/assets/mock/mockData";
-import { getProjectData, setProjectData } from "@/utils/localStorageHandler";
+import { getProjectData, setProjectData, getProductListData } from "@/utils/localStorageHandler";
 
+const productList = ref(getProductListData());
 // 添加当前用户状态
 const currentUser = ref("");
 
@@ -56,6 +56,7 @@ onMounted(() => {
   if (userInfo.userName) {
     currentUser.value = userInfo.userName;
   }
+  productList.value = getProductListData();
 });
 
 // 过滤产品列表，只显示当前用户拥有的产品

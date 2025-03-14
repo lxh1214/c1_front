@@ -89,8 +89,7 @@
 import { onMounted, ref, watchEffect } from "vue";
 import { VueFlow, type Node, type Edge } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
-import { productTree } from "@/assets/mock/mockData";
-import { getMaterialListData } from "@/utils/localStorageHandler";
+import { getMaterialListData, getProductTreeData } from "@/utils/localStorageHandler";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
@@ -101,6 +100,7 @@ const productFrom = ref("供应来源");
 const isEditButtonVisible = ref(false); // 控制“编辑”按钮显示状态的变化
 // 添加本地 materialList 引用
 const materialList = ref(getMaterialListData());
+const productTree = ref(getProductTreeData());
 // 根据productID找到对应的产品
 const product = computed(() => materialList.value.find(item => item.materialId === productId));
 // 根据产品的treeId找到对应的树

@@ -18,19 +18,20 @@
 
 <script setup lang="ts" name="useProTable">
 import { ref, computed, onMounted } from "vue";
-import { PCFrequest, Project, Material } from "@/api/interface";
+import { PCFrequest, Project, Material, Product } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { Close, Check } from "@element-plus/icons-vue";
-import { productList, MPpairList, userList, supplierList } from "@/assets/mock/mockData";
+import { MPpairList, userList, supplierList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
 import {
   getPCFrequestListData,
   setPCFrequestListData,
   getProjectData,
   setProjectData,
-  getMaterialListData
+  getMaterialListData,
+  getProductListData
 } from "@/utils/localStorageHandler";
 import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
 import DialogComponent from "./components/DialogComponent.vue"; // 根据你的目录结构调整
@@ -40,11 +41,13 @@ const proTable = ref<ProTableInstance>();
 const fetchedPCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([]);
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
 const materialList = ref<Partial<Material.ResMaterial>[]>([]);
+const productList = ref<Partial<Product.ResProduct>[]>([]);
 onMounted(() => {
   // 初始化登录者信息
   fetchedPCFrequestList.value = getPCFrequestListData();
   fetchedProjectList.value = getProjectData();
   materialList.value = getMaterialListData(); // 从本地存储加载材料列表
+  productList.value = getProductListData(); // 添加这行，从localStorage获取产品列表
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
   if (userInfo.userName) {
     userName.value = userInfo.userName;
