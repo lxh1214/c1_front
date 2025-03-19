@@ -27,22 +27,21 @@
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
-    <ProjectDrawer ref="drawerRef" />
+    <ProjectDrawer ref="drawerRef" @submit="handleSubmit" />
     <ImportExcel ref="dialogRef" />
   </div>
 </template>
 
 <script setup lang="tsx" name="useProTable">
 import { onMounted, ref, computed } from "vue";
-import { Supplier, Project, Product } from "@/api/interface";
+import { Project, Product } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, DataAnalysis } from "@element-plus/icons-vue";
-import { supplierList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
 import ProjectDrawer from "@/views/proTable/components/projectDrawer.vue";
-import { getProjectData, getProductListData } from "@/utils/localStorageHandler";
+import { getProjectData, getProductListData, setProjectData } from "@/utils/localStorageHandler";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
@@ -106,7 +105,7 @@ const openAnalysis = (row: Partial<Project.ResProject> = {}) => {
 };
 
 //删除静态数组
-const deleteAccount = async (params: Supplier.ResSupplier) => {
+const deleteAccount = async (params: Project.ResProject) => {
   ElMessageBox.confirm("是否删除该项?", "温馨提示", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
@@ -115,13 +114,14 @@ const deleteAccount = async (params: Supplier.ResSupplier) => {
   })
     .then(() => {
       // 行索引
-      const index = supplierList.value.findIndex(item => item.id === params.id);
+      const index = fetchedProjectList.value.findIndex(item => item.id === params.id);
       if (index !== -1) {
         // 删除指定的行
-        supplierList.value.splice(index, 1);
+        fetchedProjectList.value.splice(index, 1);
+        setProjectData(fetchedProjectList.value);
         ElMessage({
           type: "success",
-          message: "删除供应商成功!"
+          message: "删除项目!"
         });
       }
     })
@@ -140,14 +140,15 @@ const batchDelete = async (ids: string[]) => {
     .then(() => {
       // 批量删除操作
       ids.forEach(id => {
-        const index = supplierList.value.findIndex(item => item.id === id);
+        const index = fetchedProjectList.value.findIndex(item => item.id === id);
         if (index !== -1) {
-          supplierList.value.splice(index, 1);
+          fetchedProjectList.value.splice(index, 1);
+          setProjectData(fetchedProjectList.value);
         }
       });
       ElMessage({
         type: "success",
-        message: "批量删除供应商成功!"
+        message: "批量删除项目成功!"
       });
       proTable.value?.clearSelection();
     })
@@ -158,7 +159,7 @@ const batchDelete = async (ids: string[]) => {
 const drawerRef = ref<InstanceType<typeof ProjectDrawer> | null>(null);
 
 /**查看界面 */
-const openDrawerStatic = (title: string, row: Partial<Supplier.ResSupplier> = {}) => {
+const openDrawerStatic = (title: string, row: Partial<Project.ResProject> = {}) => {
   const params = {
     title,
     isView: title === "查看",
@@ -220,5 +221,10 @@ const compareProjects = (ids: string[]) => {
   });
 
   console.log("对比项目:", project1, project2);
+};
+const handleSubmit = () => {
+  // 重新获取最新数据
+  fetchedProjectList.value = getProjectData();
+  fetchedProductList.value = getProductListData();
 };
 </script>

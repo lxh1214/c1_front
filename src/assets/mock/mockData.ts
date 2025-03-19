@@ -1208,8 +1208,8 @@ export const projectList = ref<Partial<Project.ResProject>[]>([
     id: "1",
     userName: "admin",
     productId: "1",
-    projectStart: "2025-1-1",
-    projectEnd: "2025-2-1",
+    projectStart: "2025-01-01",
+    projectEnd: "2025-02-01",
     outPCFs: [
       { outMaterialID: "18", PCF: 0, status: 0 },
       { outMaterialID: "20", PCF: 0, status: 0 },
@@ -1223,8 +1223,8 @@ export const projectList = ref<Partial<Project.ResProject>[]>([
     id: "2",
     userName: "admin",
     productId: "8",
-    projectStart: "2025-1-1",
-    projectEnd: "2025-2-1",
+    projectStart: "2025-01-01",
+    projectEnd: "2025-02-01",
     outPCFs: [
       { outMaterialID: "23", PCF: 0, status: 0 },
       { outMaterialID: "24", PCF: 0, status: 0 },
@@ -1236,8 +1236,8 @@ export const projectList = ref<Partial<Project.ResProject>[]>([
     id: "3",
     userName: "admin",
     productId: "19", // 新产品ID
-    projectStart: "2025-1-1",
-    projectEnd: "2025-2-1",
+    projectStart: "2025-01-01",
+    projectEnd: "2025-02-01",
     outPCFs: [
       { outMaterialID: "37", PCF: 0, status: 0 }, // 替换18→37
       { outMaterialID: "38", PCF: 0, status: 0 }, // 替换20→38
