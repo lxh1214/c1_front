@@ -1,5 +1,14 @@
-import { productList, projectList, productTree, PCFrequestList, materialList } from "@/assets/mock/mockData";
-import { Product, ProductTree, Project, PCFrequest, Material } from "@/api/interface";
+import {
+  productList,
+  projectList,
+  productTree,
+  PCFrequestList,
+  materialList,
+  selfMadeEmissionList,
+  purposeScopeList,
+  flowChartList
+} from "@/assets/mock/mockData";
+import { Product, ProductTree, Project, PCFrequest, Material, SelfMadeEmission, PurposeScope, FlowChart } from "@/api/interface";
 
 /**从缓存或mock中获取产品列表信息 */
 const getProductListData = (): Partial<Product.ResProduct>[] => {
@@ -64,6 +73,7 @@ const setProductTreeData = (trees: Partial<ProductTree.ResProduct_Tree>[]): void
     localStorage.setItem(key, JSON.stringify(trees));
     productTree.value = trees;
     console.log("产品结构树已成功写入缓存:", trees);
+    console.log("产品结构树:", productTree.value);
   } catch (error) {
     console.error("写入缓存时出错:", error);
   }
@@ -173,6 +183,119 @@ const setMaterialListData = (materials: Partial<Material.ResMaterial>[]): void =
   }
 };
 
+/**从缓存或mock中获取自制物料碳排放源分析数据 */
+const getSelfMadeEmissionData = (projectId: string): Partial<SelfMadeEmission.ResSelfMadeEmission>[] => {
+  const key = `selfMadeData_${projectId}`;
+  const savedData = localStorage.getItem(key);
+
+  if (savedData) {
+    try {
+      const emissionData = JSON.parse(savedData);
+      console.log("从缓存中读取的自制物料碳排放源分析数据:", emissionData);
+      return emissionData;
+    } catch (error) {
+      console.error("解析缓存数据时出错:", error);
+    }
+  }
+
+  // 从 list 中找到对应项目的数据
+  const projectData = selfMadeEmissionList.value.filter(item => item.projectId === projectId);
+  if (projectData.length > 0) {
+    localStorage.setItem(key, JSON.stringify(projectData));
+    console.log("从列表中获取数据并写入缓存:", projectData);
+    return projectData;
+  }
+
+  // 如果缓存和列表都没有数据，返回空数组
+  return [];
+};
+
+/**将传入的自制物料碳排放源分析数据写入缓存 */
+const setSelfMadeEmissionData = (projectId: string, data: Partial<SelfMadeEmission.ResSelfMadeEmission>[]): void => {
+  const key = `selfMadeData_${projectId}`;
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    // 更新对应项目的数据
+    const filteredList = selfMadeEmissionList.value.filter(item => item.projectId !== projectId);
+    selfMadeEmissionList.value = [...filteredList, ...data];
+    console.log("自制物料碳排放源分析数据已成功写入缓存:", data);
+  } catch (error) {
+    console.error("写入缓存时出错:", error);
+  }
+};
+
+/**从缓存或mock中获取目标与范围数据 */
+const getPurposeScopeData = (projectId: string): Partial<PurposeScope.PurposeScopeData> | undefined => {
+  const key = `purposeScopeData_${projectId}`;
+  const savedData = localStorage.getItem(key);
+
+  if (savedData) {
+    try {
+      const purposeScopeData = JSON.parse(savedData);
+      console.log("从缓存中读取的目标与范围数据:", purposeScopeData);
+      return purposeScopeData;
+    } catch (error) {
+      console.error("解析缓存数据时出错:", error);
+      // 从 list 中找到对应项目的数据
+      const projectData = purposeScopeList.value.find(item => item.projectId === projectId);
+      if (projectData) {
+        localStorage.setItem(key, JSON.stringify(projectData));
+        console.log("缓存数据无效，已重新写入项目数据:", projectData);
+      }
+      return projectData;
+    }
+  }
+
+  // 如果没有缓存数据，从 purposeScopeList 获取
+  const purposeScopeData = purposeScopeList.value.find(item => item.projectId === projectId);
+  if (purposeScopeData) {
+    localStorage.setItem(key, JSON.stringify(purposeScopeData));
+    console.log("缓存中没有找到数据，已写入项目数据:", purposeScopeData);
+  }
+  return purposeScopeData;
+};
+
+/**从缓存或mock中获取流程图数据 */
+const getProjectFlowChartData = (projectId: string): Partial<FlowChart.ResFlowChart>[] => {
+  const key = `projectFlowChart_${projectId}`;
+  const savedData = localStorage.getItem(key);
+
+  if (savedData) {
+    try {
+      const flowChartData = JSON.parse(savedData);
+      console.log("从缓存中读取的流程图数据:", flowChartData);
+      return flowChartData;
+    } catch (error) {
+      console.error("解析缓存数据时出错:", error);
+    }
+  }
+
+  // 从 list 中找到对应项目的数据
+  const projectData = flowChartList.value.filter(item => item.projectId === projectId);
+  if (projectData.length > 0) {
+    localStorage.setItem(key, JSON.stringify(projectData));
+    console.log("从列表中获取数据并写入缓存:", projectData);
+    return projectData;
+  }
+
+  // 如果缓存和列表都没有数据，返回空数组
+  return [];
+};
+
+/**将传入的流程图数据写入缓存 */
+const setProjectFlowChartData = (projectId: string, data: Partial<FlowChart.ResFlowChart>[]): void => {
+  const key = `projectFlowChart_${projectId}`;
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    // 更新对应项目的数据
+    const filteredList = flowChartList.value.filter(item => item.projectId !== projectId);
+    flowChartList.value = [...filteredList, ...data];
+    console.log("流程图数据已成功写入缓存:", data);
+  } catch (error) {
+    console.error("写入缓存时出错:", error);
+  }
+};
+
 export {
   getProductListData,
   setProductListData,
@@ -183,5 +306,10 @@ export {
   getPCFrequestListData,
   setPCFrequestListData,
   getMaterialListData,
-  setMaterialListData
+  setMaterialListData,
+  getSelfMadeEmissionData,
+  setSelfMadeEmissionData,
+  getPurposeScopeData,
+  getProjectFlowChartData,
+  setProjectFlowChartData
 };

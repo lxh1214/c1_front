@@ -51,6 +51,7 @@ import {
   getProductTreeData,
   getMaterialListData
 } from "@/utils/localStorageHandler";
+import { purposeScopeList } from "@/assets/mock/mockData";
 const emit = defineEmits(["submit"]);
 
 const productList = ref(getProductListData());
@@ -202,6 +203,17 @@ const handleSubmit = () => {
           };
           const purposeScopeKey = `purposeScopeData_${drawerProps.value.row.id}`;
           localStorage.setItem(purposeScopeKey, JSON.stringify(purposeScopeData));
+          // 更新 mockData 中的 purposeScopeList
+          const existingIndex = purposeScopeList.value.findIndex(item => item.projectId === purposeScopeData.projectId);
+          if (existingIndex !== -1) {
+            // 如果已存在，更新数据
+            purposeScopeList.value[existingIndex] = purposeScopeData;
+            console.log("更新目标与范围数据:", purposeScopeList.value[existingIndex]);
+          } else {
+            // 如果不存在，添加新数据
+            purposeScopeList.value.push(purposeScopeData);
+            console.log("添加目标与范围数据:", purposeScopeList.value[existingIndex]);
+          }
           console.log(`已创建目标与范围数据: ${purposeScopeKey}`, purposeScopeData);
         }
         // 添加到项目列表

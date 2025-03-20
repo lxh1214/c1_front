@@ -272,7 +272,7 @@ const initializeNodesAndEdges = async () => {
       }
 
       // 使用 handler 初始化节点和边
-      const { nodes: newNodes, edges: newEdges } = initializeFlowChart(assembly.processIds, processList.value);
+      const { nodes: newNodes, edges: newEdges } = initializeFlowChart(assembly.processIds || [], processList.value);
 
       nodes.value = newNodes;
       edges.value = newEdges;

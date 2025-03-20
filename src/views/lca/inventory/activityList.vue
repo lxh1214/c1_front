@@ -89,21 +89,24 @@
 import { ref, onMounted, nextTick, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { EditPen } from "@element-plus/icons-vue";
-import { purposeScopeList, selfMadeEmissionList } from "@/assets/mock/mockData";
+import {
+  getMaterialListData,
+  getProductListData,
+  getProductTreeData,
+  getSelfMadeEmissionData,
+  setSelfMadeEmissionData,
+  getPurposeScopeData
+} from "@/utils/localStorageHandler";
 import { SelfMadeEmission } from "@/api/interface";
-import { getMaterialListData, getProductListData, getProductTreeData } from "@/utils/localStorageHandler";
 // import axios from "axios";
 // import { ElMessage } from "element-plus";
 // import { FlowChart } from "@/api/interface";
 // import { ElMessage, ElMessageBox } from "element-plus";
-const productTree = ref(getProductTreeData());
-const productList = ref(getProductListData());
-const materialList = ref(getMaterialListData());
 const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
 const router = useRouter();
 const route = useRoute();
 /**当前指定的project编号 */
-const currentProjectId = route.params.projectId;
+const currentProjectId = route.params.projectId as string;
 // 自制物料列表
 const activityList = ref([
   {
@@ -138,7 +141,7 @@ const activityList = ref([
   }
 ]);
 // 自制物料碳排放源列表
-const selfEmissionList = ref<SelfMadeEmission.ResSelfMadeEmission[]>([]);
+const selfEmissionList = ref<Partial<SelfMadeEmission.ResSelfMadeEmission>[]>([]);
 // 产品装配碳排放源列表
 
 // 添加表格 key 用于强制重新渲染
@@ -149,67 +152,59 @@ const currentStepIndex = ref(0);
 
 // 修改获取列表方法
 const getSelfEmissionList = async () => {
-  selfEmissionList.value = [];
+  // 获取目标范围数据
+  const purposeScopeData = getPurposeScopeData(currentProjectId);
+  if (!purposeScopeData) return;
 
-  const purposeScopeData = purposeScopeList.value.find(item => item.projectId === currentProjectId);
-  if (purposeScopeData) {
-    const productId = purposeScopeData.id;
-    const product = productList.value.find(product => product.id === productId);
-    if (product) {
-      const treeId = product.treeId;
-      const productTreeData = productTree.value.find(tree => tree.id === treeId);
-      if (productTreeData?.node) {
-        // 获取所有自制物料
-        const selfMadeMaterials = productTreeData.node
-          .map(nodeId => materialList.value.find(material => material.id === nodeId))
-          .filter(material => material && material.sourceType === 1);
+  const productId = purposeScopeData.id;
+  const product = getProductListData().find(product => product.id === productId);
+  if (!product) return;
 
-        // 添加到 selfMadeEmissionList，如果不存在的话
-        selfMadeMaterials.forEach(material => {
-          if (!material) return;
+  const treeId = product.treeId;
+  const productTreeData = getProductTreeData().find(tree => tree.id === treeId);
+  if (!productTreeData?.node) return;
 
-          // 检查是否已存在
-          const exists = selfMadeEmissionList.value.some(
-            item => item.projectId === currentProjectId.toString() && item.processId === material.id
-          );
+  // 获取所有自制物料
+  const selfMadeMaterials = productTreeData.node
+    .map(nodeId => getMaterialListData().find(material => material.id === nodeId))
+    .filter(material => material && material.sourceType === 1);
 
-          if (!exists) {
-            selfMadeEmissionList.value.push({
-              projectId: currentProjectId.toString(),
-              processId: material.id || "",
-              processName: material.materialName || "",
-              emissions: ""
-            });
-          }
-        });
-      }
-    }
-  }
+  // 创建新的排放数据列表
+  const newEmissions = selfMadeMaterials.map(material => ({
+    projectId: currentProjectId.toString(),
+    processId: material!.id || "",
+    processName: material!.materialName || "",
+    emissions: ""
+  }));
 
-  // 3. 检查并添加装配流程数据
-  const assemblyExists = selfMadeEmissionList.value.some(
-    item => item.projectId === currentProjectId.toString() && item.processId === "0"
-  );
+  // 添加装配流程数据
+  newEmissions.push({
+    projectId: currentProjectId.toString(),
+    processId: "0",
+    processName: "产品装配",
+    emissions: ""
+  });
 
-  if (!assemblyExists) {
-    selfMadeEmissionList.value.push({
-      projectId: currentProjectId.toString(),
-      processId: "0",
-      processName: "产品装配",
-      emissions: ""
-    });
-  }
-
-  // 4. 获取当前项目的所有数据到显示列表
-  selfEmissionList.value = selfMadeEmissionList.value.filter(
-    item => item.projectId === currentProjectId.toString()
-  ) as SelfMadeEmission.ResSelfMadeEmission[];
+  // 保存新的数据
+  setSelfMadeEmissionData(currentProjectId, newEmissions);
+  selfEmissionList.value = newEmissions;
 
   // 在数据更新后强制重新渲染表格
   await nextTick();
   tableKey.value += 1;
 };
-// 获取产品装配碳排放源列表
+
+onMounted(async () => {
+  // 先尝试获取已有数据
+  const existingData = getSelfMadeEmissionData(currentProjectId);
+  if (existingData.length > 0) {
+    selfEmissionList.value = existingData;
+  } else {
+    // 如果没有数据，则初始化数据
+    await getSelfEmissionList();
+  }
+  tableKey.value += 1;
+});
 
 // const fetchActivityList = async () => {
 //   try {
@@ -230,9 +225,6 @@ watch(
   }
 );
 
-onMounted(async () => {
-  await getSelfEmissionList();
-});
 const goToPreviousStep = () => {
   router.push(`/lca/purposeScope/${currentProjectId}`);
 };

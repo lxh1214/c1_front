@@ -37,7 +37,8 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { EditPen } from "@element-plus/icons-vue";
 // import { materialType } from "@/utils/serviceDict";
 import { useRouter, useRoute } from "vue-router";
-import { flowChartList, selfMadeEmissionList } from "@/assets/mock/mockData"; // 引入mock数据
+import { getSelfMadeEmissionData } from "@/utils/localStorageHandler";
+import { flowChartList } from "@/assets/mock/mockData";
 
 const router = useRouter();
 const route = useRoute();
@@ -155,8 +156,7 @@ const columns: ColumnProps<SelfMadeEmission.ResSelfMadeEmission>[] = [
 // 获取当前项目的所有生产活动
 const getCurrentProjectActivities = () => {
   const currentProjectId = route.params.projectId;
-  const activities = selfMadeEmissionList.value.filter(item => item.projectId === currentProjectId.toString());
-
+  const activities = getSelfMadeEmissionData(currentProjectId.toString());
   return activities.map(activity => ({
     projectId: activity.projectId || currentProjectId.toString(),
     processId: activity.processId || "0",

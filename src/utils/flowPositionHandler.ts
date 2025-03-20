@@ -1,6 +1,7 @@
-import { selfMadeEmissionList, equipmentList } from "@/assets/mock/mockData";
+import { equipmentList } from "@/assets/mock/mockData";
 import { Node, Edge, Position, MarkerType } from "@vue-flow/core";
 import { inputType } from "./serviceDict";
+import { getSelfMadeEmissionData, setSelfMadeEmissionData } from "./localStorageHandler";
 
 interface NodePosition {
   x: number;
@@ -347,8 +348,20 @@ const collectNodeLabels = (defaultNode: Node, nodes: Node[], edges: Edge[]): str
  */
 const updateEmissionList = (projectId: string, id: string, labels: string[]): void => {
   const combinedLabels = labels.join("、");
-  const emissionIndex = selfMadeEmissionList.value.findIndex(item => item.projectId === projectId && item.processId === id);
-  selfMadeEmissionList.value[emissionIndex].emissions = combinedLabels;
+
+  // 获取当前项目的数据
+  const currentData = getSelfMadeEmissionData(projectId);
+
+  // 找到并更新对应的排放项
+  const updatedData = currentData.map(item => {
+    if (item.projectId === projectId && item.processId === id) {
+      return { ...item, emissions: combinedLabels };
+    }
+    return item;
+  });
+
+  // 保存更新后的数据
+  setSelfMadeEmissionData(projectId, updatedData);
 };
 
 /**
@@ -435,7 +448,6 @@ const saveFlowChart = (
         .map(defaultNode => collectNodeLabels(defaultNode, nodes, edges))
         .flat()
         .filter((value, index, self) => self.indexOf(value) === index);
-
       // 更新排放清单
       updateEmissionList(projectId, id, allNodeLabels);
     }
