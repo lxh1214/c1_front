@@ -1009,6 +1009,60 @@ export const productList = ref<Partial<Product.ResProduct>[]>([
     createTime: "2023-12-05 14:00:00",
     treeId: "9", // 关联新的产品结构树 ID
     owner: "admin"
+  },
+  {
+    id: "20",
+    productId: "P020",
+    productName: "硅胶",
+    description: "用于隔绝静电。",
+    createTime: "2023-12-05 14:00:00",
+    treeId: "9", // 关联新的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "21",
+    productId: "P021",
+    productName: "水泥",
+    description: "用于固定和支撑。",
+    createTime: "2023-12-05 14:00:00",
+    treeId: "9", // 关联新的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "22",
+    productId: "P022",
+    productName: "铜线",
+    description: "用于导电。",
+    createTime: "2023-12-05 14:00:00",
+    treeId: "9", // 关联新的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "23",
+    productId: "P023",
+    productName: "橡胶",
+    description: "用于隔绝。",
+    createTime: "2023-12-05 14:00:00",
+    treeId: "9", // 关联新的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "24",
+    productId: "P024",
+    productName: "硅胶",
+    description: "源于新产地。",
+    createTime: "2023-12-05 14:00:00",
+    treeId: "9", // 关联新的产品结构树 ID
+    owner: "user"
+  },
+  {
+    id: "25",
+    productId: "P025",
+    productName: "聚碳酸酯",
+    description: "用于隔绝。",
+    createTime: "2023-12-05 14:00:00",
+    treeId: "9", // 关联新的产品结构树 ID
+    owner: "user"
   }
 ]);
 
@@ -1272,17 +1326,17 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     status: 1, // 关联的产品结构树 ID
     owner: "admin"
   },
-  {
-    id: "3",
-    materialId: "M003",
-    materialName: "支架",
-    supplierId: "2",
-    materialType: 2, // 部件
-    sourceType: 2, // 外购
-    createTime: "2023-12-03 14:00:00",
-    status: 2, // 关联的产品结构树 ID
-    owner: "admin"
-  },
+  // {
+  //   id: "3",
+  //   materialId: "M003",
+  //   materialName: "支架",
+  //   supplierId: "2",
+  //   materialType: 2, // 部件
+  //   sourceType: 2, // 外购
+  //   createTime: "2023-12-03 14:00:00",
+  //   status: 2, // 关联的产品结构树 ID
+  //   owner: "admin"
+  // },
   // {
   //   id: "4",
   //   materialId: "M004",
@@ -1317,17 +1371,17 @@ export const materialList = ref<Partial<Material.ResMaterial>[]>([
     status: 4, // 关联的产品结构树 ID
     owner: "admin"
   },
-  {
-    id: "7",
-    materialId: "M007",
-    materialName: "灰白油漆",
-    supplierId: "6",
-    materialType: 3, // 部件
-    sourceType: 2, // 外购
-    createTime: "2023-12-07 18:00:00",
-    status: 1, // 关联的产品结构树 ID
-    owner: "admin"
-  },
+  // {
+  //   id: "7",
+  //   materialId: "M007",
+  //   materialName: "灰白油漆",
+  //   supplierId: "6",
+  //   materialType: 3, // 部件
+  //   sourceType: 2, // 外购
+  //   createTime: "2023-12-07 18:00:00",
+  //   status: 1, // 关联的产品结构树 ID
+  //   owner: "admin"
+  // },
   // {
   //   id: "11",
   //   materialId: "M011",
@@ -1640,7 +1694,6 @@ export const MPpairList = ref<Partial<MPpair.ResMPpair>[]>([
   // 废钢
   { id: "3", materialId: "6", productId: "6" },
   // 不锈钢板
-  { id: "4", materialId: "1", productId: "7" },
   { id: "5", materialId: "32", productId: "7" },
   // 灯罩垫块
   { id: "6", materialId: "18", productId: "9" },
@@ -1669,7 +1722,19 @@ export const MPpairList = ref<Partial<MPpair.ResMPpair>[]>([
   // 不锈钢板(替代版)
   { id: "18", materialId: "40", productId: "7" },
   // 铝合金(替代版)
-  { id: "19", materialId: "41", productId: "14" }
+  { id: "19", materialId: "41", productId: "14" },
+  // 硅胶
+  { id: "20", materialId: "12", productId: "20" },
+  // 水泥
+  { id: "21", materialId: "13", productId: "21" },
+  // 铜线
+  { id: "22", materialId: "15", productId: "22" },
+  // 橡胶
+  { id: "23", materialId: "34", productId: "23" },
+  // 硅胶（替代版）
+  { id: "24", materialId: "35", productId: "24" },
+  // 聚碳酸酯
+  { id: "25", materialId: "36", productId: "25" }
 ]);
 
 export const PCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([
