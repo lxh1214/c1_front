@@ -19,7 +19,7 @@
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
-    <MaterialP ref="drawerRef" />
+    <MaterialP ref="drawerRef" @submit="refreshTable" />
     <ImportExcel ref="dialogRef" />
   </div>
 </template>
@@ -199,5 +199,10 @@ const openDrawerStatic = (title: string, row: Partial<Material.ResMaterial> = {}
     row: { ...row } // 静态模式下仅操作此行数据
   };
   drawerRef.value?.acceptParams(params);
+};
+// 添加刷新表格的方法
+const refreshTable = () => {
+  materialList.value = getMaterialListData();
+  purchasedList.value = getPurchased(materialList.value);
 };
 </script>
