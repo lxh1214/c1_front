@@ -444,7 +444,7 @@ const handleSave = async () => {
         processNames: newProcessNames
       };
     }
-
+    console.log("params.value", params.value);
     // 保存配置
     localStorage.setItem(`allocationParams_${projectId}`, JSON.stringify(params.value));
 

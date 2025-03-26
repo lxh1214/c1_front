@@ -183,17 +183,41 @@ export const processList = ref<Partial<Process.ResProcess>[]>([
   {
     id: "19",
     processId: "GX019",
+    processName: "入库",
+    equipmentId: "4", // 数控机床
+    description: "将产品入库。",
+    createTime: "2023-12-08 11:00:00"
+  },
+  {
+    id: "20",
+    processId: "GX020",
     processName: "生产配套",
     equipmentId: "4", // 数控机床
     description: "生产配套工序为设备生产提供必要的配件和材料，确保生产线的顺利运作。",
     createTime: "2023-12-08 11:00:00"
   },
   {
-    id: "20",
-    processId: "GX020",
+    id: "21",
+    processId: "GX021",
     processName: "生产公共能耗",
     equipmentId: "4", // 数控机床
     description: "生产公共能耗工序监测和管理生产过程中所需的公共能源，确保生产效率和资源的合理利用。",
+    createTime: "2023-12-08 11:00:00"
+  },
+  {
+    id: "22",
+    processId: "GX022",
+    processName: "组装",
+    equipmentId: "4", // 数控机床
+    description: "将各个零部件按照设计要求进行组装，确保产品功能完整性和可靠性。",
+    createTime: "2023-12-08 11:00:00"
+  },
+  {
+    id: "23",
+    processId: "GX023",
+    processName: "检测",
+    equipmentId: "4", // 数控机床
+    description: "对组装完成的产品进行全面检测，确保产品质量符合标准要求。",
     createTime: "2023-12-08 11:00:00"
   }
 ]);
@@ -755,6 +779,39 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     region: 6,
     factorUnit: 5,
     source: "中国产品全生命周期温室气体排放系数库（CPCD）",
+    createTime: "2023-12-01 09:00:00"
+  },
+  {
+    id: "44",
+    factorId: "EF044",
+    factorLabel: "柴油",
+    factorName: 4, //柴油
+    factorValue: 3.0959,
+    region: 31,
+    factorUnit: 2,
+    source: "《企业温室气体排放核算方法与报告指南发电设施(2022 年修订版)》",
+    createTime: "2023-12-01 09:00:00"
+  },
+  {
+    id: "45",
+    factorId: "EF045",
+    factorLabel: "电能",
+    factorName: 1, //柴油
+    factorValue: 0.581,
+    region: 31,
+    factorUnit: 1,
+    source: "《企业温室气体排放核算方法与报告指南发电设施(2022 年修订版)》",
+    createTime: "2023-12-01 09:00:00"
+  },
+  {
+    id: "46",
+    factorId: "EF046",
+    factorLabel: "水能",
+    factorName: 2, //柴油
+    factorValue: 0.1891,
+    region: 31,
+    factorUnit: 2,
+    source: "碳交易网(2019)-建筑材料",
     createTime: "2023-12-01 09:00:00"
   }
 ]);
@@ -2481,16 +2538,16 @@ export const assemblyProcessList = ref<Partial<AssemblyProcess.ResAssemblyProces
   {
     id: "1",
     productId: "1",
-    processIds: ["1", "2", "3"]
+    processIds: ["22", "23"]
   },
   {
     id: "2",
     productId: "19", // 新产品ID
-    processIds: ["1", "2", "3"]
+    processIds: ["13", "14", "15", "16", "17", "18", "19", "20", "21"]
   },
   {
     id: "2",
     productId: "8", // 新产品ID
-    processIds: ["1", "2", "3"]
+    processIds: ["13", "14", "15", "16", "17", "18", "19", "20", "21"]
   }
 ]);
