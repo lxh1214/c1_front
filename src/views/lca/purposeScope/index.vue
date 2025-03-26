@@ -80,12 +80,20 @@
 
         <!-- 数据要求 -->
         <div class="form-section">
-          <h2 class="section-title">数据要求</h2>
+          <h2 class="section-title">
+            <el-tooltip
+                  effect="dark"
+                  content="根据评价的目的和范围，应对评价的有关数据及其质量要求进行规定或说明。包括数据种类、数据来源、数据取舍原则、数据质量要求等。"
+                  placement="top"
+                >
+                  <el-icon class="info-icon"><InfoFilled /></el-icon>
+                </el-tooltip>
+                数据要求</h2>
           <el-form-item label="数据取舍原则" prop="dataPrinciple">
-            <el-input v-model="formData.dataPrinciple" type="textarea" :rows="3" placeholder="请输入数据取舍原则" />
+            <el-input v-model="formData.dataPrinciple" type="textarea" :rows="3" placeholder="请输入数据取舍原则" disabled/>
           </el-form-item>
           <el-form-item label="数据质量要求" prop="dataQuality">
-            <el-input v-model="formData.dataQuality" type="textarea" :rows="3" placeholder="请输入数据质量要求" />
+            <el-input v-model="formData.dataQuality" type="textarea" :rows="3" placeholder="请输入数据质量要求" disabled/>
           </el-form-item>
         </div>
 
@@ -138,8 +146,6 @@ const rules = {
   dataCollectionTime: [{ required: true, message: "请选择数据采集时间", trigger: "change" }],
   accountingBasis: [{ required: true, message: "请选择核算依据", trigger: "change" }],
   accountingMethod: [{ required: true, message: "请选择核算方法", trigger: "change" }],
-  dataPrinciple: [{ required: true, message: "请输入数据取舍原则", trigger: "blur" }],
-  dataQuality: [{ required: true, message: "请输入数据质量要求", trigger: "blur" }]
 };
 
 // 组件挂载时初始化数据

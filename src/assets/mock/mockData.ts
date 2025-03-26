@@ -2930,8 +2930,7 @@ export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
   {
     projectId: "1",
     projectName: "高压开关柜碳足迹核算项目",
-    purpose:
-      "找出高压开关柜生产和使用过程中碳排放较高的环节（如金属材料生产、电力消耗、SF₆ 绝缘气体泄漏等），为企业优化生产提供数据支持。",
+    purpose: "找出高压开关柜生产和使用过程中碳排放较高的环节（如金属材料生产、电力消耗、SF₆ 绝缘气体泄漏等），为企业优化生产提供数据支持。",
     productId: "PD001",
     id: "1", //查找产品的标识
     productName: "高压开关柜",
@@ -2940,8 +2939,8 @@ export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
     dataCollectionTime: [],
     accountingBasis: "ISO 14067 : 2018",
     accountingMethod: "碳排因子法",
-    dataPrinciple: "",
-    dataQuality: ""
+    dataPrinciple: "根据评价目的，可对数据进行适当取舍，但需对输人输出选择准则及其所依据的假定作清晰的表述，并在最终报告中评价其潜在影响。",
+    dataQuality: "为满足产品生命周期评价的目的和范围，应对数据质量要求做出规定，包括：时间跨度、地域范围、技术覆盖面、精度、完整性、代表性、一致性、可再现性、可追溯性、不确定性。"
   },
   {
     projectId: "2",
@@ -2956,8 +2955,8 @@ export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
     dataCollectionTime: [],
     accountingBasis: "ISO 14067 : 2018",
     accountingMethod: "碳排因子法",
-    dataPrinciple: "",
-    dataQuality: ""
+    dataPrinciple:"根据评价目的，可对数据进行适当取舍，但需对输人输出选择准则及其所依据的假定作清晰的表述，并在最终报告中评价其潜在影响。",
+    dataQuality: "为满足产品生命周期评价的目的和范围，应对数据质量要求做出规定，包括：时间跨度、地域范围、技术覆盖面、精度、完整性、代表性、一致性、可再现性、可追溯性、不确定性。"
   },
   {
     projectId: "3",
@@ -2971,8 +2970,8 @@ export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
     dataCollectionTime: [],
     accountingBasis: "ISO 14067 : 2018",
     accountingMethod: "碳排因子法",
-    dataPrinciple: "",
-    dataQuality: ""
+    dataPrinciple: "根据评价目的，可对数据进行适当取舍，但需对输人输出选择准则及其所依据的假定作清晰的表述，并在最终报告中评价其潜在影响。",
+    dataQuality: "为满足产品生命周期评价的目的和范围，应对数据质量要求做出规定，包括：时间跨度、地域范围、技术覆盖面、精度、完整性、代表性、一致性、可再现性、可追溯性、不确定性。"
   }
 ]);
 
