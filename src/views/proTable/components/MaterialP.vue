@@ -9,10 +9,6 @@
       :model="drawerProps.row"
       :hide-required-asterisk="drawerProps.isView"
     >
-      <el-form-item label="物料编号" prop="materialId">
-        <el-input v-model="drawerProps.row!.materialId" placeholder="请填写物料编号" clearable></el-input>
-      </el-form-item>
-
       <el-form-item label="物料名称" prop="materialName">
         <el-input v-model="drawerProps.row!.materialName" placeholder="请填写物料名称" clearable></el-input>
       </el-form-item>
@@ -46,12 +42,12 @@ import { supplierList } from "@/assets/mock/mockData";
 import { getMaterialListData, setMaterialListData } from "@/utils/localStorageHandler";
 import { materialType } from "@/utils/serviceDict";
 import { getPurchased, purchasedList } from "@/utils/materialUtils";
+const emit = defineEmits(["submit"]);
 
 // 添加这行，从localStorage获取材料列表
 const materialList = ref(getMaterialListData());
 
 const rules: FormRules = {
-  materialId: [{ required: true, message: "请输入物料编号", trigger: "blur" }],
   materialName: [{ required: true, message: "请输入物料名称", trigger: "blur" }],
   materialType: [{ required: true, message: "请选择部件类型", trigger: "change" }],
   supplierId: [{ required: true, message: "请选择供应商", trigger: "change" }]
@@ -92,11 +88,22 @@ const handleSubmit = () => {
   ruleFormRef.value!.validate(async valid => {
     if (!valid) return;
     try {
-      //后端启用调用新增或编辑方法
-      // await drawerProps.value.api!(drawerProps.value.row);
       //静态数组新增数据
       if (drawerProps.value.title === "新增") {
         drawerProps.value.row.id = Date.now().toString(); //生成个id
+        // 自动生成物料编号
+        let maxMaterialIdNumber = 0;
+        materialList.value.forEach(item => {
+          if (item.materialId && item.materialId.startsWith("MP")) {
+            const numPart = parseInt(item.materialId.substring(2));
+            if (!isNaN(numPart) && numPart > maxMaterialIdNumber) {
+              maxMaterialIdNumber = numPart;
+            }
+          }
+        });
+        // 新编号 = MP + (最大编号 + 1)，使用3位数格式
+        const newMaterialIdNumber = maxMaterialIdNumber + 1;
+        drawerProps.value.row.materialId = `MP${newMaterialIdNumber.toString().padStart(3, "0")}`;
         drawerProps.value.row.createTime = formatDate(new Date());
         drawerProps.value.row.sourceType = 2;
         materialList.value.push({ ...drawerProps.value.row }); //添加到物料表
@@ -116,6 +123,9 @@ const handleSubmit = () => {
           console.error("未找到要编辑的数据");
         }
       }
+      // 添加以下代码：通知父组件数据已更新
+      emit("submit");
+
       // 使用时间戳作为 ID);
       ElMessage.success({ message: `${drawerProps.value.title}物料成功！` });
       //后端启用时刷新列表

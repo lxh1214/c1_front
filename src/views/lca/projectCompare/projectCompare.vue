@@ -6,8 +6,12 @@
       </div>
       <el-table :data="projectInfoData" stripe style="width: 100%">
         <el-table-column prop="infoName" label="对比项" width="180" />
-        <el-table-column prop="project1Value" label="项目1" />
-        <el-table-column prop="project2Value" label="项目2" />
+        <el-table-column
+          v-for="(id, index) in projectIds"
+          :key="id"
+          :prop="`project${index + 1}Value`"
+          :label="`项目${index + 1}`"
+        />
       </el-table>
     </div>
     <div class="table-container" style="margin-top: 20px">
@@ -24,10 +28,15 @@
       <div class="table-header">
         <span class="table-title">外购产品PCF对比分析</span>
       </div>
+      <!-- 修改表格，支持多列 -->
       <el-table :data="supplierComparisonData" stripe style="width: 100%">
         <el-table-column prop="materialName" label="材料名称" width="180" />
-        <el-table-column prop="project1Supplier" label="项目1供应商" />
-        <el-table-column prop="project2Supplier" label="项目2供应商" />
+        <el-table-column
+          v-for="(id, index) in projectIds"
+          :key="id"
+          :prop="`project${index + 1}Supplier`"
+          :label="`项目${index + 1}供应商`"
+        />
       </el-table>
       <div ref="echarts2Ref" class="echarts"></div>
       <div class="description-container" style="margin-top: 20px">
@@ -63,8 +72,10 @@ const echarts2Ref = ref<HTMLElement>(); // 新增PCF图表的引用
 const echarts3Ref = ref<HTMLElement>(); // 新增工艺PCF图表的引用
 /**实际使用的项目列表 */
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
-const projectId1 = computed(() => route.query.projectId1 as string);
-const projectId2 = computed(() => route.query.projectId2 as string);
+const projectIds = computed(() => {
+  const idsParam = (route.query.projectIds as string) || "";
+  return idsParam.split(",").filter(id => id);
+});
 // 添加 materialList 本地引用
 const materialList = ref(getMaterialListData());
 
@@ -123,44 +134,35 @@ function getProjectADConsumptionData(projectId: string) {
   }
 }
 
-// 创建项目1的AD消耗数据计算属性
-const adConsumptionData1 = computed(() => {
-  return getProjectADConsumptionData(projectId1.value);
+// 获取所有项目AD消耗数据
+const allProjectsADConsumptionData = computed(() => {
+  return projectIds.value.map((id, index) => {
+    return {
+      projectId: id,
+      projectName: `项目${index + 1}`,
+      adData: getProjectADConsumptionData(id)
+    };
+  });
 });
 
-// 创建项目2的AD消耗数据计算属性
-const adConsumptionData2 = computed(() => {
-  return getProjectADConsumptionData(projectId2.value);
-});
-
-// 获取所有唯一的AD类型名称
+// 所有AD
 const allADTypes = computed(() => {
   const allTypes = new Set();
-  adConsumptionData1.value.forEach(item => allTypes.add(item.name));
-  adConsumptionData2.value.forEach(item => allTypes.add(item.name));
+  allProjectsADConsumptionData.value.forEach(project => {
+    project.adData.forEach(item => allTypes.add(item.name));
+  });
   return Array.from(allTypes) as string[];
 });
 
-// 找出项目1中碳排放最高的AD类型
-const highADType1 = computed(() => {
-  if (!adConsumptionData1.value || adConsumptionData1.value.length === 0) {
-    return { name: "未知", value: 0 };
-  }
-  return adConsumptionData1.value.reduce(
-    (max, current) => (current.value > max.value ? current : max),
-    adConsumptionData1.value[0]
-  );
-});
-
-// 找出项目2中碳排放最高的AD类型
-const highADType2 = computed(() => {
-  if (!adConsumptionData2.value || adConsumptionData2.value.length === 0) {
-    return { name: "未知", value: 0 };
-  }
-  return adConsumptionData2.value.reduce(
-    (max, current) => (current.value > max.value ? current : max),
-    adConsumptionData2.value[0]
-  );
+// 最高AD类型
+const highADTypeByProject = computed(() => {
+  return allProjectsADConsumptionData.value.map(project => {
+    if (!project.adData || project.adData.length === 0) {
+      return { projectName: project.projectName, highType: { name: "未知", value: 0 } };
+    }
+    const highType = project.adData.reduce((max, current) => (current.value > max.value ? current : max), project.adData[0]);
+    return { projectName: project.projectName, highType };
+  });
 });
 
 // 初始化AD消耗对比分析图表
@@ -168,45 +170,44 @@ const initChart_ADConsumption = () => {
   if (!echarts1Ref.value) return;
   const myChart = echarts.init(echarts1Ref.value);
 
-  // 构建项目1的数据
-  const project1Data = allADTypes.value.map(typeName => {
-    const item = adConsumptionData1.value.find(d => d.name === typeName);
-    return item ? item.value : 0;
-  });
+  // 为每个项目动态生成系列数据
+  const series = allProjectsADConsumptionData.value.map((project, index) => {
+    // 每个项目对应的数据
+    const data = allADTypes.value.map(typeName => {
+      const item = project.adData.find(d => d.name === typeName);
+      return item ? item.value : 0;
+    });
 
-  // 构建项目2的数据
-  const project2Data = allADTypes.value.map(typeName => {
-    const item = adConsumptionData2.value.find(d => d.name === typeName);
-    return item ? item.value : 0;
-  });
+    // 生成不同颜色
+    const colors = ["#6B9DFE", "#4ECB73", "#FFA600", "#FF6B6B", "#A084E8", "#9AD0F5", "#F8D07A"];
+    const color = colors[index % colors.length];
 
-  // 获取项目名称
-  const project1Name = "项目1";
-  const project2Name = "项目2";
+    return {
+      name: project.projectName,
+      type: "bar",
+      barWidth: `${80 / projectIds.value.length}%`, // 根据项目数量调整宽度
+      data: data,
+      itemStyle: {
+        color: color,
+        borderRadius: [8, 8, 0, 0]
+      },
+      label: {
+        show: true,
+        position: "top",
+        formatter: function (params) {
+          return params.value.toFixed(2) + " kgCO2eq";
+        }
+      }
+    };
+  });
 
   const option = {
     tooltip: {
       trigger: "axis",
-      axisPointer: {
-        type: "shadow"
-      },
-      formatter: function (params) {
-        return (
-          params[0].name +
-          "<br/>" +
-          params[0].seriesName +
-          ": " +
-          params[0].value.toFixed(2) +
-          " kgCO2eq<br/>" +
-          params[1].seriesName +
-          ": " +
-          params[1].value.toFixed(2) +
-          " kgCO2eq"
-        );
-      }
+      axisPointer: { type: "shadow" }
     },
     legend: {
-      data: [project1Name, project2Name]
+      data: allProjectsADConsumptionData.value.map(p => p.projectName)
     },
     grid: {
       left: "3%",
@@ -229,51 +230,26 @@ const initChart_ADConsumption = () => {
       nameLocation: "middle",
       nameGap: 40
     },
-    series: [
-      {
-        name: project1Name,
-        type: "bar",
-        barWidth: "30%",
-        data: project1Data,
-        itemStyle: {
-          color: "#6B9DFE",
-          borderRadius: [8, 8, 0, 0]
-        },
-        label: {
-          show: true,
-          position: "top",
-          formatter: function (params) {
-            return params.value.toFixed(2) + " kgCO2eq";
-          }
-        }
-      },
-      {
-        name: project2Name,
-        type: "bar",
-        barWidth: "30%",
-        data: project2Data,
-        itemStyle: {
-          color: "#4ECB73",
-          borderRadius: [8, 8, 0, 0]
-        },
-        label: {
-          show: true,
-          position: "top",
-          formatter: function (params) {
-            return params.value.toFixed(2) + " kgCO2eq";
-          }
-        }
-      }
-    ]
+    series: series
   };
+
   useEcharts(myChart, option);
 };
 
 // 更新描述文本
 const comparisonText = computed(() => {
-  const highType1 = highADType1.value;
-  const highType2 = highADType2.value;
-  return `在两个项目的活动数据(AD)消耗对比中，项目1的${highType1.name}消耗最高，项目2的${highType2.name}消耗最高`;
+  let text = "在各项目的活动数据(AD)消耗对比中，";
+
+  highADTypeByProject.value.forEach((item, index) => {
+    text += `${item.projectName}的${item.highType.name}消耗最高`;
+    if (index < highADTypeByProject.value.length - 1) {
+      text += "，";
+    } else {
+      text += "。";
+    }
+  });
+
+  return text;
 });
 
 // 获取项目PCF数据的通用函数
@@ -303,76 +279,99 @@ function getProjectPCFData(projectId: string) {
   }
 }
 
-// 创建项目1的PCF数据计算属性
-const pcfData1 = computed(() => {
-  return getProjectPCFData(projectId1.value);
+// 2. 添加所有项目PCF数据的计算属性
+const allProjectsPCFData = computed(() => {
+  return projectIds.value.map((id, index) => {
+    return {
+      projectId: id,
+      projectName: `项目${index + 1}`,
+      pcfData: getProjectPCFData(id)
+    };
+  });
 });
 
-// 创建项目2的PCF数据计算属性
-const pcfData2 = computed(() => {
-  return getProjectPCFData(projectId2.value);
-});
 // 获取所有唯一的材料名称
 const allMaterialNames = computed(() => {
   const allNames = new Set();
-  pcfData1.value.forEach(item => allNames.add(item.name));
-  pcfData2.value.forEach(item => allNames.add(item.name));
+  allProjectsPCFData.value.forEach(project => {
+    project.pcfData.forEach(item => allNames.add(item.name));
+  });
   return Array.from(allNames) as string[];
 });
 
-// 找出项目1中PCF值最高的材料
-const highPCFMaterial1 = computed(() => {
-  if (!pcfData1.value || pcfData1.value.length === 0) {
-    return { name: "未知", value: 0 };
-  }
-  return pcfData1.value.reduce((max, current) => (current.value > max.value ? current : max), pcfData1.value[0]);
+// 4. 修改高PCF材料计算逻辑
+const highPCFMaterialByProject = computed(() => {
+  return allProjectsPCFData.value.map(project => {
+    if (!project.pcfData || project.pcfData.length === 0) {
+      return { projectName: project.projectName, highMaterial: { name: "未知", value: 0 } };
+    }
+    const highMaterial = project.pcfData.reduce(
+      (max, current) => (current.value > max.value ? current : max),
+      project.pcfData[0]
+    );
+    return { projectName: project.projectName, highMaterial };
+  });
 });
 
-// 找出项目2中PCF值最高的材料
-const highPCFMaterial2 = computed(() => {
-  if (!pcfData2.value || pcfData2.value.length === 0) {
-    return { name: "未知", value: 0 };
-  }
-  return pcfData2.value.reduce((max, current) => (current.value > max.value ? current : max), pcfData2.value[0]);
-});
-
-// 生成PCF对比文本
+// 5. 修改PCF对比文本
 const pcfComparisonText = computed(() => {
-  const highMaterial1 = highPCFMaterial1.value;
-  const highMaterial2 = highPCFMaterial2.value;
-  return `在两个项目的PCF对比中，项目1的${highMaterial1.name}PCF值为${highMaterial1.value}kgCO₂eq，项目2的${highMaterial2.name}PCF值为${highMaterial2.value}kgCO₂eq。`;
+  let text = "在各项目的PCF对比中，";
+
+  highPCFMaterialByProject.value.forEach((item, index) => {
+    text += `${item.projectName}的${item.highMaterial.name}PCF值为${item.highMaterial.value}kgCO₂eq`;
+    if (index < highPCFMaterialByProject.value.length - 1) {
+      text += "，";
+    } else {
+      text += "。";
+    }
+  });
+
+  return text;
 });
 
-// 初始化PCF对比分析图表
+// 7. 修改PCF对比分析图表初始化函数
 const initChart_PCFComparison = () => {
   if (!echarts2Ref.value) return;
   const myChart = echarts.init(echarts2Ref.value);
 
-  // 构建项目1的数据
-  const project1Data = allMaterialNames.value.map(materialName => {
-    const item = pcfData1.value.find(d => d.name === materialName);
-    return item ? item.value : 0;
-  });
+  // 为每个项目动态生成系列数据
+  const series = allProjectsPCFData.value.map((project, index) => {
+    // 每个项目对应的数据
+    const data = allMaterialNames.value.map(materialName => {
+      const item = project.pcfData.find(d => d.name === materialName);
+      return item ? item.value : 0;
+    });
 
-  // 构建项目2的数据
-  const project2Data = allMaterialNames.value.map(materialName => {
-    const item = pcfData2.value.find(d => d.name === materialName);
-    return item ? item.value : 0;
-  });
+    // 生成不同颜色
+    const colors = ["#6B9DFE", "#4ECB73", "#FFA600", "#FF6B6B", "#A084E8", "#9AD0F5", "#F8D07A"];
+    const color = colors[index % colors.length];
 
-  // 获取项目名称
-  const project1Name = "项目1";
-  const project2Name = "项目2";
+    return {
+      name: project.projectName,
+      type: "bar",
+      barWidth: `${80 / projectIds.value.length}%`, // 根据项目数量调整宽度
+      data: data,
+      itemStyle: {
+        color: color,
+        borderRadius: [8, 8, 0, 0]
+      },
+      label: {
+        show: true,
+        position: "top",
+        formatter: function (params) {
+          return params.value.toFixed(2) + " kgCO2eq";
+        }
+      }
+    };
+  });
 
   const option = {
     tooltip: {
       trigger: "axis",
-      axisPointer: {
-        type: "shadow"
-      }
+      axisPointer: { type: "shadow" }
     },
     legend: {
-      data: [project1Name, project2Name]
+      data: allProjectsPCFData.value.map(p => p.projectName)
     },
     grid: {
       left: "3%",
@@ -395,90 +394,46 @@ const initChart_PCFComparison = () => {
       nameLocation: "middle",
       nameGap: 40
     },
-    series: [
-      {
-        name: project1Name,
-        type: "bar",
-        barWidth: "30%",
-        data: project1Data,
-        itemStyle: {
-          color: "#6B9DFE",
-          borderRadius: [8, 8, 0, 0]
-        },
-        label: {
-          show: true,
-          position: "top",
-          formatter: "{c} kgCO2eq"
-        }
-      },
-      {
-        name: project2Name,
-        type: "bar",
-        barWidth: "30%",
-        data: project2Data,
-        itemStyle: {
-          color: "#4ECB73",
-          borderRadius: [8, 8, 0, 0]
-        },
-        label: {
-          show: true,
-          position: "top",
-          formatter: "{c} kgCO2eq"
-        }
-      }
-    ]
+    series: series
   };
+
   useEcharts(myChart, option);
 };
 
-// 供应商对比数据
+// 6. 修改供应商对比数据
 const supplierComparisonData = computed(() => {
-  // 如果PCF数据为空，返回空数组
-  if (!pcfData1.value.length || !pcfData2.value.length) return [];
+  if (!allProjectsPCFData.value.length) return [];
 
-  // 获取原始PCF数据，包含材料ID
-  const rawPcfData1 = getRawProjectPCFData(projectId1.value);
-  const rawPcfData2 = getRawProjectPCFData(projectId2.value);
+  // 获取所有项目的原始PCF数据
+  const allRawPcfData = projectIds.value.map(id => ({
+    projectId: id,
+    data: getRawProjectPCFData(id)
+  }));
 
-  // 找出两个项目中共同的材料名称
-  const commonMaterials = new Set();
-  pcfData1.value.forEach(item1 => {
-    pcfData2.value.forEach(item2 => {
-      if (item1.name === item2.name) {
-        commonMaterials.add(item1.name);
-      }
-    });
+  // 找出所有项目中出现的材料名称
+  const materialNames = new Set();
+  allProjectsPCFData.value.forEach(project => {
+    project.pcfData.forEach(item => materialNames.add(item.name));
   });
 
   // 生成供应商对比数据
-  return Array.from(commonMaterials).map(materialName => {
-    // 获取两个项目中该材料的实际ID
-    const materialInfo1 = rawPcfData1.find(item => item.material_Name === materialName);
-    const materialInfo2 = rawPcfData2.find(item => item.material_Name === materialName);
+  return Array.from(materialNames).map(materialName => {
+    const result: { materialName: string; [key: string]: string } = { materialName: materialName as string };
 
-    // 使用材料ID查找材料
-    const material1 = materialInfo1?.material_ID
-      ? materialList.value.find(m => m.id === materialInfo1.material_ID)
-      : materialList.value.find(m => m.materialName === materialName);
+    // 为每个项目添加供应商信息
+    allRawPcfData.forEach((rawData, index) => {
+      const materialInfo = rawData.data.find(item => item.material_Name === materialName);
+      const material = materialInfo?.material_ID
+        ? materialList.value.find(m => m.id === materialInfo.material_ID)
+        : materialList.value.find(m => m.materialName === materialName);
+      const supplier = material?.supplierId
+        ? supplierList.value.find(s => s.id === material.supplierId)?.supplierName || "未知供应商"
+        : "未知供应商";
 
-    const material2 = materialInfo2?.material_ID
-      ? materialList.value.find(m => m.id === materialInfo2.material_ID)
-      : materialList.value.find(m => m.materialName === materialName);
+      result[`project${index + 1}Supplier`] = supplier;
+    });
 
-    // 查找供应商
-    const supplier1 = material1?.supplierId
-      ? supplierList.value.find(s => s.id === material1.supplierId)?.supplierName || "未知供应商"
-      : "未知供应商";
-
-    const supplier2 = material2?.supplierId
-      ? supplierList.value.find(s => s.id === material2.supplierId)?.supplierName || "未知供应商"
-      : "未知供应商";
-
-    return {
-      materialName,
-      project1Supplier: supplier1,
-      project2Supplier: supplier2
-    };
+    return result;
   });
 });
 
@@ -518,57 +473,51 @@ function getProjectPurposeScope(projectId: string) {
   }
 }
 
-// 项目信息对比数据
+// 项目信息对比数据（支持多项目）
 const projectInfoData = computed(() => {
-  const project1Data = getProjectPurposeScope(projectId1.value);
-  const project2Data = getProjectPurposeScope(projectId2.value);
+  // 获取所有项目的目标与范围数据
+  const projectsData = projectIds.value.map(id => getProjectPurposeScope(id)).filter(Boolean);
 
-  // 如果任一项目数据为空，返回空数组
-  if (!project1Data || !project2Data) return [];
+  // 如果没有有效数据返回空数组
+  if (projectsData.length === 0) return [];
 
-  // 构建对比数据
-  return [
-    {
-      infoName: "产品名称",
-      project1Value: project1Data.productName || "未设置",
-      project2Value: project2Data.productName || "未设置"
-    },
-    {
-      infoName: "系统边界",
-      project1Value: project1Data.systemBoundary || "未设置",
-      project2Value: project2Data.systemBoundary || "未设置"
-    },
-    {
-      infoName: "功能单位",
-      project1Value: project1Data.functionalUnit || "未设置",
-      project2Value: project2Data.functionalUnit || "未设置"
-    },
-    {
-      infoName: "数据采集开始时间",
-      project1Value: project1Data.dataCollectionTime?.[0] || "未设置",
-      project2Value: project2Data.dataCollectionTime?.[0] || "未设置"
-    },
-    {
-      infoName: "数据采集结束时间",
-      project1Value: project1Data.dataCollectionTime?.[1] || "未设置",
-      project2Value: project2Data.dataCollectionTime?.[1] || "未设置"
-    },
-    {
-      infoName: "数据取舍原则",
-      project1Value: project1Data.dataPrinciple || "未设置",
-      project2Value: project2Data.dataPrinciple || "未设置"
-    },
-    {
-      infoName: "数据质量要求",
-      project1Value: project1Data.dataQuality || "未设置",
-      project2Value: project2Data.dataQuality || "未设置"
-    },
-    {
-      infoName: "核算依据",
-      project1Value: project1Data.accountingBasis || "未设置",
-      project2Value: project2Data.accountingBasis || "未设置"
-    }
+  // 定义要显示的信息项
+  const infoItems = [
+    { key: "productName", label: "产品名称" },
+    { key: "systemBoundary", label: "系统边界" },
+    { key: "functionalUnit", label: "功能单位" },
+    { key: "dataCollectionTime", label: "数据采集时间", isArray: true },
+    { key: "dataPrinciple", label: "数据取舍原则" },
+    { key: "dataQuality", label: "数据质量要求" },
+    { key: "accountingBasis", label: "核算依据" },
+    { key: "accountingMethod", label: "核算方法" }
   ];
+
+  // 定义行对象类型，允许动态属性
+  interface ProjectInfoRow {
+    infoName: string;
+    [key: string]: string; // 允许任何字符串键的额外属性
+  }
+
+  // 构建表格数据
+  return infoItems.map(item => {
+    // 创建基本行对象，包含对比项名称
+    const row: ProjectInfoRow = { infoName: item.label };
+
+    // 为每个项目添加一列
+    projectsData.forEach((data, index) => {
+      let value: string;
+      if (item.key === "dataCollectionTime" && Array.isArray(data[item.key])) {
+        // 处理日期时间区间
+        value = data[item.key].length >= 2 ? `${data[item.key][0] || ""}~${data[item.key][1] || ""}` : "未设置";
+      } else {
+        value = data[item.key] || "未设置";
+      }
+      row[`project${index + 1}Value`] = value;
+    });
+
+    return row;
+  });
 });
 
 // 获取项目工艺PCF数据的通用函数
@@ -609,93 +558,99 @@ function getProjectProcessData(projectId: string) {
   }
 }
 
-// 创建项目1的工艺PCF数据计算属性
-const processData1 = computed(() => {
-  return getProjectProcessData(projectId1.value);
+// 创建所有项目工艺PCF数据的计算属性
+const allProjectsProcessData = computed(() => {
+  return projectIds.value.map((id, index) => {
+    return {
+      projectId: id,
+      projectName: `项目${index + 1}`,
+      processData: getProjectProcessData(id)
+    };
+  });
 });
 
-// 创建项目2的工艺PCF数据计算属性
-const processData2 = computed(() => {
-  return getProjectProcessData(projectId2.value);
-});
-
-// 获取所有唯一的工艺名称
+// 2. 修改获取所有工艺名称的计算属性
 const allProcessNames = computed(() => {
   const allNames = new Set();
-  processData1.value.forEach(item => allNames.add(item.name));
-  processData2.value.forEach(item => allNames.add(item.name));
+  allProjectsProcessData.value.forEach(project => {
+    project.processData.forEach(item => allNames.add(item.name));
+  });
   return Array.from(allNames) as string[];
 });
 
-// 找出项目1中PCF值最高的工艺
-const highProcessPCF1 = computed(() => {
-  if (!processData1.value || processData1.value.length === 0) {
-    return { name: "未知", value: 0 };
-  }
-  return processData1.value.reduce((max, current) => (current.value > max.value ? current : max), processData1.value[0]);
+// 3. 找出每个项目中PCF值最高的工艺
+const highProcessPCFByProject = computed(() => {
+  return allProjectsProcessData.value.map(project => {
+    if (!project.processData || project.processData.length === 0) {
+      return { projectName: project.projectName, highProcess: { name: "未知", value: 0 } };
+    }
+    const highProcess = project.processData.reduce(
+      (max, current) => (current.value > max.value ? current : max),
+      project.processData[0]
+    );
+    return { projectName: project.projectName, highProcess };
+  });
 });
 
-// 找出项目2中PCF值最高的工艺
-const highProcessPCF2 = computed(() => {
-  if (!processData2.value || processData2.value.length === 0) {
-    return { name: "未知", value: 0 };
-  }
-  return processData2.value.reduce((max, current) => (current.value > max.value ? current : max), processData2.value[0]);
-});
-
-// 生成工艺PCF对比文本
+// 修改工艺PCF对比文本
 const processComparisonText = computed(() => {
-  const highProcess1 = highProcessPCF1.value;
-  const highProcess2 = highProcessPCF2.value;
-  return `在两个项目的工艺PCF对比中，项目1的${highProcess1.name}PCF值为${highProcess1.value.toFixed(2)}kgCO₂eq，项目2的${
-    highProcess2.name
-  }PCF值为${highProcess2.value.toFixed(2)}kgCO₂eq。`;
+  let text = "在各项目的工艺PCF对比中，";
+
+  highProcessPCFByProject.value.forEach((item, index) => {
+    text += `${item.projectName}的${item.highProcess.name}PCF值为${item.highProcess.value.toFixed(2)}kgCO₂eq`;
+    if (index < highProcessPCFByProject.value.length - 1) {
+      text += "，";
+    } else {
+      text += "。";
+    }
+  });
+
+  return text;
 });
 
-// 初始化工艺PCF对比分析图表
+// 5. 修改工艺PCF对比分析图表初始化函数
 const initChart_ProcessComparison = () => {
   if (!echarts3Ref.value) return;
   const myChart = echarts.init(echarts3Ref.value);
 
-  // 构建项目1的数据
-  const project1Data = allProcessNames.value.map(processName => {
-    const item = processData1.value.find(d => d.name === processName);
-    return item ? parseFloat(item.value.toFixed(2)) : 0;
-  });
+  // 为每个项目动态生成系列数据
+  const series = allProjectsProcessData.value.map((project, index) => {
+    // 每个项目对应的数据
+    const data = allProcessNames.value.map(processName => {
+      const item = project.processData.find(d => d.name === processName);
+      return item ? parseFloat(item.value.toFixed(2)) : 0;
+    });
 
-  // 构建项目2的数据
-  const project2Data = allProcessNames.value.map(processName => {
-    const item = processData2.value.find(d => d.name === processName);
-    return item ? parseFloat(item.value.toFixed(2)) : 0;
-  });
+    // 生成不同颜色
+    const colors = ["#6B9DFE", "#4ECB73", "#FFA600", "#FF6B6B", "#A084E8", "#9AD0F5", "#F8D07A"];
+    const color = colors[index % colors.length];
 
-  // 获取项目名称
-  const project1Name = "项目1";
-  const project2Name = "项目2";
+    return {
+      name: project.projectName,
+      type: "bar",
+      barWidth: `${80 / projectIds.value.length}%`, // 根据项目数量调整宽度
+      data: data,
+      itemStyle: {
+        color: color,
+        borderRadius: [8, 8, 0, 0]
+      },
+      label: {
+        show: true,
+        position: "top",
+        formatter: function (params) {
+          return params.value.toFixed(2) + " kgCO2eq";
+        }
+      }
+    };
+  });
 
   const option = {
     tooltip: {
       trigger: "axis",
-      axisPointer: {
-        type: "shadow"
-      },
-      formatter: function (params) {
-        return (
-          params[0].name +
-          "<br/>" +
-          params[0].seriesName +
-          ": " +
-          params[0].value.toFixed(2) +
-          " kgCO2eq<br/>" +
-          params[1].seriesName +
-          ": " +
-          params[1].value.toFixed(2) +
-          " kgCO2eq"
-        );
-      }
+      axisPointer: { type: "shadow" }
     },
     legend: {
-      data: [project1Name, project2Name]
+      data: allProjectsProcessData.value.map(p => p.projectName)
     },
     grid: {
       left: "3%",
@@ -718,43 +673,9 @@ const initChart_ProcessComparison = () => {
       nameLocation: "middle",
       nameGap: 40
     },
-    series: [
-      {
-        name: project1Name,
-        type: "bar",
-        barWidth: "30%",
-        data: project1Data,
-        itemStyle: {
-          color: "#6B9DFE",
-          borderRadius: [8, 8, 0, 0]
-        },
-        label: {
-          show: true,
-          position: "top",
-          formatter: function (params) {
-            return params.value.toFixed(2) + " kgCO2eq";
-          }
-        }
-      },
-      {
-        name: project2Name,
-        type: "bar",
-        barWidth: "30%",
-        data: project2Data,
-        itemStyle: {
-          color: "#4ECB73",
-          borderRadius: [8, 8, 0, 0]
-        },
-        label: {
-          show: true,
-          position: "top",
-          formatter: function (params) {
-            return params.value.toFixed(2) + " kgCO2eq";
-          }
-        }
-      }
-    ]
+    series: series
   };
+
   useEcharts(myChart, option);
 };
 
@@ -784,21 +705,22 @@ watch(
 
 // 监听项目数据变化
 watch(
-  [() => adConsumptionData1.value, () => adConsumptionData2.value],
+  () => allProjectsADConsumptionData.value,
   () => {
     initChart_ADConsumption();
   },
   { deep: true }
 );
+// 更新监听逻辑
 watch(
-  [() => pcfData1.value, () => pcfData2.value],
+  () => allProjectsPCFData.value,
   () => {
     initChart_PCFComparison();
   },
   { deep: true }
 );
 watch(
-  [() => processData1.value, () => processData2.value],
+  () => allProjectsProcessData.value,
   () => {
     initChart_ProcessComparison();
   },

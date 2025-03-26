@@ -143,6 +143,7 @@ const batchDelete = async (ids: string[]) => {
           fetchedProductList.value.splice(index, 1);
         }
       });
+      setProductListData(fetchedProductList.value);
       ElMessage({
         type: "success",
         message: "批量删除产品成功!"
