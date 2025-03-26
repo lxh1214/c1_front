@@ -194,10 +194,41 @@ const totalProcessValue = computed(() => {
   return processTotalCF.value.reduce((sum, current) => sum + current.value, 0);
 });
 
-// 计算PCF最高的单元过程
+// 添加一个新的计算属性来合并相同名称的工艺数据
+const mergedProcessTotalCF = computed(() => {
+  // 如果原始数据为空，返回空数组
+  if (!processTotalCF.value || processTotalCF.value.length === 0) return [];
+
+  // 使用Map收集相同名称的工艺数据，将它们的值累加
+  const processMap = new Map();
+
+  processTotalCF.value.forEach(item => {
+    const name = item.name || "未知工艺";
+    const value = parseFloat(item.value) || 0;
+
+    if (processMap.has(name)) {
+      processMap.set(name, processMap.get(name) + value);
+    } else {
+      processMap.set(name, value);
+    }
+  });
+
+  // 转换Map为数组，格式化为图表所需的格式
+  return Array.from(processMap).map(([name, value]) => ({
+    name,
+    value: Number(value.toFixed(2))
+  }));
+});
+
+// 修改计算PCF最高的单元过程，使用合并后的数据
 const highPCFProcess = computed(() => {
-  if (!processTotalCF.value || processTotalCF.value.length === 0) return { name: "未知", value: 0 };
-  return processTotalCF.value.reduce((max, current) => (current.value > max.value ? current : max), processTotalCF.value[0]);
+  if (!mergedProcessTotalCF.value || mergedProcessTotalCF.value.length === 0) {
+    return { name: "未知", value: 0 };
+  }
+  return mergedProcessTotalCF.value.reduce(
+    (max, current) => (current.value > max.value ? current : max),
+    mergedProcessTotalCF.value[0]
+  );
 });
 
 // 提取高PCF的过程名称和数值
@@ -395,7 +426,7 @@ const initChart_Process = () => {
     },
     xAxis: {
       type: "category",
-      data: processTotalCF.value.map((item: { name: any }) => item.name),
+      data: mergedProcessTotalCF.value.map((item: { name: any }) => item.name),
       axisLabel: {
         interval: 0,
         rotate: 45,
@@ -412,7 +443,7 @@ const initChart_Process = () => {
       {
         type: "bar",
         barWidth: "45px",
-        data: processTotalCF.value.map((item: { value: any }) => item.value),
+        data: mergedProcessTotalCF.value.map((item: { value: any }) => item.value),
         itemStyle: {
           color: "#C5D8FF",
           borderRadius: [12, 12, 0, 0]
