@@ -459,6 +459,29 @@ const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: 
   return getSpanCount(!prevRow || (columnIndex === 0 ? prevRow.rowName !== row.rowName : prevRow.activity !== row.activity));
 };
 
+// 添加这个计算属性，用于合并相同名称的工艺PCF值
+const mergedProcessTotalCF = computed(() => {
+  // 使用Map收集相同名称的工艺数据，将它们的值累加
+  const processMap = new Map();
+
+  processTotalCF.value.forEach(item => {
+    const name = item.name || "未知工艺";
+    const value = parseFloat(item.value.toString()) || 0;
+
+    if (processMap.has(name)) {
+      processMap.set(name, processMap.get(name) + value);
+    } else {
+      processMap.set(name, value);
+    }
+  });
+
+  // 转换Map为数组，格式化为图表所需的格式
+  return Array.from(processMap).map(([name, value]) => ({
+    name,
+    value: Number(value.toFixed(2))
+  }));
+});
+
 /**初始化工艺比较图 */
 const initChart_Process = () => {
   // 确保容器和数据都存在
@@ -495,7 +518,7 @@ const initChart_Process = () => {
     xAxis: [
       {
         type: "category",
-        data: processTotalCF.value.map(item => item.name),
+        data: mergedProcessTotalCF.value.map(item => item.name),
         axisLabel: {
           interval: 0,
           rotate: 45,
