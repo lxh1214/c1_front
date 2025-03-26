@@ -77,8 +77,11 @@
           <template #default="{ row }">
             <div class="consumption-wrapper">
               <div class="consumption-item">
-                <span class="amount">{{ row.consumption || "——" }}</span>
+                <span class="amount">
+                  {{ row.consumption || "——" }}
+                </span>
                 <span class="unit">{{ getIOUnitLabel(row.unit) }}</span>
+                <template v-if="row.dataSource === '分配获取'"> （总{{ row.processName }}） </template>
               </div>
             </div>
           </template>
@@ -382,25 +385,14 @@ onMounted(() => {
   console.log("组件挂载 - 开始加载数据");
   console.log("路由参数 projectId:", projectId);
 
-  // 先从 localStorage 中查找碳排放数据
+  // 从 localStorage 中查找碳排放数据
   const storageKey = `processCarbonEmission_${projectId}`;
   const savedCarbonEmission = localStorage.getItem(storageKey);
 
   if (savedCarbonEmission) {
-    // 如果找到本地存储的数据，直接使用
     const carbonEmissionData = JSON.parse(savedCarbonEmission);
+    // 直接使用已更新的数据
     processData.value = carbonEmissionData.nodes;
-    console.log("从 localStorage 加载碳排放数据:", processData.value);
-  } else {
-    // 如果没有找到本地存储的数据，从 processCarbonEmissions 中查找
-    const carbonEmissionData = processCarbonEmissions.value.find(item => item.projectId === projectId);
-
-    if (carbonEmissionData) {
-      processData.value = carbonEmissionData.nodes;
-      console.log("从 processCarbonEmissions 加载节点数据:", processData.value);
-    } else {
-      console.warn("未找到匹配的碳排放数据");
-    }
   }
 
   // 尝试从 localStorage 加载已保存的参数
@@ -522,60 +514,62 @@ const handleFactorDialogClose = () => {
 // 转换数据结构
 const tableData = computed(() => {
   const storageKey = `processCarbonEmission_${route.params.projectId}`;
-  const storedData = localStorage.getItem(storageKey);
-  const flowCharts = storedData ? JSON.parse(storedData) : [];
-
+  const savedData = localStorage.getItem(storageKey);
   const result: any[] = [];
 
-  flowCharts.forEach(flowChart => {
-    flowChart.nodes.forEach(node => {
-      // 处理输入节点
-      if (node.inputNodes?.length) {
-        node.inputNodes.forEach(input => {
+  if (savedData) {
+    const flowCharts = JSON.parse(savedData);
+    flowCharts.forEach(flowChart => {
+      flowChart.nodes.forEach(node => {
+        // 处理输入节点
+        if (node.inputNodes?.length) {
+          node.inputNodes.forEach(input => {
+            result.push({
+              objectId: flowChart.objectId,
+              objectType: flowChart.objectType,
+              processName: node.process.processName,
+              equipmentName: node.equipmentName,
+              type: "input",
+              label: input.inputType,
+              consumption: input.inputConsumption,
+              unit: input.inputUnit,
+              dataSource: input.dataSource
+            });
+          });
+        }
+
+        // 处理输出节点
+        if (node.outputNodes?.length) {
+          node.outputNodes.forEach(output => {
+            result.push({
+              objectId: flowChart.objectId,
+              objectType: flowChart.objectType,
+              processName: node.process.processName,
+              equipmentName: node.equipmentName,
+              type: "output",
+              label: output.outputName,
+              consumption: output.outputConsumption,
+              unit: output.outputUnit
+            });
+          });
+        }
+
+        // 如果没有输入输出节点，添加一个空行
+        if (!node.inputNodes?.length && !node.outputNodes?.length) {
           result.push({
             objectId: flowChart.objectId,
             objectType: flowChart.objectType,
             processName: node.process.processName,
             equipmentName: node.equipmentName,
-            type: "input",
-            label: input.inputType,
-            consumption: input.inputConsumption,
-            unit: input.inputUnit
+            type: "——",
+            label: "——",
+            consumption: "——",
+            unit: "——"
           });
-        });
-      }
-
-      // 处理输出节点
-      if (node.outputNodes?.length) {
-        node.outputNodes.forEach(output => {
-          result.push({
-            objectId: flowChart.objectId,
-            objectType: flowChart.objectType,
-            processName: node.process.processName,
-            equipmentName: node.equipmentName,
-            type: "output",
-            label: output.outputName,
-            consumption: output.outputConsumption,
-            unit: output.outputUnit
-          });
-        });
-      }
-
-      // 如果没有输入输出节点，添加一个空行
-      if (!node.inputNodes?.length && !node.outputNodes?.length) {
-        result.push({
-          objectId: flowChart.objectId,
-          objectType: flowChart.objectType,
-          processName: node.process.processName,
-          equipmentName: node.equipmentName,
-          type: "——",
-          label: "——",
-          consumption: "——",
-          unit: "——"
-        });
-      }
+        }
+      });
     });
-  });
+  }
 
   return result;
 });

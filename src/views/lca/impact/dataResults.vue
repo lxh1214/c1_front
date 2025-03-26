@@ -19,7 +19,7 @@
         </div>
         <div class="carbon-footprint">
           <span class="info-label">总碳足迹：</span>
-          <span class="footprint-value">{{ totalPcf }}</span>
+          <span class="footprint-value">{{ totalCarbonFootprint }}</span>
           <span class="unit">kgCO₂eq </span>
         </div>
       </div>
@@ -101,8 +101,11 @@
           <template #default="{ row }">
             <div class="consumption-wrapper">
               <div class="consumption-item">
-                <span class="amount">{{ row.PCF }}</span>
+                <span class="amount">
+                  {{ row.PCF || "——" }}
+                </span>
                 <span class="unit">kgCO2eq</span>
+                <template v-if="row.dataSource === '分配获取'"> （工序总量） </template>
               </div>
             </div>
           </template>
@@ -295,29 +298,48 @@ const PCFs_outMaterial = computed(() => {
 // 计算每个工艺的总碳足迹
 const processTotalCF = computed(() => {
   if (!Array.isArray(processData.value)) {
+    console.warn("processData 不是数组");
     return [];
   }
 
+  const calculatedAllocationNodes = new Set();
   const result = [];
 
   // 遍历所有流程图
   for (const flowChart of processData.value) {
+    console.log("处理流程图:", flowChart.objectId);
     // 遍历每个节点
     for (const node of flowChart.nodes) {
+      console.log("处理节点:", node.process?.processName);
       // 计算输入节点的碳排放总和
       const inputTotal =
         node.inputNodes?.reduce((sum, input) => {
+          // 如果是分配获取的数据，检查是否已经计算过
+          if (input.dataSource === "分配获取") {
+            const key = `${node.process?.processName}_${input.inputType}`;
+            if (!calculatedAllocationNodes.has(key)) {
+              calculatedAllocationNodes.add(key);
+              console.log(`计算分配获取输入: ${key}, PCF: ${input.inputPCF}`);
+              return sum + (parseFloat(input.inputPCF) || 0);
+            }
+            console.log(`跳过已计算的分配获取输入: ${key}`);
+            return sum;
+          }
+          // 非分配获取的数据正常计算
+          console.log(`计算普通输入: ${input.inputType}, PCF: ${input.inputPCF}`);
           return sum + (parseFloat(input.inputPCF) || 0);
         }, 0) || 0;
 
       // 计算输出节点的碳排放总和
       const outputTotal =
         node.outputNodes?.reduce((sum, output) => {
+          console.log(`计算输出: ${output.outputType}, PCF: ${output.outputPCF}`);
           return sum + (parseFloat(output.outputPCF) || 0);
         }, 0) || 0;
 
       // 总碳排放为输入和输出的总和
       const total = inputTotal + outputTotal;
+      console.log(`节点总碳排放: ${node.process?.processName}, Total PCF: ${total}`);
 
       result.push({
         name: node.process.processName,
@@ -334,9 +356,15 @@ const processPCFSum = computed(() => {
   // 计算所有工艺的碳足迹总和
   return processTotalCF.value.reduce((sum, item) => sum + item.value, 0);
 });
+
 /**所有外购材料碳足迹总和 */
 const outPCFValue = computed(() => {
   return PCFs_outMaterial.value.reduce((sum, current) => sum + current.PCF, 0);
+});
+
+/**总碳足迹 */
+const totalCarbonFootprint = computed(() => {
+  return processPCFSum.value + outPCFValue.value;
 });
 
 /**展示在表格上的内容 */
@@ -376,6 +404,7 @@ const chartOut = computed(() => {
             activity: materialName,
             PCF: input.inputPCF || "0", // PCF 为空时显示 0
             source: getEmissionSourceLabel(input.inputType) || "—",
+            dataSource: input.dataSource || "——",
             factor: factors.value.find(f => f.factorType === input.inputType)?.factorValue || "——",
             in_out: "输入"
           });

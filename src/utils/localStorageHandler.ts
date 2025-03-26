@@ -5,10 +5,9 @@ import {
   PCFrequestList,
   materialList,
   selfMadeEmissionList,
-  purposeScopeList,
-  flowChartList
+  purposeScopeList
 } from "@/assets/mock/mockData";
-import { Product, ProductTree, Project, PCFrequest, Material, SelfMadeEmission, PurposeScope, FlowChart } from "@/api/interface";
+import { Product, ProductTree, Project, PCFrequest, Material, SelfMadeEmission, PurposeScope } from "@/api/interface";
 
 /**从缓存或mock中获取产品列表信息 */
 const getProductListData = (): Partial<Product.ResProduct>[] => {
@@ -255,47 +254,6 @@ const getPurposeScopeData = (projectId: string): Partial<PurposeScope.PurposeSco
   return purposeScopeData;
 };
 
-/**从缓存或mock中获取流程图数据 */
-const getProjectFlowChartData = (projectId: string): Partial<FlowChart.ResFlowChart>[] => {
-  const key = `projectFlowChart_${projectId}`;
-  const savedData = localStorage.getItem(key);
-
-  if (savedData) {
-    try {
-      const flowChartData = JSON.parse(savedData);
-      console.log("从缓存中读取的流程图数据:", flowChartData);
-      return flowChartData;
-    } catch (error) {
-      console.error("解析缓存数据时出错:", error);
-    }
-  }
-
-  // 从 list 中找到对应项目的数据
-  const projectData = flowChartList.value.filter(item => item.projectId === projectId);
-  if (projectData.length > 0) {
-    localStorage.setItem(key, JSON.stringify(projectData));
-    console.log("从列表中获取数据并写入缓存:", projectData);
-    return projectData;
-  }
-
-  // 如果缓存和列表都没有数据，返回空数组
-  return [];
-};
-
-/**将传入的流程图数据写入缓存 */
-const setProjectFlowChartData = (projectId: string, data: Partial<FlowChart.ResFlowChart>[]): void => {
-  const key = `projectFlowChart_${projectId}`;
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-    // 更新对应项目的数据
-    const filteredList = flowChartList.value.filter(item => item.projectId !== projectId);
-    flowChartList.value = [...filteredList, ...data];
-    console.log("流程图数据已成功写入缓存:", data);
-  } catch (error) {
-    console.error("写入缓存时出错:", error);
-  }
-};
-
 export {
   getProductListData,
   setProductListData,
@@ -309,7 +267,5 @@ export {
   setMaterialListData,
   getSelfMadeEmissionData,
   setSelfMadeEmissionData,
-  getPurposeScopeData,
-  getProjectFlowChartData,
-  setProjectFlowChartData
+  getPurposeScopeData
 };

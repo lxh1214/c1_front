@@ -277,6 +277,7 @@ export namespace Allocation {
   // 分配数据主结构
   export interface AllocationList {
     projectId: string; // 碳足迹项目ID
+    processNames: string[]; // 存储所有需要分配的工艺名称
     totalEnergy: TotalEnergy; // 整体项目的总能耗
     organizationLayer: OrganizationLayer; // 组织层数据
     productionLineLayer: ProductionLineLayer; // 产线层数据

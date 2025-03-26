@@ -200,10 +200,11 @@
 
 <script setup lang="ts">
 import { ElMessage } from "element-plus";
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { allocationList } from "@/assets/mock/mockData";
+import { allocationList, energyAllocationResponse } from "@/assets/mock/mockData";
 import type { Allocation } from "@/api/interface";
+import axios from "axios";
 
 const router = useRouter();
 const route = useRoute();
@@ -260,6 +261,49 @@ const params = ref<Allocation.AllocationList>(
     }
 );
 
+// 在组件挂载时初始化设备列表
+onMounted(() => {
+  const savedData = localStorage.getItem(`processCarbonEmission_${projectId}`);
+  if (savedData) {
+    const carbonEmissionData = JSON.parse(savedData);
+
+    // 从所有节点中提取设备名称，并去重
+    const equipmentNames = [
+      ...(Array.from(
+        new Set(
+          carbonEmissionData
+            .flatMap(
+              (chart: {
+                nodes?: {
+                  process?: { processName?: string };
+                  equipmentName?: string;
+                  inputNodes?: { dataSource?: string }[];
+                }[];
+              }) => {
+                const filteredNodes = chart.nodes?.map(node => node.equipmentName) || [];
+                return filteredNodes;
+              }
+            )
+            .filter(Boolean)
+        )
+      ) as string[])
+    ];
+    console.log("设备名称:", equipmentNames);
+    // 更新设备列表
+    params.value = {
+      ...params.value,
+      equipmentLayer: {
+        ...params.value.equipmentLayer,
+        equipmentList: equipmentNames.map(name => ({
+          equipmentName: name,
+          estimatedEnergy: null,
+          totalEstimatedEnergy: null
+        }))
+      }
+    };
+  }
+});
+
 const formRef = ref();
 
 // 表单验证规则
@@ -302,6 +346,58 @@ const rules = {
     { required: selectedMethods.value.product === "产品生产时长", message: "请输入产品总加工时长", trigger: "blur" }
   ]
 };
+const fetchEnergyAllocation = async (requestData: any) => {
+  try {
+    const response = await axios.post("http://192.168.142.129:8888/api/carbon/productAllocation2", requestData);
+    console.log("后端返回结果：", response.data);
+
+    energyAllocationResponse.value = response.data.data.processes || [];
+    console.log("energyAllocationResponse", energyAllocationResponse.value);
+
+    // 获取并更新碳排放数据
+    const storageKey = `processCarbonEmission_${projectId}`;
+    const savedData = localStorage.getItem(storageKey);
+    if (savedData) {
+      const carbonEmissionData = JSON.parse(savedData);
+      const updatedData = fillAllocationData(carbonEmissionData);
+      localStorage.setItem(storageKey, JSON.stringify(updatedData));
+    }
+  } catch (err) {
+    console.error("调用接口失败：", err);
+  }
+};
+
+// 填充分配获取的能耗数据
+const fillAllocationData = (carbonEmissionData: any) => {
+  // 格式化数字，保留两位小数，整数不显示小数点
+  const formatNumber = (num: string) => {
+    const parsed = parseFloat(num);
+    return Number.isInteger(parsed) ? parsed.toString() : parsed.toFixed(2);
+  };
+
+  carbonEmissionData.forEach(chart => {
+    chart.nodes?.forEach(node => {
+      node.inputNodes?.forEach(input => {
+        if (input.dataSource === "分配获取") {
+          // 在能耗分配响应中查找对应的工序数据
+          const processData = energyAllocationResponse.value.find(item => item.processName === node.process?.processName);
+
+          if (processData) {
+            // 查找对应类型的输入能耗数据
+            const allocationInput = processData.allocationInput.find(item => item.inputType === input.inputType);
+
+            if (allocationInput) {
+              // 填充能耗值和单位，格式化数字
+              input.inputConsumption = formatNumber(allocationInput.inputConsumption);
+              input.inputUnit = allocationInput.inputUnit;
+            }
+          }
+        }
+      });
+    });
+  });
+  return carbonEmissionData;
+};
 
 // 保存配置
 const handleSave = async () => {
@@ -309,8 +405,52 @@ const handleSave = async () => {
 
   try {
     await formRef.value.validate();
+
+    // 直接从 localStorage 获取工艺碳排放清单数据
+    const savedData = localStorage.getItem(`processCarbonEmission_${projectId}`);
+    if (savedData) {
+      const carbonEmissionData = JSON.parse(savedData);
+
+      // 从所有节点中提取工序名称，并去重
+      const newProcessNames = [
+        ...(Array.from(
+          new Set(
+            carbonEmissionData
+              .flatMap(
+                (chart: {
+                  nodes?: {
+                    process?: { processName?: string };
+                    inputNodes?: { dataSource?: string }[];
+                  }[];
+                }) => {
+                  const filteredNodes =
+                    chart.nodes
+                      ?.filter(node => {
+                        const hasAllocationInput = node.inputNodes?.some(input => input.dataSource === "分配获取");
+                        return hasAllocationInput;
+                      })
+                      .map(node => node.process?.processName) || [];
+                  return filteredNodes;
+                }
+              )
+              .filter(Boolean)
+          )
+        ) as string[])
+      ];
+
+      // 更新 params 中的工序名称列表
+      params.value = {
+        ...params.value,
+        processNames: newProcessNames
+      };
+    }
+
+    // 保存配置
     localStorage.setItem(`allocationParams_${projectId}`, JSON.stringify(params.value));
-    console.log("保存的参数:", params.value);
+
+    // 调用接口获取分配数据
+    await fetchEnergyAllocation(params.value);
+
     ElMessage({
       type: "success",
       message: "保存配置成功"

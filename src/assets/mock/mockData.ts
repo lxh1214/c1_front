@@ -1791,32 +1791,17 @@ export const allocationList = ref<Partial<Allocation.AllocationList>[]>([
 // 能耗分配响应
 export const energyAllocationResponse = ref<EnergyAllocation.EnergyAllocationResponse[]>([
   {
-    processName: "焊接", // 工艺名称
+    processName: "激光", // 工艺名称
     allocationInput: [
       {
-        inputType: 1, //输入能耗类型
-        inputConsumption: "123", // 能耗值
-        inputUnit: 4 // 单位
+        inputType: 2, //输入能耗类型
+        inputConsumption: "12333", // 能耗值
+        inputUnit: 5 // 单位
       },
       {
         inputType: 3,
         inputConsumption: "123", // 能耗值
-        inputUnit: 5 // 单位
-      }
-    ]
-  },
-  {
-    processName: "喷涂", // 工艺名称
-    allocationInput: [
-      {
-        inputType: 1, //输入能耗类型
-        inputConsumption: "123", // 能耗值
         inputUnit: 4 // 单位
-      },
-      {
-        inputType: 3,
-        inputConsumption: "123", // 能耗值
-        inputUnit: 5 // 单位
       }
     ]
   }
