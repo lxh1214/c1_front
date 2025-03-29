@@ -113,7 +113,7 @@ import { ElMessage } from "element-plus";
 import { useRouter, useRoute } from "vue-router";
 import { InfoFilled } from "@element-plus/icons-vue";
 import { purposeScopeList } from "@/assets/mock/mockData";
-
+import axios from "axios";
 const formRef = ref();
 const router = useRouter();
 const route = useRoute();
@@ -122,8 +122,16 @@ const route = useRoute();
 const formData = ref<any>({});
 
 // 初始化表单数据
-const initFormData = () => {
+const initFormData = async () => {
   const projectId = route.params.projectId as string;
+
+  //
+  const response = await axios.get("http://127.0.0.1:8888/api/carbon/getPurposeScopeDataById?id="+ projectId);
+  console.log(response.data.data)
+  if (response) {
+    formData.value = JSON.parse(response.data.data);
+    return;
+  }
 
   // 先从 localStorage 中查找
   const savedData = localStorage.getItem(`purposeScopeData_${projectId}`);
@@ -166,6 +174,15 @@ const handleSubmit = async () => {
 
   try {
     await formRef.value.validate();
+    //保存到数据库
+     const requestData = {
+      projectId: formData.value.projectId,
+      purposeScopeData: JSON.stringify(formData.value)
+     };
+
+    const response = await axios.post('http://127.0.0.1:8888/api/carbon/savePurposeScopeDataById', requestData);
+    console.log('更新结果：', response.data);
+
     // 保存到 localStorage
     localStorage.setItem(`purposeScopeData_${formData.value.projectId}`, JSON.stringify(formData.value));
     ElMessage({

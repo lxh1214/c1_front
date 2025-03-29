@@ -751,7 +751,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     factorId: "EF043",
     factorLabel: "天然气",
     factorName: 3, //天然气
-    factorValue: 0.017,
+    factorValue: 2.017,
     region: 6,
     factorUnit: 5,
     source: "中国产品全生命周期温室气体排放系数库（CPCD）",
