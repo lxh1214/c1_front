@@ -348,7 +348,7 @@ const rules = {
 };
 const fetchEnergyAllocation = async (requestData: any) => {
   try {
-    const response = await axios.post("http://192.168.142.129:8888/api/carbon/productAllocation2", requestData);
+    const response = await axios.post("http://127.0.0.1:8888/api/carbon/productAllocation2", requestData);
     console.log("后端返回结果：", response.data);
 
     energyAllocationResponse.value = response.data.data.processes || [];
