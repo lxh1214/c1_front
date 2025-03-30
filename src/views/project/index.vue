@@ -49,6 +49,7 @@ import { ElMessageBox, ElMessage } from "element-plus";
 import ProjectDrawer from "@/views/proTable/components/projectDrawer.vue";
 import { getProjectData, getProductListData, setProjectData } from "@/utils/localStorageHandler";
 import { useRouter } from "vue-router";
+// import axios from "axios";
 
 const router = useRouter();
 /**实际使用的项目列表 */
@@ -96,13 +97,27 @@ const columns: ColumnProps<Project.ResProject>[] = [
 ];
 
 onMounted(() => {
+  // initFormData();
   fetchedProjectList.value = getProjectData();
   fetchedProductList.value = getProductListData();
+
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
   if (userInfo.userName) {
     userName.value = userInfo.userName;
   }
 });
+
+// const initFormData = async () => {
+
+//   //数据库
+//   const response = await axios.get("http://127.0.0.1:8888/api/carbon/getAllPurposeScopeData");
+//   console.log(response.data.data)
+//   if (response) {
+//     fetchedProjectList.value = (response.data.data);
+//     console.log(fetchedProjectList.value)
+//     return;
+//   }
+// };
 
 /**进入项目编辑界面 */
 const openAnalysis = (row: Partial<Project.ResProject> = {}) => {

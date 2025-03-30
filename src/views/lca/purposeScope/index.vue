@@ -9,10 +9,10 @@
             <el-input v-model="formData.projectId" disabled />
           </el-form-item>
           <el-form-item label="项目名称" prop="projectName">
-            <el-input v-model="formData.projectName" disabled />
+            <el-input v-model="formData.projectName" />
           </el-form-item>
           <el-form-item label="项目目的" prop="purpose">
-            <el-input v-model="formData.purpose" type="textarea" :rows="3" disabled />
+            <el-input v-model="formData.purpose" type="textarea" :rows="3" />
           </el-form-item>
         </div>
 
@@ -112,7 +112,7 @@ import { ref, onMounted, watchEffect } from "vue";
 import { ElMessage } from "element-plus";
 import { useRouter, useRoute } from "vue-router";
 import { InfoFilled } from "@element-plus/icons-vue";
-import { purposeScopeList } from "@/assets/mock/mockData";
+// import { purposeScopeList } from "@/assets/mock/mockData";
 import axios from "axios";
 const formRef = ref();
 const router = useRouter();
@@ -125,26 +125,26 @@ const formData = ref<any>({});
 const initFormData = async () => {
   const projectId = route.params.projectId as string;
 
-  //
-  const response = await axios.get("http://127.0.0.1:8888/api/carbon/getPurposeScopeDataById?id="+ projectId);
+  //数据库
+  const response = await axios.get("http://127.0.0.1:8888/api/carbon/getPurposeScopeDataById?projectId="+ projectId);
   console.log(response.data.data)
   if (response) {
-    formData.value = JSON.parse(response.data.data);
+    formData.value = response.data.data;
     return;
   }
 
   // 先从 localStorage 中查找
-  const savedData = localStorage.getItem(`purposeScopeData_${projectId}`);
-  if (savedData) {
-    formData.value = JSON.parse(savedData);
-    return;
-  }
+  // const savedData = localStorage.getItem(`purposeScopeData_${projectId}`);
+  // if (savedData) {
+  //   formData.value = JSON.parse(savedData);
+  //   return;
+  // }
 
   // 如果没有找到，从 mockData 中查找
-  const mockData = purposeScopeList.value.find(item => item.projectId === projectId);
-  if (mockData) {
-    formData.value = { ...mockData };
-  }
+  // const mockData = purposeScopeList.value.find(item => item.projectId === projectId);
+  // if (mockData) {
+  //   formData.value = { ...mockData };
+  // }
 };
 
 // 表单验证规则
@@ -175,16 +175,13 @@ const handleSubmit = async () => {
   try {
     await formRef.value.validate();
     //保存到数据库
-     const requestData = {
-      projectId: formData.value.projectId,
-      purposeScopeData: JSON.stringify(formData.value)
-     };
+     const requestData = JSON.stringify(formData.value)
 
     const response = await axios.post('http://127.0.0.1:8888/api/carbon/savePurposeScopeDataById', requestData);
     console.log('更新结果：', response.data);
 
     // 保存到 localStorage
-    localStorage.setItem(`purposeScopeData_${formData.value.projectId}`, JSON.stringify(formData.value));
+    // localStorage.setItem(`purposeScopeData_${formData.value.projectId}`, JSON.stringify(formData.value));
     ElMessage({
       type: "success",
       message: "保存成功"
@@ -192,7 +189,7 @@ const handleSubmit = async () => {
   } catch (error) {
     ElMessage({
       type: "error",
-      message: "请完善必填项"
+      message: "保存失败"
     });
   }
 };
