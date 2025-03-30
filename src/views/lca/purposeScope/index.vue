@@ -130,6 +130,7 @@ const initFormData = async () => {
   console.log(response.data.data)
   if (response) {
     formData.value = response.data.data;
+    formData.value.dataCollectionTime = JSON.parse(response.data.data.dataCollectionTime)
     return;
   }
 
@@ -175,8 +176,11 @@ const handleSubmit = async () => {
   try {
     await formRef.value.validate();
     //保存到数据库
-     const requestData = JSON.stringify(formData.value)
-
+    formData.value.dataCollectionTime = JSON.stringify(formData.value.dataCollectionTime)
+    const requestData = JSON.stringify(formData.value)
+    console.log(requestData)
+    formData.value.dataCollectionTime = JSON.parse(formData.value.dataCollectionTime)
+    console.log(requestData)
     const response = await axios.post('http://127.0.0.1:8888/api/carbon/savePurposeScopeDataById', requestData);
     console.log('更新结果：', response.data);
 
