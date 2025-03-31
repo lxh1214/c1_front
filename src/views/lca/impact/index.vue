@@ -259,7 +259,7 @@ const goToPreviousStep = () => {
 };
 
 // 下一步跳转
-const goToNextStep = () => {
+const goToNextStep = async () => {
   const projectId = route.params.projectId as string;
 
   // 2. 检查所有能源类型是否都选择了碳排因子
@@ -347,9 +347,14 @@ const goToNextStep = () => {
 
   const queryPcfKey = `PCF_values_${projectId}`;
   const savedPcf = localStorage.getItem(queryPcfKey);
+  console.log("savedPcf:", JSON.parse(savedPcf));
+  
+  const res = await axios.get(`http://127.0.0.1:8888/api/carbon/getCarbonEmissionsSubValueById?projectId=${projectId}`);
+  console.log("外购零部件碳排放值收集:", res.data.data);
+  
   let totalPCFvalue = 0;
-  if (savedPcf) {
-    const Pcf = JSON.parse(savedPcf);
+  if (res.data.data) {
+    const Pcf = res.data.data;
     totalPCFvalue = Pcf.reduce((total: any, material: any) => {
       //将 PCFvalue 转换为数字并累加
       return total + parseFloat(material.PCFvalue);
