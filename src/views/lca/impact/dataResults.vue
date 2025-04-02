@@ -19,7 +19,7 @@
         </div>
         <div class="carbon-footprint">
           <span class="info-label">总碳足迹：</span>
-          <span class="footprint-value">{{ totalCarbonFootprint }}</span>
+          <span class="footprint-value">{{ formatNumber(totalCarbonFootprint) }}</span>
           <span class="unit">kgCO₂eq </span>
         </div>
       </div>
@@ -830,6 +830,12 @@ onBeforeUnmount(() => {
     myChart_outMaterial = null;
   }
 });
+
+// 格式化数字，保留两位小数，整数不显示小数点
+const formatNumber = (num: string | number) => {
+  const parsed = typeof num === 'string' ? parseFloat(num) : num;
+  return Number.isInteger(parsed) ? parsed.toString() : parsed.toFixed(2);
+};
 </script>
 
 <style scoped>

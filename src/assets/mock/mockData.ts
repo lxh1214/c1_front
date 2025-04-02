@@ -1286,7 +1286,40 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     source: "国家发改委气候司《国家温室气体清单编制指南（2022年修订版）》",
     dataYear: "2022",
     createTime: "2022-12-20 16:10:00"
-  }
+  },
+  {
+    id: "86",
+    factorId: "EF086",
+    factorLabel: "柴油",
+    factorName: 4, //柴油
+    factorValue: 3.0959,
+    region: 31,
+    factorUnit: 2,
+    source: "《企业温室气体排放核算方法与报告指南发电设施(2022 年修订版)》",
+    createTime: "2023-12-01 09:00:00"
+  },
+  {
+    id: "87",
+    factorId: "EF087",
+    factorLabel: "电能",
+    factorName: 1, //柴油
+    factorValue: 0.581,
+    region: 31,
+    factorUnit: 1,
+    source: "《企业温室气体排放核算方法与报告指南发电设施(2022 年修订版)》",
+    createTime: "2023-12-01 09:00:00"
+  },
+  {
+    id: "88",
+    factorId: "EF088",
+    factorLabel: "水能",
+    factorName: 2, //柴油
+    factorValue: 0.1891,
+    region: 31,
+    factorUnit: 2,
+    source: "碳交易网(2019)-建筑材料",
+    createTime: "2023-12-01 09:00:00"
+  }
 ]);
 
 // 供应商1
@@ -3015,7 +3048,7 @@ export const assemblyProcessList = ref<Partial<AssemblyProcess.ResAssemblyProces
   {
     id: "2",
     productId: "19", // 新产品ID
-    processIds: ["13", "14", "15", "16", "17", "18", "19", "20", "21"]
+    processIds: ["22", "23"]
   },
   {
     id: "2",
