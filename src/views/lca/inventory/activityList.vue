@@ -98,7 +98,8 @@ import {
   getPurposeScopeData
 } from "@/utils/localStorageHandler";
 import { SelfMadeEmission } from "@/api/interface";
-// import axios from "axios";
+import axios from "axios";
+import { ElMessage } from "element-plus";
 // import { ElMessage } from "element-plus";
 // import { FlowChart } from "@/api/interface";
 // import { ElMessage, ElMessageBox } from "element-plus";
@@ -195,6 +196,7 @@ const getSelfEmissionList = async () => {
 };
 
 onMounted(async () => {
+  fetchActivityList()
   // 先尝试获取已有数据
   const existingData = getSelfMadeEmissionData(currentProjectId);
   if (existingData.length > 0) {
@@ -206,17 +208,17 @@ onMounted(async () => {
   tableKey.value += 1;
 });
 
-// const fetchActivityList = async () => {
-//   try {
-//     const res = await axios.get(`http://192.168.142.129:8888/api/carbon/getActivityList?currentProjectId=${currentProjectId}`);
-//     console.log("res!:", res);
-//     activityList.value = res.data;
-//   } catch (error) {
-//     console.error("Error:", error);
-//     ElMessage.warning("获取失败");
-//     return;
-//   }
-// };
+const fetchActivityList = async () => {
+  try {
+    const res = await axios.get(`http://127.0.0.1:8888/api/carbon/getCarbonEmissionsSubById?projectId=${currentProjectId}`);
+    console.log("res!:", res);
+    activityList.value = res.data.data;
+  } catch (error) {
+    console.error("Error:", error);
+    ElMessage.warning("获取失败");
+    return;
+  }
+};
 // 监听路由变化
 watch(
   () => route.path,

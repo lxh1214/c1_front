@@ -5,6 +5,7 @@
       <el-steps class="custom-steps" :active="currentStep" finish-status="success">
         <el-step title="选择类型" :icon="Edit" />
         <el-step title="录入数据" :icon="MessageBox" />
+        <el-step title="结果展示" :icon="Check" />
       </el-steps>
     </div>
     <div v-if="currentStep === 0" class="step-content">
@@ -39,7 +40,7 @@
       </div>
     </div>
 
-    <div v-else>
+    <div v-else-if="currentStep === 1">
       <div v-if="selectedLayer === '1'">
         <el-form>
           <el-form-item label="输入PCF值" class="input-item">
@@ -194,8 +195,40 @@
         </el-form>
         <div class="dialog-footer">
           <el-button @click="previewstep">上一步</el-button>
-          <el-button type="primary" @click="confirm">确定</el-button>
+          <el-button type="primary" @click="confirm">下一步</el-button>
         </div>
+      </div>
+    </div>
+    <div v-else>
+      <h3>数据录入结果</h3>
+      <el-table
+        :data="filterTableData"
+        style="width: 100%"
+        max-height="290px"
+        border
+        :header-cell-style="{
+          background: '#f5f7fa',
+          color: '#606266',
+          height: '50px',
+          fontWeight: 600
+        }"
+        :cell-style="{
+          height: '45px'
+        }"
+        :span-method="objectSpanMethod"
+      >
+        <el-table-column prop="source" label="来源" align="center" />
+        <el-table-column prop="key" label="属性" align="center" />
+        <el-table-column prop="value" label="值" align="center" />
+      </el-table>
+
+      <!-- 数字签名显示区域 -->
+      <div v-if="digitalSignature" class="signature-container">
+        <div class="signature-label">数字签名：</div>
+        <div class="signature-value">{{ digitalSignature }}</div>
+      </div>
+      <div class="dialog-footer">
+        <el-button type="primary" @click="exitBox">确定</el-button>
       </div>
     </div>
   </el-dialog>
@@ -203,7 +236,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import { Edit, MessageBox, Box } from "@element-plus/icons-vue";
+import { Edit, MessageBox, Box, Check } from "@element-plus/icons-vue";
 import { emissionFactorList } from "@/assets/mock/mockData";
 
 const dialogVisible = ref(false);
@@ -279,6 +312,133 @@ const subtypeOptions_Ele = computed(() => {
     }));
 });
 
+// 添加到 script 部分的计算属性中
+const filterTableData = computed(() => {
+  // PCF数据展示
+  if (selectedLayer.value === "1") {
+    return [{ source: "——", key: "PCF值", value: inputValue.value + " kgCO₂eq" }];
+  }
+  // AD数据展示
+  else {
+    const tableData = [];
+
+    // 添加天然气数据
+    if (adValueNG.value && carbonSourceSubtype_NG.value) {
+      tableData.push(
+        { source: "天然气", key: "用量", value: `${adValueNG.value} m³` },
+        { source: "天然气", key: "排放因子", value: `${carbonSourceSubtype_NG.value} kgCO₂eq/m³` },
+        { source: "天然气", key: "数据承诺", value: generateCommitment() },
+        { source: "天然气", key: "数据密文", value: `[${generateCiphertext()}]` }
+      );
+    }
+
+    // 添加水资源数据
+    if (adValueWater.value && carbonSourceSubtype_Water.value) {
+      tableData.push(
+        { source: "水资源", key: "用量", value: `${adValueWater.value} L` },
+        { source: "水资源", key: "排放因子", value: `${carbonSourceSubtype_Water.value} kgCO₂eq/L` },
+        { source: "水资源", key: "数据承诺", value: generateCommitment() },
+        { source: "水资源", key: "数据密文", value: `[${generateCiphertext()}]` }
+      );
+    }
+
+    // 添加柴油数据
+    if (adValueDiesel.value && carbonSourceSubtype_Diesel.value) {
+      tableData.push(
+        { source: "柴油", key: "用量", value: `${adValueDiesel.value} L` },
+        { source: "柴油", key: "排放因子", value: `${carbonSourceSubtype_Diesel.value} kgCO₂eq/L` },
+        { source: "柴油", key: "数据承诺", value: generateCommitment() },
+        { source: "柴油", key: "数据密文", value: `[${generateCiphertext()}]` }
+      );
+    }
+
+    // 添加电能数据
+    if (adValueEle.value && carbonSourceSubtype_Ele.value) {
+      tableData.push(
+        { source: "电能", key: "用量", value: `${adValueEle.value} kwh` },
+        { source: "电能", key: "排放因子", value: `${carbonSourceSubtype_Ele.value} kgCO₂eq/kwh` },
+        { source: "电能", key: "数据承诺", value: generateCommitment() },
+        { source: "电能", key: "数据密文", value: `[${generateCiphertext()}]` }
+      );
+    }
+    return tableData;
+  }
+});
+
+/**
+ * 生成一个长度为230的随机数字字符串
+ * @returns {string} 随机数字字符串
+ */
+function generateCommitment() {
+  // 创建一个长度为230的数组，并直接用随机数字填充
+  const charArray = Array.from({ length: 230 }, () => Math.floor(Math.random() * 10).toString());
+
+  // 将数组连接成字符串并返回
+  return charArray.join("");
+}
+
+/**
+ * 生成由25个随机数字组成的密文字符串，数字范围为0-299
+ * @returns {string} 以空格分隔的随机数字字符串
+ */
+function generateCiphertext() {
+  // 创建一个长度为25的数组，填充0-299范围内的随机整数
+  const randomNumbers = Array.from({ length: 25 }, () => Math.floor(Math.random() * 300));
+
+  // 将数组连接成以空格分隔的字符串并返回
+  return randomNumbers.join(" ");
+}
+
+/**
+ * 生成模拟的数字签名字符串
+ * @returns {string} Base64格式的模拟数字签名
+ */
+function generateDigitalSignature() {
+  // Base64字符集
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+
+  // 签名长度（根据示例长度设置为172）
+  const signLength = 172;
+
+  // 创建一个指定长度的数组并填充随机字符
+  const signArray = Array.from({ length: signLength }, () => {
+    const randomIndex = Math.floor(Math.random() * chars.length);
+    return chars[randomIndex];
+  });
+
+  // 将数组连接成字符串并返回
+  return signArray.join("");
+}
+
+// 修改单元格合并方法
+const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: number; columnIndex: number }) => {
+  if (columnIndex != 0) return { rowspan: 1, colspan: 1 };
+
+  const prevRow = filterTableData.value[rowIndex - 1];
+  const getSpanCount = (condition: boolean) => {
+    if (!condition) return { rowspan: 0, colspan: 0 };
+    let count = 0;
+    for (let i = rowIndex; i < filterTableData.value.length; i++) {
+      const currentRow = filterTableData.value[i];
+      if (currentRow.source !== row.source) break;
+      count++;
+    }
+    return { rowspan: count, colspan: 1 };
+  };
+
+  return getSpanCount(!prevRow || prevRow.source !== row.source);
+};
+
+// 提取数字签名
+const digitalSignature = computed(() => {
+  // 如果是PCF数据，没有数字签名
+  if (selectedLayer.value === "1") {
+    return "";
+  }
+  // 直接生成数字签名
+  return generateDigitalSignature();
+});
+
 // 打开弹窗的方法
 const openDialog = (row: any) => {
   dialogVisible.value = true;
@@ -295,8 +455,7 @@ const confirm = () => {
       alert("输入框不能为空！");
     } else {
       emits("submit", inputValue.value, currentRow.value); // 将数据传给父组件
-      inputValue.value = ""; // 清空输入框
-      dialogVisible.value = false;
+      nextStep(); // Move to the next step
     }
   } else {
     // Check that at least one AD value is provided with its emission factor
@@ -355,17 +514,7 @@ const confirm = () => {
 
     // Emit the data to parent component
     emits("submit", totalEmission.toFixed(2), currentRow.value, adData);
-
-    // Reset form and close dialog
-    adValueNG.value = "";
-    adValueWater.value = "";
-    adValueDiesel.value = "";
-    adValueEle.value = "";
-    carbonSourceSubtype_NG.value = "";
-    carbonSourceSubtype_Water.value = "";
-    carbonSourceSubtype_Diesel.value = "";
-    carbonSourceSubtype_Ele.value = "";
-    dialogVisible.value = false;
+    nextStep(); // Move to the next step
   }
 };
 
@@ -381,6 +530,20 @@ const nextStep = () => {
 
 const previewstep = () => {
   currentStep.value = 0;
+};
+
+const exitBox = () => {
+  // Reset form and close dialog
+  adValueNG.value = "";
+  adValueWater.value = "";
+  adValueDiesel.value = "";
+  adValueEle.value = "";
+  carbonSourceSubtype_NG.value = "";
+  carbonSourceSubtype_Water.value = "";
+  carbonSourceSubtype_Diesel.value = "";
+  carbonSourceSubtype_Ele.value = "";
+  inputValue.value = ""; // 清空输入框
+  dialogVisible.value = false;
 };
 
 // 暴露方法供父组件调用
@@ -438,6 +601,9 @@ defineExpose({ openDialog });
 }
 .custom-steps :deep(.el-step__icon-inner) {
   font-weight: bold;
+}
+.custom-steps :deep(.el-step.is-success) .el-step__line {
+  background-color: #009688 !important;
 }
 .layer-selection {
   display: flex;

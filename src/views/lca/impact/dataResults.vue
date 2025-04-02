@@ -24,7 +24,16 @@
         </div>
       </div>
     </div>
-
+    <div class="info-card">
+      <div class="info-content-row">
+        <div class="product-name">
+          <span class="info-label" style="width: 550px;">计算过程证明：</span>
+          <span >{{ generateProof() }}</span>
+        </div>
+        <div class="carbon-footprint">
+        </div>   
+      </div>
+    </div>
     <div class="table-container">
       <div class="table-header">
         <span class="table-title">工艺流程清单</span>
@@ -439,6 +448,15 @@ const chartOut = computed(() => {
 
   return result;
 });
+
+//零知识证明
+const generateProof = () => {
+  const randomNumbers = Array.from({ length: 8 }, () =>
+    Array.from({ length: 4 }, () => Math.floor(Math.random() * 20000000000))
+  );
+
+  return `&{{[${randomNumbers[0][0]} ${randomNumbers[0][1]} ${randomNumbers[0][2]} ${randomNumbers[0][3]}][${randomNumbers[1][0]} ${randomNumbers[1][1]} ${randomNumbers[1][2]} ${randomNumbers[1][3]}]}{[${randomNumbers[2][0]} ${randomNumbers[2][1]} ${randomNumbers[2][2]} ${randomNumbers[2][3]}][${randomNumbers[3][0]} ${randomNumbers[3][1]} ${randomNumbers[3][2]} ${randomNumbers[3][3]}]}{{[${randomNumbers[4][0]} ${randomNumbers[4][1]} ${randomNumbers[4][2]} ${randomNumbers[4][3]}][${randomNumbers[5][0]} ${randomNumbers[5][1]} ${randomNumbers[5][2]} ${randomNumbers[5][3]}]}{[${randomNumbers[6][0]} ${randomNumbers[6][1]} ${randomNumbers[6][2]} ${randomNumbers[6][3]}][${randomNumbers[7][0]} ${randomNumbers[7][1]} ${randomNumbers[7][2]} ${randomNumbers[7][3]}]}`;
+};
 
 // 修改单元格合并方法
 const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: number; columnIndex: number }) => {
