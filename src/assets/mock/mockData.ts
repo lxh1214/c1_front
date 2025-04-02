@@ -689,7 +689,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     factorName: 3, //天然气
     factorValue: 2.146,
     region: 3,
-    factorUnit: 3,
+    factorUnit: 5,
     source: "第三方机构提供：《中国燃气排放因子研究2021》",
     createTime: "2023-12-03 14:00:00"
   },
@@ -711,7 +711,7 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     factorName: 3, //天然气
     factorValue: 2.16,
     region: 3,
-    factorUnit: 3,
+    factorUnit: 5,
     source: "第三方机构提供：《中国燃气排放因子研究2023》",
     createTime: "2023-12-03 14:00:00"
   },
@@ -781,38 +781,511 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     source: "中国产品全生命周期温室气体排放系数库（CPCD）",
     createTime: "2023-12-01 09:00:00"
   },
+  // 添加更多水能碳排因子数据
   {
     id: "44",
     factorId: "EF044",
-    factorLabel: "柴油",
-    factorName: 4, //柴油
-    factorValue: 3.0959,
-    region: 31,
-    factorUnit: 2,
-    source: "《企业温室气体排放核算方法与报告指南发电设施(2022 年修订版)》",
-    createTime: "2023-12-01 09:00:00"
+    factorLabel: "四川水电排放因子",
+    factorName: 2, // 水能
+    factorValue: 0.0127,
+    region: 23, // 四川
+    factorUnit: 2, // kgCO₂eq/kWh
+    source: "中国水力发电工程学会《水电碳排放计算指南》",
+    dataYear: "2022",
+    createTime: "2023-08-05 14:30:00"
   },
   {
     id: "45",
     factorId: "EF045",
-    factorLabel: "电能",
-    factorName: 1, //柴油
-    factorValue: 0.581,
-    region: 31,
-    factorUnit: 1,
-    source: "《企业温室气体排放核算方法与报告指南发电设施(2022 年修订版)》",
-    createTime: "2023-12-01 09:00:00"
+    factorLabel: "云南梯级水电站",
+    factorName: 2, // 水能
+    factorValue: 0.0084,
+    region: 25, // 云南
+    factorUnit: 2, // kgCO₂eq/kWh
+    source: "国家发改委能源研究所《中国水电项目碳排放评价报告》",
+    dataYear: "2021",
+    createTime: "2022-11-12 09:15:00"
   },
   {
     id: "46",
     factorId: "EF046",
-    factorLabel: "水能",
-    factorName: 2, //柴油
-    factorValue: 0.1891,
-    region: 31,
-    factorUnit: 2,
-    source: "碳交易网(2019)-建筑材料",
-    createTime: "2023-12-01 09:00:00"
+    factorLabel: "三峡水电排放因子",
+    factorName: 2, // 水能
+    factorValue: 0.0152,
+    region: 17, // 湖北
+    factorUnit: 2, // kgCO₂eq/kWh
+    source: "三峡集团环境科学研究院《大型水电站生命周期碳排放分析》",
+    dataYear: "2020",
+    createTime: "2021-06-18 15:45:00"
+  },
+  {
+    id: "47",
+    factorId: "EF047",
+    factorLabel: "黄河水电排放因子",
+    factorName: 2, // 水能
+    factorValue: 0.0176,
+    region: 27, // 甘肃
+    factorUnit: 2, // kgCO₂eq/kWh
+    source: "中国电建集团水电规划设计研究院",
+    dataYear: "2021",
+    createTime: "2022-03-21 11:20:00"
+  },
+  {
+    id: "48",
+    factorId: "EF048",
+    factorLabel: "小型山区水电站",
+    factorName: 2, // 水能
+    factorValue: 0.0245,
+    region: 14, // 江西
+    factorUnit: 2, // kgCO₂eq/kWh
+    source: "水利部水利水电规划设计总院《小型水电站环境影响评价指南》",
+    dataYear: "2019",
+    createTime: "2020-09-14 16:30:00"
+  },
+  {
+    id: "49",
+    factorId: "EF049",
+    factorLabel: "抽水蓄能电站排放因子",
+    factorName: 2, // 水能
+    factorValue: 0.0321,
+    region: 11, // 浙江
+    factorUnit: 2, // kgCO₂eq/kWh
+    source: "华东电力设计院《抽水蓄能电站全生命周期评价方法研究》",
+    dataYear: "2022",
+    createTime: "2023-04-25 10:40:00"
+  },
+  {
+    id: "50",
+    factorId: "EF050",
+    factorLabel: "西藏高海拔水电站",
+    factorName: 2, // 水能
+    factorValue: 0.0083,
+    region: 31, // 西藏
+    factorUnit: 2, // kgCO₂eq/kWh
+    source: "中国科学院青藏高原研究所《高海拔地区水电碳足迹研究》",
+    dataYear: "2020",
+    createTime: "2021-12-02 09:45:00"
+  },
+  {
+    id: "51",
+    factorId: "EF051",
+    factorLabel: "雅砻江水电排放因子",
+    factorName: 2, // 水能
+    factorValue: 0.0112,
+    region: 23, // 四川
+    factorUnit: 2, // kgCO₂eq/kWh
+    source: "清华大学能源环境经济研究所《雅砻江水电工程碳中和路径研究》",
+    dataYear: "2021",
+    createTime: "2022-07-19 13:25:00"
+  },
+  {
+    id: "52",
+    factorId: "EF052",
+    factorLabel: "广东抽水蓄能电站",
+    factorName: 2, // 水能
+    factorValue: 0.0284,
+    region: 19, // 广东
+    factorUnit: 2, // kgCO₂eq/kWh
+    source: "南方电网电力科学研究院《广东电网碳排放因子测算报告》",
+    dataYear: "2022",
+    createTime: "2023-01-30 14:15:00"
+  },
+  {
+    id: "53",
+    factorId: "EF053",
+    factorLabel: "北方地区中型水电",
+    factorName: 2, // 水能
+    factorValue: 0.0198,
+    region: 4, // 山西
+    factorUnit: 2, // kgCO₂eq/kWh
+    source: "北京大学环境科学与工程学院《北方水资源受限地区水电环境评价》",
+    dataYear: "2020",
+    createTime: "2021-05-16 11:10:00"
+  },
+  {
+    id: "54",
+    factorId: "EF054",
+    factorLabel: "大渡河水电排放因子",
+    factorName: 2, // 水能
+    factorValue: 0.0133,
+    region: 23, // 四川
+    factorUnit: 2, // kgCO₂eq/kWh
+    source: "中国水电工程顾问集团《大渡河流域水电开发碳足迹研究》",
+    dataYear: "2021",
+    createTime: "2022-06-08 16:50:00"
+  },
+  {
+    id: "55",
+    factorId: "EF055",
+    factorLabel: "国际水电协会标准水电因子",
+    factorName: 2, // 水能
+    factorValue: 0.0186,
+    region: 32, // 全国
+    factorUnit: 2, // kgCO₂eq/kWh
+    source: "国际水电协会(IHA)《水电碳排放测量指南》中国实施版",
+    dataYear: "2023",
+    createTime: "2023-09-11 10:30:00"
+  },
+  {
+    id: "56",
+    factorId: "EF056",
+    factorLabel: "北京管道天然气",
+    factorName: 3, // 天然气
+    factorValue: 2.102,
+    region: 1, // 北京
+    factorUnit: 5, // 统一使用5
+    source: "国家气候变化战略研究和国际合作中心《城市能源消费碳排放因子手册》",
+    dataYear: "2022",
+    createTime: "2023-08-15 09:30:00"
+  },
+  {
+    id: "57",
+    factorId: "EF057",
+    factorLabel: "广东液化天然气",
+    factorName: 3, // 天然气
+    factorValue: 2.184,
+    region: 19, // 广东
+    factorUnit: 5,
+    source: "中国石油天然气股份有限公司《2022年天然气产业碳足迹报告》",
+    dataYear: "2022",
+    createTime: "2023-07-21 14:20:00"
+  },
+  {
+    id: "58",
+    factorId: "EF058",
+    factorLabel: "四川页岩气",
+    factorName: 3, // 天然气
+    factorValue: 1.986,
+    region: 23, // 四川
+    factorUnit: 5,
+    source: "中国石化集团西南石油局《四川盆地页岩气开发碳排放研究》",
+    dataYear: "2021",
+    createTime: "2022-11-08 16:45:00"
+  },
+  {
+    id: "59",
+    factorId: "EF059",
+    factorLabel: "新疆煤制天然气",
+    factorName: 3, // 天然气
+    factorValue: 2.578,
+    region: 30, // 新疆
+    factorUnit: 5,
+    source: "中国科学院新疆生态与地理研究所《煤制天然气全生命周期评价报告》",
+    dataYear: "2020",
+    createTime: "2021-06-12 10:30:00"
+  },
+  {
+    id: "60",
+    factorId: "EF060",
+    factorLabel: "上海城市燃气",
+    factorName: 3, // 天然气
+    factorValue: 2.134,
+    region: 9, // 上海
+    factorUnit: 5,
+    source: "上海市生态环境局《上海市能源消费碳排放核算指南》",
+    dataYear: "2023",
+    createTime: "2024-01-15 11:20:00"
+  },
+  {
+    id: "61",
+    factorId: "EF061",
+    factorLabel: "陕西煤层气",
+    factorName: 3, // 天然气
+    factorValue: 2.016,
+    region: 26, // 陕西
+    factorUnit: 5,
+    source: "中国矿业大学(北京)《煤层气开发利用碳减排效益评估报告》",
+    dataYear: "2021",
+    createTime: "2022-03-28 09:15:00"
+  },
+  {
+    id: "62",
+    factorId: "EF062",
+    factorLabel: "海南LNG终端天然气",
+    factorName: 3, // 天然气
+    factorValue: 2.216,
+    region: 21, // 海南
+    factorUnit: 5,
+    source: "中国海洋石油集团有限公司《LNG接收站碳排放测算方法》",
+    dataYear: "2022",
+    createTime: "2023-05-19 16:40:00"
+  },
+  {
+    id: "63",
+    factorId: "EF063",
+    factorLabel: "云南工业用天然气",
+    factorName: 3, // 天然气
+    factorValue: 2.152,
+    region: 25, // 云南
+    factorUnit: 5,
+    source: "云南省工业和信息化厅《工业能源结构调整碳减排报告》",
+    dataYear: "2020",
+    createTime: "2021-09-22 13:50:00"
+  },
+  {
+    id: "64",
+    factorId: "EF064",
+    factorLabel: "山东天然气发电",
+    factorName: 3, // 天然气
+    factorValue: 2.054,
+    region: 15, // 山东
+    factorUnit: 5,
+    source: "山东省能源研究院《天然气发电碳排放分析与对策研究》",
+    dataYear: "2023",
+    createTime: "2023-12-10 08:25:00"
+  },
+  {
+    id: "65",
+    factorId: "EF065",
+    factorLabel: "重庆页岩气管网供应",
+    factorName: 3, // 天然气
+    factorValue: 1.993,
+    region: 22, // 重庆
+    factorUnit: 5,
+    source: "中国地质调查局油气资源调查中心《页岩气开发利用碳足迹研究》",
+    dataYear: "2022",
+    createTime: "2023-10-05 14:15:00"
+  },
+  {
+    id: "66",
+    factorId: "EF066",
+    factorLabel: "俄罗斯进口天然气",
+    factorName: 3, // 天然气
+    factorValue: 2.246,
+    region: 8, // 黑龙江
+    factorUnit: 5,
+    source: "中俄能源合作研究中心《跨境天然气贸易碳足迹评价》",
+    dataYear: "2021",
+    createTime: "2022-08-17 11:30:00"
+  },
+  {
+    id: "67",
+    factorId: "EF067",
+    factorLabel: "天津港LNG",
+    factorName: 3, // 天然气
+    factorValue: 2.203,
+    region: 2, // 天津
+    factorUnit: 5,
+    source: "天津市应对气候变化研究中心《液化天然气全生命周期碳排放研究》",
+    dataYear: "2022",
+    createTime: "2023-04-12 10:05:00"
+  },
+  {
+    id: "68",
+    factorId: "EF068",
+    factorLabel: "浙江沿海LNG",
+    factorName: 3, // 天然气
+    factorValue: 2.192,
+    region: 11, // 浙江
+    factorUnit: 5,
+    source: "浙江省能源集团《浙江能源低碳转型发展报告》",
+    dataYear: "2023",
+    createTime: "2024-02-25 15:10:00"
+  },
+  {
+    id: "69",
+    factorId: "EF069",
+    factorLabel: "全国平均天然气",
+    factorName: 3, // 天然气
+    factorValue: 2.165,
+    region: 32, // 全国
+    factorUnit: 5,
+    source: "国家发改委能源研究所《中国能源统计年鉴碳排放因子数据集》",
+    dataYear: "2022",
+    createTime: "2023-11-30 09:40:00"
+  },
+  {
+    id: "70",
+    factorId: "EF070",
+    factorLabel: "湖南城市供气",
+    factorName: 3, // 天然气
+    factorValue: 2.138,
+    region: 18, // 湖南
+    factorUnit: 5,
+    source: "湖南省生态环境厅《湖南省温室气体排放核算与报告指南》",
+    dataYear: "2021",
+    createTime: "2022-06-08 14:25:00"
+  },
+  // 柴油碳排放因子数据
+  {
+    id: "71",
+    factorId: "EF071",
+    factorLabel: "华北普通柴油",
+    factorName: 4, // 柴油
+    factorValue: 0.6152,
+    region: 3, // 河北
+    factorUnit: 3, // 统一为3
+    source: "生态环境部气候司《中国石油化工企业温室气体排放核算方法与报告指南》",
+    dataYear: "2022",
+    createTime: "2023-09-15 10:30:00"
+  },
+  {
+    id: "72",
+    factorId: "EF072",
+    factorLabel: "东北低硫柴油",
+    factorName: 4, // 柴油
+    factorValue: 0.6104,
+    region: 8, // 黑龙江
+    factorUnit: 3, // 统一为3
+    source: "中国石油天然气集团有限公司《成品油碳排放因子测算报告》",
+    dataYear: "2021",
+    createTime: "2022-06-28 15:40:00"
+  },
+  {
+    id: "73",
+    factorId: "EF073",
+    factorLabel: "西南地区车用柴油",
+    factorName: 4, // 柴油
+    factorValue: 0.6423,
+    region: 24, // 贵州
+    factorUnit: 3, // 统一为3
+    source: "中国环境科学研究院《车用燃料全生命周期碳排放研究》",
+    dataYear: "2022",
+    createTime: "2023-04-12 09:15:00"
+  },
+  {
+    id: "74",
+    factorId: "EF074",
+    factorLabel: "华南工业柴油",
+    factorName: 4, // 柴油
+    factorValue: 0.6517,
+    region: 19, // 广东
+    factorUnit: 3, // 统一为3
+    source: "广东省节能监察中心《燃油设备碳排放计算指南》",
+    dataYear: "2023",
+    createTime: "2023-11-05 14:20:00"
+  },
+  {
+    id: "75",
+    factorId: "EF075",
+    factorLabel: "西北高原柴油",
+    factorName: 4, // 柴油
+    factorValue: 0.6621,
+    region: 29, // 宁夏
+    factorUnit: 3, // 统一为3
+    source: "中国石油化工股份有限公司《西北地区油品碳足迹测算标准》",
+    dataYear: "2021",
+    createTime: "2022-03-17 11:30:00"
+  },
+  {
+    id: "76",
+    factorId: "EF076",
+    factorLabel: "华东船用柴油",
+    factorName: 4, // 柴油
+    factorValue: 0.6485,
+    region: 10, // 江苏
+    factorUnit: 3, // 统一为3
+    source: "交通运输部水运科学研究院《船舶燃料碳排放测算指南》",
+    dataYear: "2022",
+    createTime: "2023-07-14 16:45:00"
+  },
+  {
+    id: "77",
+    factorId: "EF077",
+    factorLabel: "京津冀地区国六柴油",
+    factorName: 4, // 柴油
+    factorValue: 0.5982,
+    region: 1, // 北京
+    factorUnit: 3, // 统一为3
+    source: "北京市环境保护科学研究院《清洁燃油碳足迹评价报告》",
+    dataYear: "2023",
+    createTime: "2024-01-09 09:30:00"
+  },
+  {
+    id: "78",
+    factorId: "EF078",
+    factorLabel: "云贵山区生物柴油混合燃料",
+    factorName: 4, // 柴油
+    factorValue: 0.5817,
+    region: 25, // 云南
+    factorUnit: 3, // 统一为3
+    source: "中国科学院昆明植物研究所《生物柴油混合燃料碳减排效益研究》",
+    dataYear: "2021",
+    createTime: "2022-09-21 10:15:00"
+  },
+  {
+    id: "79",
+    factorId: "EF079",
+    factorLabel: "山东炼油厂柴油产品",
+    factorName: 4, // 柴油
+    factorValue: 0.6278,
+    region: 15, // 山东
+    factorUnit: 3, // 统一为3
+    source: "山东省能源研究院《省内炼化企业产品碳足迹评价》",
+    dataYear: "2022",
+    createTime: "2023-05-18 13:45:00"
+  },
+  {
+    id: "80",
+    factorId: "EF080",
+    factorLabel: "长三角农机用柴油",
+    factorName: 4, // 柴油
+    factorValue: 0.6391,
+    region: 11, // 浙江
+    factorUnit: 3, // 统一为3
+    source: "浙江省农业科学院《农业机械用油碳排放测算研究》",
+    dataYear: "2023",
+    createTime: "2023-12-05 15:20:00"
+  },
+  {
+    id: "81",
+    factorId: "EF081",
+    factorLabel: "湖南发电用柴油",
+    factorName: 4, // 柴油
+    factorValue: 0.6437,
+    region: 18, // 湖南
+    factorUnit: 3, // 统一为3
+    source: "湖南省电力研究院《应急发电设备温室气体排放核算指南》",
+    dataYear: "2022",
+    createTime: "2023-03-12 11:50:00"
+  },
+  {
+    id: "82",
+    factorId: "EF082",
+    factorLabel: "内蒙古矿区专用柴油",
+    factorName: 4, // 柴油
+    factorValue: 0.6583,
+    region: 5, // 内蒙古
+    factorUnit: 3, // 统一为3
+    source: "内蒙古煤炭科学研究院《矿区重型设备能源消耗与碳排放研究》",
+    dataYear: "2021",
+    createTime: "2022-11-15 14:30:00"
+  },
+  {
+    id: "83",
+    factorId: "EF083",
+    factorLabel: "四川石化高品质柴油",
+    factorName: 4, // 柴油
+    factorValue: 0.6198,
+    region: 23, // 四川
+    factorUnit: 3, // 统一为3
+    source: "中国石化四川石油分公司《高品质油品碳足迹认证报告》",
+    dataYear: "2023",
+    createTime: "2023-10-09 08:45:00"
+  },
+  {
+    id: "84",
+    factorId: "EF084",
+    factorLabel: "新疆高原柴油",
+    factorName: 4, // 柴油
+    factorValue: 0.6574,
+    region: 30, // 新疆
+    factorUnit: 3, // 统一为3
+    source: "中国石油新疆油田分公司《高原地区油品质量与碳排放研究》",
+    dataYear: "2020",
+    createTime: "2021-05-23 10:40:00"
+  },
+  {
+    id: "85",
+    factorId: "EF085",
+    factorLabel: "全国平均柴油碳排放因子",
+    factorName: 4, // 柴油
+    factorValue: 0.6347,
+    region: 32, // 全国
+    factorUnit: 3, // 统一为3
+    source: "国家发改委气候司《国家温室气体清单编制指南（2022年修订版）》",
+    dataYear: "2022",
+    createTime: "2022-12-20 16:10:00"
   }
 ]);
 
@@ -2481,8 +2954,7 @@ export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
   {
     projectId: "1",
     projectName: "高压开关柜碳足迹核算项目",
-    purpose:
-      "找出高压开关柜生产和使用过程中碳排放较高的环节（如金属材料生产、电力消耗、SF₆ 绝缘气体泄漏等），为企业优化生产提供数据支持。",
+    purpose: "找出高压开关柜生产和使用过程中碳排放较高的环节（如金属材料生产、电力消耗、SF₆ 绝缘气体泄漏等），为企业优化生产提供数据支持。",
     productId: "PD001",
     id: "1", //查找产品的标识
     productName: "高压开关柜",
@@ -2491,8 +2963,8 @@ export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
     dataCollectionTime: [],
     accountingBasis: "ISO 14067 : 2018",
     accountingMethod: "碳排因子法",
-    dataPrinciple: "",
-    dataQuality: ""
+    dataPrinciple: "根据评价目的，可对数据进行适当取舍，但需对输人输出选择准则及其所依据的假定作清晰的表述，并在最终报告中评价其潜在影响。",
+    dataQuality: "为满足产品生命周期评价的目的和范围，应对数据质量要求做出规定，包括：时间跨度、地域范围、技术覆盖面、精度、完整性、代表性、一致性、可再现性、可追溯性、不确定性。"
   },
   {
     projectId: "2",
@@ -2507,8 +2979,8 @@ export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
     dataCollectionTime: [],
     accountingBasis: "ISO 14067 : 2018",
     accountingMethod: "碳排因子法",
-    dataPrinciple: "",
-    dataQuality: ""
+    dataPrinciple:"根据评价目的，可对数据进行适当取舍，但需对输人输出选择准则及其所依据的假定作清晰的表述，并在最终报告中评价其潜在影响。",
+    dataQuality: "为满足产品生命周期评价的目的和范围，应对数据质量要求做出规定，包括：时间跨度、地域范围、技术覆盖面、精度、完整性、代表性、一致性、可再现性、可追溯性、不确定性。"
   },
   {
     projectId: "3",
@@ -2522,8 +2994,8 @@ export const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([
     dataCollectionTime: [],
     accountingBasis: "ISO 14067 : 2018",
     accountingMethod: "碳排因子法",
-    dataPrinciple: "",
-    dataQuality: ""
+    dataPrinciple: "根据评价目的，可对数据进行适当取舍，但需对输人输出选择准则及其所依据的假定作清晰的表述，并在最终报告中评价其潜在影响。",
+    dataQuality: "为满足产品生命周期评价的目的和范围，应对数据质量要求做出规定，包括：时间跨度、地域范围、技术覆盖面、精度、完整性、代表性、一致性、可再现性、可追溯性、不确定性。"
   }
 ]);
 
