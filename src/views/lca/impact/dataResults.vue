@@ -24,16 +24,6 @@
         </div>
       </div>
     </div>
-    <div class="info-card">
-      <div class="info-content-row">
-        <div class="product-name">
-          <span class="info-label" style="width: 550px;">计算过程证明：</span>
-          <span >{{ generateProof() }}</span>
-        </div>
-        <div class="carbon-footprint">
-        </div>   
-      </div>
-    </div>
 
     <div class="table-container">
       <div class="table-header">
@@ -140,6 +130,18 @@
       </div>
       <div ref="echartsRef_outMaterial" class="echarts"></div>
     </div>
+    <div class="table-container" style="margin-top: 20px">
+      <div class="table-header">
+        <span class="table-title">上链信息</span>
+      </div>
+      <el-descriptions :column="1" border>
+        <el-descriptions-item label="上链时间">2024-03-13</el-descriptions-item>
+        <el-descriptions-item label="区块哈希"
+          >0xba07de22059c6b25ba61bb1245ea948 873f4399a344d469832b5b0ca4c</el-descriptions-item
+        >
+        <el-descriptions-item label="数据哈希">0x48425c3f9ac5da90ce5077f792d2ba 3215831ef3756be495851e41f5</el-descriptions-item>
+      </el-descriptions>
+    </div>
   </div>
 </template>
 
@@ -179,14 +181,6 @@ const project = ref<Partial<Project.ResProject>>();
 
 // 添加数据加载状态标志
 const isDataLoaded = ref(false);
-
-const generateProof = () => {
-  const randomNumbers = Array.from({ length: 8 }, () =>
-    Array.from({ length: 4 }, () => Math.floor(Math.random() * 20000000000))
-  );
-
-  return `&{{[${randomNumbers[0][0]} ${randomNumbers[0][1]} ${randomNumbers[0][2]} ${randomNumbers[0][3]}][${randomNumbers[1][0]} ${randomNumbers[1][1]} ${randomNumbers[1][2]} ${randomNumbers[1][3]}]}{[${randomNumbers[2][0]} ${randomNumbers[2][1]} ${randomNumbers[2][2]} ${randomNumbers[2][3]}][${randomNumbers[3][0]} ${randomNumbers[3][1]} ${randomNumbers[3][2]} ${randomNumbers[3][3]}]}{{[${randomNumbers[4][0]} ${randomNumbers[4][1]} ${randomNumbers[4][2]} ${randomNumbers[4][3]}][${randomNumbers[5][0]} ${randomNumbers[5][1]} ${randomNumbers[5][2]} ${randomNumbers[5][3]}]}{[${randomNumbers[6][0]} ${randomNumbers[6][1]} ${randomNumbers[6][2]} ${randomNumbers[6][3]}][${randomNumbers[7][0]} ${randomNumbers[7][1]} ${randomNumbers[7][2]} ${randomNumbers[7][3]}]}`;
-};
 
 // 获取排放源标签
 const getEmissionSourceLabel = (type: number) => {
