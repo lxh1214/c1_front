@@ -23,11 +23,13 @@ import {
 
 export const userList = ref<Partial<User.ResUser>[]>([
   {
+    id: "1",
     userName: "admin",
     password: "123456",
     companyID: "1"
   },
   {
+    id: "2",
     userName: "user",
     password: "123456",
     companyID: "6"

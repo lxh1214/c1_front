@@ -46,6 +46,7 @@ export namespace Login {
 
 export namespace User {
   export interface ResUser {
+    id: string;
     userName: string;
     password: string;
     /**所属企业编号 */
