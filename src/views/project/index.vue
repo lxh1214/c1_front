@@ -99,7 +99,6 @@ const columns: ColumnProps<Project.ResProject>[] = [
 
 onMounted(() => {
   initFormData();
-  // fetchedProjectList.value = getProjectData();
   fetchedProductList.value = getProductListData();
 
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");

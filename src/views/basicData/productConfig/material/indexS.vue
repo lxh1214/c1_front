@@ -39,22 +39,43 @@ import { getMaterialListData, setMaterialListData } from "@/utils/localStorageHa
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import { materialType } from "@/utils/serviceDict";
 import { useRouter, useRoute } from "vue-router";
-import { getSelfMade, selfMadeList } from "@/utils/materialUtils";
 import { useTabsStore } from "@/stores/modules/tabs";
+import axios from "axios";
 
 const router = useRouter();
 const route = useRoute();
 const tabStore = useTabsStore();
 const filterResult = ref({ state: "1" });
-const materialList = ref<Partial<Material.ResMaterial>[]>([]);
+const selfMadeList = ref<Partial<Material.ResMaterial>[]>([]);
 
 // 在组件挂载时初始化数据
 onMounted(() => {
-  // 从localStorage获取材料列表
-  materialList.value = getMaterialListData();
-  // 更新自制材料列表
-  selfMadeList.value = getSelfMade(materialList.value);
+  initFormData();
 });
+
+const initFormData = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    //数据库
+    const response = await axios.post("http://192.168.220.130:8888/api/carbon/getAllMaterials?sourceType=1", {
+      userId: userId
+    });
+    console.log("响应数据_读取外购材料列表:", response.data);
+    if (response.data && response.data.code === 200) {
+      selfMadeList.value = response.data.data;
+      console.log("自制材料列表:", selfMadeList.value);
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取自制材料列表失败";
+      console.error("获取自制材料列表错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取自制材料列表出错:", error);
+    ElMessage.error("获取自制材料列表失败，可能是因为参数错误或网络问题");
+  }
+};
 
 const changeFilter = (val: typeof filterResult.value) => {
   filterResult.value = val;
@@ -98,7 +119,7 @@ const proTable = ref<ProTableInstance>();
 const columns: ColumnProps<Material.ResMaterial>[] = [
   { type: "selection", fixed: "left", width: 80 }, // 多选列
   {
-    prop: "materialId",
+    prop: "id",
     label: "物料编号",
     search: { el: "input" } // 搜索框
   },

@@ -82,18 +82,19 @@
         <div class="form-section">
           <h2 class="section-title">
             <el-tooltip
-                  effect="dark"
-                  content="根据评价的目的和范围，应对评价的有关数据及其质量要求进行规定或说明。包括数据种类、数据来源、数据取舍原则、数据质量要求等。"
-                  placement="top"
-                >
-                  <el-icon class="info-icon"><InfoFilled /></el-icon>
-                </el-tooltip>
-                数据要求</h2>
+              effect="dark"
+              content="根据评价的目的和范围，应对评价的有关数据及其质量要求进行规定或说明。包括数据种类、数据来源、数据取舍原则、数据质量要求等。"
+              placement="top"
+            >
+              <el-icon class="info-icon"><InfoFilled /></el-icon>
+            </el-tooltip>
+            数据要求
+          </h2>
           <el-form-item label="数据取舍原则" prop="dataPrinciple">
-            <el-input v-model="formData.dataPrinciple" type="textarea" :rows="3" placeholder="请输入数据取舍原则" disabled/>
+            <el-input v-model="formData.dataPrinciple" type="textarea" :rows="3" placeholder="请输入数据取舍原则" disabled />
           </el-form-item>
           <el-form-item label="数据质量要求" prop="dataQuality">
-            <el-input v-model="formData.dataQuality" type="textarea" :rows="3" placeholder="请输入数据质量要求" disabled/>
+            <el-input v-model="formData.dataQuality" type="textarea" :rows="3" placeholder="请输入数据质量要求" disabled />
           </el-form-item>
         </div>
 
@@ -126,11 +127,11 @@ const initFormData = async () => {
   const projectId = route.params.projectId as string;
 
   //数据库
-  const response = await axios.get("http://127.0.0.1:8888/api/carbon/getPurposeScopeDataById?projectId="+ projectId);
-  console.log(response.data.data)
+  const response = await axios.get("http://127.0.0.1:8888/api/carbon/getPurposeScopeDataById?projectId=" + projectId);
+  console.log(response.data.data);
   if (response) {
     formData.value = response.data.data;
-    formData.value.dataCollectionTime = JSON.parse(response.data.data.dataCollectionTime)
+    formData.value.dataCollectionTime = JSON.parse(response.data.data.dataCollectionTime);
     return;
   }
 
@@ -154,7 +155,7 @@ const rules = {
   functionalUnit: [{ required: true, message: "请输入功能单位", trigger: "blur" }],
   dataCollectionTime: [{ required: true, message: "请选择数据采集时间", trigger: "change" }],
   accountingBasis: [{ required: true, message: "请选择核算依据", trigger: "change" }],
-  accountingMethod: [{ required: true, message: "请选择核算方法", trigger: "change" }],
+  accountingMethod: [{ required: true, message: "请选择核算方法", trigger: "change" }]
 };
 
 // 组件挂载时初始化数据
@@ -176,13 +177,13 @@ const handleSubmit = async () => {
   try {
     await formRef.value.validate();
     //保存到数据库
-    formData.value.dataCollectionTime = JSON.stringify(formData.value.dataCollectionTime)
-    const requestData = JSON.stringify(formData.value)
-    console.log(requestData)
-    formData.value.dataCollectionTime = JSON.parse(formData.value.dataCollectionTime)
-    console.log(requestData)
-    const response = await axios.post('http://127.0.0.1:8888/api/carbon/savePurposeScopeDataById', requestData);
-    console.log('更新结果：', response.data);
+    formData.value.dataCollectionTime = JSON.stringify(formData.value.dataCollectionTime);
+    const requestData = JSON.stringify(formData.value);
+    console.log(requestData);
+    formData.value.dataCollectionTime = JSON.parse(formData.value.dataCollectionTime);
+    console.log(requestData);
+    const response = await axios.post("http://127.0.0.1:8888/api/carbon/savePurposeScopeDataById", requestData);
+    console.log("更新结果：", response.data);
 
     // 保存到 localStorage
     // localStorage.setItem(`purposeScopeData_${formData.value.projectId}`, JSON.stringify(formData.value));

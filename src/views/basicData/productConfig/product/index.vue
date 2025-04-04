@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="产品列表" :columns="columns" :data="fetchedproductList_out">
+    <ProTable ref="proTable" title="产品列表" :columns="columns" :data="productList">
       <!-- 表格 header 按钮 -->
       <template #tableHeader="scope">
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic(userName, '新增')">新增产品</el-button>
@@ -25,7 +25,7 @@
 </template>
 
 <script setup lang="ts" name="useProTable">
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted } from "vue";
 import { Product } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
@@ -35,15 +35,11 @@ import { ElMessageBox, ElMessage } from "element-plus";
 import { useRouter } from "vue-router";
 import { getProductListData, setProductListData } from "@/utils/localStorageHandler";
 import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
+import axios from "axios";
 const router = useRouter();
 const proTable = ref<ProTableInstance>();
 
-/**实际使用的产品列表 */
-const fetchedProductList = ref<Partial<Product.ResProduct>[]>([]);
-/**展示用的产品列表 */
-const fetchedproductList_out = computed(() => {
-  return fetchedProductList.value.filter(item => item.owner === userName.value);
-});
+const productList = ref();
 /**当前用户信息 */
 const userName = ref("");
 /**打开详细结构信息 */
@@ -64,12 +60,33 @@ const handleProcessClick = (row: any) => {
 };
 
 onMounted(() => {
-  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-  if (userInfo.userName) {
-    userName.value = userInfo.userName;
-  }
-  fetchedProductList.value = getProductListData();
+  initFormData();
 });
+
+const initFormData = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    //数据库
+    const response = await axios.post("http://192.168.220.130:8888/api/carbon/getAllProducts", {
+      userId: userId
+    });
+    console.log("响应数据_读取产品列表:", response.data);
+    if (response.data && response.data.code === 200) {
+      productList.value = response.data.data;
+      console.log("产品列表:", productList.value);
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取产品列表失败";
+      console.error("获取产品列表错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取产品列表出错:", error);
+    ElMessage.error("获取产品列表失败，可能是因为参数错误或网络问题");
+  }
+};
+
 // 表格配置项
 const columns: ColumnProps<Product.ResProduct>[] = [
   { type: "selection", fixed: "left", width: 80 }, // 多选列
