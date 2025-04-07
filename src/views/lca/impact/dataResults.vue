@@ -146,6 +146,7 @@
 <script setup lang="ts" name="DataResults">
 import { ref, onMounted, computed, watch, onBeforeUnmount } from "vue";
 import * as echarts from "echarts";
+import axios from "axios";
 import { getProjectData, getMaterialListData } from "@/utils/localStorageHandler";
 import { factorType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
@@ -762,6 +763,58 @@ const initChart_outMaterial = () => {
   };
 };
 
+// 创建LCA项目结果的接口函数
+const createLCAProjectResult = async () => {
+  try {
+    const projectId = route.params.projectId?.toString();
+    if (!projectId) return;
+    
+    // 从 getProjectData 获取项目数据
+    const projectList = getProjectData();
+    const currentProject = projectList.find(p => p.id === projectId);
+    
+    if (!currentProject) {
+      console.error('Project not found');
+      return;
+    }
+    
+    // 构建请求参数
+    const requestData = {
+      projectId: projectId,
+      userName: currentProject.userName,
+      productId: currentProject.productId,
+      productName: productName.value,
+      projectStart: currentProject.projectStart,
+      projectEnd: currentProject.projectEnd,
+      aggregatedPCF: totalCarbonFootprint.value.toString(),
+      aggregatedPCFUnit: "kgCO2e"
+    };
+    
+    console.log("requestData", requestData);
+    
+    // 调用接口
+    const response = await axios.post('http://192.168.142.129:8888/api/carbon/createLCAProjectResult', requestData);
+    console.log("response", response);
+    
+    if (response.data.code === 200) {
+      console.log('LCA项目结果创建成功');
+      // 获取返回的 id 并存储到 localStorage
+      const txId = response.data.data.txId;
+      if (txId) {
+        const storageKey = `TxID_${projectId}`;
+        localStorage.setItem(storageKey, txId);
+        console.log(`已保存交易ID: ${txId} 到 localStorage，key: ${storageKey}`);
+      } else {
+        console.warn('Response data does not contain an ID');
+      }
+    } else {
+      console.error('创建LCA项目结果失败:', response.data.message);
+    }
+  } catch (error) {
+    console.error('调用创建LCA项目结果接口出错:', error);
+  }
+};
+
 // 组件挂载时初始化一次
 onMounted(() => {
   fetchedProjectList.value = getProjectData();
@@ -783,17 +836,18 @@ watch(
   }
 );
 
-// 监听数据变化
+// 修改现有的 watch，在数据准备好时调用接口
 watch(
   () => processData.value,
   newData => {
     if (newData && newData.length > 0) {
-      // 使用 requestAnimationFrame 确保在下一帧渲染时初始化图表
       window.requestAnimationFrame(() => {
         initChart_Process();
         initChart_InandOut();
         initChart_outMaterial();
         saveProcessTotalCF();
+        // 当图表和数据都准备好后，调用创建LCA项目结果的接口
+        createLCAProjectResult();
       });
     }
   },
@@ -807,23 +861,6 @@ watch(
       window.requestAnimationFrame(() => {
         initChart_InandOut();
         initChart_outMaterial();
-      });
-    }
-  },
-  { deep: true }
-);
-
-watch(
-  () => processData.value,
-  newData => {
-    if (newData && newData.length > 0) {
-      // 使用 requestAnimationFrame 确保在下一帧渲染时初始化图表
-      window.requestAnimationFrame(() => {
-        initChart_Process();
-        initChart_InandOut();
-        initChart_outMaterial();
-        // 在数据更新后保存工艺碳足迹数据
-        saveProcessTotalCF();
       });
     }
   },
