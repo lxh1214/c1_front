@@ -31,30 +31,50 @@ import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
-import { supplierList } from "@/assets/mock/mockData";
 import { getMaterialListData, setMaterialListData } from "@/utils/localStorageHandler";
 import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialP from "@/views/proTable/components/MaterialP.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import { materialType } from "@/utils/serviceDict";
 import { useRouter, useRoute } from "vue-router";
-import { getPurchased, purchasedList } from "@/utils/materialUtils";
 import { useTabsStore } from "@/stores/modules/tabs";
+import axios from "axios";
 
 // 添加材料列表引用
-const materialList = ref<Partial<Material.ResMaterial>[]>([]);
 const router = useRouter();
 const route = useRoute();
 const tabStore = useTabsStore();
 const filterResult = ref({ state: "2" });
+const purchasedList = ref<Partial<Material.ResMaterial>[]>([]);
 
 // 添加组件加载时的初始化
 onMounted(() => {
-  // 从localStorage获取数据
-  materialList.value = getMaterialListData();
-  // 更新外购材料列表
-  purchasedList.value = getPurchased(materialList.value);
+  initFormData();
 });
+
+const initFormData = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    //数据库
+    const response = await axios.post("http://192.168.220.130:8888/api/carbon/getAllMaterials?sourceType=2", {
+      userId: userId
+    });
+    console.log("响应数据_读取外购材料列表:", response.data);
+    if (response.data && response.data.code === 200) {
+      purchasedList.value = response.data.data;
+      console.log("外购材料列表:", purchasedList.value);
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取外购材料列表失败";
+      console.error("获取外购材料列表错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取外购材料列表出错:", error);
+    ElMessage.error("获取外购材料列表失败，可能是因为参数错误或网络问题");
+  }
+};
 
 const changeFilter = (val: typeof filterResult.value) => {
   filterResult.value = val;
@@ -93,7 +113,7 @@ const proTable = ref<ProTableInstance>();
 const columns: ColumnProps<Material.ResMaterial>[] = [
   { type: "selection", fixed: "left", width: 80 }, // 多选列
   {
-    prop: "materialId",
+    prop: "id",
     label: "物料编号",
     search: { el: "input" } // 搜索框
   },
@@ -111,10 +131,9 @@ const columns: ColumnProps<Material.ResMaterial>[] = [
     fieldNames: { label: "label", value: "value" }
   },
   {
-    prop: "supplierId",
-    label: "供应商名称",
+    prop: "supplierName",
+    label: "供应商",
     width: 200,
-    enum: supplierList.value, // 使用字典映射物料类型
     search: { el: "select", props: { filterable: true } },
     fieldNames: { label: "supplierName", value: "id" }
   },
