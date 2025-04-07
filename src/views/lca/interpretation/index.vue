@@ -4,7 +4,7 @@
       <div class="table-header">
         <span class="table-title">项目基本信息</span>
       </div>
-      <el-descriptions :column="1" border>
+      <el-descriptions :column="1" border class="custom-descriptions">
         <el-descriptions-item label="项目名称">{{ purposeScopeData.projectName || "未知项目" }}</el-descriptions-item>
         <el-descriptions-item label="产品名称">{{ purposeScopeData.productName || "未知产品" }}</el-descriptions-item>
         <el-descriptions-item label="项目目的">{{ purposeScopeData.purpose || "未设定" }}</el-descriptions-item>
@@ -14,6 +14,17 @@
         <el-descriptions-item label="核算方法">{{ purposeScopeData.accountingMethod || "未设定" }}</el-descriptions-item>
         <el-descriptions-item label="数据取舍原则">{{ purposeScopeData.dataPrinciple || "未设定" }}</el-descriptions-item>
         <el-descriptions-item label="数据质量要求">{{ purposeScopeData.dataQuality || "未设定" }}</el-descriptions-item>
+      </el-descriptions>
+    </div>
+    <div class="table-container" style="margin-top: 20px">
+      <div class="table-header">
+        <span class="table-title">区块链存证信息</span>
+      </div>
+      <el-descriptions :column="1" border class="custom-descriptions">
+        <el-descriptions-item label="区块编号">{{ blockchainData.blockNumber || "未获取" }}</el-descriptions-item>
+        <el-descriptions-item label="区块数据哈希">{{ blockchainData.dataHash || "未获取" }}</el-descriptions-item>
+        <el-descriptions-item label="上一区块哈希">{{ blockchainData.previousHash || "未获取" }}</el-descriptions-item>
+        <el-descriptions-item label="交易 ID">{{ blockchainData.txId || "未获取" }}</el-descriptions-item>
       </el-descriptions>
     </div>
     <div class="table-container" style="margin-top: 20px">
@@ -83,6 +94,7 @@ import { Project } from "@/api/interface";
 import { getProjectData, getMaterialListData } from "@/utils/localStorageHandler";
 import { useRoute } from "vue-router";
 import { factorType } from "@/utils/serviceDict";
+import axios from "axios";
 
 const route = useRoute();
 const projectId = route.params.projectId;
@@ -149,11 +161,51 @@ const getEmissionSourceLabel = (type: number) => {
   return source ? source.label : type;
 };
 
+// 区块链数据
+const blockchainData = ref({
+  blockNumber: "",
+  dataHash: "",
+  previousHash: "",
+  txId: ""
+});
+
+// 获取区块链存证信息
+const getBlockchainInfo = async () => {
+  try {
+    const projectId = route.params.projectId?.toString();
+    if (!projectId) return;
+    
+    // 从 localStorage 获取 TxID
+    const txId = localStorage.getItem(`TxID_${projectId}`);
+    if (!txId) {
+      console.warn('未找到交易ID');
+      return;
+    }
+    console.log("txId!!",txId);
+    // 调用接口获取区块链信息
+    const response = await axios.get(`http://192.168.142.129:8888/api/carbon/queryBlockByTxID`, {
+      params: {
+        txId: txId
+      }
+    });
+    console.log("response.data",response.data);
+    if (response.data.code === 200) {
+      blockchainData.value = response.data.data;
+      console.log('区块链信息获取成功:', blockchainData.value);
+    } else {
+      console.error('获取区块链信息失败:', response.data.message);
+    }
+  } catch (error) {
+    console.error('调用区块链查询接口出错:', error);
+  }
+};
+
 // 挂载函数
 onMounted(async () => {
   // 初始化项目
   fetchedProjectList.value = getProjectData();
-  await nextTick(); // 确保数据加载完成
+  await nextTick();
+  await getBlockchainInfo(); // 获取区块链信息
   initChart_outMaterial();
   initChart_inAndOut();
   initChart_Process();
@@ -172,6 +224,14 @@ watch(
     }
   },
   { immediate: true }
+);
+
+// 监听路由参数变化
+watch(
+  () => route.params.projectId,
+  async () => {
+    await getBlockchainInfo(); // 当项目ID变化时重新获取区块链信息
+  }
 );
 
 // 计算PCF最高的材料名称
@@ -545,4 +605,12 @@ const initChart_ADConsumption = () => {
   width: 100%;
   height: 400px;
 }
+.custom-descriptions .el-descriptions__label {
+  width: 150px !important;
+  font-weight: 500;
+}
+.custom-descriptions .el-descriptions__content {
+  word-break: break-all;
+}
+
 </style>

@@ -288,19 +288,40 @@ onMounted(() => {
         )
       ) as string[])
     ];
-    console.log("设备名称:", equipmentNames);
-    // 更新设备列表
-    params.value = {
-      ...params.value,
-      equipmentLayer: {
-        ...params.value.equipmentLayer,
-        equipmentList: equipmentNames.map(name => ({
+
+    // 获取已保存的分配参数
+    const savedAllocationParams = localStorage.getItem(`allocationParams_${projectId}`);
+    if (savedAllocationParams) {
+      const allocationParams = JSON.parse(savedAllocationParams);
+      const savedEquipmentNames = allocationParams.equipmentLayer.equipmentList.map(
+        (equipment: { equipmentName: string }) => equipment.equipmentName
+      );
+      
+      // 比较设备列表是否完全一致
+      const isEquipmentListSame = 
+        equipmentNames.length === savedEquipmentNames.length && 
+        equipmentNames.every(name => savedEquipmentNames.includes(name));
+      
+      // 如果设备列表不一致，才更新设备列表
+      if (!isEquipmentListSame) {
+        console.log("设备列表有变化，更新设备列表");
+        params.value.equipmentLayer.equipmentList = equipmentNames.map(name => ({
           equipmentName: name,
           estimatedEnergy: null,
           totalEstimatedEnergy: null
-        }))
+        }));
+      } else {
+        console.log("设备列表未变化，保持原有数据");
       }
-    };
+    } else {
+      // 如果没有保存的分配参数，初始化设备列表
+      console.log("初始化设备列表");
+      params.value.equipmentLayer.equipmentList = equipmentNames.map(name => ({
+        equipmentName: name,
+        estimatedEnergy: null,
+        totalEstimatedEnergy: null
+      }));
+    }
   }
 });
 
@@ -348,7 +369,7 @@ const rules = {
 };
 const fetchEnergyAllocation = async (requestData: any) => {
   try {
-    const response = await axios.post("http://127.0.0.1:8888/api/carbon/productAllocation2", requestData);
+    const response = await axios.post("http://192.168.142.129:8888/api/carbon/productAllocation2", requestData);
     console.log("后端返回结果：", response.data);
 
     energyAllocationResponse.value = response.data.data.processes || [];
@@ -444,7 +465,7 @@ const handleSave = async () => {
         processNames: newProcessNames
       };
     }
-    console.log("params.value", params.value);
+
     // 保存配置
     localStorage.setItem(`allocationParams_${projectId}`, JSON.stringify(params.value));
 
