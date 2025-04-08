@@ -106,6 +106,7 @@ import { ElMessage } from "element-plus";
 const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
 const router = useRouter();
 const route = useRoute();
+const baseUrl = import.meta.env.VITE_BASE_URL;
 /**当前指定的project编号 */
 const currentProjectId = route.params.projectId as string;
 // 自制物料列表
@@ -210,7 +211,7 @@ onMounted(async () => {
 
 const fetchActivityList = async () => {
   try {
-    const res = await axios.get(`http://127.0.0.1:8888/api/carbon/getCarbonEmissionsSubById?projectId=${currentProjectId}`);
+    const res = await axios.get(baseUrl + `/api/carbon/getCarbonEmissionsSubById?projectId=${currentProjectId}`);
     console.log("res!:", res);
     activityList.value = res.data.data;
   } catch (error) {

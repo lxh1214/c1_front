@@ -326,7 +326,7 @@ onMounted(() => {
 });
 
 const formRef = ref();
-
+const baseUrl = import.meta.env.VITE_BASE_URL;
 // 表单验证规则
 const rules = {
   "totalEnergy.waterUsage": [{ required: true, message: "请输入用水量", trigger: "blur" }],
@@ -369,7 +369,7 @@ const rules = {
 };
 const fetchEnergyAllocation = async (requestData: any) => {
   try {
-    const response = await axios.post("http://192.168.142.129:8888/api/carbon/productAllocation2", requestData);
+    const response = await axios.post(baseUrl + "/api/carbon/productAllocation2", requestData);
     console.log("后端返回结果：", response.data);
 
     energyAllocationResponse.value = response.data.data.processes || [];

@@ -96,7 +96,7 @@ const columns: ColumnProps<Project.ResProject>[] = [
   },
   { prop: "operation", label: "操作", fixed: "right", width: 280 }
 ];
-
+const baseUrl = import.meta.env.VITE_BASE_URL;
 onMounted(() => {
   initFormData();
   fetchedProductList.value = getProductListData();
@@ -110,7 +110,7 @@ onMounted(() => {
 const initFormData = async () => {
 
   //数据库
-  const response = await axios.get("http://127.0.0.1:8888/api/carbon/getProjectList");
+  const response = await axios.get(baseUrl + "/api/carbon/getProjectList");
   console.log(response.data.data)
   if (response) {
     fetchedProjectList.value = (response.data.data);

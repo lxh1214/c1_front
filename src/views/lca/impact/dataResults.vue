@@ -247,7 +247,7 @@ interface Factor {
 const factors = ref<Factor[]>([]);
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
 const project = ref<Partial<Project.ResProject>>();
-
+const baseUrl = import.meta.env.VITE_BASE_URL;
 // 添加数据加载状态标志
 const isDataLoaded = ref(false);
 
@@ -992,12 +992,17 @@ const createLCAProjectResult = async () => {
       aggregatedPCFUnit: "kgCO2e"
     };
     
-    console.log("requestData", requestData);
-    
+    console.log("requestData", requestData);    
+    // 从 localStorage 获取 TxID
+    const txId = localStorage.getItem(`TxID_${projectId}`);
+    if (txId) {
+      console.log("已经上链!!", txId);
+      return;
+    }
     // 调用接口
-    const response = await axios.post('http://192.168.142.129:8888/api/carbon/createLCAProjectResult', requestData);
+    const response = await axios.post(baseUrl+'/api/carbon/createLCAProjectResult', requestData);
     console.log("response", response);
-    
+
     if (response.data.code === 200) {
       console.log('LCA项目结果创建成功');
       // 获取返回的 id 并存储到 localStorage

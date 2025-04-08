@@ -38,6 +38,7 @@ import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
 import axios from "axios";
 const router = useRouter();
 const proTable = ref<ProTableInstance>();
+const baseUrl = import.meta.env.VITE_BASE_URL;
 
 const productList = ref();
 /**当前用户信息 */
@@ -68,7 +69,7 @@ const initFormData = async () => {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
     //数据库
-    const response = await axios.post("http://192.168.220.130:8888/api/carbon/getAllProducts", {
+    const response = await axios.post(baseUrl + "/api/carbon/getAllProducts", {
       userId: userId
     });
     console.log("响应数据_读取产品列表:", response.data);

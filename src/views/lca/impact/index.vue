@@ -215,7 +215,7 @@ const route = useRoute();
 const router = useRouter();
 const processData = ref<FlowChart.FlowChartNode[]>([]);
 const steps = ref(["分配参数配置", "选择碳排放因子", "碳足迹计算结果"]);
-
+const baseUrl = import.meta.env.VITE_BASE_URL;
 // 计算参数配置相关
 const calcParamsVisible = ref(false);
 
@@ -349,7 +349,7 @@ const goToNextStep = async () => {
   const savedPcf = localStorage.getItem(queryPcfKey);
   console.log("savedPcf:", JSON.parse(savedPcf));
   
-  const res = await axios.get(`http://127.0.0.1:8888/api/carbon/getCarbonEmissionsSubValueById?projectId=${projectId}`);
+  const res = await axios.get(baseUrl + `/api/carbon/getCarbonEmissionsSubValueById?projectId=${projectId}`);
   console.log("外购零部件碳排放值收集:", res.data.data);
   
   let totalPCFvalue = 0;
@@ -375,7 +375,7 @@ const goToNextStep = async () => {
   const resData = {
     pcfTotal: ""
   };
-  axios.post("http://192.168.220.130:8888/api/carbon/calculatePcf", paramsData).then(res => {
+  axios.post(baseUrl + "/api/carbon/calculatePcf", paramsData).then(res => {
     console.log(res.data);
     ElMessage;
     resData.pcfTotal = res.data.TotalPcf;

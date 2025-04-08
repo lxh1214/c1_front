@@ -160,6 +160,7 @@ const getEmissionSourceLabel = (type: number) => {
   const source = factorType.find(f => f.value === type);
   return source ? source.label : type;
 };
+const baseUrl = import.meta.env.VITE_BASE_URL;
 
 // 区块链数据
 const blockchainData = ref({
@@ -183,7 +184,7 @@ const getBlockchainInfo = async () => {
     }
     console.log("txId!!",txId);
     // 调用接口获取区块链信息
-    const response = await axios.get(`http://192.168.142.129:8888/api/carbon/queryBlockByTxID`, {
+    const response = await axios.get(baseUrl + `/api/carbon/queryBlockByTxID`, {
       params: {
         txId: txId
       }

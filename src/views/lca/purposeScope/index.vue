@@ -118,7 +118,7 @@ import axios from "axios";
 const formRef = ref();
 const router = useRouter();
 const route = useRoute();
-
+const baseUrl = import.meta.env.VITE_BASE_URL;
 // 表单数据
 const formData = ref<any>({});
 
@@ -127,7 +127,7 @@ const initFormData = async () => {
   const projectId = route.params.projectId as string;
 
   //数据库
-  const response = await axios.get("http://127.0.0.1:8888/api/carbon/getPurposeScopeDataById?projectId=" + projectId);
+  const response = await axios.get(baseUrl + "/api/carbon/getPurposeScopeDataById?projectId=" + projectId);
   console.log(response.data.data);
   if (response) {
     formData.value = response.data.data;
@@ -182,7 +182,7 @@ const handleSubmit = async () => {
     console.log(requestData);
     formData.value.dataCollectionTime = JSON.parse(formData.value.dataCollectionTime);
     console.log(requestData);
-    const response = await axios.post("http://127.0.0.1:8888/api/carbon/savePurposeScopeDataById", requestData);
+    const response = await axios.post(baseUrl + "/api/carbon/savePurposeScopeDataById", requestData);
     console.log("更新结果：", response.data);
 
     // 保存到 localStorage

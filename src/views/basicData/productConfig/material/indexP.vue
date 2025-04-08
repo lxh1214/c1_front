@@ -46,6 +46,7 @@ const route = useRoute();
 const tabStore = useTabsStore();
 const filterResult = ref({ state: "2" });
 const purchasedList = ref<Partial<Material.ResMaterial>[]>([]);
+const baseUrl = import.meta.env.VITE_BASE_URL;
 
 // 添加组件加载时的初始化
 onMounted(() => {
@@ -57,7 +58,7 @@ const initFormData = async () => {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
     //数据库
-    const response = await axios.post("http://192.168.220.130:8888/api/carbon/getAllMaterials?sourceType=2", {
+    const response = await axios.post(baseUrl + "/api/carbon/getAllMaterials?sourceType=2", {
       userId: userId
     });
     console.log("响应数据_读取外购材料列表:", response.data);
