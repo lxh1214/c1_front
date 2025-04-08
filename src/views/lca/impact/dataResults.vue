@@ -139,12 +139,84 @@
       </div>
       <div ref="echartsRef_outMaterial" class="echarts"></div>
     </div>
+    <div class="table-container" style="margin-top: 20px">
+      <div class="table-header">
+        <span class="table-title">区块链信息</span>
+      </div>
+      <!-- <el-descriptions :column="1" border>
+        <el-descriptions-item label="验证时间">2024-03-13 12:16:54</el-descriptions-item>
+        <el-descriptions-item label="区块哈希"
+          >0xba07de22059c6b25ba61bb1245ea948 873f4399a344d469832b5b0ca4c</el-descriptions-item
+        >
+        <el-descriptions-item label="数据哈希">0x48425c3f9ac5da90ce5077f792d2ba 3215831ef3756be495851e41f5</el-descriptions-item>
+        <el-descriptions-item label="交易id"
+          >0xba07de22059c6b25ba61bb1245ea948 873f4399a344d469832b5b0ca4c</el-descriptions-item
+        >
+        <el-descriptions-item label="验证内容-计算参数（碳排因子...）"
+          >0xba07de22059c6b25ba61bb1245ea948 873f4399a344d469832b5b0ca4c</el-descriptions-item
+        >
+        <el-descriptions-item label="验证内容-计算方法"
+          >IPCC法</el-descriptions-item
+        >
+        <el-descriptions-item label="验证状态"
+          >验证通过</el-descriptions-item
+        >
+        <el-descriptions-item label="左边加一个区块链图标"
+          ></el-descriptions-item
+        >
+      </el-descriptions> -->
+      <el-table :data="chartOut2" style="width: 100%" border :span-method="objectSpanMethod2" :show-header="false" class="blockchain-table">
+        <!-- 生产阶段 -->
+        <el-table-column prop="rowName" width="220" fixed="left">
+          <template #default="{ row }">
+            <div class="process-cell">
+              <el-icon><Operation /></el-icon>
+              <span>{{ row.rowName || "-" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 生产活动 -->
+        <el-table-column prop="childRow" min-width="220" align="center">
+          <template #default="{ row }">
+            <div class="emission-sources">
+              <div class="source-wrapper">
+                <span class="source-type">{{ row.childRow }}</span>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 碳排放源 -->
+        <el-table-column prop="source" min-width="220" align="center">
+          <template #default="{ row }">
+            <div class="emission-sources">
+              <div class="source-wrapper">
+                <span class="source-type">{{ row.source }}</span>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 碳排放源 -->
+        <el-table-column prop="value" min-width="220" align="center">
+          <template #default="{ row }">
+            <div class="emission-sources">
+              <div class="source-wrapper">
+                <span class="source-type">{{ row.value }}</span>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts" name="DataResults">
 import { ref, onMounted, computed, watch, onBeforeUnmount } from "vue";
 import * as echarts from "echarts";
+import axios from "axios";
 import { getProjectData, getMaterialListData } from "@/utils/localStorageHandler";
 import { factorType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
@@ -394,6 +466,8 @@ const chartOut = computed(() => {
 
   // 2. 处理零部件生产制造和产品装配信息
   if (Array.isArray(processData.value)) {
+    console.log("factors.value", factors.value);
+    console.log("processData.value", processData.value);
     processData.value.forEach(flowChart => {
       // 获取物料名称
       const materialName =
@@ -405,7 +479,7 @@ const chartOut = computed(() => {
       flowChart.nodes.forEach(node => {
         // 判断是否为装配工序
         const rowName = flowChart.objectType === "0" ? "产品生产装配" : "零部件生产制造";
-
+        console.log(node.inputNodes)
         // 处理输入节点
         node.inputNodes?.forEach(input => {
           result.push({
@@ -430,22 +504,53 @@ const chartOut = computed(() => {
             in_out: "输出"
           });
         });
-
-        // 如果没有输入输出节点，添加一个空行
-        if (!node.inputNodes?.length && !node.outputNodes?.length) {
-          result.push({
-            rowName: rowName,
-            activity: materialName,
-            PCF: "0",
-            source: "——",
-            factor: "——",
-            in_out: "——"
-          });
-        }
       });
     });
   }
-
+  return result;
+});
+/**展示在表格上的内容 */
+const chartOut2 = computed(() => {
+  const result: any[] = [];
+  result.push({
+      rowName: "验证内容",
+      childRow: "计算方法",
+      source: "IPCC法",
+      value: "IPCC法"
+    });
+    for (let i = 0; i < factors.value.length; i++){
+      const factor = factors.value[i];
+      result.push({
+        rowName: "验证内容",
+        childRow: "计算参数",
+        source: getEmissionSourceLabel(factor.factorType),
+        value: factor.factorValue
+      });
+    }
+    result.push({
+      rowName: "验证时间",
+      childRow: "后端验证时间替代此处",
+      source: "后端验证时间替代此处",
+      value: "后端验证时间替代此处"
+    });
+    result.push({
+      rowName: "区块哈希",
+      childRow: "后端区块哈希替代此处",
+      source: "后端区块哈希替代此处",
+      value: "后端区块哈希替代此处"
+    });
+    result.push({
+      rowName: "数据哈希",
+      childRow: "后端数据哈希替代此处",
+      source: "后端数据哈希替代此处",
+      value: "后端数据哈希替代此处"
+    });
+    result.push({
+      rowName: "验证状态",
+      childRow: "验证通过",
+      source: "验证通过",
+      value: "验证通过"
+    });
   return result;
 });
 
@@ -475,6 +580,104 @@ const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: 
   };
 
   return getSpanCount(!prevRow || (columnIndex === 0 ? prevRow.rowName !== row.rowName : prevRow.activity !== row.activity));
+};
+
+const objectSpanMethod2 = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: number; columnIndex: number }) => {
+  // 检查同一行的第2、3、4列内容是否相同（索引1、2、3）
+  if (columnIndex === 1) {
+    // 获取当前行各列的值
+    const childRowValue = row.childRow;
+    const sourceValue = row.source;
+    const valueValue = row.value;
+    
+    // 检查三列是否都相同
+    if (childRowValue === sourceValue && childRowValue === valueValue) {
+      // 所有内容都相同，第2列横向合并三列
+      const prevRow = chartOut2.value[rowIndex - 1];
+      const verticalMerge = (!prevRow || prevRow.childRow !== childRowValue) 
+        ? calculateVerticalSpan(rowIndex, 'childRow') 
+        : { rowspan: 0, colspan: 0 };
+      
+      // 如果需要垂直合并，则保持垂直合并的行数，并设置跨列数为3
+      if (verticalMerge.rowspan > 0) {
+        return { rowspan: verticalMerge.rowspan, colspan: 3 };
+      } else {
+        // 如果被垂直合并隐藏，则保持隐藏状态
+        return verticalMerge;
+      }
+    } 
+    // 检查第2列和第3列是否相同
+    else if (childRowValue === sourceValue) {
+      // 第2列和第3列内容相同，合并这两列
+      const prevRow = chartOut2.value[rowIndex - 1];
+      const verticalMerge = (!prevRow || prevRow.childRow !== childRowValue) 
+        ? calculateVerticalSpan(rowIndex, 'childRow') 
+        : { rowspan: 0, colspan: 0 };
+      
+      if (verticalMerge.rowspan > 0) {
+        return { rowspan: verticalMerge.rowspan, colspan: 2 };
+      } else {
+        return verticalMerge;
+      }
+    }
+  }
+  
+  // 新增：检查第3列和第4列是否相同
+  if (columnIndex === 2) {
+    // 检查是否应该被前一列合并
+    if (row.childRow === row.source && row.childRow === row.value) {
+      // 被第一列三列合并隐藏
+      return { rowspan: 0, colspan: 0 };
+    } else if (row.childRow === row.source) {
+      // 被第一列两列合并隐藏
+      return { rowspan: 0, colspan: 0 };
+    }
+    // 检查第3列和第4列是否相同
+    else if (row.source === row.value) {
+      // 第3、4列内容相同，合并这两列
+      return { rowspan: 1, colspan: 2 };
+    }
+  }
+  
+  // 第4列处理：如果被第3列合并或被第1列三列合并，则隐藏
+  if (columnIndex === 3) {
+    if (row.childRow === row.source && row.childRow === row.value) {
+      // 被第一列三列合并隐藏
+      return { rowspan: 0, colspan: 0 };
+    } else if (row.source === row.value) {
+      // 被第三列合并隐藏
+      return { rowspan: 0, colspan: 0 };
+    }
+  }
+  
+  // 只对第1列和第2列(索引0和1)进行垂直合并
+  if (columnIndex <= 1) {
+    const prevRow = chartOut2.value[rowIndex - 1];
+    
+    // 根据列索引选择属性
+    const propName = columnIndex === 0 ? 'rowName' : 'childRow';
+    
+    // 如果是第一行或者与上一行对应属性值不同
+    if (!prevRow || prevRow[propName] !== row[propName]) {
+      return { rowspan: calculateVerticalSpan(rowIndex, propName).rowspan, colspan: 1 };
+    } else {
+      // 与上一行相同，隐藏单元格
+      return { rowspan: 0, colspan: 0 };
+    }
+  }
+  
+  // 第3列和第4列不进行垂直合并
+  return { rowspan: 1, colspan: 1 };
+  
+  // 计算垂直方向需要合并的行数
+  function calculateVerticalSpan(startRowIndex: number, prop: string) {
+    let count = 1;
+    for (let i = startRowIndex + 1; i < chartOut2.value.length; i++) {
+      if (chartOut2.value[i][prop] !== chartOut2.value[startRowIndex][prop]) break;
+      count++;
+    }
+    return { rowspan: count, colspan: 1 };
+  }
 };
 
 // 添加这个计算属性，用于合并相同名称的工艺PCF值
@@ -762,6 +965,58 @@ const initChart_outMaterial = () => {
   };
 };
 
+// 创建LCA项目结果的接口函数
+const createLCAProjectResult = async () => {
+  try {
+    const projectId = route.params.projectId?.toString();
+    if (!projectId) return;
+    
+    // 从 getProjectData 获取项目数据
+    const projectList = getProjectData();
+    const currentProject = projectList.find(p => p.id === projectId);
+    
+    if (!currentProject) {
+      console.error('Project not found');
+      return;
+    }
+    
+    // 构建请求参数
+    const requestData = {
+      projectId: projectId,
+      userName: currentProject.userName,
+      productId: currentProject.productId,
+      productName: productName.value,
+      projectStart: currentProject.projectStart,
+      projectEnd: currentProject.projectEnd,
+      aggregatedPCF: totalCarbonFootprint.value.toString(),
+      aggregatedPCFUnit: "kgCO2e"
+    };
+    
+    console.log("requestData", requestData);
+    
+    // 调用接口
+    const response = await axios.post('http://192.168.142.129:8888/api/carbon/createLCAProjectResult', requestData);
+    console.log("response", response);
+    
+    if (response.data.code === 200) {
+      console.log('LCA项目结果创建成功');
+      // 获取返回的 id 并存储到 localStorage
+      const txId = response.data.data.txId;
+      if (txId) {
+        const storageKey = `TxID_${projectId}`;
+        localStorage.setItem(storageKey, txId);
+        console.log(`已保存交易ID: ${txId} 到 localStorage，key: ${storageKey}`);
+      } else {
+        console.warn('Response data does not contain an ID');
+      }
+    } else {
+      console.error('创建LCA项目结果失败:', response.data.message);
+    }
+  } catch (error) {
+    console.error('调用创建LCA项目结果接口出错:', error);
+  }
+};
+
 // 组件挂载时初始化一次
 onMounted(() => {
   fetchedProjectList.value = getProjectData();
@@ -783,17 +1038,18 @@ watch(
   }
 );
 
-// 监听数据变化
+// 修改现有的 watch，在数据准备好时调用接口
 watch(
   () => processData.value,
   newData => {
     if (newData && newData.length > 0) {
-      // 使用 requestAnimationFrame 确保在下一帧渲染时初始化图表
       window.requestAnimationFrame(() => {
         initChart_Process();
         initChart_InandOut();
         initChart_outMaterial();
         saveProcessTotalCF();
+        // 当图表和数据都准备好后，调用创建LCA项目结果的接口
+        createLCAProjectResult();
       });
     }
   },
@@ -807,23 +1063,6 @@ watch(
       window.requestAnimationFrame(() => {
         initChart_InandOut();
         initChart_outMaterial();
-      });
-    }
-  },
-  { deep: true }
-);
-
-watch(
-  () => processData.value,
-  newData => {
-    if (newData && newData.length > 0) {
-      // 使用 requestAnimationFrame 确保在下一帧渲染时初始化图表
-      window.requestAnimationFrame(() => {
-        initChart_Process();
-        initChart_InandOut();
-        initChart_outMaterial();
-        // 在数据更新后保存工艺碳足迹数据
-        saveProcessTotalCF();
       });
     }
   },
@@ -1149,5 +1388,27 @@ const formatNumber = (num: string | number) => {
   font-size: 20px;
   font-weight: bold;
   color: #009688;
+}
+/* 添加区块链表格背景 */
+.blockchain-table {
+  position: relative;
+  background-color: transparent;
+}
+
+.blockchain-table::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 400px;
+  height: 400px;
+  background-image: url("@/assets/icons/区块链图标.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0.1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
 }
 </style>
