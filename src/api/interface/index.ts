@@ -126,17 +126,20 @@ export namespace Product {
 export namespace ProductTree {
   // 定义边的接口
   export interface Edge {
-    source: string; // 边的起点节点号
-    target: string; // 边的终点节点号
+    source: number; // 边的起点节点号
+    target: number; // 边的终点节点号
+  }
+  export interface Node {
+    id: number; // 物料ID
+    materialName: string; // 物料名称
+    sourceType: number; // 来源类型，1自制，2外购
   }
 
   // 定义响应数据的接口，其中包含树的标识符和根节点
   export interface ResProduct_Tree {
-    id: string; // 树的标识符
-    treeId: string; // 树的ID
-    treeType: string; // 树的类型
-    node: string[]; // 节点数组
+    productName: string; // 产品名称
     edge: Edge[]; // 边数组
+    node: Node[]; // 节点详细数据
   }
 }
 

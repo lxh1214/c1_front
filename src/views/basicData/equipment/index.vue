@@ -190,7 +190,7 @@ const initFormData = async () => {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
     //数据库
-    const response = await axios.post(baseUrl+"/api/carbon/getAllEquipments", {
+    const response = await axios.post(baseUrl + "/api/carbon/getAllEquipments", {
       userId: userId
     });
     console.log("响应数据_读取设备列表:", response.data);

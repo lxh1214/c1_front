@@ -27,26 +27,20 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
-import { getMaterialListData, getProductListData } from "@/utils/localStorageHandler";
+import { ElMessage } from "element-plus";
+import axios from "axios";
 
-const materialList = ref(getMaterialListData());
-const productList = ref(getProductListData());
+const material = ref();
 const dialogVisible = ref(false);
 const isInputMode = ref(false);
-const currentParams = ref();
+const meterialId = ref();
 const informType = ref();
+const baseUrl = import.meta.env.VITE_BASE_URL;
 
 /**
  * 当前选中的层次
  */
 const activeLevel = ref("");
-
-/**
- * 找到所有未分配的物料
- */
-// const currentAllocation = computed(() => {
-//   return materialList.value.filter(item => item.id === currentParams.value);
-// });
 
 // 获取第一个可见的 tab
 const getFirstVisibleTab = computed(() => {
@@ -55,46 +49,40 @@ const getFirstVisibleTab = computed(() => {
 
 // 自制数据展示
 const totalEnergyData = computed(() => {
-  const totalEnergy = materialList.value.filter(item => item.id === currentParams.value);
-  if (!totalEnergy) return [];
+  if (!material.value) return [];
   let result = [];
   if (informType.value === 2) {
-    const totalEnergy = productList.value.filter(item => item.id === currentParams.value);
-    if (!totalEnergy) return [];
-    result.push({ name: "id", value: totalEnergy[0].productId });
-    result.push({ name: "产品名称", value: totalEnergy[0].productName });
-    result.push({ name: "产品描述", value: totalEnergy[0].description });
-    result.push({ name: "创建时间", value: totalEnergy[0].createTime });
+    result.push({ name: "id", value: material.value.productId });
+    result.push({ name: "产品名称", value: material.value.productName });
+    result.push({ name: "产品描述", value: material.value.description });
+    result.push({ name: "创建时间", value: material.value.createTime });
   } else {
-    const totalEnergy = materialList.value.filter(item => item.id === currentParams.value);
-    if (!totalEnergy) return [];
-    result.push({ name: "id", value: totalEnergy[0].materialId });
-    result.push({ name: "产品名称", value: totalEnergy[0].materialName });
-    if (totalEnergy[0].materialType === 1) {
-      result.push({ name: "产品类型", value: "零件" });
-    } else if (totalEnergy[0].materialType === 2) {
-      result.push({ name: "产品类型", value: "部件" });
+    result.push({ name: "id", value: material.value.id });
+    result.push({ name: "材料名称", value: material.value.materialName });
+    if (material.value.materialType === 1) {
+      result.push({ name: "材料类型", value: "零件" });
+    } else if (material.value.materialType === 2) {
+      result.push({ name: "材料类型", value: "部件" });
     } else {
-      result.push({ name: "产品类型", value: "原材料" });
+      result.push({ name: "材料类型", value: "原材料" });
     }
-    if (totalEnergy[0].sourceType === 1) {
-      result.push({ name: "产品来源", value: "自制" });
+    if (material.value.sourceType === 1) {
+      result.push({ name: "材料来源", value: "自制" });
     } else {
-      result.push({ name: "产品来源", value: "外购" });
+      result.push({ name: "材料来源", value: "外购" });
     }
-    if (totalEnergy[0].sourceType === 2) {
-      result.push({ name: "外购厂商", value: totalEnergy[0].supplierId });
-    }
-    result.push({ name: "创建时间", value: totalEnergy[0].createTime });
+    result.push({ name: "创建时间", value: material.value.createTime });
   }
   return result;
 });
 
 // 打开对话框方法
-const openDialog = (params1: string, params2: number) => {
-  currentParams.value = params1;
-  informType.value = params2;
+const openDialog = async (materialId: string, nodeType: number) => {
+  meterialId.value = materialId;
+  informType.value = nodeType;
   activeLevel.value = getFirstVisibleTab.value;
+  if (informType.value === 1) await initFormData(materialId);
+  else await initProductData(materialId);
   dialogVisible.value = true;
 };
 
@@ -102,6 +90,54 @@ const openDialog = (params1: string, params2: number) => {
 defineExpose({
   openDialog
 });
+
+const initFormData = async (materialId: string) => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    //数据库
+    const response = await axios.post(baseUrl + "/api/carbon/getMaterialById?materialId=" + materialId, {
+      userId: userId
+    });
+    console.log("响应数据_读取材料信息:", response.data);
+    if (response.data && response.data.code === 200) {
+      material.value = response.data.data;
+      console.log("材料信息:", material.value);
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取材料信息失败";
+      console.error("获取材料信息错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取材料信息出错:", error);
+    ElMessage.error("获取材料信息失败，可能是因为参数错误或网络问题");
+  }
+};
+
+const initProductData = async (productId: string) => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    //数据库
+    const response = await axios.post(baseUrl + "/api/carbon/getProductById?productId=" + productId, {
+      userId: userId
+    });
+    console.log("响应数据_读取产品信息:", response.data);
+    if (response.data && response.data.code === 200) {
+      material.value = response.data.data;
+      console.log("产品信息:", material.value);
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取产品信息失败";
+      console.error("获取产品信息错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取产品信息出错:", error);
+    ElMessage.error("获取产品信息失败，可能是因为参数错误或网络问题");
+  }
+};
 </script>
 
 <style scoped>
