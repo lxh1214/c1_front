@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="项目列表" :columns="columns" :data="fetchedProjectList_out">
+    <ProTable ref="proTable" title="项目列表" :columns="columns" :data="fetchedProjectList">
       <!-- 表格 header 按钮 -->
       <template #tableHeader="scope">
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增项目</el-button>
@@ -39,7 +39,7 @@
 </template>
 
 <script setup lang="tsx" name="useProTable">
-import { onMounted, ref, computed } from "vue";
+import { onMounted, ref } from "vue";
 import { Project, Product } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
@@ -54,10 +54,6 @@ import axios from "axios";
 const router = useRouter();
 /**实际使用的项目列表 */
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
-/**展示用的产品列表 */
-const fetchedProjectList_out = computed(() => {
-  return fetchedProjectList.value.filter(item => item.userName === userName.value);
-});
 /**实际使用的产品列表 */
 const fetchedProductList = ref<Partial<Product.ResProduct>[]>([]);
 /**当前用户 */
@@ -97,10 +93,9 @@ const columns: ColumnProps<Project.ResProject>[] = [
   { prop: "operation", label: "操作", fixed: "right", width: 280 }
 ];
 const baseUrl = import.meta.env.VITE_BASE_URL;
-onMounted(() => {
-  initFormData();
+onMounted(async() => {
+  await initFormData();
   fetchedProductList.value = getProductListData();
-
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
   if (userInfo.userName) {
     userName.value = userInfo.userName;
@@ -108,14 +103,25 @@ onMounted(() => {
 });
 
 const initFormData = async () => {
-
-  //数据库
-  const response = await axios.get(baseUrl + "/api/carbon/getProjectList");
-  console.log(response.data.data)
-  if (response) {
-    fetchedProjectList.value = (response.data.data);
-    console.log(fetchedProjectList.value)
-    return;
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    //数据库
+    const response = await axios.post(baseUrl + "/api/carbon/getProjectList", {
+      userId: userId
+    });
+    if (response.data && response.data.code === 200) {
+      fetchedProjectList.value = response.data.data;
+      console.log("响应数据_读取设备列表:", fetchedProjectList.value);
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取设备列表失败";
+      console.error("获取设备列表错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取设备列表出错:", error);
+    ElMessage.error("获取设备列表失败，可能是因为参数错误或网络问题");
   }
 };
 
