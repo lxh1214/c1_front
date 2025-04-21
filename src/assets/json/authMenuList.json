@@ -481,6 +481,20 @@
           }
         },
         {
+          "path": "/lca/blockchain/:projectId",
+          "name": "blockchain",
+          "component": "/lca/blockchain/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "区块链信息",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
           "path": "/lca/projectCompare",
           "name": "projectCompare",
           "component": "/lca/projectCompare/projectCompare",

@@ -27,9 +27,10 @@
       <template #expand="scope">
         {{ scope.row }}
       </template>
-      <template #operation="scope">
+      <template #operation="scope" >
         <el-button type="primary" link :icon="EditPen" @click="openAnalysis(scope.row)">清单分析</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openResult(scope.row)">结果展示</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="openBlockchain(scope.row)">区块链信息</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
@@ -197,6 +198,10 @@ const openDrawerStatic = (title: string, row: Partial<Project.ResProject> = {}) 
 
 const openResult = (row: Partial<Project.ResProject> = {}) => {
   router.push(`/lca/interpretation/${row.id}`);
+};
+
+const openBlockchain = (row: Partial<Project.ResProject> = {}) => {
+  router.push(`/lca/blockchain/${row.id}`);
 };
 
 // 添加项目对比分析功能
