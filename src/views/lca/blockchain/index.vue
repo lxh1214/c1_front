@@ -1,8 +1,13 @@
 <template>
   <div class="data-results">
-    <div class="table-container">
+    <div class="table-container" >
+      <el-tooltip content="用户名 admin，密码 123456" placement="top">
+       <el-link type="primary" href="http://localhost:8080/#/" target="_blank">跳转区块链浏览器</el-link>
+      </el-tooltip>
+    </div>
+    <div class="table-container" style="margin-top: 20px">
       <div class="table-header">
-        <span class="table-title">核算项目上链信息</span>
+        <span class="table-title">项目核算结果存证信息</span>
       </div>
       <el-descriptions :column="1" border class="custom-descriptions">
         <el-descriptions-item label="项目ID">{{ LCAProjectResult.productId || "未知项目" }}</el-descriptions-item>
@@ -15,7 +20,7 @@
     </div>
     <div class="table-container" style="margin-top: 20px">
       <div class="table-header">
-        <span class="table-title">核算项目存证信息</span>
+        <span class="table-title">项目核算结果区块链信息</span>
       </div>
       <el-descriptions :column="1" border class="custom-descriptions">
         <el-descriptions-item label="区块编号">{{ blockchainData.blockNumber || "未获取" }}</el-descriptions-item>
@@ -71,8 +76,7 @@ const blockchainData = ref({
   txId: ""
 });
 
-// 得到区块链上存证的结果信息
-// 获取区块链存证信息
+// 得到区块链上记录的项目核算结果
 const getLCAProjectResult = async () => {
   console.log("getLCAProjectResult");
   try {
@@ -87,15 +91,15 @@ const getLCAProjectResult = async () => {
     }
     console.log("txId!!",txId);
     // 调用接口获取区块链信息
-    const response = await axios.get(baseUrl + `/api/carbon/api/carbon/queryLCAProjectResult`, {
+    const response = await axios.get(baseUrl + `/api/carbon/queryLCAProjectResult`, {
       params: {
         txId: txId
       }
     });
     console.log("response.data",response.data);
     if (response.data.code === 200) {
-      blockchainData.value = response.data.data;
-      console.log('区块链信息获取成功:', blockchainData.value);
+      LCAProjectResult.value = response.data.data[0];
+      console.log('区块链信息获取成功:', LCAProjectResult.value);
     } else {
       console.error('获取区块链信息失败:', response.data.message);
     }
@@ -138,10 +142,15 @@ const getBlockchainInfo = async () => {
 // 挂载函数
 onMounted(async () => {
   // 初始化项目
+  console.log('开始初始化项目');
   fetchedProjectList.value = getProjectData();
   await nextTick();
   await getBlockchainInfo(); // 获取区块链信息
+  await nextTick();
   await getLCAProjectResult();
+  await nextTick();
+  console.log('初始化项目结束');
+
 });
 
 // 监听 fetchedProjectList 的变化并更新图表
