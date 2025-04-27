@@ -24,15 +24,17 @@
 </template>
 
 <script setup lang="tsx" name="useProTable">
-import { ref } from "vue";
+import { ref,onMounted } from "vue";
 import { Supplier } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
-import { supplierList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
 import SupplierDrawer from "@/views/proTable/components/SupplierDrawer.vue";
+import axios from "axios";
+const supplierList = ref();
+const baseUrl = import.meta.env.VITE_BASE_URL;
 // const router = useRouter();
 
 // 跳转详情页
@@ -206,5 +208,29 @@ const openDrawerStatic = (title: string, row: Partial<Supplier.ResSupplier> = {}
     row: { ...row } // 静态模式下仅操作此行数据
   };
   drawerRef.value?.acceptParams(params);
+};
+
+onMounted(async () => {
+  await initFormData();
+});
+
+/**初始化数据 */
+const initFormData = async () => {
+  try {
+    //数据库
+    const response = await axios.get(baseUrl + "/api/carbon/getAllSuppliers");
+    console.log("响应数据_读取供应商列表:", response.data);
+    if (response.data && response.data.code === 200) {
+      supplierList.value = response.data.data;
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取供应商列表失败";
+      console.error("获取供应商列表错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取供应商列表出错:", error);
+    ElMessage.error("获取供应商列表失败，可能是因为参数错误或网络问题");
+  }
 };
 </script>

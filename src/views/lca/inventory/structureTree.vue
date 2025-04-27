@@ -83,21 +83,14 @@ import Structure_Information from "./components/structure_Information.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import OutMaterial_Information from "./components/outMaterial_Information.vue";
 import { calculateNodeCoordinates, assignNodeIndices, NodeLocation } from "@/utils/nodePositionHandler";
-import {
-  getProductListData,
-  getProductTreeData,
-  getProjectData,
-  setProjectData,
-  getPCFrequestListData,
-  setPCFrequestListData,
-  getMaterialListData
-} from "@/utils/localStorageHandler";
+import axios from "axios";
 interface Memo {
   name: string;
   status: string;
   button: string;
   materialId: string;
 }
+const baseUrl = import.meta.env.VITE_BASE_URL;
 const materialList = ref<Partial<Material.ResMaterial>[]>([]);
 const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
 const router = useRouter();
@@ -138,15 +131,48 @@ const indexToNodeMap = ref<Map<string, string>>(new Map());
 const indexedEdges = ref<{ source: string; target: string }[]>([]);
 
 // 页面加载时初始化节点和连线
-onMounted(() => {
-  fetchedProductList.value = getProductListData();
-  fetchedProductTree.value = getProductTreeData();
-  fetchedProjectList.value = getProjectData();
-  fetchedPCFrequestList.value = getPCFrequestListData();
-  materialList.value = getMaterialListData();
+onMounted(async () => {
+  await initFormData();
   initializeNodesAndEdges();
   initializeLeft();
 });
+
+/**获取产品结构树信息 */
+const initFormData = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    //数据库
+    const response = await axios.post(baseUrl + "/api/carbon/getTreeByProductId?productId=" + productId.value, {
+      userId: userId
+    });
+    if (response.data && response.data.code === 200) {
+      tree.value = response.data.data;
+      console.log("产品结构树:", tree.value);
+      rootname.value = tree.value?.productName || "产品结构树";
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取产品结构树失败";
+      console.error("获取产品结构树错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取产品结构树出错:", error);
+    ElMessage.error("获取产品结构树失败，可能是因为参数错误或网络问题");
+  }
+};
+
+const fetchProjectInfo = async () => {
+  try {
+    const res = await axios.get(baseUrl + `/api/carbon/getCarbonEmissionsSubById?projectId=${currentProjectId}`);
+    console.log("res!:", res);
+    activityList.value = res.data.data;
+  } catch (error) {
+    console.error("Error:", error);
+    ElMessage.warning("获取失败");
+    return;
+  }
+};
 
 /**
  * 返回材料在MateriaList中的下标
