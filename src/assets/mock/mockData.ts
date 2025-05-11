@@ -1319,9 +1319,9 @@ export const emissionFactorList = ref<Partial<EmissionFactor.ResEmissionFactor>[
     factorValue: 0.1891,
     region: 31,
     factorUnit: 2,
-    source: "碳交易网(2019)-建筑材料",
-    createTime: "2023-12-01 09:00:00"
-  }
+    source: "碳交易网(2019)-建筑材料",
+    createTime: "2023-12-01 09:00:00"
+  }
 ]);
 
 // 供应商1

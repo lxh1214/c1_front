@@ -1,13 +1,4 @@
-interface NodeLocation {
-  index: string;
-  x: number;
-  y: number;
-}
-
-interface EdgePair {
-  source: string;
-  target: string;
-}
+import { ProductTree } from "@/api/interface";
 
 /**
  * 计算节点坐标，避免节点重叠
@@ -15,15 +6,15 @@ interface EdgePair {
  * @param rootId 根节点id（-1）
  * @param spacingX x轴各个节点间距
  * @param spacingY y轴各个节点间距
- * @returns 节点坐标{index:string ,x:number, y:number}
+ * @returns 节点坐标{index:number ,x:number, y:number}
  */
-const calculateNodeCoordinates = (edges: EdgePair[], rootId: string, spacingX: number, spacingY: number) => {
-  const nodeCoordinates: NodeLocation[] = [];
-  const childrenMap = new Map<string, string[]>();
+const calculateNodeCoordinates = (edges: ProductTree.Edge[], rootId: number, spacingX: number, spacingY: number) => {
+  const nodeCoordinates: ProductTree.NodeLocation[] = [];
+  const childrenMap = new Map<number, number[]>();
   // 用于跟踪所有出现的节点ID
-  const allNodeIds = new Set<string>();
+  const allNodeIds = new Set<number>();
   // 记录每个节点的引用关系：[sourceId, targetId] 数组
-  const nodeReferences = new Map<string, string[][]>();
+  const nodeReferences = new Map<number, number[][]>();
   // 用于跟踪已占用的位置
   const occupiedPositions = new Map<string, boolean>();
 
@@ -47,17 +38,17 @@ const calculateNodeCoordinates = (edges: EdgePair[], rootId: string, spacingX: n
   });
 
   // 计算每个节点有多少个引用
-  const referenceCount = new Map<string, number>();
+  const referenceCount = new Map<number, number>();
   for (const [nodeId, references] of nodeReferences.entries()) {
     referenceCount.set(nodeId, references.length);
   }
 
-  const processedReferences = new Map<string, number>();
+  const processedReferences = new Map<number, number>();
   // 用于跟踪已添加到结果中的基本节点ID (不包括重复实例)
-  const addedBaseNodes = new Set<string>();
+  const addedBaseNodes = new Set<number>();
 
   // 计算子树大小 (包括当前节点在内的总节点数)
-  const getSubtreeSize = (nodeId: string, visited = new Set<string>()): number => {
+  const getSubtreeSize = (nodeId: number, visited = new Set<number>()): number => {
     if (visited.has(nodeId)) return 0;
     visited.add(nodeId);
 
@@ -118,7 +109,7 @@ const calculateNodeCoordinates = (edges: EdgePair[], rootId: string, spacingX: n
   };
 
   // 递归定位节点
-  const positionNode = (nodeId: string, x: number, y: number, parentId?: string) => {
+  const positionNode = (nodeId: number, x: number, y: number, parentId?: number) => {
     let instanceOffset = 0;
 
     // 如果是多个引用的目标节点，需要跟踪当前处理的是第几个引用
@@ -198,18 +189,12 @@ const calculateNodeCoordinates = (edges: EdgePair[], rootId: string, spacingX: n
   return nodeCoordinates;
 };
 
-/**
- * 为边集合中的节点分配唯一索引
- * @param edges 边集合
- * @returns { indexedEdges: Edge[], indexToNodeMap: Map<string, string> }
- */
-function assignNodeIndices(edges: EdgePair[]) {
+function assignNodeIndices(edges: ProductTree.Edge[]) {
   // 收集所有唯一节点ID
-  const allNodeIds = new Set<string>();
+  const allNodeIds = new Set<number>();
 
   // 记录节点作为目标节点出现的次数
-  const targetOccurrences = new Map<string, number>();
-
+  const targetOccurrences = new Map<number, number>();
   // 将所有节点ID添加到集合中
   edges.forEach(edge => {
     allNodeIds.add(edge.source);
@@ -226,16 +211,14 @@ function assignNodeIndices(edges: EdgePair[]) {
   // 为每个唯一节点分配一个从1开始的索引
   let nextIndex = 1;
   // 保留nodeToIndexMap用于内部计算，但不在返回值中包含它
-  const nodeToIndexMap = new Map<string, string[]>();
-  const indexToNodeMap = new Map<string, string>();
-
+  const nodeToIndexMap = new Map<number, number[]>();
+  const indexToNodeMap = new Map<number, number>();
   // 首先为非重复目标节点分配索引
   allNodeIds.forEach(nodeId => {
     if (!targetOccurrences.has(nodeId) || targetOccurrences.get(nodeId) === 1) {
       // 如果节点不是目标节点或只作为目标出现一次，分配一个索引
-      const index = nextIndex.toString();
-      nodeToIndexMap.set(nodeId, [index]);
-      indexToNodeMap.set(index, nodeId);
+      nodeToIndexMap.set(nodeId, [nextIndex]);
+      indexToNodeMap.set(nextIndex, nodeId);
       nextIndex++;
     }
   });
@@ -244,12 +227,11 @@ function assignNodeIndices(edges: EdgePair[]) {
   allNodeIds.forEach(nodeId => {
     if (targetOccurrences.get(nodeId) && targetOccurrences.get(nodeId)! > 1) {
       const occurrences = targetOccurrences.get(nodeId)!;
-      const indices: string[] = [];
+      const indices: number[] = [];
 
       for (let i = 0; i < occurrences; i++) {
-        const index = nextIndex.toString();
-        indices.push(index);
-        indexToNodeMap.set(index, nodeId);
+        indices.push(nextIndex);
+        indexToNodeMap.set(nextIndex, nodeId);
         nextIndex++;
       }
 
@@ -258,13 +240,13 @@ function assignNodeIndices(edges: EdgePair[]) {
   });
 
   // 跟踪每个目标节点已使用的索引位置
-  const usedIndicesCount = new Map<string, number>();
+  const usedIndicesCount = new Map<number, number>();
 
   // 创建带有索引的边集合
   const indexedEdges = edges.map(edge => {
     const sourceIndex = nodeToIndexMap.get(edge.source)![0];
 
-    let targetIndex: string;
+    let targetIndex: number;
     if (targetOccurrences.get(edge.target)! > 1) {
       // 如果目标节点有多个实例，分配下一个可用索引
       if (!usedIndicesCount.has(edge.target)) {
@@ -293,4 +275,3 @@ function assignNodeIndices(edges: EdgePair[]) {
   };
 }
 export { calculateNodeCoordinates, assignNodeIndices };
-export type { EdgePair, NodeLocation };

@@ -72,8 +72,7 @@
 import { onMounted, ref } from "vue";
 import { VueFlow, type Node, type Edge, MarkerType } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
-import { Product, ProductTree, Project, PCFrequest, Material } from "@/api/interface";
-import { MPpairList } from "@/assets/mock/mockData";
+import { ProductTree, Material } from "@/api/interface";
 import { computed } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import productNode_homeMade from "./components/productNode_homeMade.vue";
@@ -82,13 +81,13 @@ import productNode_outBuy1 from "./components/productNode_outbuy1.vue";
 import Structure_Information from "./components/structure_Information.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import OutMaterial_Information from "./components/outMaterial_Information.vue";
-import { calculateNodeCoordinates, assignNodeIndices, NodeLocation } from "@/utils/nodePositionHandler";
+import { calculateNodeCoordinates, assignNodeIndices } from "@/utils/nodePositionHandler";
 import axios from "axios";
 interface Memo {
   name: string;
   status: string;
   button: string;
-  materialId: string;
+  materialId: number;
 }
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const materialList = ref<Partial<Material.ResMaterial>[]>([]);
@@ -96,234 +95,117 @@ const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收�
 const router = useRouter();
 const route = useRoute();
 /**当前指定的project编号 */
-const currentProjectId = route.params.projectId;
-/**实际使用的项目列表 */
-const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
-/**对应项目 */
-const project = computed(() => fetchedProjectList.value.find(item => item.id === currentProjectId));
-/**实际使用的产品列表 */
-const fetchedProductList = ref<Partial<Product.ResProduct>[]>([]);
+const currentProjectId = ref("-1");
 /**项目对应产品 */
-const product = computed(() => fetchedProductList.value.find(item => item.id === project.value?.productId));
-/**实际使用的产品树列表 */
-const fetchedProductTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([]);
+const product = ref();
 /**产品结构树 */
-const tree = computed(() => fetchedProductTree.value.find(item => item.id === product.value?.treeId));
+const tree = ref<Partial<ProductTree.ResProduct_Tree>>();
 /**实际使用的PCF请求列表 */
-const fetchedPCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([]);
+// const fetchedPCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([]);
 /**产品名称 */
 const rootname = computed(() => product.value?.productName);
 const memos = ref<Memo[]>([]);
 const nodes = ref<Node[]>([]);
 const edges = ref<Edge[]>([]);
+/**节点和其坐标 */
+const nodeCoordinates = ref<ProductTree.NodeLocation[]>([]);
+/**组成该产品的所有材料 */
 // 动态添加新节点的函数
 const isModalDelOpen = ref(false); // 删除框显示
 const selectedNodeType = ref(""); // 存储选择的节点类型
 const InformationWindowRef = ref<InstanceType<typeof Structure_Information> | null>(null);
 const OutMaterialWindowRef = ref<InstanceType<typeof OutMaterial_Information> | null>(null);
-/**获取所有外购产品并在左侧展示 */
-const outMaterialList = ref<string[]>([]);
-/**节点和其坐标 */
-const nodeCoordinates = ref<NodeLocation[]>([]);
 /**节点序号与materialId的映射关系 */
-const indexToNodeMap = ref<Map<string, string>>(new Map());
+const indexToNodeMap = ref<Map<number, number>>(new Map());
 /**以节点序号的边描述 */
-const indexedEdges = ref<{ source: string; target: string }[]>([]);
+const indexedEdges = ref<{ source: number; target: number }[]>([]);
 
 // 页面加载时初始化节点和连线
 onMounted(async () => {
+  currentProjectId.value = route.params.projectId as string;
   await initFormData();
   initializeNodesAndEdges();
+  console.log("生成树：", tree.value);
+  console.log("生成节点：", nodes.value);
+  console.log("生成边：", edges.value);
+  console.log("生成材料：", materialList.value);
   initializeLeft();
 });
 
-/**获取产品结构树信息 */
+/**初始化产品数据，产品结构树数据 */
 const initFormData = async () => {
   try {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
-    //数据库
-    const response = await axios.post(baseUrl + "/api/carbon/getTreeByProductId?productId=" + productId.value, {
+
+    // 1. 首先获取产品基本信息
+    const response = await axios.post(baseUrl + "/api/carbon/getProductByProjectById?projectId=" + currentProjectId.value, {
       userId: userId
     });
+
     if (response.data && response.data.code === 200) {
-      tree.value = response.data.data;
-      console.log("产品结构树:", tree.value);
-      rootname.value = tree.value?.productName || "产品结构树";
+      product.value = response.data.data;
+
+      // 2. 如果成功获取产品信息，且有产品ID，则获取产品结构树信息和所有材料信息
+      if (product.value && product.value.id) {
+        try {
+          // 获取产品结构树数据
+          const materialResponse = await axios.post(
+            baseUrl +
+              "/api/carbon/getMaterialsByProductId?productId=" +
+              product.value.id +
+              "&projectId=" +
+              currentProjectId.value,
+            {
+              userId: userId
+            }
+          );
+
+          if (materialResponse.data && materialResponse.data.code === 200) {
+            materialList.value = materialResponse.data.data;
+          } else {
+            // 处理错误情况
+            const errorMsg = materialResponse.data?.msg || "获取材料失败";
+            console.error("获取材料信息错误:", errorMsg);
+            ElMessage.warning(errorMsg);
+          }
+        } catch (materialError) {
+          console.error("获取材料信息出错:", materialError);
+          ElMessage.warning("获取材料信息失败");
+        }
+        try {
+          // 获取产品结构树数据
+          const treeResponse = await axios.post(baseUrl + "/api/carbon/getTreeByProductId?productId=" + product.value.id, {
+            userId: userId
+          });
+
+          if (treeResponse.data && treeResponse.data.code === 200) {
+            // 获取产品结构树成功，将数据保存到fetchedProductTree或对应变量
+            tree.value = treeResponse.data.data;
+          } else {
+            // 处理错误情况
+            const errorMsg = treeResponse.data?.msg || "获取产品结构树失败";
+            console.error("获取产品结构树错误:", errorMsg);
+            ElMessage.warning(errorMsg);
+          }
+        } catch (treeError) {
+          console.error("获取产品结构树出错:", treeError);
+          ElMessage.warning("获取产品结构树失败");
+        }
+      }
     } else {
       // 处理后端返回的错误信息
-      const errorMsg = response.data.msg || "获取产品结构树失败";
-      console.error("获取产品结构树错误:", errorMsg);
+      const errorMsg = response.data.msg || "获取产品信息失败";
+      console.error("获取产品信息错误:", errorMsg);
       ElMessage.error(errorMsg);
     }
   } catch (error) {
-    console.error("获取产品结构树出错:", error);
-    ElMessage.error("获取产品结构树失败，可能是因为参数错误或网络问题");
+    console.error("获取产品信息出错:", error);
+    ElMessage.error("获取产品信息失败，可能是因为参数错误或网络问题");
   }
 };
 
-const fetchProjectInfo = async () => {
-  try {
-    const res = await axios.get(baseUrl + `/api/carbon/getCarbonEmissionsSubById?projectId=${currentProjectId}`);
-    console.log("res!:", res);
-    activityList.value = res.data.data;
-  } catch (error) {
-    console.error("Error:", error);
-    ElMessage.warning("获取失败");
-    return;
-  }
-};
-
-/**
- * 返回材料在MateriaList中的下标
- * @param id 材料id
- */
-function findMaterialIndexById(id: string | undefined) {
-  return materialList.value.findIndex(material => material.id === id);
-}
-/**
- * 盒子的点击事件
- * @param memo 左边的节点列表
- */
-function handleMemoClick(memo: Memo) {
-  console.log("Memo clicked:", memo);
-  // 在这里添加您希望在点击时执行的操作
-}
-/**初始化左边的外购物料信息 */
-function initializeLeft() {
-  tree.value?.node?.map(unitnode => {
-    if (unitnode !== "-1") {
-      let materialIndex = findMaterialIndexById(unitnode);
-      let material = materialList.value[materialIndex];
-      // 判断是否是外购件
-      if (material.sourceType === 2) {
-        outMaterialList.value.push(unitnode);
-        // 在项目中的outPCF中寻找该材料是否接受到PCF值
-        let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === unitnode);
-        if (PCF?.status === 0)
-          memos.value.push({
-            name: material.materialName || "",
-            status: "🧐未申请",
-            button: "申请PCF",
-            materialId: material.id || ""
-          });
-        else if (PCF?.status === 1)
-          memos.value.push({
-            name: material.materialName || "",
-            status: "⏳正在审核",
-            button: "取消申请",
-            materialId: material.id || ""
-          });
-        else if (PCF?.status === 2)
-          memos.value.push({
-            name: material.materialName || "",
-            status: "✅申请通过",
-            button: "查看详情",
-            materialId: material.id || ""
-          });
-        else
-          memos.value.push({
-            name: material.materialName || "",
-            status: "❌申请失败",
-            button: "重新申请",
-            materialId: material.id || ""
-          });
-      }
-    }
-  });
-}
-
-const goToPreviousStep = () => {
-  router.push(`/lca/inventory/activityList/${currentProjectId}`);
-};
-/**下一步跳转 */
-const goToNextStep = () => {
-  router.push(`/lca/inventory/materialIndex/${currentProjectId}`);
-};
-
-/**管理按钮事件 */
-function handleMemo(memo: any) {
-  let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === memo.materialId);
-  if (!PCF) {
-    ElMessage({
-      type: "error",
-      message: "系统错误!"
-    });
-    return;
-  } else if (PCF.status === 0 || PCF.status === 3) {
-    // 显示按钮所在的memo信息（可以在控制台中查看，或者做其他操作）
-    let maxId = fetchedPCFrequestList.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
-    let newId = (maxId + 1).toString();
-    let userName = project.value?.userName;
-    // 获取MPpair信息
-    let MP = MPpairList.value.find(node => node.materialId === memo.materialId)!;
-    fetchedPCFrequestList.value.push({
-      id: newId,
-      startUser: userName,
-      endUser: "user",
-      projectId: currentProjectId as string,
-      MPpairId: MP.id,
-      requestTime: "2022-01-01——2022-05-01"
-    });
-    // 修改按钮状态
-    let temp = memos.value.find(item => item.materialId === memo.materialId);
-    if (temp) {
-      temp.button = "取消申请";
-      temp.status = "⏳正在审核";
-    }
-    let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === memo.materialId)!;
-    PCF.status = 1;
-    setProjectData(fetchedProjectList.value);
-    setPCFrequestListData(fetchedPCFrequestList.value);
-    ElMessage({
-      type: "success",
-      message: "申请成功!"
-    });
-    return;
-  } else if (PCF.status === 1) {
-    ElMessageBox.confirm("是否撤销申请?", "温馨提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-      draggable: true
-    }).then(() => {
-      // 删除申请记录
-      let MP = MPpairList.value.find(node => node.materialId === memo.materialId)!;
-      fetchedPCFrequestList.value = fetchedPCFrequestList.value.filter(
-        item => !(item.projectId === currentProjectId && item.MPpairId === MP.id)
-      );
-      //修改project状态
-      let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === memo.materialId)!;
-      PCF.status = 0;
-      // 修改按钮状态
-      let temp = memos.value.find(item => item.materialId === memo.materialId);
-      if (temp) {
-        temp.button = "申请PCF";
-        temp.status = "🧐未申请";
-      }
-      setProjectData(fetchedProjectList.value);
-      setPCFrequestListData(fetchedPCFrequestList.value);
-      ElMessage({
-        type: "success",
-        message: "撤销成功!"
-      });
-    });
-  } else if (PCF.status === 2) {
-    openOutMaterialWindow(PCF);
-  }
-}
-
-/**
- * 节点点击事件
- * @param node 点击节点内容
- */
-function onNodeClick(node: any) {
-  console.log(node);
-}
-
-/**
- * 初始化节点和连线
- */
+/**初始化节点和连线 */
 const initializeNodesAndEdges = () => {
   // 注册树中提到的所有材料
   if (!tree.value || !tree.value.node || !tree.value.edge) {
@@ -333,24 +215,46 @@ const initializeNodesAndEdges = () => {
     });
     return;
   }
+  // 处理特殊情况：只有根节点，没有边
+  if (tree.value.edge.length === 0) {
+    // 创建单独的根节点
+    nodes.value = [
+      {
+        id: "1",
+        position: { x: 0, y: 0 },
+        data: {
+          selected: false,
+          materialID: -1,
+          label: rootname.value,
+          rootid: product.value.id
+        },
+        style: {
+          background: "#fff"
+        },
+        type: "productNode_outBuy"
+      }
+    ];
+    edges.value = []; // 边为空数组
+    return; // 提前返回，不执行后续逻辑
+  }
   const result = assignNodeIndices(tree.value.edge);
   indexToNodeMap.value = result.indexToNodeMap;
   indexedEdges.value = result.indexedEdges;
-  nodeCoordinates.value = calculateNodeCoordinates(indexedEdges.value, "1", 300, 80);
+  nodeCoordinates.value = calculateNodeCoordinates(indexedEdges.value, 1, 300, 80);
+  // 添加节点
   const newNodes: (Node & { selected?: boolean })[] =
     nodeCoordinates.value.map(unitnode => {
       const materialID = indexToNodeMap.value.get(unitnode.index);
-      const materialIndex = findMaterialIndexById(materialID);
       // 没找到，则产品节点
-      if (materialID === "-1") {
+      if (materialID === -1) {
         return {
-          id: unitnode.index,
-          position: { x: unitnode.x, y: unitnode.y },
+          id: String(unitnode.index),
+          position: { x: unitnode.x, y: unitnode.y }, // 节点垂直排列
           data: {
             selected: false,
-            materialID: "-1",
+            materialID: -1,
             label: rootname.value,
-            rootid: product.value?.id
+            rootid: product.value.id
           },
           style: {
             background: "#fff"
@@ -358,12 +262,12 @@ const initializeNodesAndEdges = () => {
           type: "productNode_outBuy"
         };
       } else {
-        const material = materialList.value[materialIndex];
+        const material = findMaterialInfoById(materialID)!;
         let nodeType = "";
         if (material.sourceType === 1) nodeType = "productNode_homeMade";
         else nodeType = "productNode_outBuy1";
         return {
-          id: unitnode.index,
+          id: String(unitnode.index),
           position: { x: unitnode.x, y: unitnode.y }, // 节点垂直排列
           data: {
             selected: false,
@@ -383,8 +287,8 @@ const initializeNodesAndEdges = () => {
     indexedEdges.value.map((unitnode, index) => {
       return {
         id: (index + 1).toString(),
-        source: unitnode.source,
-        target: unitnode.target,
+        source: unitnode.source.toString(),
+        target: unitnode.target.toString(),
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: "#999999"
@@ -394,6 +298,177 @@ const initializeNodesAndEdges = () => {
   // 更新 edges.value
   edges.value = newEdges;
 };
+
+/**
+ * 返回材料在tree.value.node中的信息
+ * @param id 材料id
+ */
+function findMaterialInfoById(id: number | undefined) {
+  if (id === undefined) return undefined;
+  if (!tree.value || !tree.value.node) return undefined;
+  return tree.value.node.find(material => material.id === id);
+}
+/**
+ * 盒子的点击事件
+ * @param memo 左边的节点列表
+ */
+function handleMemoClick(memo: Memo) {
+  console.log("Memo clicked:", memo);
+  // 在这里添加您希望在点击时执行的操作
+}
+
+/**初始化左边的外购物料信息 */
+function initializeLeft() {
+  materialList.value?.map(material => {
+    // 判断是否是外购件
+    if (material.sourceType === 2) {
+      if (material.status === 0)
+        memos.value.push({
+          name: material.materialName || "",
+          status: "🧐未申请",
+          button: "申请PCF",
+          materialId: material.id || -1
+        });
+      else if (material.status === 1)
+        memos.value.push({
+          name: material.materialName || "",
+          status: "⏳正在审核",
+          button: "取消申请",
+          materialId: material.id || -1
+        });
+      else if (material.status === 2)
+        memos.value.push({
+          name: material.materialName || "",
+          status: "✅申请通过",
+          button: "查看详情",
+          materialId: material.id || -1
+        });
+      else
+        memos.value.push({
+          name: material.materialName || "",
+          status: "❌申请失败",
+          button: "重新申请",
+          materialId: material.id || -1
+        });
+    }
+  });
+}
+
+const goToPreviousStep = () => {
+  router.push(`/lca/inventory/activityList/${currentProjectId.value}`);
+};
+/**下一步跳转 */
+const goToNextStep = () => {
+  router.push(`/lca/inventory/materialIndex/${currentProjectId.value}`);
+};
+
+/**管理按钮事件 */
+async function handleMemo(memo: Memo) {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+    // 1. 首先获取产品基本信息
+    const response = await axios.post(
+      baseUrl +
+        "/api/carbon/getPCFDataByProjectAndMaterial?projectId=" +
+        currentProjectId.value +
+        "&materialId=" +
+        memo.materialId,
+      {
+        userId: userId
+      }
+    );
+
+    if (response.data && response.data.code === 200) {
+      let PCF = response.data.data;
+      if (PCF.status === 2) openOutMaterialWindow(PCF);
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取材料信息失败";
+      console.error("获取材料信息错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取材料信息出错:", error);
+    ElMessage.error("获取材料信息失败，可能是因为参数错误或网络问题");
+  }
+  // let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === memo.materialId);
+  // if (!PCF) {
+  //   ElMessage({
+  //     type: "error",
+  //     message: "系统错误!"
+  //   });
+  //   return;
+  // } else if (PCF.status === 0 || PCF.status === 3) {
+  //   // 显示按钮所在的memo信息（可以在控制台中查看，或者做其他操作）
+  //   let maxId = fetchedPCFrequestList.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
+  //   let newId = (maxId + 1).toString();
+  //   let userName = project.value?.userName;
+  //   // 获取MPpair信息
+  //   let MP = MPpairList.value.find(node => node.materialId === memo.materialId)!;
+  //   fetchedPCFrequestList.value.push({
+  //     id: newId,
+  //     startUser: userName,
+  //     endUser: "user",
+  //     projectId: currentProjectId as string,
+  //     MPpairId: MP.id,
+  //     requestTime: "2022-01-01——2022-05-01"
+  //   });
+  //   // 修改按钮状态
+  //   let temp = memos.value.find(item => item.materialId === memo.materialId);
+  //   if (temp) {
+  //     temp.button = "取消申请";
+  //     temp.status = "⏳正在审核";
+  //   }
+  //   let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === memo.materialId)!;
+  //   PCF.status = 1;
+  //   setProjectData(fetchedProjectList.value);
+  //   setPCFrequestListData(fetchedPCFrequestList.value);
+  //   ElMessage({
+  //     type: "success",
+  //     message: "申请成功!"
+  //   });
+  //   return;
+  // } else if (PCF.status === 1) {
+  //   ElMessageBox.confirm("是否撤销申请?", "温馨提示", {
+  //     confirmButtonText: "确定",
+  //     cancelButtonText: "取消",
+  //     type: "warning",
+  //     draggable: true
+  //   }).then(() => {
+  //     // 删除申请记录
+  //     let MP = MPpairList.value.find(node => node.materialId === memo.materialId)!;
+  //     fetchedPCFrequestList.value = fetchedPCFrequestList.value.filter(
+  //       item => !(item.projectId === currentProjectId.value && item.MPpairId === MP.id)
+  //     );
+  //     //修改project状态
+  //     let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === memo.materialId)!;
+  //     PCF.status = 0;
+  //     // 修改按钮状态
+  //     let temp = memos.value.find(item => item.materialId === memo.materialId);
+  //     if (temp) {
+  //       temp.button = "申请PCF";
+  //       temp.status = "🧐未申请";
+  //     }
+  //     setProjectData(fetchedProjectList.value);
+  //     setPCFrequestListData(fetchedPCFrequestList.value);
+  //     ElMessage({
+  //       type: "success",
+  //       message: "撤销成功!"
+  //     });
+  //   });
+  // } else if (PCF.status === 2) {
+  //   openOutMaterialWindow(PCF);
+  // }
+}
+
+/**
+ * 节点点击事件
+ * @param node 点击节点内容
+ */
+function onNodeClick(node: any) {
+  console.log(node);
+}
 
 const closeDelModal = () => {
   isModalDelOpen.value = false;

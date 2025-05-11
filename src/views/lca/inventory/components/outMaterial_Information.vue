@@ -33,10 +33,6 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
-import { getMaterialListData } from "@/utils/localStorageHandler";
-import { supplierList } from "@/assets/mock/mockData";
-// 创建本地 materialList 引用并初始化
-const materialList = ref(getMaterialListData());
 
 const dialogVisible = ref(false);
 const isInputMode = ref(false);
@@ -54,22 +50,15 @@ const getFirstVisibleTab = computed(() => {
 
 // 自制数据展示
 const totalEnergyData = computed(() => {
-  const totalEnergy = materialList.value.filter(item => item.id === currentPCF.value.outMaterialID);
-  if (!totalEnergy || totalEnergy.length === 0) return [];
   let result = [];
-  result.push({ name: "id", value: totalEnergy[0].materialId });
-  result.push({ name: "材料名称", value: totalEnergy[0].materialName });
-  // 查找供应商名称
-  const supplier = supplierList.value.find(supplier => supplier.id === totalEnergy[0].supplierId);
-  const supplierName = supplier ? supplier.supplierName : "暂无";
-  result.push({ name: "材料供应方", value: supplierName });
-  result.push({ name: "创建时间", value: totalEnergy[0].createTime });
-  result.push({ name: "PCF值", value: currentPCF.value.PCF + " kgCO₂eq" });
+  result.push({ name: "id", value: currentPCF.value.id });
+  result.push({ name: "PCF值", value: currentPCF.value.pcf + " kgCO₂eq" });
   return result;
 });
 
 // 打开对话框方法
 const openDialog = (PCF: any) => {
+  console.log("打开对话框", PCF);
   currentPCF.value = PCF;
   activeLevel.value = getFirstVisibleTab.value;
   dialogVisible.value = true;

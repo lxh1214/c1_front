@@ -134,6 +134,11 @@ export namespace ProductTree {
     materialName: string; // 物料名称
     sourceType: number; // 来源类型，1自制，2外购
   }
+  export interface NodeLocation {
+    index: number;
+    x: number;
+    y: number;
+  }
 
   // 定义响应数据的接口，其中包含树的标识符和根节点
   export interface ResProduct_Tree {
@@ -146,19 +151,18 @@ export namespace ProductTree {
 /**物料管理模块接口 */
 export namespace Material {
   export interface ResMaterial {
-    id: string; // 物料唯一标识
-    materialId: string; // 物料编号
+    id: number; // 物料唯一标识
     materialName: string; // 物料名称
-    supplierId?: string; // 所属供应商
+    owner: number;
     /**1零件，2部件，3原材料 */
     materialType: number;
     /**1自制，2外购 */
     sourceType: number;
     processIds?: string[]; // 关联的工艺流程ID数组
-    createTime?: string; // 创建时间
-    treeId?: string; //对应的物料结构树id
+    createTime?: string; // 创建时间+
+    pcfValue?: number; // 物料对应的PCF值
+    /**0：未申请，1：正在审核，2：审核通过，3：审核失败 */
     status?: number;
-    owner?: string;
   }
 }
 
