@@ -197,7 +197,7 @@ const getSelfEmissionList = async () => {
 };
 
 onMounted(async () => {
-  fetchActivityList()
+  fetchActivityList();
   // 先尝试获取已有数据
   const existingData = getSelfMadeEmissionData(currentProjectId);
   if (existingData.length > 0) {

@@ -364,10 +364,11 @@ const goToNextStep = () => {
 
 /**管理按钮事件 */
 async function handleMemo(memo: Memo) {
+  console.log("memo:", memo);
   try {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0;
-    // 1. 首先获取产品基本信息
+    // 获取产品基本信息
     const response = await axios.post(
       baseUrl +
         "/api/carbon/getPCFDataByProjectAndMaterial?projectId=" +

@@ -33,10 +33,16 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
+import axios from "axios";
+import { ElMessage } from "element-plus";
+import { Material } from "@/api/interface";
 
 const dialogVisible = ref(false);
 const isInputMode = ref(false);
 const currentPCF = ref();
+const baseUrl = import.meta.env.VITE_BASE_URL;
+const loading = ref(false); // 加载状态
+const materialDetail = ref<Partial<Material.ResMaterial>>(); // 新增材料详情数据
 
 /**
  * 当前选中的层次
@@ -51,15 +57,55 @@ const getFirstVisibleTab = computed(() => {
 // 自制数据展示
 const totalEnergyData = computed(() => {
   let result = [];
-  result.push({ name: "id", value: currentPCF.value.id });
+  result.push({ name: "材料id", value: currentPCF.value.id });
+  if (materialDetail.value) {
+    result.push({ name: "材料名称", value: materialDetail.value.materialName });
+    if (materialDetail.value.materialType === 1) {
+      result.push({ name: "材料类型", value: "零件" });
+    } else if (materialDetail.value.materialType === 2) {
+      result.push({ name: "材料类型", value: "部件" });
+    } else {
+      result.push({ name: "材料类型", value: "原材料" });
+    }
+  }
   result.push({ name: "PCF值", value: currentPCF.value.pcf + " kgCO₂eq" });
   return result;
 });
 
+const fetchMaterialDetail = async (materialId: string | number) => {
+  if (!materialId) {
+    console.error("材料ID为空");
+    return;
+  }
+
+  loading.value = true;
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    const response = await axios.post(`${baseUrl}/api/carbon/getMaterialById?materialId=${materialId}`, {
+      userId: userId
+    });
+    if (response.data && response.data.code === 200) {
+      materialDetail.value = response.data.data || {};
+    } else {
+      ElMessage.error(response.data?.msg || "获取材料详情失败");
+      materialDetail.value = {};
+    }
+  } catch (error) {
+    console.error("获取材料详情错误:", error);
+    ElMessage.error("获取材料详情出错，请稍后重试");
+    materialDetail.value = {};
+  } finally {
+    loading.value = false;
+  }
+};
+
 // 打开对话框方法
-const openDialog = (PCF: any) => {
-  console.log("打开对话框", PCF);
-  currentPCF.value = PCF;
+const openDialog = async (PCF: any) => {
+  currentPCF.value = PCF || {};
+  if (PCF && PCF.outmaterialId) {
+    await fetchMaterialDetail(PCF.outmaterialId);
+  }
   activeLevel.value = getFirstVisibleTab.value;
   dialogVisible.value = true;
 };

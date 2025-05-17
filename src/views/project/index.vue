@@ -27,7 +27,7 @@
       <template #expand="scope">
         {{ scope.row }}
       </template>
-      <template #operation="scope" >
+      <template #operation="scope">
         <el-button type="primary" link :icon="EditPen" @click="openAnalysis(scope.row)">清单分析</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openResult(scope.row)">结果展示</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openBlockchain(scope.row)">区块链信息</el-button>
@@ -74,7 +74,7 @@ const columns: ColumnProps<Project.ResProject>[] = [
     prop: "productName",
     label: "产品名称",
     search: { el: "input" },
-    width: 200,
+    width: 200
     // render: row => {
     //   // 根据 productId 查找产品名称
     //   const product = fetchedProductList.value.find(item => item.id === row.row.productId);
@@ -94,7 +94,7 @@ const columns: ColumnProps<Project.ResProject>[] = [
   { prop: "operation", label: "操作", fixed: "right", width: 280 }
 ];
 const baseUrl = import.meta.env.VITE_BASE_URL;
-onMounted(async() => {
+onMounted(async () => {
   await initFormData();
   fetchedProductList.value = getProductListData();
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
