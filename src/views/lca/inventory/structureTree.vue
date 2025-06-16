@@ -319,6 +319,7 @@ function handleMemoClick(memo: Memo) {
 
 /**初始化左边的外购物料信息 */
 function initializeLeft() {
+  memos.value = []; // 先清空
   materialList.value?.map(material => {
     // 判断是否是外购件
     if (material.sourceType === 2) {
@@ -371,7 +372,7 @@ async function handleMemo(memo: Memo) {
     // 获取产品基本信息
     const response = await axios.post(
       baseUrl +
-        "/api/carbon/getPCFDataByProjectAndMaterial?projectId=" +
+        "/api/carbon/getOutPCFDataByProjectAndMaterial?projectId=" +
         currentProjectId.value +
         "&materialId=" +
         memo.materialId,
@@ -382,7 +383,57 @@ async function handleMemo(memo: Memo) {
 
     if (response.data && response.data.code === 200) {
       let PCF = response.data.data;
+      console.log("PCF:", PCF);
       if (PCF.status === 2) openOutMaterialWindow(PCF);
+      else if (PCF.status === 0 || PCF.status === 3) {
+        const response = await axios.post(
+          baseUrl + "/api/carbon/createPCFrequest?projectId=" + currentProjectId.value + "&materialId=" + memo.materialId,
+          {
+            userId: userId
+          }
+        );
+        if (response.data && response.data.code === 200) {
+          // 获取MPpair信息
+          materialList.value.find(node => node.id === memo.materialId)!.status = 1;
+          initializeLeft();
+          ElMessage({
+            type: "success",
+            message: "申请成功!"
+          });
+        } else {
+          const errorMsg = response.data.msg || "申请失败";
+          console.error("申请材料信息错误:", errorMsg);
+          ElMessage.error(errorMsg);
+        }
+      } else if (PCF.status === 1) {
+        ElMessageBox.confirm("是否撤销申请?", "温馨提示", {
+          confirmButtonText: "确定",
+          cancelButtonText: "取消",
+          type: "warning",
+          draggable: true
+        }).then(async () => {
+          // 撤销申请
+          const response = await axios.post(
+            baseUrl + "/api/carbon/revokePCFrequest?projectId=" + currentProjectId.value + "&materialId=" + memo.materialId,
+            {
+              userId: userId
+            }
+          );
+          if (response.data && response.data.code === 200) {
+            // 修改材料状态
+            materialList.value.find(node => node.id === memo.materialId)!.status = 0;
+            initializeLeft();
+            ElMessage({
+              type: "success",
+              message: "撤销成功!"
+            });
+          } else {
+            const errorMsg = response.data.msg || "撤销申请失败";
+            console.error("撤销申请错误:", errorMsg);
+            ElMessage.error(errorMsg);
+          }
+        });
+      }
     } else {
       // 处理后端返回的错误信息
       const errorMsg = response.data.msg || "获取材料信息失败";
@@ -393,74 +444,6 @@ async function handleMemo(memo: Memo) {
     console.error("获取材料信息出错:", error);
     ElMessage.error("获取材料信息失败，可能是因为参数错误或网络问题");
   }
-  // let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === memo.materialId);
-  // if (!PCF) {
-  //   ElMessage({
-  //     type: "error",
-  //     message: "系统错误!"
-  //   });
-  //   return;
-  // } else if (PCF.status === 0 || PCF.status === 3) {
-  //   // 显示按钮所在的memo信息（可以在控制台中查看，或者做其他操作）
-  //   let maxId = fetchedPCFrequestList.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
-  //   let newId = (maxId + 1).toString();
-  //   let userName = project.value?.userName;
-  //   // 获取MPpair信息
-  //   let MP = MPpairList.value.find(node => node.materialId === memo.materialId)!;
-  //   fetchedPCFrequestList.value.push({
-  //     id: newId,
-  //     startUser: userName,
-  //     endUser: "user",
-  //     projectId: currentProjectId as string,
-  //     MPpairId: MP.id,
-  //     requestTime: "2022-01-01——2022-05-01"
-  //   });
-  //   // 修改按钮状态
-  //   let temp = memos.value.find(item => item.materialId === memo.materialId);
-  //   if (temp) {
-  //     temp.button = "取消申请";
-  //     temp.status = "⏳正在审核";
-  //   }
-  //   let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === memo.materialId)!;
-  //   PCF.status = 1;
-  //   setProjectData(fetchedProjectList.value);
-  //   setPCFrequestListData(fetchedPCFrequestList.value);
-  //   ElMessage({
-  //     type: "success",
-  //     message: "申请成功!"
-  //   });
-  //   return;
-  // } else if (PCF.status === 1) {
-  //   ElMessageBox.confirm("是否撤销申请?", "温馨提示", {
-  //     confirmButtonText: "确定",
-  //     cancelButtonText: "取消",
-  //     type: "warning",
-  //     draggable: true
-  //   }).then(() => {
-  //     // 删除申请记录
-  //     let MP = MPpairList.value.find(node => node.materialId === memo.materialId)!;
-  //     fetchedPCFrequestList.value = fetchedPCFrequestList.value.filter(
-  //       item => !(item.projectId === currentProjectId.value && item.MPpairId === MP.id)
-  //     );
-  //     //修改project状态
-  //     let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === memo.materialId)!;
-  //     PCF.status = 0;
-  //     // 修改按钮状态
-  //     let temp = memos.value.find(item => item.materialId === memo.materialId);
-  //     if (temp) {
-  //       temp.button = "申请PCF";
-  //       temp.status = "🧐未申请";
-  //     }
-  //     setProjectData(fetchedProjectList.value);
-  //     setPCFrequestListData(fetchedPCFrequestList.value);
-  //     ElMessage({
-  //       type: "success",
-  //       message: "撤销成功!"
-  //     });
-  //   });
-  // } else if (PCF.status === 2) {
-  //   openOutMaterialWindow(PCF);
-  // }
 }
 
 /**
