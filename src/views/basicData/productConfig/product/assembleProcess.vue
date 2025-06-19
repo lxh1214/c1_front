@@ -95,45 +95,75 @@ import { VueFlow, type Node, type Edge, Position, MarkerType } from "@vue-flow/c
 import { Background } from "@vue-flow/background";
 // import { MiniMap } from "@vue-flow/minimap";
 // import { Controls } from "@vue-flow/controls";
-import { processList, assemblyProcessList } from "@/assets/mock/mockData";
+import { processList } from "@/assets/mock/mockData";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import toolBarNode from "@/views/proTable/components/toolBarNode.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { CirclePlus, Document, Search } from "@element-plus/icons-vue";
+import axios from "axios";
+
+interface Process {
+  id?: string;
+  processId?: string;
+  processName?: string;
+  description?: string;
+  createTime?: string;
+}
+
 const route = useRoute();
+const router = useRouter();
 const productId = route.params.id as string;
-const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
+const currentNodeId = ref<string | null>(null);
 const nodes = ref<Node[]>([]);
 const edges = ref<Edge[]>([]);
 const search = ref("");
 const showInitialNodeButton = computed(() => nodes.value.length === 0);
-const router = useRouter();
-//test
+
 const filterTableData = computed(() =>
   processList.value.filter(
     data => !search.value || (data.processName && data.processName.toLowerCase().includes(search.value.toLowerCase()))
   )
 );
+
 const back = () => {
   router.push({
     path: "/basicData/productConfig/product"
   });
 };
-// 获取对应产品信息
-const assembly = computed(() => assemblyProcessList.value.find(item => item.productId === productId));
-// const productName = computed(() => assembly.value?.productName || "未知产品");
+
+const processes = ref<ProcessDetail[]>([]);
+
+// 定义 ProcessDetail 接口
+interface ProcessDetail {
+  id: string;
+  processId: string;
+  processName: string;
+  description: string;
+  createTime: string;
+}
+
+// 获取工序列表
+const getProcessList = async () => {
+  try {
+    const baseUrl = import.meta.env.VITE_BASE_URL;
+    const res = await axios.get(`${baseUrl}/api/carbon/getProductProcesses?productId=${productId}`);
+    console.log("工序data", res.data);
+    if (res.data?.code === 200) {
+      processes.value = res.data.data;
+      initializeNodesAndEdges();
+    } else {
+      ElMessage.warning(res.data?.msg || "获取工序列表失败");
+    }
+  } catch (error) {
+    console.error("获取工序列表失败:", error);
+    ElMessage.warning("获取工序列表失败");
+  }
+};
+
 // 获取工序名称列表
 const processNames = computed(() => {
-  if (!assembly.value || !assembly.value.processIds) {
-    return [];
-  }
-  return assembly.value.processIds
-    .map(processId => {
-      const process = processList.value.find(item => item.id === processId);
-      return process?.processName || "未知工序";
-    })
-    .filter((name): name is string => !!name);
+  return processes.value.map(process => process.processName);
 });
 
 // 自动初始化节点和连线
@@ -200,43 +230,49 @@ const handleToolbarAction = (action: string, nodeId: string) => {
     });
   }
 };
-const save = () => {
-  // 获取当前节点的 labels
-  const nodeLabels = nodes.value.map(node => node.data.label);
-  const processIds = nodeLabels
-    .map(label => {
-      const process = processList.value.find(item => item.processName === label);
-      return process?.id;
-    })
-    .filter((id): id is string => !!id);
 
-  // 查找是否已存在相同的数据
-  const existingIndex = assemblyProcessList.value.findIndex(item => item.productId === productId);
+const save = async () => {
+  try {
+    const processes = nodes.value
+      .map((node, index) => {
+        const processItem = processList.value.find(item => item.processName === node.data.label) as Process | undefined;
+        return {
+          processId: processItem?.id || "",
+          order: index + 1
+        };
+      })
+      .filter(item => item.processId !== "");
 
-  if (existingIndex !== -1) {
-    // 如果存在，更新数据
-    assemblyProcessList.value[existingIndex] = {
-      ...assemblyProcessList.value[existingIndex],
-      processIds: processIds
+    if (processes.length === 0) {
+      ElMessage.warning("没有可保存的工序");
+      return;
+    }
+
+    const baseUrl = import.meta.env.VITE_BASE_URL;
+    const requestData = {
+      productId: Number(productId),
+      processes: processes
     };
-  } else {
-    // 如果不存在，添加新数据
-    // 生成新的 ID（获取当前最大 ID 并加 1）
-    const maxId = Math.max(...assemblyProcessList.value.map(item => Number(item.id)), 0);
-    const newId = (maxId + 1).toString();
 
-    // 添加新数据
-    assemblyProcessList.value.push({
-      id: newId,
-      productId: productId,
-      processIds: processIds
+    const res = await axios.post(`${baseUrl}/api/carbon/saveProductProcess`, requestData);
+    if (res.data?.code === 200) {
+      ElMessage({
+        type: "success",
+        message: "保存成功!"
+      });
+    } else {
+      ElMessage({
+        type: "error",
+        message: res.data?.msg || "保存失败!"
+      });
+    }
+  } catch (error) {
+    console.error("保存失败:", error);
+    ElMessage({
+      type: "error",
+      message: "保存失败，请稍后重试!"
     });
   }
-
-  ElMessage({
-    type: "success",
-    message: "保存成功!"
-  });
 };
 
 const deleteNode = (nodeId: string) => {
@@ -402,7 +438,7 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
 };
 
 onMounted(() => {
-  initializeNodesAndEdges();
+  getProcessList();
 });
 </script>
 

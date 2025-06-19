@@ -196,10 +196,10 @@ import { ElMessage, FormInstance } from "element-plus";
 import { Edit, Document, Connection, Share, Platform } from "@element-plus/icons-vue";
 import { IOUnitType, factorType, outputType } from "@/utils/serviceDict";
 // import { materialList, processList, flowChartList, processNodeList, energyAllocationResponse } from "@/assets/mock/mockData";
-import { processList, flowChartList, processNodeList, assemblyProcessList } from "@/assets/mock/mockData";
+import { processList, processNodeList, assemblyProcessList } from "@/assets/mock/mockData";
 import { useRoute, useRouter } from "vue-router";
 // import AllocationWindow from "./components/allocationWindow.vue";
-// import axios from "axios";
+import axios from "axios";
 import { initializeFlowChart, initializeIONodes, saveFlowChart } from "@/utils/flowPositionHandler";
 import { getMaterialListData } from "@/utils/localStorageHandler";
 // 添加本地 materialList 引用
@@ -237,11 +237,16 @@ const detailForm = reactive({
 const isComponentMounted = ref(false);
 const isDataProcessing = ref(false); // 添加数据处理状态标志
 
+//后端流程图数据列表
+const flowChartList = ref<any[]>([]);
+//后端基础地址
+const baseUrl = import.meta.env.VITE_BASE_URL;
+
 //获取物料或产品名称。 待修改。。。
 const fetchProcessIds = (typeId: string, currentId: string) => {
   if (typeId === "1") {
     // 如果是物料类型
-    const material = materialList.value.find(item => item.id === currentId);
+    const material = materialList.value.find(item => item.id?.toString() === currentId);
     if (material && material.processIds) {
       processIds.value = material.processIds;
       materialOrProductName.value = material.materialName || ""; // 获取物料名称
@@ -273,9 +278,31 @@ const outputRules = reactive({
   unit: [{ required: true, message: "请选择单位", trigger: "blur" }] // 单位
 });
 
+// ====================== 获取流程图数据 ======================
+const fetchFlowChartList = async () => {
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/getFlowchart`, {
+      params: { projectId, objectId: id }
+    });
+    console.log("processflow获取流程图数据:", res.data);
+    if (res.data && res.data.code === 200) {
+      flowChartList.value = res.data.data?.nodes || [];
+    } else {
+      ElMessage.error(res.data.msg || "获取流程图失败");
+    }
+  } catch (error) {
+    console.error("获取流程图出错:", error);
+    ElMessage.error("获取流程图失败");
+  }
+};
+
 const initializeProcessFlow = async () => {
   isDataProcessing.value = true;
   try {
+    // 确保先拿到 flowChartList
+    if (flowChartList.value.length === 0) {
+      await fetchFlowChartList();
+    }
     if (typeId === "0") {
       // 装配类型
       // 从 localStorage 获取 purposeScopeData
@@ -516,7 +543,7 @@ const handleToolbarAction = (action: string, nodeId: string, type?: string) => {
 
 const save = () => {
   try {
-    saveFlowChart(nodes.value, edges.value, projectId, typeId, id, flowChartList.value, { isProcessFlow: true });
+    saveFlowChart(nodes.value, edges.value, Number(projectId), typeId, id, flowChartList.value, { isProcessFlow: true });
     ElMessage({
       type: "success",
       message: "保存成功！"
@@ -561,6 +588,7 @@ onMounted(async () => {
   console.log("组件挂载，开始初始化...");
 
   await fetchProcessIds(typeId, id);
+  await fetchFlowChartList();
 
   // 确保 processIds 已经获取到后再初始化节点
   if (processIds.value && processIds.value.length > 0) {

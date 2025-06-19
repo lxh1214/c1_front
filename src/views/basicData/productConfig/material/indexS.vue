@@ -49,6 +49,8 @@ const filterResult = ref({ state: "1" });
 const selfMadeList = ref<Partial<Material.ResMaterial>[]>([]);
 const baseUrl = import.meta.env.VITE_BASE_URL;
 
+console.log("baseUrl = ", baseUrl);
+
 // 在组件挂载时初始化数据
 onMounted(() => {
   initFormData();
@@ -58,6 +60,7 @@ const initFormData = async () => {
   try {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    console.log("userId = ", userId);
     //数据库
     const response = await axios.post(baseUrl + "/api/carbon/getAllMaterials?sourceType=1", {
       userId: userId
