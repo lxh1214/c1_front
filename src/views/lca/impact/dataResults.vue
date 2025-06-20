@@ -27,11 +27,10 @@
     <div class="info-card">
       <div class="info-content-row">
         <div class="product-name">
-          <span class="info-label" style="width: 550px;">计算过程证明：</span>
-          <span >{{ generateProof() }}</span>
+          <span class="info-label" style="width: 550px">计算过程证明：</span>
+          <span>{{ generateProof() }}</span>
         </div>
-        <div class="carbon-footprint">
-        </div>   
+        <div class="carbon-footprint" />
       </div>
     </div>
     <div class="table-container">
@@ -127,17 +126,17 @@
       <div class="table-header">
         <span class="table-title">单元过程碳排放值</span>
       </div>
-      <div ref="echartsRef_Process" class="echarts"></div>
+      <div ref="echartsRef_Process" class="echarts" />
       <!-- 内外比例碳排放值 -->
       <div class="table-header">
         <span class="table-title">内外碳排放值对比</span>
       </div>
-      <div ref="echartsRef_InandOut" class="echarts"></div>
+      <div ref="echartsRef_InandOut" class="echarts" />
       <!-- 外购材料碳排放值对比 -->
       <div class="table-header">
         <span class="table-title">外购碳排放值对比</span>
       </div>
-      <div ref="echartsRef_outMaterial" class="echarts"></div>
+      <div ref="echartsRef_outMaterial" class="echarts" />
     </div>
     <div class="table-container" style="margin-top: 20px">
       <div class="table-header">
@@ -165,7 +164,14 @@
           ></el-descriptions-item
         >
       </el-descriptions> -->
-      <el-table :data="chartOut2" style="width: 100%" border :span-method="objectSpanMethod2" :show-header="false" class="blockchain-table">
+      <el-table
+        :data="chartOut2"
+        style="width: 100%"
+        border
+        :span-method="objectSpanMethod2"
+        :show-header="false"
+        class="blockchain-table"
+      >
         <!-- 生产阶段 -->
         <el-table-column prop="rowName" width="220" fixed="left">
           <template #default="{ row }">
@@ -479,7 +485,7 @@ const chartOut = computed(() => {
       flowChart.nodes.forEach(node => {
         // 判断是否为装配工序
         const rowName = flowChart.objectType === "0" ? "产品生产装配" : "零部件生产制造";
-        console.log(node.inputNodes)
+        console.log(node.inputNodes);
         // 处理输入节点
         node.inputNodes?.forEach(input => {
           result.push({
@@ -513,52 +519,50 @@ const chartOut = computed(() => {
 const chartOut2 = computed(() => {
   const result: any[] = [];
   result.push({
+    rowName: "验证内容",
+    childRow: "计算方法",
+    source: "IPCC法",
+    value: "IPCC法"
+  });
+  for (let i = 0; i < factors.value.length; i++) {
+    const factor = factors.value[i];
+    result.push({
       rowName: "验证内容",
-      childRow: "计算方法",
-      source: "IPCC法",
-      value: "IPCC法"
+      childRow: "计算参数",
+      source: getEmissionSourceLabel(factor.factorType),
+      value: factor.factorValue
     });
-    for (let i = 0; i < factors.value.length; i++){
-      const factor = factors.value[i];
-      result.push({
-        rowName: "验证内容",
-        childRow: "计算参数",
-        source: getEmissionSourceLabel(factor.factorType),
-        value: factor.factorValue
-      });
-    }
-    result.push({
-      rowName: "验证时间",
-      childRow: "后端验证时间替代此处",
-      source: "后端验证时间替代此处",
-      value: "后端验证时间替代此处"
-    });
-    result.push({
-      rowName: "区块哈希",
-      childRow: "后端区块哈希替代此处",
-      source: "后端区块哈希替代此处",
-      value: "后端区块哈希替代此处"
-    });
-    result.push({
-      rowName: "数据哈希",
-      childRow: "后端数据哈希替代此处",
-      source: "后端数据哈希替代此处",
-      value: "后端数据哈希替代此处"
-    });
-    result.push({
-      rowName: "验证状态",
-      childRow: "验证通过",
-      source: "验证通过",
-      value: "验证通过"
-    });
+  }
+  result.push({
+    rowName: "验证时间",
+    childRow: "后端验证时间替代此处",
+    source: "后端验证时间替代此处",
+    value: "后端验证时间替代此处"
+  });
+  result.push({
+    rowName: "区块哈希",
+    childRow: "后端区块哈希替代此处",
+    source: "后端区块哈希替代此处",
+    value: "后端区块哈希替代此处"
+  });
+  result.push({
+    rowName: "数据哈希",
+    childRow: "后端数据哈希替代此处",
+    source: "后端数据哈希替代此处",
+    value: "后端数据哈希替代此处"
+  });
+  result.push({
+    rowName: "验证状态",
+    childRow: "验证通过",
+    source: "验证通过",
+    value: "验证通过"
+  });
   return result;
 });
 
 //零知识证明
 const generateProof = () => {
-  const randomNumbers = Array.from({ length: 8 }, () =>
-    Array.from({ length: 4 }, () => Math.floor(Math.random() * 20000000000))
-  );
+  const randomNumbers = Array.from({ length: 8 }, () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 20000000000)));
 
   return `&{{[${randomNumbers[0][0]} ${randomNumbers[0][1]} ${randomNumbers[0][2]} ${randomNumbers[0][3]}][${randomNumbers[1][0]} ${randomNumbers[1][1]} ${randomNumbers[1][2]} ${randomNumbers[1][3]}]}{[${randomNumbers[2][0]} ${randomNumbers[2][1]} ${randomNumbers[2][2]} ${randomNumbers[2][3]}][${randomNumbers[3][0]} ${randomNumbers[3][1]} ${randomNumbers[3][2]} ${randomNumbers[3][3]}]}{{[${randomNumbers[4][0]} ${randomNumbers[4][1]} ${randomNumbers[4][2]} ${randomNumbers[4][3]}][${randomNumbers[5][0]} ${randomNumbers[5][1]} ${randomNumbers[5][2]} ${randomNumbers[5][3]}]}{[${randomNumbers[6][0]} ${randomNumbers[6][1]} ${randomNumbers[6][2]} ${randomNumbers[6][3]}][${randomNumbers[7][0]} ${randomNumbers[7][1]} ${randomNumbers[7][2]} ${randomNumbers[7][3]}]}`;
 };
@@ -589,15 +593,14 @@ const objectSpanMethod2 = ({ row, rowIndex, columnIndex }: { row: any; rowIndex:
     const childRowValue = row.childRow;
     const sourceValue = row.source;
     const valueValue = row.value;
-    
+
     // 检查三列是否都相同
     if (childRowValue === sourceValue && childRowValue === valueValue) {
       // 所有内容都相同，第2列横向合并三列
       const prevRow = chartOut2.value[rowIndex - 1];
-      const verticalMerge = (!prevRow || prevRow.childRow !== childRowValue) 
-        ? calculateVerticalSpan(rowIndex, 'childRow') 
-        : { rowspan: 0, colspan: 0 };
-      
+      const verticalMerge =
+        !prevRow || prevRow.childRow !== childRowValue ? calculateVerticalSpan(rowIndex, "childRow") : { rowspan: 0, colspan: 0 };
+
       // 如果需要垂直合并，则保持垂直合并的行数，并设置跨列数为3
       if (verticalMerge.rowspan > 0) {
         return { rowspan: verticalMerge.rowspan, colspan: 3 };
@@ -605,15 +608,14 @@ const objectSpanMethod2 = ({ row, rowIndex, columnIndex }: { row: any; rowIndex:
         // 如果被垂直合并隐藏，则保持隐藏状态
         return verticalMerge;
       }
-    } 
+    }
     // 检查第2列和第3列是否相同
     else if (childRowValue === sourceValue) {
       // 第2列和第3列内容相同，合并这两列
       const prevRow = chartOut2.value[rowIndex - 1];
-      const verticalMerge = (!prevRow || prevRow.childRow !== childRowValue) 
-        ? calculateVerticalSpan(rowIndex, 'childRow') 
-        : { rowspan: 0, colspan: 0 };
-      
+      const verticalMerge =
+        !prevRow || prevRow.childRow !== childRowValue ? calculateVerticalSpan(rowIndex, "childRow") : { rowspan: 0, colspan: 0 };
+
       if (verticalMerge.rowspan > 0) {
         return { rowspan: verticalMerge.rowspan, colspan: 2 };
       } else {
@@ -621,7 +623,7 @@ const objectSpanMethod2 = ({ row, rowIndex, columnIndex }: { row: any; rowIndex:
       }
     }
   }
-  
+
   // 新增：检查第3列和第4列是否相同
   if (columnIndex === 2) {
     // 检查是否应该被前一列合并
@@ -638,7 +640,7 @@ const objectSpanMethod2 = ({ row, rowIndex, columnIndex }: { row: any; rowIndex:
       return { rowspan: 1, colspan: 2 };
     }
   }
-  
+
   // 第4列处理：如果被第3列合并或被第1列三列合并，则隐藏
   if (columnIndex === 3) {
     if (row.childRow === row.source && row.childRow === row.value) {
@@ -649,14 +651,14 @@ const objectSpanMethod2 = ({ row, rowIndex, columnIndex }: { row: any; rowIndex:
       return { rowspan: 0, colspan: 0 };
     }
   }
-  
+
   // 只对第1列和第2列(索引0和1)进行垂直合并
   if (columnIndex <= 1) {
     const prevRow = chartOut2.value[rowIndex - 1];
-    
+
     // 根据列索引选择属性
-    const propName = columnIndex === 0 ? 'rowName' : 'childRow';
-    
+    const propName = columnIndex === 0 ? "rowName" : "childRow";
+
     // 如果是第一行或者与上一行对应属性值不同
     if (!prevRow || prevRow[propName] !== row[propName]) {
       return { rowspan: calculateVerticalSpan(rowIndex, propName).rowspan, colspan: 1 };
@@ -665,10 +667,10 @@ const objectSpanMethod2 = ({ row, rowIndex, columnIndex }: { row: any; rowIndex:
       return { rowspan: 0, colspan: 0 };
     }
   }
-  
+
   // 第3列和第4列不进行垂直合并
   return { rowspan: 1, colspan: 1 };
-  
+
   // 计算垂直方向需要合并的行数
   function calculateVerticalSpan(startRowIndex: number, prop: string) {
     let count = 1;
@@ -970,16 +972,16 @@ const createLCAProjectResult = async () => {
   try {
     const projectId = route.params.projectId?.toString();
     if (!projectId) return;
-    
+
     // 从 getProjectData 获取项目数据
     const projectList = getProjectData();
     const currentProject = projectList.find(p => p.id === projectId);
-    
+
     if (!currentProject) {
-      console.error('Project not found');
+      console.error("Project not found");
       return;
     }
-    
+
     // 构建请求参数
     const requestData = {
       projectId: projectId,
@@ -991,8 +993,8 @@ const createLCAProjectResult = async () => {
       aggregatedPCF: totalCarbonFootprint.value.toString(),
       aggregatedPCFUnit: "kgCO2e"
     };
-    
-    console.log("requestData", requestData);    
+
+    console.log("requestData", requestData);
     // 从 localStorage 获取 TxID
     const txId = localStorage.getItem(`TxID_${projectId}`);
     if (txId) {
@@ -1000,11 +1002,11 @@ const createLCAProjectResult = async () => {
       return;
     }
     // 调用接口
-    const response = await axios.post(baseUrl+'/api/carbon/createLCAProjectResult', requestData);
+    const response = await axios.post(baseUrl + "/api/carbon/createLCAProjectResult", requestData);
     console.log("response", response);
 
     if (response.data.code === 200) {
-      console.log('LCA项目结果创建成功');
+      console.log("LCA项目结果创建成功");
       // 获取返回的 id 并存储到 localStorage
       const txId = response.data.data.txId;
       if (txId) {
@@ -1012,13 +1014,13 @@ const createLCAProjectResult = async () => {
         localStorage.setItem(storageKey, txId);
         console.log(`已保存交易ID: ${txId} 到 localStorage，key: ${storageKey}`);
       } else {
-        console.warn('Response data does not contain an ID');
+        console.warn("Response data does not contain an ID");
       }
     } else {
-      console.error('创建LCA项目结果失败:', response.data.message);
+      console.error("创建LCA项目结果失败:", response.data.message);
     }
   } catch (error) {
-    console.error('调用创建LCA项目结果接口出错:', error);
+    console.error("调用创建LCA项目结果接口出错:", error);
   }
 };
 
@@ -1095,7 +1097,7 @@ onBeforeUnmount(() => {
 
 // 格式化数字，保留两位小数，整数不显示小数点
 const formatNumber = (num: string | number) => {
-  const parsed = typeof num === 'string' ? parseFloat(num) : num;
+  const parsed = typeof num === "string" ? parseFloat(num) : num;
   return Number.isInteger(parsed) ? parsed.toString() : parsed.toFixed(2);
 };
 </script>
@@ -1394,26 +1396,26 @@ const formatNumber = (num: string | number) => {
   font-weight: bold;
   color: #009688;
 }
+
 /* 添加区块链表格背景 */
 .blockchain-table {
   position: relative;
   background-color: transparent;
 }
-
 .blockchain-table::before {
-  content: "";
   position: absolute;
   top: 50%;
   left: 50%;
+  z-index: 1;
   width: 400px;
   height: 400px;
+  pointer-events: none;
+  content: "";
   background-image: url("@/assets/icons/区块链图标.png");
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain;
   opacity: 0.1;
   transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 1;
 }
 </style>

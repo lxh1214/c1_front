@@ -20,7 +20,10 @@ module.exports = {
     }
   },
   // 继承某些已有的规则
-  extends: ["plugin:vue/vue3-recommended", "plugin:@typescript-eslint/recommended", "plugin:prettier/recommended"],
+  extends: [
+    "plugin:vue/vue3-recommended",
+    "plugin:@typescript-eslint/recommended"
+  ],
   /**
    * "off" 或 0    ==>  关闭规则
    * "warn" 或 1   ==>  打开的规则作为警告（不影响代码执行）
@@ -33,7 +36,22 @@ module.exports = {
     "prefer-const": "off", // 使用 let 关键字声明但在初始分配后从未重新分配的变量，要求使用 const
     "no-use-before-define": "off", // 禁止在 函数/类/变量 定义之前使用它们
     "no-irregular-whitespace": "off", // 禁止不规则的空白
-    // "prettier/prettier": "off",
+
+    // 关闭所有与格式相关的规则
+    "prettier/prettier": "off",
+    "arrow-body-style": "off",
+    "prefer-arrow-callback": "off",
+    "space-before-function-paren": "off",
+    "indent": "off",
+    "quotes": "off",
+    "semi": "off",
+    "comma-dangle": "off",
+    "object-curly-spacing": "off",
+    "arrow-parens": "off",
+    "no-trailing-spaces": "off",
+    "eol-last": "off",
+    "max-len": "off",
+
     // typeScript (https://typescript-eslint.io/rules)
     "@typescript-eslint/no-unused-vars": "error", // 禁止定义未使用的变量
     "@typescript-eslint/prefer-ts-expect-error": "error", // 禁止使用 @ts-ignore
@@ -63,6 +81,6 @@ module.exports = {
     "vue/singleline-html-element-content-newline": "off", // 在单行元素的内容之前和之后需要换行符
     "vue/attribute-hyphenation": "off", // 对模板中的自定义组件强制执行属性命名样式
     "vue/require-default-prop": "off", // 此规则要求为每个 prop 为必填时，必须提供默认值
-    "vue/multi-word-component-names": "off" // 要求组件名称始终为 “-” 链接的单词
+    "vue/multi-word-component-names": "off" // 要求组件名称始终为 "-" 链接的单词
   }
 };

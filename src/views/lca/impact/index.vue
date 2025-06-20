@@ -213,7 +213,6 @@ import { getMaterialListData } from "@/utils/localStorageHandler";
 const materialList = ref(getMaterialListData());
 const route = useRoute();
 const router = useRouter();
-const processData = ref<FlowChart.FlowChartNode[]>([]);
 const steps = ref(["分配参数配置", "选择碳排放因子", "碳足迹计算结果"]);
 const baseUrl = import.meta.env.VITE_BASE_URL;
 // 计算参数配置相关
@@ -347,11 +346,9 @@ const goToNextStep = async () => {
 
   const queryPcfKey = `PCF_values_${projectId}`;
   const savedPcf = localStorage.getItem(queryPcfKey);
-  console.log("savedPcf:", JSON.parse(savedPcf));
-  
+  console.log("savedPcf:", savedPcf ? JSON.parse(savedPcf) : null);
   const res = await axios.get(baseUrl + `/api/carbon/getCarbonEmissionsSubValueById?projectId=${projectId}`);
   console.log("外购零部件碳排放值收集:", res.data.data);
-  
   let totalPCFvalue = 0;
   if (res.data.data) {
     const Pcf = res.data.data;
@@ -385,29 +382,123 @@ const goToNextStep = async () => {
   router.push(`/lca/impact/dataResults/${projectId}`);
 };
 
-onMounted(() => {
-  const projectId = route.params.projectId as string;
-  console.log("组件挂载 - 开始加载数据");
-  console.log("路由参数 projectId:", projectId);
-
-  // 从 localStorage 中查找碳排放数据
-  const storageKey = `processCarbonEmission_${projectId}`;
-  const savedCarbonEmission = localStorage.getItem(storageKey);
-
-  if (savedCarbonEmission) {
-    const carbonEmissionData = JSON.parse(savedCarbonEmission);
-    // 直接使用已更新的数据
-    processData.value = carbonEmissionData.nodes;
+const fetchFlowChartList = async () => {
+  try {
+    const projectId = route.params.projectId;
+    const res = await axios.get(`${baseUrl}/api/carbon/getAllFlowcharts`, {
+      params: { projectId }
+    });
+    if (res.data?.code === 200) {
+      const allData = res.data.data || [];
+      const manufacturingData = allData.filter((item: { objectType: string }) => item.objectType !== "0");
+      const assemblyData = allData.filter((item: { objectType: string }) => item.objectType === "0");
+      return [...manufacturingData, ...assemblyData];
+    } else {
+      ElMessage.error(res.data.msg || "获取流程图失败");
+      return [];
+    }
+  } catch (error) {
+    console.error("获取流程图出错:", error);
+    ElMessage.error("获取流程图失败");
+    return [];
   }
+};
 
+interface FlowChartItem {
+  projectId: number;
+  objectId: string;
+  objectType: string;
+  nodes: Array<{
+    nodeId: string;
+    process: {
+      processName: string;
+    };
+    equipmentName: string;
+    inputNodes?: Array<{
+      inputType: number;
+      inputConsumption: number;
+      inputUnit: number;
+      dataSource: string;
+    }>;
+    outputNodes?: Array<{
+      outputName: string;
+      outputConsumption: number;
+      outputUnit: number;
+    }>;
+  }>;
+}
+
+const flowChartData = ref<FlowChartItem[]>([]);
+
+// 转换数据结构
+const tableData = computed(() => {
+  const result: any[] = [];
+  flowChartData.value.forEach(flowChart => {
+    flowChart.nodes.forEach(node => {
+      // 处理输入节点
+      if (node.inputNodes?.length) {
+        node.inputNodes.forEach(input => {
+          result.push({
+            objectId: flowChart.objectId,
+            objectType: flowChart.objectType,
+            processName: node.process.processName,
+            equipmentName: node.equipmentName,
+            type: "input",
+            label: input.inputType,
+            consumption: input.inputConsumption,
+            unit: input.inputUnit,
+            dataSource: input.dataSource
+          });
+        });
+      }
+
+      // 处理输出节点
+      if (node.outputNodes?.length) {
+        node.outputNodes.forEach(output => {
+          result.push({
+            objectId: flowChart.objectId,
+            objectType: flowChart.objectType,
+            processName: node.process.processName,
+            equipmentName: node.equipmentName,
+            type: "output",
+            label: output.outputName,
+            consumption: output.outputConsumption,
+            unit: output.outputUnit
+          });
+        });
+      }
+
+      // 如果没有输入输出节点，添加一个空行
+      if (!node.inputNodes?.length && !node.outputNodes?.length) {
+        result.push({
+          objectId: flowChart.objectId,
+          objectType: flowChart.objectType,
+          processName: node.process.processName,
+          equipmentName: node.equipmentName,
+          type: "——",
+          label: "——",
+          consumption: "——",
+          unit: "——"
+        });
+      }
+    });
+  });
+
+  return result;
+});
+
+onMounted(async () => {
+  const projectId = route.params.projectId as string;
+  // 获取流程图数据并直接用于表格显示
+  flowChartData.value = await fetchFlowChartList();
+  console.log("从后端读取flowChartData:", flowChartData.value);
   // 尝试从 localStorage 加载已保存的参数
   const key = `calcParams_${projectId}`;
   const savedParams = localStorage.getItem(key);
-
+  console.log("savedParams:", savedParams);
   if (savedParams) {
     try {
       const params = JSON.parse(savedParams);
-      // 跳过第一个元素（projectId），遍历剩余的因子配置
       params.slice(1).forEach((param: { factorType: number; factorId: string }) => {
         const factor = energyFactors.value.find(f => f.energyType === param.factorType);
         if (factor) {
@@ -516,75 +607,12 @@ const handleFactorDialogClose = () => {
   searchFactor.value = ""; // 清空搜索框
 };
 
-// 转换数据结构
-const tableData = computed(() => {
-  const storageKey = `processCarbonEmission_${route.params.projectId}`;
-  const savedData = localStorage.getItem(storageKey);
-  const result: any[] = [];
-
-  if (savedData) {
-    const flowCharts = JSON.parse(savedData);
-    flowCharts.forEach(flowChart => {
-      flowChart.nodes.forEach(node => {
-        // 处理输入节点
-        if (node.inputNodes?.length) {
-          node.inputNodes.forEach(input => {
-            result.push({
-              objectId: flowChart.objectId,
-              objectType: flowChart.objectType,
-              processName: node.process.processName,
-              equipmentName: node.equipmentName,
-              type: "input",
-              label: input.inputType,
-              consumption: input.inputConsumption,
-              unit: input.inputUnit,
-              dataSource: input.dataSource
-            });
-          });
-        }
-
-        // 处理输出节点
-        if (node.outputNodes?.length) {
-          node.outputNodes.forEach(output => {
-            result.push({
-              objectId: flowChart.objectId,
-              objectType: flowChart.objectType,
-              processName: node.process.processName,
-              equipmentName: node.equipmentName,
-              type: "output",
-              label: output.outputName,
-              consumption: output.outputConsumption,
-              unit: output.outputUnit
-            });
-          });
-        }
-
-        // 如果没有输入输出节点，添加一个空行
-        if (!node.inputNodes?.length && !node.outputNodes?.length) {
-          result.push({
-            objectId: flowChart.objectId,
-            objectType: flowChart.objectType,
-            processName: node.process.processName,
-            equipmentName: node.equipmentName,
-            type: "——",
-            label: "——",
-            consumption: "——",
-            unit: "——"
-          });
-        }
-      });
-    });
-  }
-
-  return result;
-});
-
 // 获取生产活动名称
 const getActivityName = (objectId: string, objectType: string) => {
   if (objectType === "0") {
     return "产品装配";
   }
-  const material = materialList.value.find(m => m.id === objectId);
+  const material = materialList.value.find(m => String(m.id) === objectId);
   return material ? `${material.materialName}制造` : "——";
 };
 

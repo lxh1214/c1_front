@@ -21,7 +21,15 @@ export const createVitePlugins = (viteEnv: ViteEnv): (PluginOption | PluginOptio
     // vue 可以使用 jsx/tsx 语法
     vueJsx(),
     // esLint 报错信息显示在浏览器界面上
-    eslintPlugin(),
+    eslintPlugin({
+      cache: false,
+      include: ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue"],
+      exclude: ["node_modules"],
+      emitWarning: true,
+      emitError: true,
+      failOnError: false,
+      failOnWarning: false
+    }),
     // name 可以写在 script 标签上
     vueSetupExtend({}),
     // 创建打包压缩配置

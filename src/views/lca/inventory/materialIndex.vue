@@ -30,14 +30,11 @@
 
 <script setup lang="tsx" name="useProTable">
 import { ref, onMounted } from "vue";
-import { FlowChart } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { EditPen } from "@element-plus/icons-vue";
-// import { materialType } from "@/utils/serviceDict";
 import { useRouter, useRoute } from "vue-router";
-import { flowChartList } from "@/assets/mock/mockData";
 import axios from "axios";
 import { ElMessage } from "element-plus";
 
@@ -64,43 +61,34 @@ const goToPreviousStep = () => {
   router.push(`/lca/inventory/structureTree/${projectId}`);
 };
 
-// 修改下一步按钮的处理函数
-const handleNext = () => {
-  // 获取当前项目的所有流程图数据
-  const materialFlowCharts = flowChartList.value.filter(item => item.projectId === projectId && item.objectType === "1");
-  const assemblyFlowChart = flowChartList.value.find(item => item.projectId === projectId && item.objectType === "0");
-
-  // 创建合并后的节点数组
-  const allFlowCharts: FlowChart.ResFlowChart[] = [];
-
-  // 添加物料工艺节点
-  materialFlowCharts.forEach(flowChart => {
-    if (flowChart.nodes) {
-      allFlowCharts.push({
-        projectId: projectId as string,
-        objectId: flowChart.objectId || "",
-        objectType: flowChart.objectType || "",
-        nodes: flowChart.nodes
-      });
-    }
-  });
-
-  // 添加装配工艺节点
-  if (assemblyFlowChart?.nodes) {
-    allFlowCharts.push({
-      projectId: projectId as string,
-      objectId: assemblyFlowChart.objectId || "",
-      objectType: assemblyFlowChart.objectType || "",
-      nodes: assemblyFlowChart.nodes
+// 获取流程图数据
+const fetchFlowChartList = async () => {
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/getAllFlowcharts`, {
+      params: { projectId }
     });
+    console.log("res.data.data!!!", res.data.data);
+    if (res.data?.code === 200) {
+      return res.data.data || [];
+    } else {
+      ElMessage.error(res.data.msg || "获取流程图失败");
+      return [];
+    }
+  } catch (error) {
+    console.error("获取流程图出错:", error);
+    ElMessage.error("获取流程图失败");
+    return [];
   }
+};
 
-  // 检查是否有分配获取的数据源
-  const hasAllocationDataSource = allFlowCharts.some(flowChart =>
-    flowChart.nodes.some(node => node.inputNodes.some(input => input.dataSource === "分配获取"))
+// 修改下一步按钮的处理函数
+const handleNext = async () => {
+  // 从后端获取流程图数据
+  const flowChartData = await fetchFlowChartList();
+  const hasAllocationDataSource = flowChartData.some((flowChart: any) =>
+    flowChart.nodes?.some((node: any) => node.inputNodes?.some((input: any) => input.dataSource === "分配获取"))
   );
-
-  // 处理 localStorage
+  console.log("hasAllocationDataSource!!!", hasAllocationDataSource);
   const storageKey = `needAllocation_${projectId}`;
   if (hasAllocationDataSource) {
     localStorage.setItem(storageKey, "true");
@@ -109,12 +97,10 @@ const handleNext = () => {
     localStorage.removeItem(storageKey);
   }
 
-  // 将数据存入 localStorage
   const carbonEmissionStorageKey = `processCarbonEmission_${projectId}`;
-  localStorage.setItem(carbonEmissionStorageKey, JSON.stringify(allFlowCharts));
+  localStorage.setItem(carbonEmissionStorageKey, JSON.stringify(flowChartData));
   console.log("将流程图节点数据存入 localStorage:", carbonEmissionStorageKey);
 
-  // 根据是否有分配获取的数据源决定跳转路径
   if (hasAllocationDataSource) {
     router.push(`/lca/impact/allocation/${projectId}`);
   } else {
