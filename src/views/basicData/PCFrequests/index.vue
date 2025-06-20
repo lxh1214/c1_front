@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="产品列表" :columns="columns" :data="PCFrequestList_out">
+    <ProTable ref="proTable" title="产品列表" :columns="columns" :data="PCFrequestList">
       <!-- Expand -->
       <template #expand="scope">
         {{ scope.row }}
@@ -17,42 +17,45 @@
 </template>
 
 <script setup lang="ts" name="useProTable">
-import { ref, computed, onMounted } from "vue";
-import { PCFrequest, Project, Material, Product } from "@/api/interface";
+import { ref, onMounted } from "vue";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
-import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
+import { ProTableInstance } from "@/components/ProTable/interface";
 import { Close, Check } from "@element-plus/icons-vue";
-import { MPpairList, userList, supplierList } from "@/assets/mock/mockData";
 import { ElMessageBox, ElMessage } from "element-plus";
-import {
-  getPCFrequestListData,
-  setPCFrequestListData,
-  getProjectData,
-  setProjectData,
-  getMaterialListData,
-  getProductListData
-} from "@/utils/localStorageHandler";
+import axios from "axios";
+const baseUrl = import.meta.env.VITE_BASE_URL;
 import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
 import DialogComponent from "./components/DialogComponent.vue"; // 根据你的目录结构调整
 const PCFinputRef = ref<InstanceType<typeof DialogComponent> | null>(null);
-const userName = ref("");
 const proTable = ref<ProTableInstance>();
-const fetchedPCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([]);
-const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
-const materialList = ref<Partial<Material.ResMaterial>[]>([]);
-const productList = ref<Partial<Product.ResProduct>[]>([]);
+const PCFrequestList = ref();
+
 onMounted(() => {
-  // 初始化登录者信息
-  fetchedPCFrequestList.value = getPCFrequestListData();
-  fetchedProjectList.value = getProjectData();
-  materialList.value = getMaterialListData(); // 从本地存储加载材料列表
-  productList.value = getProductListData(); // 添加这行，从localStorage获取产品列表
-  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-  if (userInfo.userName) {
-    userName.value = userInfo.userName;
-  }
+  initFormData();
 });
+
+const initFormData = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    //数据库
+    const response = await axios.get(baseUrl + "/api/carbon/getPCFrequestsByUserId?userId=" + userId);
+    console.log("响应数据_外购产品请求列表:", response.data);
+    if (response.data && response.data.code === 200) {
+      PCFrequestList.value = response.data.data;
+      console.log("请求列表:", PCFrequestList.value);
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取请求列表失败";
+      console.error("获取请求列表错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取请求列表出错:", error);
+    ElMessage.error("获取请求列表失败，可能是因为参数错误或网络问题");
+  }
+};
 
 /**显示弹窗 */
 const showDialog = (row: any) => {
@@ -63,116 +66,42 @@ const showDialog = (row: any) => {
   }
 };
 
-const PCFrequestList_out = computed(() => {
-  return fetchedPCFrequestList.value.filter(item => item.endUser === userName.value);
-});
-
 // 表格配置项
-const columns: ColumnProps<PCFrequest.ResPCFrequest>[] = [
-  { type: "selection", fixed: "left", width: 80 }, // 多选列
-  {
-    prop: "MPpairId",
-    label: "申请PCF产品",
-    width: 180,
-    render: row => {
-      // 根据 MPpairId 和 productId 查找产品名称
-      const mppair = MPpairList.value.find(item => item.id === row.row.MPpairId);
-      if (mppair) {
-        const product = productList.value.find(item => item.id === mppair.productId);
-        return product ? product.productName || "产品名显示异常" : "未找到产品"; // 确保返回一个字符串
-      }
-      return "MPpair异常"; // 确保返回一个字符串
-    }
-  },
-  {
-    prop: "startUser",
-    label: "所属单位",
-    search: { el: "input" }, // 搜索框
-    render: row => {
-      // 根据 productId 查找产品名称
-      const user = userList.value.find(item => item.userName === row.row.startUser);
-      if (user) {
-        const product = supplierList.value.find(item => item.id === user.companyID);
-        return product ? product.supplierName || "单位信息显示异常" : "未找到单位"; // 确保返回一个字符串
-      }
-      return "MPpair异常"; // 确保返回一个字符串
-    }
-  },
-  {
-    prop: "startUser",
-    label: "联系人",
-    render: row => {
-      // 根据 productId 查找产品名称
-      const user = userList.value.find(item => item.userName === row.row.startUser);
-      if (user) {
-        const product = supplierList.value.find(item => item.id === user.companyID);
-        return product ? product.contactName || "信息显示异常" : "未找到"; // 确保返回一个字符串
-      }
-      return "MPpair异常"; // 确保返回一个字符串
-    }
-  },
-  {
-    prop: "startUser",
-    label: "联系方式",
-    search: { el: "input" }, // 搜索框
-    render: row => {
-      // 根据 productId 查找产品名称
-      const user = userList.value.find(item => item.userName === row.row.startUser);
-      if (user) {
-        const product = supplierList.value.find(item => item.id === user.companyID);
-        return product ? product.contactPhone || "单位信息显示异常" : "未找到单位"; // 确保返回一个字符串
-      }
-      return "MPpair异常"; // 确保返回一个字符串
-    }
-  },
-  {
-    prop: "requestTime",
-    label: "计算时间",
-    width: 400,
-    search: {
-      el: "date-picker", // 日期选择器
-      span: 2,
-      props: { type: "datetimerange", valueFormat: "YYYY-MM-DD HH:mm:ss" }, // 配置为时间区间
-      defaultValue: ["2023-01-01 00:00:00", "2023-12-31 23:59:59"]
-    }
-  },
+const columns = [
+  { prop: "productName", label: "申请产品名称" },
+  { prop: "description", label: "申请产品描述" },
+  { prop: "startFactoryName", label: "申请单位" },
+  { prop: "contactEmail", label: "负责人邮箱" },
+  { prop: "contactPhone", label: "负责人联系电话" },
   { prop: "operation", label: "操作", fixed: "right", width: 200 } // 操作列
 ];
 
-function handleSubmit(data: number, row: any) {
+async function handleSubmit(data: number, row: any) {
   try {
-    // 删除PCFrequest内容
-    let MP = MPpairList.value.find(node => node.id === row.MPpairId)!;
-    fetchedPCFrequestList.value = fetchedPCFrequestList.value.filter(
-      item => !(item.projectId === row.projectId && item.MPpairId === MP.id)
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    console.log("data 类型:", typeof data, "，值为:", data);
+    const response = await axios.post(
+      baseUrl + "/api/carbon/acceptPCFrequest?projectId=" + row.projectId + "&productId=" + row.productId,
+      {
+        pcfValue: data,
+        userId: userId
+      }
     );
-    // 修改project内部信息
-    const project = computed(() => fetchedProjectList.value.find(item => item.id === row.projectId));
-    let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === MP.materialId)!;
-    PCF.status = 2;
-    PCF.PCF = data;
-    // 设置缓存
-    let pcfList = JSON.parse(localStorage.getItem(`PCF_values_${project.value!.id}`) || "[]");
-    const material = materialList.value.find(item => item.id === MP.materialId);
-    const obj = { material_ID: MP.materialId, material_Name: material?.materialName, PCFvalue: data };
-    const existingIndex = pcfList.findIndex(
-      item => item.material_ID === obj.material_ID && item.material_Name === obj.material_Name
-    );
-
-    if (existingIndex !== -1) {
-      // 如果找到相同的项，则更新其 PCFvalue
-      pcfList[existingIndex].PCFvalue = obj.PCFvalue;
+    if (response.data && response.data.code !== 200) {
+      // 后端返回错误
+      console.error("后端错误：", response.data.msg || response.data.message || "未知错误");
     } else {
-      // 如果未找到，则插入新数据
-      pcfList.push(obj);
+      // 正常处理
+      PCFrequestList.value = PCFrequestList.value.filter(
+        (item: any) => !(item.projectId === row.projectId && item.productId === row.productId)
+      );
+      ElMessage({
+        type: "success",
+        message: "提交成功!"
+      });
+      console.log("提交成功:", response.data);
     }
-    localStorage.setItem(`PCF_values_${project.value!.id}`, JSON.stringify(pcfList));
-    setPCFrequestListData(fetchedPCFrequestList.value);
-    setProjectData(fetchedProjectList.value);
-    ElMessage({
-      type: "success",
-      message: "提交成功!"
-    });
   } catch (error) {
     console.error("提交失败:", error);
   }
@@ -185,19 +114,25 @@ const deleteRequest = (row: any) => {
     cancelButtonText: "取消",
     type: "warning",
     draggable: true
-  }).then(() => {
+  }).then(async () => {
     try {
-      // 删除PCFrequest内容
-      let MP = MPpairList.value.find(node => node.id === row.MPpairId)!;
-      fetchedPCFrequestList.value = fetchedPCFrequestList.value.filter(
-        item => !(item.projectId === row.projectId && item.MPpairId === MP.id)
+      const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+      const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+      const response = await axios.post(
+        baseUrl + "/api/carbon/rejectPCFrequest?projectId=" + row.projectId + "&productId=" + row.productId,
+        {
+          userId: userId
+        }
       );
-      // 修改project内部信息
-      const project = computed(() => fetchedProjectList.value.find(item => item.id === row.projectId));
-      let PCF = project.value!.outPCFs!.find(item => item.outMaterialID === MP.materialId)!;
-      PCF.status = 3;
-      setPCFrequestListData(fetchedPCFrequestList.value);
-      setProjectData(fetchedProjectList.value);
+      if (response.data && response.data.code === 200) {
+        PCFrequestList.value = PCFrequestList.value.filter(
+          (item: any) => !(item.projectId === row.projectId && item.productId === row.productId)
+        );
+      } else {
+        const errorMsg = response.data.msg || "拒绝失败";
+        console.error("拒绝错误:", errorMsg);
+        ElMessage.error(errorMsg);
+      }
       ElMessage({
         type: "success",
         message: "操作成功!"
@@ -219,6 +154,7 @@ const drawerRef = ref<InstanceType<typeof ProductDrawer> | null>(null);
   margin: 0;
 }
 .el-input[type="number"] {
+  appearance: textfield;
   -moz-appearance: textfield;
 }
 </style>

@@ -44,7 +44,13 @@
       <div v-if="selectedLayer === '1'">
         <el-form>
           <el-form-item label="输入PCF值" class="input-item">
-            <el-input v-model="inputValue" placeholder="请输入PCF值" type="number">
+            <el-input
+              v-model="inputValue"
+              placeholder="请输入PCF值"
+              type="number"
+              :controls="false"
+              @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
+            >
               <template #suffix>
                 <span>kgCO₂eq</span>
                 <!-- 这里添加单位 -->
@@ -84,7 +90,13 @@
           </el-row>
 
           <el-form-item label="请输入AD值" class="input-item">
-            <el-input v-model="adValueNG" placeholder="请输入AD值" type="number">
+            <el-input
+              v-model="adValueNG"
+              placeholder="请输入AD值"
+              type="number"
+              :controls="false"
+              @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
+            >
               <template #suffix>
                 <span>m3</span>
               </template>
@@ -118,7 +130,13 @@
           </el-row>
 
           <el-form-item label="请输入AD值" class="input-item">
-            <el-input v-model="adValueWater" placeholder="请输入AD值" type="number">
+            <el-input
+              v-model="adValueWater"
+              placeholder="请输入AD值"
+              type="number"
+              :controls="false"
+              @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
+            >
               <template #suffix>
                 <span>L</span>
               </template>
@@ -152,7 +170,13 @@
           </el-row>
 
           <el-form-item label="请输入AD值" class="input-item">
-            <el-input v-model="adValueDiesel" placeholder="请输入AD值" type="number">
+            <el-input
+              v-model="adValueDiesel"
+              placeholder="请输入AD值"
+              type="number"
+              :controls="false"
+              @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
+            >
               <template #suffix>
                 <span>L</span>
               </template>
@@ -186,7 +210,13 @@
           </el-row>
 
           <el-form-item label="请输入AD值" class="input-item">
-            <el-input v-model="adValueEle" placeholder="请输入AD值" type="number">
+            <el-input
+              v-model="adValueEle"
+              placeholder="请输入AD值"
+              type="number"
+              :controls="false"
+              @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
+            >
               <template #suffix>
                 <span>kwh</span>
               </template>
@@ -237,7 +267,9 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import { Edit, MessageBox, Box, Check } from "@element-plus/icons-vue";
-import { emissionFactorList } from "@/assets/mock/mockData";
+import axios from "axios";
+import { ElMessage } from "element-plus";
+const baseUrl = import.meta.env.VITE_BASE_URL;
 
 const dialogVisible = ref(false);
 const inputValue = ref("");
@@ -253,6 +285,8 @@ const adValueNG = ref("");
 const adValueWater = ref("");
 const adValueDiesel = ref("");
 const adValueEle = ref("");
+const emissionFactorList = ref();
+const EncryptList = ref();
 const layers = [
   {
     label: "PCF (Product Carbon Footprint) - 产品碳足迹",
@@ -273,9 +307,9 @@ const layers = [
 const subtypeOptions_NG = computed(() => {
   // 假设factorName: 3代表天然气
   return emissionFactorList.value
-    .filter(factor => factor.factorName === 3)
-    .map(factor => ({
-      value: factor.id,
+    .filter((factor: any) => factor.factorName === 3)
+    .map((factor: any) => ({
+      value: factor.factorId,
       label: factor.source || "未知来源",
       factorValue: factor.factorValue,
       factorUnit: factor.factorUnit
@@ -283,9 +317,9 @@ const subtypeOptions_NG = computed(() => {
 });
 const subtypeOptions_Water = computed(() => {
   return emissionFactorList.value
-    .filter(factor => factor.factorName === 2)
-    .map(factor => ({
-      value: factor.id,
+    .filter((factor: any) => factor.factorName === 2)
+    .map((factor: any) => ({
+      value: factor.factorId,
       label: factor.source || "未知来源",
       factorValue: factor.factorValue,
       factorUnit: factor.factorUnit
@@ -293,9 +327,9 @@ const subtypeOptions_Water = computed(() => {
 });
 const subtypeOptions_Diesel = computed(() => {
   return emissionFactorList.value
-    .filter(factor => factor.factorName === 4)
-    .map(factor => ({
-      value: factor.id,
+    .filter((factor: any) => factor.factorName === 4)
+    .map((factor: any) => ({
+      value: factor.factorId,
       label: factor.source || "未知来源",
       factorValue: factor.factorValue,
       factorUnit: factor.factorUnit
@@ -303,9 +337,9 @@ const subtypeOptions_Diesel = computed(() => {
 });
 const subtypeOptions_Ele = computed(() => {
   return emissionFactorList.value
-    .filter(factor => factor.factorName === 1)
-    .map(factor => ({
-      value: factor.id,
+    .filter((factor: any) => factor.factorName === 1)
+    .map((factor: any) => ({
+      value: factor.factorId,
       label: factor.source || "未知来源",
       factorValue: factor.factorValue,
       factorUnit: factor.factorUnit
@@ -321,14 +355,13 @@ const filterTableData = computed(() => {
   // AD数据展示
   else {
     const tableData = [];
-
     // 添加天然气数据
     if (adValueNG.value && carbonSourceSubtype_NG.value) {
       tableData.push(
         { source: "天然气", key: "用量", value: `${adValueNG.value} m³` },
         { source: "天然气", key: "排放因子", value: `${carbonSourceSubtype_NG.value} kgCO₂eq/m³` },
-        { source: "天然气", key: "数据承诺", value: generateCommitment() },
-        { source: "天然气", key: "数据密文", value: `[${generateCiphertext()}]` }
+        { source: "天然气", key: "数据承诺", value: EncryptList.value["NGCommitment"] },
+        { source: "天然气", key: "数据密文", value: EncryptList.value["NGCipher"] }
       );
     }
 
@@ -337,8 +370,8 @@ const filterTableData = computed(() => {
       tableData.push(
         { source: "水资源", key: "用量", value: `${adValueWater.value} L` },
         { source: "水资源", key: "排放因子", value: `${carbonSourceSubtype_Water.value} kgCO₂eq/L` },
-        { source: "水资源", key: "数据承诺", value: generateCommitment() },
-        { source: "水资源", key: "数据密文", value: `[${generateCiphertext()}]` }
+        { source: "水资源", key: "数据承诺", value: EncryptList.value["waterCommitment"] },
+        { source: "水资源", key: "数据密文", value: EncryptList.value["waterCipher"] }
       );
     }
 
@@ -347,8 +380,8 @@ const filterTableData = computed(() => {
       tableData.push(
         { source: "柴油", key: "用量", value: `${adValueDiesel.value} L` },
         { source: "柴油", key: "排放因子", value: `${carbonSourceSubtype_Diesel.value} kgCO₂eq/L` },
-        { source: "柴油", key: "数据承诺", value: generateCommitment() },
-        { source: "柴油", key: "数据密文", value: `[${generateCiphertext()}]` }
+        { source: "柴油", key: "数据承诺", value: EncryptList.value["dieselCommitment"] },
+        { source: "柴油", key: "数据密文", value: EncryptList.value["dieselCipher"] }
       );
     }
 
@@ -357,58 +390,13 @@ const filterTableData = computed(() => {
       tableData.push(
         { source: "电能", key: "用量", value: `${adValueEle.value} kwh` },
         { source: "电能", key: "排放因子", value: `${carbonSourceSubtype_Ele.value} kgCO₂eq/kwh` },
-        { source: "电能", key: "数据承诺", value: generateCommitment() },
-        { source: "电能", key: "数据密文", value: `[${generateCiphertext()}]` }
+        { source: "电能", key: "数据承诺", value: EncryptList.value["eleCommitment"] },
+        { source: "电能", key: "数据密文", value: EncryptList.value["eleCipher"] }
       );
     }
     return tableData;
   }
 });
-
-/**
- * 生成一个长度为230的随机数字字符串
- * @returns {string} 随机数字字符串
- */
-function generateCommitment() {
-  // 创建一个长度为230的数组，并直接用随机数字填充
-  const charArray = Array.from({ length: 230 }, () => Math.floor(Math.random() * 10).toString());
-
-  // 将数组连接成字符串并返回
-  return charArray.join("");
-}
-
-/**
- * 生成由25个随机数字组成的密文字符串，数字范围为0-299
- * @returns {string} 以空格分隔的随机数字字符串
- */
-function generateCiphertext() {
-  // 创建一个长度为25的数组，填充0-299范围内的随机整数
-  const randomNumbers = Array.from({ length: 25 }, () => Math.floor(Math.random() * 300));
-
-  // 将数组连接成以空格分隔的字符串并返回
-  return randomNumbers.join(" ");
-}
-
-/**
- * 生成模拟的数字签名字符串
- * @returns {string} Base64格式的模拟数字签名
- */
-function generateDigitalSignature() {
-  // Base64字符集
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
-
-  // 签名长度（根据示例长度设置为172）
-  const signLength = 172;
-
-  // 创建一个指定长度的数组并填充随机字符
-  const signArray = Array.from({ length: signLength }, () => {
-    const randomIndex = Math.floor(Math.random() * chars.length);
-    return chars[randomIndex];
-  });
-
-  // 将数组连接成字符串并返回
-  return signArray.join("");
-}
 
 // 修改单元格合并方法
 const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: number; columnIndex: number }) => {
@@ -435,8 +423,10 @@ const digitalSignature = computed(() => {
   if (selectedLayer.value === "1") {
     return "";
   }
-  // 直接生成数字签名
-  return generateDigitalSignature();
+  if (!EncryptList.value || typeof EncryptList.value !== "object" || EncryptList.value["signature"] === undefined) {
+    return "加载中...";
+  }
+  return EncryptList.value["signature"];
 });
 
 // 打开弹窗的方法
@@ -445,16 +435,37 @@ const openDialog = (row: any) => {
   currentRow.value = row;
   currentStep.value = 0;
   selectedLayer.value = "0";
+  initFormData();
+};
+
+const initFormData = async () => {
+  try {
+    //数据库
+    const response = await axios.get(baseUrl + "/api/carbon/getAllFactors");
+    console.log("数据列表:", response.data);
+    if (response.data && response.data.code === 200) {
+      emissionFactorList.value = response.data.data;
+      console.log("请求列表:", emissionFactorList.value);
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取请求列表失败";
+      console.error("获取请求列表错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取请求列表出错:", error);
+    ElMessage.error("获取请求列表失败，可能是因为参数错误或网络问题");
+  }
 };
 
 // 确定按钮逻辑
-const confirm = () => {
+const confirm = async () => {
   if (selectedLayer.value === "1") {
     if (!inputValue.value || inputValue.value === "") {
       // 如果输入框为空，提示用户
       alert("输入框不能为空！");
     } else {
-      emits("submit", inputValue.value, currentRow.value); // 将数据传给父组件
+      emits("submit", Number(inputValue.value), currentRow.value); // 将数据传给父组件
       nextStep(); // Move to the next step
     }
   } else {
@@ -501,20 +512,47 @@ const confirm = () => {
     // Calculate emissions for each source
     let totalEmission = 0;
 
-    Object.keys(adData).forEach(key => {
+    (Object.keys(adData) as Array<keyof typeof adData>).forEach(key => {
       const source = adData[key];
       if (source.value && source.factor) {
-        source.emission = source.value * source.factor;
+        source.emission = parseFloat((source.value * source.factor).toFixed(4));
         totalEmission += source.emission;
       }
     });
+    console.log(totalEmission);
+    console.log(adData);
+    await EncryptInformation(adData);
 
     // Save to localStorage for caching
-    localStorage.setItem("adData", JSON.stringify(adData));
+    // localStorage.setItem("adData", JSON.stringify(adData));
 
     // Emit the data to parent component
-    emits("submit", totalEmission.toFixed(2), currentRow.value, adData);
+    console.log(currentRow.value);
+    emits("submit", Number(totalEmission.toFixed(2)), currentRow.value);
     nextStep(); // Move to the next step
+  }
+};
+
+// 加密信息
+const EncryptInformation = async (adData: any) => {
+  // console.log(currentRow.value);
+  console.log(adData);
+  try {
+    const response = await axios.post(
+      baseUrl + "/api/carbon/encryptADData?projectId=" + currentRow.value.projectId + "&productId=" + currentRow.value.productId,
+      adData
+    );
+    if (response.data && response.data.code !== 200) {
+      // 后端返回错误
+      console.error("后端错误：", response.data.msg || response.data.message || "未知错误");
+    } else {
+      // 正常处理
+      console.log("请求成功：", response.data);
+      EncryptList.value = response.data.data || {};
+    }
+  } catch (error) {
+    // 网络或其他异常
+    console.error("请求异常：", error);
   }
 };
 

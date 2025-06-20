@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="tsx" name="useProTable">
-import { ref,onMounted } from "vue";
+import { ref, onMounted } from "vue";
 import { Supplier } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
