@@ -30,15 +30,16 @@
 
 <script setup lang="tsx" name="useProTable">
 import { ref, onMounted } from "vue";
-import { FlowChart, SelfMadeEmission } from "@/api/interface";
+import { FlowChart } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { EditPen } from "@element-plus/icons-vue";
 // import { materialType } from "@/utils/serviceDict";
 import { useRouter, useRoute } from "vue-router";
-import { getSelfMadeEmissionData } from "@/utils/localStorageHandler";
 import { flowChartList } from "@/assets/mock/mockData";
+import axios from "axios";
+import { ElMessage } from "element-plus";
 
 const router = useRouter();
 const route = useRoute();
@@ -125,25 +126,97 @@ const handleNext = () => {
 const proTable = ref<ProTableInstance>();
 
 const goToModal = (row: any) => {
-  // 如果是产品装配（processId为0），使用特殊的路由参数
-  if (row.processId === "0") {
+  // 如果是产品装配（materialId为0），使用特殊的路由参数
+  if (row.materialId === "0") {
     router.push({
       path: `/lca/inventory/processFlow/${projectId}/0/0`
     });
   } else {
     // 其他情况保持原有逻辑
     router.push({
-      path: `/lca/inventory/processFlow/${projectId}/1/${row.processId}`
+      path: `/lca/inventory/processFlow/${projectId}/1/${row.materialId}`
     });
   }
 };
 
-const projectActivities = ref<SelfMadeEmission.ResSelfMadeEmission[]>([]);
+interface MaterialEmission {
+  projectId: string;
+  materialId: string;
+  materialName: string;
+  emissions: string;
+}
+
+const projectActivities = ref<MaterialEmission[]>([]);
+const selfEmissionList = ref<any[]>([]);
+const assemblyEmission = ref<any>(null);
+const baseUrl = import.meta.env.VITE_BASE_URL;
+
+// 获取自制物料碳排放源列表
+const getSelfEmissionList = async () => {
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/getSelfMadeMaterial`, {
+      params: { projectId }
+    });
+    if (res.data?.code === 200) {
+      selfEmissionList.value = res.data.data || [];
+      buildTableData();
+    } else {
+      ElMessage.warning(res.data?.msg || "获取自制物料失败");
+    }
+  } catch (error) {
+    console.error("获取自制物料失败:", error);
+    ElMessage.warning("获取自制物料失败");
+  }
+};
+
+// 获取装配碳排放源
+const getAssemblyEmission = async () => {
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/initAssemblyEmission`, {
+      params: { projectId }
+    });
+    if (res.data?.code === 200) {
+      assemblyEmission.value = res.data.data;
+      buildTableData();
+    } else {
+      ElMessage.warning(res.data?.msg || "获取产品装配碳排放源失败");
+    }
+  } catch (error) {
+    console.error("获取产品装配碳排放源失败:", error);
+    ElMessage.warning("获取产品装配碳排放源失败");
+  }
+};
+
+// 构建表格数据
+const buildTableData = () => {
+  const base = selfEmissionList.value.map(item => ({
+    projectId: projectId as string,
+    materialId: item.materialId,
+    materialName: item.materialName + "制造",
+    emissions: item.emissions || "暂未定义"
+  }));
+
+  if (assemblyEmission.value) {
+    base.push({
+      projectId: projectId as string,
+      materialId: "0",
+      materialName: "产品装配",
+      emissions: assemblyEmission.value.emissions || "暂未定义"
+    });
+  }
+
+  projectActivities.value = base;
+};
+
+onMounted(async () => {
+  // 获取自制物料和装配碳排放源数据
+  await Promise.all([getSelfEmissionList(), getAssemblyEmission()]);
+});
 
 // 修改表格配置项以匹配新的数据结构
-const columns: ColumnProps<SelfMadeEmission.ResSelfMadeEmission>[] = [
+const columns: ColumnProps<MaterialEmission>[] = [
   {
-    prop: "processName",
+    prop: "materialName",
     label: "生产活动"
   },
   {
@@ -152,23 +225,6 @@ const columns: ColumnProps<SelfMadeEmission.ResSelfMadeEmission>[] = [
   },
   { prop: "operation", label: "操作", fixed: "right", width: 400 }
 ];
-
-// 获取当前项目的所有生产活动
-const getCurrentProjectActivities = () => {
-  const currentProjectId = route.params.projectId;
-  const activities = getSelfMadeEmissionData(currentProjectId.toString());
-  return activities.map(activity => ({
-    projectId: activity.projectId || currentProjectId.toString(),
-    processId: activity.processId || "0",
-    processName: activity.processName === "产品装配" ? "产品装配" : activity.processName + "制造",
-    emissions: activity.emissions || "暂未定义"
-  }));
-};
-
-onMounted(() => {
-  // 获取当前项目的生产活动
-  projectActivities.value = getCurrentProjectActivities();
-});
 </script>
 
 <style>

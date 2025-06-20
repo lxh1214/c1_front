@@ -195,15 +195,9 @@ import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
 import { ElMessage, FormInstance } from "element-plus";
 import { Edit, Document, Connection, Share, Platform } from "@element-plus/icons-vue";
 import { IOUnitType, factorType, outputType } from "@/utils/serviceDict";
-// import { materialList, processList, flowChartList, processNodeList, energyAllocationResponse } from "@/assets/mock/mockData";
-import { processList, processNodeList, assemblyProcessList } from "@/assets/mock/mockData";
-import { useRoute, useRouter } from "vue-router";
-// import AllocationWindow from "./components/allocationWindow.vue";
 import axios from "axios";
+import { useRoute, useRouter } from "vue-router";
 import { initializeFlowChart, initializeIONodes, saveFlowChart } from "@/utils/flowPositionHandler";
-import { getMaterialListData } from "@/utils/localStorageHandler";
-// 添加本地 materialList 引用
-const materialList = ref(getMaterialListData());
 const formLabelWidth = "80px";
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
 const nodes = ref<Node[]>([]);
@@ -213,9 +207,6 @@ const router = useRouter();
 const projectId = route.params.projectId as string;
 const typeId = route.params.typeId as string;
 const id = route.params.id as string;
-// const allocationWindowRef = ref<InstanceType<typeof AllocationWindow> | null>(null);
-// test工艺名称列表
-const processIds = ref<string[]>([]);
 const materialOrProductName = ref<string>("");
 const inputRuleFormRef = ref<FormInstance>();
 const outputRuleFormRef = ref<FormInstance>();
@@ -241,33 +232,6 @@ const isDataProcessing = ref(false); // 添加数据处理状态标志
 const flowChartList = ref<any[]>([]);
 //后端基础地址
 const baseUrl = import.meta.env.VITE_BASE_URL;
-
-//获取物料或产品名称。 待修改。。。
-const fetchProcessIds = (typeId: string, currentId: string) => {
-  if (typeId === "1") {
-    // 如果是物料类型
-    const material = materialList.value.find(item => item.id?.toString() === currentId);
-    if (material && material.processIds) {
-      processIds.value = material.processIds;
-      materialOrProductName.value = material.materialName || ""; // 获取物料名称
-    } else {
-      processIds.value = [];
-      materialOrProductName.value = ""; // 没找到物料时清空名称
-    }
-  } else if (typeId === "2") {
-    // 直接从 processNodeList 获取产品名称
-    const processData = processNodeList.value.find(item => item.productId === currentId);
-    if (processData) {
-      materialOrProductName.value = processData.productName || ""; // 获取产品名称
-
-      // 存储产品名称到 localStorage
-      const projectId = route.params.projectId; // 获取项目ID
-      localStorage.setItem(`productName_${projectId}`, materialOrProductName.value); // 存储产品名称
-    } else {
-      materialOrProductName.value = ""; // 没找到产品时清空名称
-    }
-  }
-};
 
 const inputRules = reactive({
   consumption: [{ required: true, message: "请输入能源消耗量", trigger: "blur" }],
@@ -296,49 +260,145 @@ const fetchFlowChartList = async () => {
   }
 };
 
-const initializeProcessFlow = async () => {
-  isDataProcessing.value = true;
+// 获取物料详情
+const fetchMaterialDetail = async (userId: number, materialId: number) => {
   try {
-    // 确保先拿到 flowChartList
-    if (flowChartList.value.length === 0) {
-      await fetchFlowChartList();
+    const detailRes = await axios.post(`${baseUrl}/api/carbon/getMaterialById?materialId=${materialId}`, {
+      userId: userId
+    });
+    if (detailRes.data?.code === 200) {
+      materialOrProductName.value = detailRes.data.data?.materialName || "";
     }
+  } catch (error) {
+    console.error("获取物料详情失败", error);
+  }
+};
+
+// 获取物料工序数据
+const fetchMaterialProcesses = async (materialId: number) => {
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/getMaterialProcesses`, {
+      params: { materialId: materialId }
+    });
+    if (res.data?.code === 200) {
+      return res.data.data || [];
+    }
+    ElMessage.warning(res.data?.msg || "获取工序数据失败");
+    return [];
+  } catch (error) {
+    console.error("获取工序数据失败:", error);
+    ElMessage.error("获取工序数据失败");
+    return [];
+  }
+};
+
+// 获取装配流程数据
+const fetchAssemblyProcesses = async (productId: number) => {
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/getProductProcesses`, {
+      params: { productId: productId }
+    });
+    if (res.data?.code === 200) {
+      return res.data.data || [];
+    }
+    ElMessage.warning(res.data?.msg || "获取装配流程数据失败");
+    return [];
+  } catch (error) {
+    console.error("获取装配流程数据失败:", error);
+    ElMessage.error("获取装配流程数据失败");
+    return [];
+  }
+};
+
+// 从后端获取项目信息
+const fetchProjectDetails = async (projectId: string) => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+
+    const res = await axios.post(`${baseUrl}/api/carbon/getProjectById?projectId=${projectId}`, {
+      userId: userId
+    });
+    console.log("从后端获取项目信息:", res.data);
+    if (res.data?.code === 200) {
+      return res.data.data;
+    }
+    ElMessage.warning(res.data?.msg || "获取项目信息失败");
+    return null;
+  } catch (error) {
+    console.error("获取项目信息失败:", error);
+    ElMessage.error("获取项目信息失败");
+    return null;
+  }
+};
+
+// 初始化装配流程
+const initializeAssemblyProcess = async () => {
+  // 获取项目信息
+  const projectInfo = await fetchProjectDetails(projectId);
+  if (!projectInfo) {
+    return;
+  }
+
+  const productId = projectInfo.productId;
+  if (!productId) {
+    ElMessage.warning("项目未关联产品");
+    return;
+  }
+
+  const processData = await fetchAssemblyProcesses(Number(productId));
+  if (processData.length === 0) {
+    nodes.value = [];
+    edges.value = [];
+    return;
+  }
+
+  const { nodes: newNodes, edges: newEdges } = initializeFlowChart(processData, {
+    spacing: 170,
+    isEmission: 0
+  });
+
+  nodes.value = newNodes;
+  edges.value = newEdges;
+};
+
+// 初始化物料流程
+const initializeMaterialProcess = async () => {
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  const userId = Number(userInfo.id) || 0;
+  const materialId = Number(id);
+
+  // 获取物料详情
+  await fetchMaterialDetail(userId, materialId);
+  // 获取物料工序数据
+  const processes = await fetchMaterialProcesses(materialId);
+
+  if (processes.length === 0) {
+    nodes.value = [];
+    edges.value = [];
+    return;
+  }
+
+  const { nodes: newNodes, edges: newEdges } = initializeFlowChart(processes, {
+    spacing: 170,
+    isEmission: 0
+  });
+
+  nodes.value = newNodes;
+  edges.value = newEdges;
+};
+
+const initializeNodesAndEdges = async () => {
+  isDataProcessing.value = true;
+
+  try {
     if (typeId === "0") {
-      // 装配类型
-      // 从 localStorage 获取 purposeScopeData
-      const purposeScopeDataStr = localStorage.getItem(`purposeScopeData_${projectId}`);
-      if (!purposeScopeDataStr) {
-        ElMessage.warning("未找到项目范围数据");
-        return;
-      }
-
-      // 解析数据获取产品ID
-      const purposeScopeData = JSON.parse(purposeScopeDataStr);
-      const productId = purposeScopeData.id;
-
-      // 从 assemblyProcessList 获取对应产品的装配流程数据
-      const assembly = assemblyProcessList.value.find(item => item.productId === productId);
-
-      if (!assembly?.processIds) {
-        ElMessage.warning("未找到装配流程数据");
-        return;
-      }
-
-      // 使用 handler 初始化节点和边
-      const { nodes: newNodes, edges: newEdges } = initializeFlowChart(assembly.processIds, processList.value, { isEmission: 0 });
-
-      nodes.value = newNodes;
-      edges.value = newEdges;
+      await initializeAssemblyProcess();
     } else if (typeId === "1") {
-      // 物料类型
-      // 使用 handler 初始化节点和边
-      const { nodes: newNodes, edges: newEdges } = initializeFlowChart(processIds.value, processList.value, { isEmission: 0 });
-
-      nodes.value = newNodes;
-      edges.value = newEdges;
+      await initializeMaterialProcess();
     }
 
-    // 使用 handler 初始化输入输出节点，传入 isProcessFlow: true
+    // 初始化输入输出节点
     const { nodes: updatedNodes, edges: updatedEdges } = initializeIONodes(
       projectId,
       typeId,
@@ -351,6 +411,9 @@ const initializeProcessFlow = async () => {
 
     nodes.value = updatedNodes;
     edges.value = updatedEdges;
+  } catch (error) {
+    console.error("初始化节点和边时出错:", error);
+    ElMessage.error("初始化失败");
   } finally {
     isDataProcessing.value = false;
   }
@@ -586,31 +649,10 @@ const handleBack = async () => {
 onMounted(async () => {
   isComponentMounted.value = true;
   console.log("组件挂载，开始初始化...");
-
-  await fetchProcessIds(typeId, id);
   await fetchFlowChartList();
-
-  // 确保 processIds 已经获取到后再初始化节点
-  if (processIds.value && processIds.value.length > 0) {
-    console.log("直接初始化节点和边");
-    await initializeProcessFlow();
-  } else {
-    console.log("等待下一个 tick 初始化节点和边");
-    await nextTick();
-    await initializeProcessFlow();
-  }
+  await initializeNodesAndEdges();
 });
 
-// 监听 processIds 的变化
-watch(processIds, async newIds => {
-  console.log("processIds 发生变化:", newIds);
-  if (newIds && newIds.length > 0) {
-    console.log("重新初始化节点和边");
-    await initializeProcessFlow();
-  }
-});
-
-// 修改 onBeforeUnmount，保持一致的清理逻辑
 onBeforeUnmount(async () => {
   // 等待数据处理完成
   if (isDataProcessing.value) {
@@ -624,24 +666,17 @@ onBeforeUnmount(async () => {
     });
   }
 
-  // 使用相同的清理逻辑
   isComponentMounted.value = false;
-  isDataProcessing.value = false;
   nodes.value = [];
   edges.value = [];
-  processIds.value = [];
-  materialOrProductName.value = "";
-  currentNodeId.value = null;
 });
 
 // 添加路由进入的钩子
-const init = () => {
+const init = async () => {
   console.log("重新初始化组件...");
   isComponentMounted.value = true;
-  fetchProcessIds(typeId, id);
-  nextTick(() => {
-    initializeProcessFlow();
-  });
+  await fetchFlowChartList();
+  await initializeNodesAndEdges();
 };
 
 // 监听路由变化

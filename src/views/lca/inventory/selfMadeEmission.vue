@@ -280,18 +280,42 @@ const fetchAssemblyProcesses = async (productId: number) => {
   }
 };
 
+// 从后端获取项目信息
+const fetchProjectDetails = async (projectId: string) => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+
+    const res = await axios.post(`${baseUrl}/api/carbon/getProjectById?projectId=${projectId}`, {
+      userId: userId
+    });
+    console.log("从后端获取项目信息:", res.data);
+    if (res.data?.code === 200) {
+      return res.data.data;
+    }
+    ElMessage.warning(res.data?.msg || "获取项目信息失败");
+    return null;
+  } catch (error) {
+    console.error("获取项目信息失败:", error);
+    ElMessage.error("获取项目信息失败");
+    return null;
+  }
+};
+
 // 初始化装配流程
 const initializeAssemblyProcess = async () => {
-  const purposeScopeDataStr = localStorage.getItem(`purposeScopeData_${projectId}`);
-  if (!purposeScopeDataStr) {
-    ElMessage.warning("未找到项目范围数据");
+  // 获取项目信息
+  const projectInfo = await fetchProjectDetails(projectId);
+  if (!projectInfo) {
+    return;
+  }
+  const productId = projectInfo.productId;
+  if (!productId) {
+    ElMessage.warning("项目未关联产品");
     return;
   }
 
-  const purposeScopeData = JSON.parse(purposeScopeDataStr);
-  const productId = purposeScopeData.id;
-
-  const processData = await fetchAssemblyProcesses(productId);
+  const processData = await fetchAssemblyProcesses(Number(productId));
   if (processData.length === 0) {
     nodes.value = [];
     edges.value = [];
