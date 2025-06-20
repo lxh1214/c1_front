@@ -101,17 +101,25 @@ import { Background } from "@vue-flow/background";
 // import { MiniMap } from "@vue-flow/minimap";
 // import { Controls } from "@vue-flow/controls";
 import { processList, equipmentList } from "@/assets/mock/mockData";
-import { getMaterialListData, setMaterialListData } from "@/utils/localStorageHandler";
 import { computed } from "vue";
 import { useTabsStore } from "@/stores/modules/tabs";
 import { useRoute } from "vue-router";
 import toolBarNode from "@/views/proTable/components/toolBarNode.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { CirclePlus, Document, Search } from "@element-plus/icons-vue";
-// 添加本地materialList引用
-const materialList = ref(getMaterialListData());
+import axios from "axios";
+
+interface Process {
+  id?: string;
+  processId?: string;
+  processName?: string;
+  equipmentId?: string;
+  description?: string;
+  createTime?: string;
+}
+
 const route = useRoute();
-const materialId = route.params.id as string;
+const materialId = Number(route.params.id);
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
 const nodes = ref<Node[]>([]);
 const edges = ref<Edge[]>([]);
@@ -135,20 +143,40 @@ const back = () => {
 //     path: "/basicData/productConfig/material"
 //   });
 // };
-// 获取对应产品信息
-const material = computed(() => materialList.value.find(item => item.id === materialId));
+const material = ref<any>(null);
 const materialName = computed(() => material.value?.materialName || "未知产品");
+const processes = ref<ProcessDetail[]>([]);
+
+// 定义 ProcessDetail 接口
+interface ProcessDetail {
+  id: string;
+  processId: string;
+  processName: string;
+  description: string;
+  createTime: string;
+}
+
+// 获取工序列表
+const getProcessList = async () => {
+  try {
+    const baseUrl = import.meta.env.VITE_BASE_URL;
+    const res = await axios.get(`${baseUrl}/api/carbon/getMaterialProcesses?materialId=${materialId}`);
+    console.log("工序data", res.data);
+    if (res.data?.code === 200) {
+      processes.value = res.data.data;
+      initializeNodesAndEdges();
+    } else {
+      ElMessage.warning(res.data?.msg || "获取工序列表失败");
+    }
+  } catch (error) {
+    console.error("获取工序列表失败:", error);
+    ElMessage.warning("获取工序列表失败");
+  }
+};
+
 // 获取工序名称列表
 const processNames = computed(() => {
-  if (!material.value || !material.value.processIds) {
-    return [];
-  }
-  return material.value.processIds
-    .map(processId => {
-      const process = processList.value.find(item => item.id === processId);
-      return process?.processName || "未知工序";
-    })
-    .filter((name): name is string => !!name);
+  return processes.value.map(process => process.processName);
 });
 
 // 自动初始化节点和连线
@@ -215,27 +243,45 @@ const handleToolbarAction = (action: string, nodeId: string) => {
     });
   }
 };
-const save = () => {
-  // 获取当前节点的 labels
-  const nodeLabels = nodes.value.map(node => node.data.label);
-  const processIds = nodeLabels
-    .map(label => {
-      const process = processList.value.find(item => item.processName === label);
-      return process?.id;
-    })
-    .filter((id): id is string => !!id);
-  const materialIndex = materialList.value.findIndex(item => item.id === materialId);
-  if (materialIndex !== -1) {
-    materialList.value[materialIndex].processIds = processIds;
-    setMaterialListData(materialList.value);
-    ElMessage({
-      type: "success",
-      message: "保存成功!"
-    });
-  } else {
+const save = async () => {
+  try {
+    const processes = nodes.value
+      .map((node, index) => {
+        const processItem = processList.value.find(item => item.processName === node.data.label) as Process | undefined;
+        return {
+          processId: processItem?.id || "",
+          order: index + 1
+        };
+      })
+      .filter(item => item.processId !== "");
+
+    if (processes.length === 0) {
+      ElMessage.warning("没有可保存的工序");
+      return;
+    }
+    const baseUrl = import.meta.env.VITE_BASE_URL;
+    const requestData = {
+      materialId: materialId,
+      processes: processes
+    };
+
+    const res = await axios.post(`${baseUrl}/api/carbon/saveMaterialProcess`, requestData);
+    if (res.data?.code === 200) {
+      ElMessage({
+        type: "success",
+        message: "保存成功!"
+      });
+    } else {
+      ElMessage({
+        type: "error",
+        message: res.data?.msg || "保存失败!"
+      });
+    }
+  } catch (error) {
+    console.error("保存失败:", error);
     ElMessage({
       type: "error",
-      message: "未找到对应的产品，保存失败!"
+      message: "保存失败，请稍后重试!"
     });
   }
 };
@@ -409,8 +455,30 @@ const getEquipmentName = (equipmentId: string | undefined) => {
   return equipment ? equipment.equipmentName : "未知设备";
 };
 
+// 获取材料详情
+const getMaterialDetail = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    const baseUrl = import.meta.env.VITE_BASE_URL;
+    const res = await axios.post(`${baseUrl}/api/carbon/getMaterialById?materialId=${materialId}`, {
+      userId: userId
+    });
+    if (res.data?.code === 200) {
+      material.value = res.data.data;
+    } else {
+      ElMessage.warning("获取材料详情失败");
+    }
+  } catch (error) {
+    console.error("获取材料详情失败:", error);
+    ElMessage.warning("获取材料详情失败");
+  }
+};
+
+// 在组件挂载时获取材料详情和工序列表
 onMounted(() => {
-  initializeNodesAndEdges();
+  getMaterialDetail();
+  getProcessList();
 });
 </script>
 

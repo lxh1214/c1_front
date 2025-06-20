@@ -1,7 +1,7 @@
 import { equipmentList } from "@/assets/mock/mockData";
 import { Node, Edge, Position, MarkerType } from "@vue-flow/core";
 import { inputType } from "./serviceDict";
-import { getSelfMadeEmissionData, setSelfMadeEmissionData } from "./localStorageHandler";
+import axios from "axios";
 
 interface NodePosition {
   x: number;
@@ -119,6 +119,7 @@ const createDefaultNode = (
       equipmentId: processData?.equipmentId || "",
       equipmentName: equipmentName,
       description: processData?.description || "",
+      createTime: processData?.createTime || "",
       isEmission, // 使用传入的 isEmission
       toolbarPosition: Position.Bottom
     },
@@ -128,11 +129,19 @@ const createDefaultNode = (
   };
 };
 
-// 初始化流程图的节点和边
-
+/**
+ * 初始化流程图的节点和边
+ */
 const initializeFlowChart = (
-  processIds: string[],
-  processList: any[],
+  processes: {
+    id: string;
+    processId: string;
+    processName: string;
+    description: string;
+    createTime: string;
+    equipmentName: string;
+    equipmentId: string;
+  }[],
   options: {
     spacing?: number;
     isEmission?: number;
@@ -141,11 +150,9 @@ const initializeFlowChart = (
   const { spacing = 170, isEmission = 1 } = options;
   const nodes: Node[] = [];
   const edges: Edge[] = [];
-  // 创建节点
-  processIds.forEach((processId, index) => {
-    const process = processList.find(p => p.id === processId);
-    if (!process) return;
 
+  // 创建节点
+  processes.forEach((process, index) => {
     const nodePosition = {
       x: 300,
       y: index * spacing
@@ -168,8 +175,7 @@ const initializeFlowChart = (
 const checkAndCleanProcessSequence = (
   currentNodes: Node[],
   existingFlowChart: any,
-  key: string,
-  projectId: string,
+  projectId: number,
   typeId: string,
   id: string,
   flowChartList: any[]
@@ -190,8 +196,6 @@ const checkAndCleanProcessSequence = (
 
   if (!isSequenceMatch) {
     console.log("工艺顺序不匹配，删除保存的数据");
-    // 删除 localStorage 中的数据
-    localStorage.removeItem(key);
     // 从 flowChartList 中删除数据
     const index = flowChartList.findIndex(
       item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
@@ -222,15 +226,8 @@ const initializeIONodes = (
 
   let existingFlowChart;
 
-  // 统一从 flowChartList_ key 中查找数据
-  const flowChartKey = typeId === "0" ? `flowChartList_${projectId}_${typeId}` : `flowChartList_${projectId}_${typeId}_${id}`;
-
-  const savedFlowChart = localStorage.getItem(flowChartKey);
-
-  // 先从 localStorage 查找，如果没有再从 mockData 的 flowChartList 中查找
-  existingFlowChart = savedFlowChart
-    ? JSON.parse(savedFlowChart)
-    : flowChartList.find(item => item.projectId === projectId && item.objectId === id && item.objectType === typeId);
+  // 直接使用传入的 flowChartList
+  existingFlowChart = { nodes: flowChartList };
 
   if (!existingFlowChart?.nodes) return { nodes: newNodes, edges: newEdges };
 
@@ -238,8 +235,7 @@ const initializeIONodes = (
   const isSequenceMatch = checkAndCleanProcessSequence(
     currentNodes,
     existingFlowChart,
-    flowChartKey,
-    projectId,
+    Number(projectId),
     typeId,
     id,
     flowChartList
@@ -346,22 +342,32 @@ const collectNodeLabels = (defaultNode: Node, nodes: Node[], edges: Edge[]): str
 /**
  * 更新碳排源清单[碳排源名称]
  */
-const updateEmissionList = (projectId: string, id: string, labels: string[]): void => {
+const updateEmissionList = async (projectId: number, materialId: string, labels: string[]): Promise<void> => {
   const combinedLabels = labels.join("、");
+  console.log("materialIdsave", materialId);
+  const baseUrl = import.meta.env.VITE_BASE_URL;
 
-  // 获取当前项目的数据
-  const currentData = getSelfMadeEmissionData(projectId);
-
-  // 找到并更新对应的排放项
-  const updatedData = currentData.map(item => {
-    if (item.projectId === projectId && item.processId === id) {
-      return { ...item, emissions: combinedLabels };
+  try {
+    if (materialId === "0") {
+      // 装配排放更新
+      const assemblyPayload = {
+        projectId,
+        emissionList: [{ emissions: combinedLabels }]
+      };
+      console.log("装配排放更新:", assemblyPayload);
+      await axios.post(`${baseUrl}/api/carbon/updateAssemblyEmission`, assemblyPayload);
+    } else {
+      // 自制物料排放更新
+      const materialPayload = {
+        projectId,
+        emissionList: [{ materialId: Number(materialId), emissions: combinedLabels }]
+      };
+      console.log("自制物料排放更新:", materialPayload);
+      await axios.post(`${baseUrl}/api/carbon/updateEmissions`, materialPayload);
     }
-    return item;
-  });
-
-  // 保存更新后的数据
-  setSelfMadeEmissionData(projectId, updatedData);
+  } catch (error) {
+    console.error("更新排放源失败:", error);
+  }
 };
 
 /**
@@ -371,7 +377,7 @@ const buildFlowChartData = (
   defaultNodes: Node[],
   nodes: Node[],
   edges: Edge[],
-  projectId: string,
+  projectId: number,
   typeId: string,
   id: string
 ) => {
@@ -386,22 +392,23 @@ const buildFlowChartData = (
         processId: defaultNode.data.processId,
         processName: defaultNode.data.label,
         description: defaultNode.data.description,
+        equipmentId: defaultNode.data.equipmentId || "",
         createTime: defaultNode.data.createTime
       },
       equipmentName: defaultNode.data.equipmentName || "",
       inputNodes: getConnectedNodes(defaultNode, nodes, edges, "output").map(node => ({
         inputType: node.data?.label || "",
-        inputConsumption: node.data?.consumption || "",
-        inputUnit: node.data?.unit || "",
+        inputConsumption: Number(node.data?.consumption) || 0,
+        inputUnit: node.data?.unit || 0,
         dataSource: node.data?.dataSource || "",
         XLocation: node.position.x,
         YLocation: node.position.y
       })),
       outputNodes: getConnectedNodes(defaultNode, nodes, edges, "input").map(node => ({
         outputType: node.data?.output || "",
-        outputConsumption: node.data?.consumption || "",
+        outputConsumption: Number(node.data?.consumption) || 0,
         outputName: node.data?.label || "",
-        outputUnit: node.data?.unit || "",
+        outputUnit: node.data?.unit || 0,
         XLocation: node.position.x,
         YLocation: node.position.y
       }))
@@ -412,7 +419,7 @@ const buildFlowChartData = (
 /**
  * 更新 flowChartList 数据
  */
-const updateFlowChartList = (flowChartData: any, projectId: string, typeId: string, id: string, flowChartList: any[]): void => {
+const updateFlowChartList = (flowChartData: any, projectId: number, typeId: string, id: string, flowChartList: any[]): void => {
   const existingIndex = flowChartList.findIndex(
     item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
   );
@@ -427,17 +434,17 @@ const updateFlowChartList = (flowChartData: any, projectId: string, typeId: stri
 /**
  * 保存流程图数据
  */
-const saveFlowChart = (
+const saveFlowChart = async (
   nodes: Node[],
   edges: Edge[],
-  projectId: string,
+  projectId: number,
   typeId: string,
   id: string,
   flowChartList: any[],
   options: {
     isProcessFlow?: boolean; // 是否是工艺流程界面
   } = {}
-): void => {
+): Promise<void> => {
   try {
     const defaultNodes = nodes.filter(node => node.type === "default");
     console.log("开始保存流程图handlerrrr...");
@@ -449,19 +456,18 @@ const saveFlowChart = (
         .flat()
         .filter((value, index, self) => self.indexOf(value) === index);
       // 更新排放清单
-      updateEmissionList(projectId, id, allNodeLabels);
+      await updateEmissionList(projectId, id, allNodeLabels);
     }
 
     // 构建流程图数据
     const flowChartData = buildFlowChartData(defaultNodes, nodes, edges, projectId, typeId, id);
-
-    // 更新 flowChartList
-    updateFlowChartList(flowChartData, projectId, typeId, id, flowChartList);
-
-    // 统一保存到 localStorage，使用新的 key
-    const flowChartKey = typeId === "0" ? `flowChartList_${projectId}_${typeId}` : `flowChartList_${projectId}_${typeId}_${id}`;
-
-    localStorage.setItem(flowChartKey, JSON.stringify(flowChartData));
+    console.log("flowChartDatasave", flowChartData);
+    // 调用后端接口保存数据
+    const baseUrl = import.meta.env.VITE_BASE_URL;
+    const res = await axios.post(`${baseUrl}/api/carbon/saveFlowchart`, flowChartData);
+    if (res.status !== 200 || res.data?.code !== 200) {
+      throw new Error(res.data?.msg || "保存失败");
+    }
 
     console.log("保存成功");
   } catch (error) {

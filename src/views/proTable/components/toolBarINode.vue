@@ -58,7 +58,7 @@ const getLabel = (value: number) => {
     </div>
 
     <div style="display: flex; align-items: center">
-      <span v-if="data.isEmission === 0">{{ data.consumption }}</span>
+      <span v-if="data.isEmission === 0 && data.consumption !== 0">{{ data.consumption }}</span>
       <span v-if="data.isEmission === 0" style="margin-left: 4px">{{ getUnitLabel(data.unit) }}</span>
     </div>
   </div>

@@ -48,19 +48,13 @@
       <div class="table-header">
         <span class="table-title">生产制造碳排放源分析</span>
       </div>
-      <el-table :data="selfEmissionList" style="width: 100%" :key="tableKey" border>
+      <el-table :data="finalList" style="width: 100%" :key="tableKey" border>
         <!-- 单元过程 -->
-        <el-table-column prop="activity.type" label="生产阶段" fixed="left">
-          <div class="process-cell">
-            <span>生产制造</span>
-          </div>
-        </el-table-column>
-        <!-- 生产活动 -->
-        <el-table-column prop="activity.activityName" label="生产活动" fixed="left">
+        <el-table-column prop="materialName" label="生产活动" fixed="left">
           <template #default="{ row }">
             <div class="process-cell">
               <span>
-                {{ row.processName ? (row.processName === "产品装配" ? "产品装配" : row.processName + "制造") : "——" }}
+                {{ row.materialName ? (row.materialName === "产品装配" ? "产品装配" : row.materialName + "制造") : "——" }}
               </span>
             </div>
           </template>
@@ -86,18 +80,9 @@
 </template>
 
 <script lang="tsx" setup name="useProtable">
-import { ref, onMounted, nextTick, watch } from "vue";
+import { ref, onMounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { EditPen } from "@element-plus/icons-vue";
-import {
-  getMaterialListData,
-  getProductListData,
-  getProductTreeData,
-  getSelfMadeEmissionData,
-  setSelfMadeEmissionData,
-  getPurposeScopeData
-} from "@/utils/localStorageHandler";
-import { SelfMadeEmission } from "@/api/interface";
 import axios from "axios";
 import { ElMessage } from "element-plus";
 // import { ElMessage } from "element-plus";
@@ -142,8 +127,50 @@ const activityList = ref([
     emissions: "铝合金的生产、运输排放"
   }
 ]);
-// 自制物料碳排放源列表
-const selfEmissionList = ref<Partial<SelfMadeEmission.ResSelfMadeEmission>[]>([]);
+
+interface SelfMadeMaterialRow {
+  projectId: number;
+  materialId: number;
+  materialName: string;
+  emissions: string;
+}
+
+// 装配排放数据接口
+interface AssemblyEmissionRow {
+  projectId: number;
+  emissions: string;
+}
+
+// 定义装配排放数据
+const assemblyEmission = ref<AssemblyEmissionRow | null>(null);
+
+// 合并后的最终展示数据
+interface CombinedRow {
+  materialId: number;
+  materialName: string;
+  emissions: string;
+}
+const finalList = ref<CombinedRow[]>([]);
+
+// 构建合并后的表格数据
+const buildTableData = () => {
+  const base: CombinedRow[] = selfEmissionList.value.map(item => ({
+    materialId: item.materialId,
+    materialName: item.materialName,
+    emissions: item.emissions
+  }));
+  if (assemblyEmission.value) {
+    base.push({
+      materialId: 0,
+      materialName: "产品装配",
+      emissions: assemblyEmission.value.emissions || ""
+    });
+  }
+  finalList.value = base;
+  tableKey.value += 1;
+};
+
+const selfEmissionList = ref<SelfMadeMaterialRow[]>([]);
 // 产品装配碳排放源列表
 
 // 添加表格 key 用于强制重新渲染
@@ -152,61 +179,32 @@ const tableKey = ref(0);
 // 当前步骤索引
 const currentStepIndex = ref(0);
 
-// 修改获取列表方法
 const getSelfEmissionList = async () => {
-  // 获取目标范围数据
-  const purposeScopeData = getPurposeScopeData(currentProjectId);
-  if (!purposeScopeData) return;
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/getSelfMadeMaterial?projectId=${currentProjectId}`);
+    selfEmissionList.value = res.data.data ?? [];
+    buildTableData();
+  } catch (error) {
+    console.error(error);
+    ElMessage.warning("获取自制物料失败");
+  }
+};
 
-  const productId = purposeScopeData.id;
-  const product = getProductListData().find(product => product.id === productId);
-  if (!product) return;
-
-  const treeId = product.treeId;
-  const productTreeData = getProductTreeData().find(tree => tree.id === treeId);
-  if (!productTreeData?.node) return;
-
-  // 获取所有自制物料
-  const selfMadeMaterials = productTreeData.node
-    .map(nodeId => getMaterialListData().find(material => material.id === nodeId))
-    .filter(material => material && material.sourceType === 1);
-
-  // 创建新的排放数据列表
-  const newEmissions = selfMadeMaterials.map(material => ({
-    projectId: currentProjectId.toString(),
-    processId: material!.id || "",
-    processName: material!.materialName || "",
-    emissions: ""
-  }));
-
-  // 添加装配流程数据
-  newEmissions.push({
-    projectId: currentProjectId.toString(),
-    processId: "0",
-    processName: "产品装配",
-    emissions: ""
-  });
-
-  // 保存新的数据
-  setSelfMadeEmissionData(currentProjectId, newEmissions);
-  selfEmissionList.value = newEmissions;
-
-  // 在数据更新后强制重新渲染表格
-  await nextTick();
-  tableKey.value += 1;
+const getAssemblyEmission = async () => {
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/initAssemblyEmission?projectId=${currentProjectId}`);
+    assemblyEmission.value = res.data.data;
+    buildTableData();
+  } catch (error) {
+    console.error(error);
+    ElMessage.warning("获取产品装配碳排放源失败");
+  }
 };
 
 onMounted(async () => {
   fetchActivityList();
-  // 先尝试获取已有数据
-  const existingData = getSelfMadeEmissionData(currentProjectId);
-  if (existingData.length > 0) {
-    selfEmissionList.value = existingData;
-  } else {
-    // 如果没有数据，则初始化数据
-    await getSelfEmissionList();
-  }
-  tableKey.value += 1;
+  await getSelfEmissionList();
+  await getAssemblyEmission();
 });
 
 const fetchActivityList = async () => {
@@ -225,6 +223,7 @@ watch(
   () => route.path,
   async () => {
     await getSelfEmissionList();
+    await getAssemblyEmission();
   }
 );
 
@@ -237,13 +236,13 @@ const goToNextStep = () => {
 };
 const goToModal = (row: any) => {
   // 跳转到工艺流程图页面
-  if (row.processName === "产品装配") {
+  if (row.materialName === "产品装配") {
     router.push({
-      path: `/lca/inventory/selfMadeEmission/${currentProjectId}/0/${row.processId}`
+      path: `/lca/inventory/selfMadeEmission/${currentProjectId}/0/${row.materialId}`
     });
   } else {
     router.push({
-      path: `/lca/inventory/selfMadeEmission/${currentProjectId}/1/${row.processId}`
+      path: `/lca/inventory/selfMadeEmission/${currentProjectId}/1/${row.materialId}`
     });
   }
   console.log("row!:", row);
