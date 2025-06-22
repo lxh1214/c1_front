@@ -203,10 +203,9 @@
 import { ref, onMounted, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { Box, Operation, Monitor, Setting, Search, CirclePlus } from "@element-plus/icons-vue";
-import { emissionFactorList, processCarbonEmissions } from "@/assets/mock/mockData";
+import { emissionFactorList } from "@/assets/mock/mockData";
 import { factorType, unitType, regionType, IOUnitType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
-import { FlowChart } from "@/api/interface";
 import axios from "axios";
 import { getMaterialListData } from "@/utils/localStorageHandler";
 
@@ -269,81 +268,38 @@ const goToNextStep = async () => {
     return;
   }
 
-  // 3. 保存计算参数到 localStorage
-  const key = `calcParams_${projectId}`;
-  const calcParams = [
-    projectId,
-    ...energyFactors.value.map(factor => ({
-      factorType: factor.energyType,
-      factorId: factor.selectedFactor,
-      factorValue: getSelectedFactorDetails(factor.selectedFactor || "")?.factorValue
-    }))
-  ];
-
   try {
-    localStorage.setItem(key, JSON.stringify(calcParams));
-    console.log("计算参数已保存到 localStorage");
-  } catch (error) {
-    console.error("保存计算参数失败:", error);
-    ElMessage.error("保存计算参数失败");
-    return;
-  }
+    // 准备请求参数
+    const requestData = {
+      projectId: Number(projectId),
+      factors: energyFactors.value.map(factor => {
+        const factorDetails = getSelectedFactorDetails(factor.selectedFactor || "");
+        return {
+          energyType: factor.energyType,
+          selectedFactor: factor.selectedFactor,
+          label: factor.label,
+          factorValue: factorDetails?.factorValue || 0
+        };
+      })
+    };
 
-  // 使用新的数据源
-  const storageKey = `processCarbonEmission_${projectId}`;
-  const savedCarbonEmission = localStorage.getItem(storageKey);
-  let carbonEmissionData;
+    // 调用计算接口
+    const calcResponse = await axios.post(`${baseUrl}/api/carbon/calculateNodePCF`, requestData);
 
-  if (savedCarbonEmission) {
-    carbonEmissionData = JSON.parse(savedCarbonEmission);
-  } else {
-    carbonEmissionData = processCarbonEmissions.value.find(item => item.projectId === projectId);
-  }
+    if (calcResponse.data.code !== 200) {
+      throw new Error(calcResponse.data.msg || "计算失败");
+    }
 
-  if (!carbonEmissionData) {
-    console.error("未找到碳排放数据");
+    ElMessage.success("PCF计算完成");
+  } catch (error: any) {
+    console.error("PCF计算失败:", error);
+    ElMessage.error(`PCF计算失败: ${error.message}`);
     return;
   }
 
   const result: { [key: string]: number } = {};
 
   // 创建因子类型到因子值的映射
-  const factorValueMap = new Map();
-  energyFactors.value.forEach(factor => {
-    const factorDetails = getSelectedFactorDetails(factor.selectedFactor || "");
-    if (factorDetails) {
-      factorValueMap.set(factor.energyType, factorDetails.factorValue);
-    }
-  });
-
-  console.log("因子值映射:", Object.fromEntries(factorValueMap));
-
-  // 遍历所有流程图计算 PCF
-  carbonEmissionData.forEach((flowChart: FlowChart.ResFlowChart) => {
-    flowChart.nodes.forEach((node: FlowChart.FlowChartNode) => {
-      node.inputNodes?.forEach((inputNode: FlowChart.InputNode) => {
-        const inputType = inputNode.inputType;
-        const inputConsumption = parseFloat(inputNode.inputConsumption?.toString() || "0");
-        const factorValue = factorValueMap.get(inputType);
-
-        // 计算该输入节点的 PCF
-        if (factorValue) {
-          inputNode.inputPCF = Number((inputConsumption * parseFloat(factorValue)).toFixed(2));
-        }
-        console.log("inputNode.inputPCF", inputNode.inputPCF);
-
-        if (result[inputType]) {
-          result[inputType] += inputConsumption;
-        } else {
-          result[inputType] = inputConsumption;
-        }
-      });
-    });
-  });
-
-  // 更新 localStorage
-  localStorage.setItem(storageKey, JSON.stringify(carbonEmissionData));
-
   const queryPcfKey = `PCF_values_${projectId}`;
   const savedPcf = localStorage.getItem(queryPcfKey);
   console.log("savedPcf:", savedPcf ? JSON.parse(savedPcf) : null);
