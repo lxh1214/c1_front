@@ -227,6 +227,7 @@ import { getProjectData, getMaterialListData } from "@/utils/localStorageHandler
 import { factorType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import { Project } from "@/api/interface";
+import { ElMessage } from "element-plus";
 const materialList = ref(getMaterialListData());
 const route = useRoute();
 const router = useRouter();
@@ -243,7 +244,19 @@ let myChart_InandOut: echarts.ECharts | null = null;
 let myChart_outMaterial: echarts.ECharts | null = null;
 
 const productName = ref<string>("未知产品");
-const totalPcf = ref<string>("0");
+
+/**
+ * 后端返回的碳排放总览数据
+ * processTotal          —— 内部工艺阶段碳排放总和
+ * outMaterialTotal      —— 外购材料阶段碳排放总和
+ * totalPcf              —— 总PCF（包含内部与外购）
+ */
+const processTotal = ref<number>(0);
+const outMaterialTotal = ref<number>(0);
+const eachProcessPCF = ref<{ name: string; value: number }[]>([]);
+
+// 页面上展示的总碳足迹（按照需求，这里展示内部工艺阶段总和）
+const totalCarbonFootprint = ref<number>(0);
 
 interface Factor {
   factorType: number;
@@ -283,7 +296,7 @@ const saveProcessTotalCF = () => {
 
   // 将数据序列化并存储
   try {
-    localStorage.setItem(storageKey, JSON.stringify(processTotalCF.value));
+    localStorage.setItem(storageKey, JSON.stringify(eachProcessPCF.value));
     console.log("工艺碳足迹数据已保存到本地存储");
   } catch (error) {
     console.error("保存工艺碳足迹数据失败:", error);
@@ -291,74 +304,93 @@ const saveProcessTotalCF = () => {
 };
 
 // 获取产品流程图数据的方法
-const getFlowChartData = (projectId: string) => {
+const getFlowChartData = async (projectId: string) => {
   if (isDataLoaded.value) {
     console.log("数据已加载，跳过获取");
     return;
   }
 
   console.log("开始获取碳排放数据...");
-  const storageKey = `processCarbonEmission_${projectId}`;
-  const savedData = localStorage.getItem(storageKey);
 
-  if (savedData) {
-    try {
-      const flowCharts = JSON.parse(savedData);
-      processData.value = flowCharts;
-      isDataLoaded.value = true;
-      return flowCharts;
-    } catch (error) {
-      console.error("解析流程图数据失败:", error);
+  try {
+    // 获取计算结果
+    const response = await axios.post(`${baseUrl}/api/carbon/getNodePCF`, { projectId: Number(projectId) });
+
+    if (response.data.code !== 200) {
+      throw new Error(response.data.msg || "获取数据失败");
     }
+    console.log("从后端获取流程图数据成功:", response.data.data);
+    const flowCharts = response.data.data;
+    processData.value = flowCharts;
+    isDataLoaded.value = true;
+    return flowCharts;
+  } catch (error) {
+    console.error("获取流程图数据失败:", error);
+    ElMessage.error("获取流程图数据失败");
+    return null;
   }
+};
 
-  console.warn("未找到匹配的流程图数据");
-  return null;
+// 从后端获取项目信息
+const fetchProjectDetails = async (projectId: string) => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+
+    const res = await axios.post(`${baseUrl}/api/carbon/getProjectById?projectId=${projectId}`, {
+      userId: userId
+    });
+    console.log("从后端获取项目信息:", res.data);
+    if (res.data?.code === 200) {
+      return res.data.data;
+    }
+    ElMessage.warning(res.data?.msg || "获取项目信息失败");
+    return null;
+  } catch (error) {
+    console.error("获取项目信息失败:", error);
+    ElMessage.error("获取项目信息失败");
+    return null;
+  }
 };
 
 // 获取产品信息，碳足迹数据，外购PCF数据
 const getProductInfo = () => {
   const projectId = route.params.projectId?.toString() || "";
 
-  // 从 purposeScope 缓存中获取产品名称
-  const purposeScopeKey = `purposeScopeData_${projectId}`;
-  const purposeScopeData = localStorage.getItem(purposeScopeKey);
-  if (purposeScopeData) {
-    try {
-      const purposeScope = JSON.parse(purposeScopeData);
-      productName.value = purposeScope.productName || "未知产品";
-    } catch (error) {
-      console.error("解析 purposeScope 数据失败:", error);
+  // 直接从后端获取项目信息，更新产品名称
+  fetchProjectDetails(projectId).then(details => {
+    if (details) {
+      productName.value = details.productName || "未知产品";
+    } else {
       productName.value = "未知产品";
     }
-  }
-
+  });
   // 获取流程图数据
   getFlowChartData(projectId);
 
   // 获取 PCF 数据
-  const key = `pcfData_${projectId}`;
-  const savedPcfData = localStorage.getItem(key);
-  if (savedPcfData) {
-    try {
-      const pcfData = JSON.parse(savedPcfData);
-      totalPcf.value = pcfData?.pcfTotal || "0";
-    } catch (error) {
-      totalPcf.value = "0";
-    }
-  }
+  // const key = `pcfData_${projectId}`;
+  // const savedPcfData = localStorage.getItem(key);
+  // if (savedPcfData) {
+  //   try {
+  //     const pcfData = JSON.parse(savedPcfData);
+  //     totalPcf.value = pcfData?.pcfTotal || "0";
+  //   } catch (error) {
+  //     totalPcf.value = "0";
+  //   }
+  // }
 
   // 获取因子数据
-  const key1 = `calcParams_${projectId}`;
-  const savedFactorData = localStorage.getItem(key1);
-  if (savedFactorData) {
-    try {
-      factors.value = JSON.parse(savedFactorData);
-      factors.value.shift();
-    } catch (error) {
-      factors.value = [];
-    }
-  }
+  // const key1 = `calcParams_${projectId}`;
+  // const savedFactorData = localStorage.getItem(key1);
+  // if (savedFactorData) {
+  //   try {
+  //     factors.value = JSON.parse(savedFactorData);
+  //     factors.value.shift();
+  //   } catch (error) {
+  //     factors.value = [];
+  //   }
+  // }
 
   isDataLoaded.value = true;
 };
@@ -382,77 +414,37 @@ const PCFs_outMaterial = computed(() => {
   }
 });
 
-// 计算每个工艺的总碳足迹
-const processTotalCF = computed(() => {
-  if (!Array.isArray(processData.value)) {
-    console.warn("processData 不是数组");
-    return [];
-  }
+/**获取汇总 PCF 数据 */
+const fetchTotalPCF = async () => {
+  const projectId = route.params.projectId?.toString();
+  if (!projectId) return;
 
-  const calculatedAllocationNodes = new Set();
-  const result = [];
+  try {
+    const response = await axios.post(`${baseUrl}/api/carbon/CalculateTotalPCF`, {
+      projectId: Number(projectId)
+    });
 
-  // 遍历所有流程图
-  for (const flowChart of processData.value) {
-    console.log("处理流程图:", flowChart.objectId);
-    // 遍历每个节点
-    for (const node of flowChart.nodes) {
-      console.log("处理节点:", node.process?.processName);
-      // 计算输入节点的碳排放总和
-      const inputTotal =
-        node.inputNodes?.reduce((sum, input) => {
-          // 如果是分配获取的数据，检查是否已经计算过
-          if (input.dataSource === "分配获取") {
-            const key = `${node.process?.processName}_${input.inputType}`;
-            if (!calculatedAllocationNodes.has(key)) {
-              calculatedAllocationNodes.add(key);
-              console.log(`计算分配获取输入: ${key}, PCF: ${input.inputPCF}`);
-              return sum + (parseFloat(input.inputPCF) || 0);
-            }
-            console.log(`跳过已计算的分配获取输入: ${key}`);
-            return sum;
-          }
-          // 非分配获取的数据正常计算
-          console.log(`计算普通输入: ${input.inputType}, PCF: ${input.inputPCF}`);
-          return sum + (parseFloat(input.inputPCF) || 0);
-        }, 0) || 0;
-
-      // 计算输出节点的碳排放总和
-      const outputTotal =
-        node.outputNodes?.reduce((sum, output) => {
-          console.log(`计算输出: ${output.outputType}, PCF: ${output.outputPCF}`);
-          return sum + (parseFloat(output.outputPCF) || 0);
-        }, 0) || 0;
-
-      // 总碳排放为输入和输出的总和
-      const total = inputTotal + outputTotal;
-      console.log(`节点总碳排放: ${node.process?.processName}, Total PCF: ${total}`);
-
-      result.push({
-        name: node.process.processName,
-        value: Number(total.toFixed(2))
-      });
+    if (response.data.code !== 200) {
+      throw new Error(response.data.msg || "获取总碳足迹失败");
     }
+
+    const data = response.data.data;
+    processTotal.value = data.processTotal || 0;
+    outMaterialTotal.value = data.outMaterialTotal || 0;
+    eachProcessPCF.value = Array.isArray(data.eachProcessPCF) ? data.eachProcessPCF : [];
+    // 显示总PCF（含外购材料）
+    totalCarbonFootprint.value = data.totalPcf || 0;
+
+    // 获取到数据后重新渲染内外比例图
+    window.requestAnimationFrame(() => {
+      initChart_Process();
+      initChart_InandOut();
+    });
+  } catch (error) {
+    console.error("获取总碳足迹失败:", error);
+    ElMessage.error("获取总碳足迹失败");
   }
-
-  return result;
-});
-
-/**所有工艺的碳足迹总和 */
-const processPCFSum = computed(() => {
-  // 计算所有工艺的碳足迹总和
-  return processTotalCF.value.reduce((sum, item) => sum + item.value, 0);
-});
-
-/**所有外购材料碳足迹总和 */
-const outPCFValue = computed(() => {
-  return PCFs_outMaterial.value.reduce((sum, current) => sum + current.PCF, 0);
-});
-
-/**总碳足迹 */
-const totalCarbonFootprint = computed(() => {
-  return processPCFSum.value + outPCFValue.value;
-});
+};
 
 /**展示在表格上的内容 */
 const chartOut = computed(() => {
@@ -682,33 +674,10 @@ const objectSpanMethod2 = ({ row, rowIndex, columnIndex }: { row: any; rowIndex:
   }
 };
 
-// 添加这个计算属性，用于合并相同名称的工艺PCF值
-const mergedProcessTotalCF = computed(() => {
-  // 使用Map收集相同名称的工艺数据，将它们的值累加
-  const processMap = new Map();
-
-  processTotalCF.value.forEach(item => {
-    const name = item.name || "未知工艺";
-    const value = parseFloat(item.value.toString()) || 0;
-
-    if (processMap.has(name)) {
-      processMap.set(name, processMap.get(name) + value);
-    } else {
-      processMap.set(name, value);
-    }
-  });
-
-  // 转换Map为数组，格式化为图表所需的格式
-  return Array.from(processMap).map(([name, value]) => ({
-    name,
-    value: Number(value.toFixed(2))
-  }));
-});
-
 /**初始化工艺比较图 */
 const initChart_Process = () => {
   // 确保容器和数据都存在
-  if (!echartsRef_Process.value || !processTotalCF.value.length) {
+  if (!echartsRef_Process.value || !eachProcessPCF.value.length) {
     console.warn("容器或数据未就绪");
     return;
   }
@@ -741,7 +710,7 @@ const initChart_Process = () => {
     xAxis: [
       {
         type: "category",
-        data: mergedProcessTotalCF.value.map(item => item.name),
+        data: eachProcessPCF.value.map(item => item.name),
         axisLabel: {
           interval: 0,
           rotate: 45,
@@ -761,7 +730,7 @@ const initChart_Process = () => {
       {
         type: "bar",
         barWidth: "45px",
-        data: processTotalCF.value.map(item => item.value),
+        data: eachProcessPCF.value.map(item => item.value),
         itemStyle: {
           color: "#C5D8FF",
           borderRadius: [12, 12, 0, 0]
@@ -804,7 +773,7 @@ const initChart_Process = () => {
 /**初始化内外图 */
 const initChart_InandOut = () => {
   // 确保容器和数据都存在
-  if (!echartsRef_InandOut.value || !processPCFSum.value || !outPCFValue.value) {
+  if (!echartsRef_InandOut.value || !processTotal.value || !outMaterialTotal.value) {
     console.warn("容器或数据未就绪");
     return;
   }
@@ -822,8 +791,8 @@ const initChart_InandOut = () => {
 
   // 数据来源
   const pieData = [
-    { name: "外购材料", value: processPCFSum.value },
-    { name: "内部工艺", value: outPCFValue.value }
+    { name: "外购材料", value: outMaterialTotal.value },
+    { name: "内部工艺", value: processTotal.value }
   ];
 
   const option = {
@@ -878,7 +847,7 @@ const initChart_InandOut = () => {
 /**初始化内外图 */
 const initChart_outMaterial = () => {
   // 确保容器和数据都存在
-  if (!echartsRef_outMaterial.value || !outPCFValue.value) {
+  if (!echartsRef_outMaterial.value || !outMaterialTotal.value) {
     console.warn("容器或数据未就绪");
     return;
   }
@@ -1032,6 +1001,8 @@ onMounted(() => {
     project.value = fetchedProjectList.value.find(p => p.id === projectId);
   }
   getProductInfo();
+  // 获取汇总 PCF
+  fetchTotalPCF();
 });
 
 // 监听路由参数变化，仅在 projectId 变化时更新数据
@@ -1041,6 +1012,7 @@ watch(
     if (newId && newId !== oldId) {
       isDataLoaded.value = false; // 重置数据加载状态
       getProductInfo();
+      fetchTotalPCF();
     }
   }
 );
