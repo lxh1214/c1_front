@@ -52,16 +52,16 @@
       <el-drawer v-model="isDetailOpen" :destroy-on-close="true" size="450px" :title="'查看详情'">
         <el-form label-width="100px" label-suffix=" :" :disabled="true" :model="detailForm">
           <el-form-item label="工序编号">
-            <el-input v-model="detailForm.processId" clearable></el-input>
+            <el-input v-model="detailForm.processId" clearable />
           </el-form-item>
           <el-form-item label="工序名称">
-            <el-input v-model="detailForm.processName" clearable></el-input>
+            <el-input v-model="detailForm.processName" clearable />
           </el-form-item>
           <el-form-item label="所属设备">
-            <el-input v-model="detailForm.equipmentName" clearable></el-input>
+            <el-input v-model="detailForm.equipmentName" clearable />
           </el-form-item>
           <el-form-item label="工序描述">
-            <el-input type="textarea" v-model="detailForm.description" clearable :rows="5"></el-input>
+            <el-input type="textarea" v-model="detailForm.description" clearable :rows="5" />
           </el-form-item>
         </el-form>
         <template #footer>
@@ -376,7 +376,7 @@ const fetchMaterialProcesses = async (materialId: number) => {
   const res = await axios.get(`${baseUrl}/api/carbon/getMaterialProcesses`, {
     params: { materialId: materialId }
   });
-
+  console.log("从后端获取物料工序节点:", res.data);
   if (res.data?.code !== 200) {
     throw new Error(res.data?.msg || "获取工序数据失败");
   }

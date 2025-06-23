@@ -171,43 +171,6 @@ const initializeFlowChart = (
   return { nodes, edges };
 };
 
-//检查工艺顺序是否匹配，如果不匹配则删除保存的数据
-const checkAndCleanProcessSequence = (
-  currentNodes: Node[],
-  existingFlowChart: any,
-  projectId: number,
-  typeId: string,
-  id: string,
-  flowChartList: any[]
-): boolean => {
-  console.log("=== 开始检查工艺顺序匹配 ===");
-
-  // 获取当前节点的工艺ID数组
-  const currentProcessIds = currentNodes.map(node => node.data.id);
-  // 获取保存的节点的工艺ID数组
-  const savedProcessIds = existingFlowChart.nodes.map((node: { process: { id: string } }) => node.process.id);
-
-  console.log("当前工艺顺序:", currentProcessIds);
-  console.log("保存的工序顺序:", savedProcessIds);
-
-  // 检查数组是否完全相等
-  const isSequenceMatch =
-    currentProcessIds.length === savedProcessIds.length && currentProcessIds.every((id, index) => id === savedProcessIds[index]);
-
-  if (!isSequenceMatch) {
-    console.log("工艺顺序不匹配，删除保存的数据");
-    // 从 flowChartList 中删除数据
-    const index = flowChartList.findIndex(
-      item => item.projectId === projectId && item.objectId === id && item.objectType === typeId
-    );
-    if (index !== -1) {
-      flowChartList.splice(index, 1);
-    }
-  }
-
-  return isSequenceMatch;
-};
-
 //  从已保存的流程图数据初始化输入输出节点
 const initializeIONodes = (
   projectId: string,
@@ -230,20 +193,6 @@ const initializeIONodes = (
   existingFlowChart = { nodes: flowChartList };
 
   if (!existingFlowChart?.nodes) return { nodes: newNodes, edges: newEdges };
-
-  // 使用现有的checkAndCleanProcessSequence方法检查工艺顺序
-  const isSequenceMatch = checkAndCleanProcessSequence(
-    currentNodes,
-    existingFlowChart,
-    Number(projectId),
-    typeId,
-    id,
-    flowChartList
-  );
-
-  if (!isSequenceMatch) {
-    return { nodes: newNodes, edges: newEdges };
-  }
 
   // 初始化输入输出节点
   existingFlowChart.nodes.forEach((flowNode: { nodeId: string; inputNodes: any[]; outputNodes: any[] }) => {
