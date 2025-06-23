@@ -83,6 +83,8 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import OutMaterial_Information from "./components/outMaterial_Information.vue";
 import { calculateNodeCoordinates, assignNodeIndices } from "@/utils/nodePositionHandler";
 import axios from "axios";
+import { useTabsStore } from "@/stores/modules/tabs";
+const tabStore = useTabsStore();
 interface Memo {
   name: string;
   status: string;
@@ -356,10 +358,14 @@ function initializeLeft() {
 }
 
 const goToPreviousStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/inventory/activityList/${currentProjectId.value}`);
 };
 /**下一步跳转 */
 const goToNextStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/inventory/materialIndex/${currentProjectId.value}`);
 };
 

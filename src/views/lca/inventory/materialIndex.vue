@@ -37,6 +37,8 @@ import { EditPen } from "@element-plus/icons-vue";
 import { useRouter, useRoute } from "vue-router";
 import axios from "axios";
 import { ElMessage } from "element-plus";
+import { useTabsStore } from "@/stores/modules/tabs";
+const tabStore = useTabsStore();
 
 const router = useRouter();
 const route = useRoute();
@@ -58,6 +60,8 @@ const steps = ["产品碳排放源分析", "外购零部件碳排放值收集", 
 
 // 上一步
 const goToPreviousStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/inventory/structureTree/${projectId}`);
 };
 
@@ -102,8 +106,12 @@ const handleNext = async () => {
   console.log("将流程图节点数据存入 localStorage:", carbonEmissionStorageKey);
 
   if (hasAllocationDataSource) {
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     router.push(`/lca/impact/allocation/${projectId}`);
   } else {
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     router.push(`/lca/impact/index/${projectId}`);
   }
 };
@@ -114,11 +122,15 @@ const proTable = ref<ProTableInstance>();
 const goToModal = (row: any) => {
   // 如果是产品装配（materialId为0），使用特殊的路由参数
   if (row.materialId === "0") {
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     router.push({
       path: `/lca/inventory/processFlow/${projectId}/0/0`
     });
   } else {
     // 其他情况保持原有逻辑
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     router.push({
       path: `/lca/inventory/processFlow/${projectId}/1/${row.materialId}`
     });

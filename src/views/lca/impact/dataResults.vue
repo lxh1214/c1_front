@@ -191,6 +191,8 @@ import axios from "axios";
 import { factorType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
+import { useTabsStore } from "@/stores/modules/tabs";
+const tabStore = useTabsStore();
 const materialList = ref();
 const route = useRoute();
 const router = useRouter();
@@ -249,11 +251,15 @@ const isDataLoaded = ref(false);
 
 // 上一步跳转
 const goToPreviousStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/impact/index/${route.params.projectId}`);
 };
 
 // 下一步
 const goToNextStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/interpretation/${route.params.projectId}`);
 };
 
@@ -263,7 +269,7 @@ onMounted(async () => {
   if (projectId) {
     await initFormData(projectId); // 先获取外购材料PCF
     await getProductInfo(); // 再获取产品信息和流程图数据
-    await await fetchTotalPCF(); // 再获取汇总PCF
+    await fetchTotalPCF(); // 再获取汇总PCF
     // 此时 getProductInfo 里的 getFlowChartData 也已完成
     if (processData.value && processData.value.length > 0) {
       const blockchainData = await ensureBlockchainInfo();
@@ -845,7 +851,7 @@ const initChart_outMaterial = () => {
     },
     xAxis: {
       type: "category",
-      data: PCFs_outMaterial.value.map(item => item.materialName),
+      data: PCFs_outMaterial.value.map((item:any) => item.materialName),
       axisLabel: {
         interval: 0,
         rotate: 45,
@@ -862,7 +868,7 @@ const initChart_outMaterial = () => {
       {
         type: "bar",
         barWidth: "45px",
-        data: PCFs_outMaterial.value.map(item => item.PCF),
+        data: PCFs_outMaterial.value.map((item:any) => item.PCF),
         itemStyle: {
           color: "#C5D8FF",
           borderRadius: [12, 12, 0, 0]
@@ -908,9 +914,6 @@ const ensureBlockchainInfo = async () => {
     console.error("项目ID不存在，无法获取区块链信息");
     return null;
   }
-  console.log("流程数据：", processData.value);
-  console.log("外购数据:", PCFs_outMaterial.value);
-  console.log("材料数据:", materialList.value);
   let savedTxId = "";
   try {
     const response = await axios.get(`${baseUrl}/api/carbon/getTxId?projectId=${projectId}`);
@@ -1136,7 +1139,7 @@ watch(
 watch(
   () => project.value,
   newProject => {
-    if (newProject && newProject.outPCFs?.length > 0) {
+    if (newProject) {
       window.requestAnimationFrame(() => {
         initChart_InandOut();
         initChart_outMaterial();

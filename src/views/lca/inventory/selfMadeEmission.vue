@@ -109,6 +109,8 @@ import { factorType, outputType } from "@/utils/serviceDict";
 import axios from "axios";
 import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
+import { useTabsStore } from "@/stores/modules/tabs";
+const tabStore = useTabsStore();
 
 import {
   createNewNode,
@@ -491,6 +493,8 @@ const deleteOutputNode = (nodeId: string) => {
 const handleBack = () => {
   // 添加短暂延迟后再返回
   setTimeout(() => {
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     router.back();
   }, 100);
 };

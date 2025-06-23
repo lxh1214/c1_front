@@ -198,6 +198,8 @@ import { IOUnitType, factorType, outputType } from "@/utils/serviceDict";
 import axios from "axios";
 import { useRoute, useRouter } from "vue-router";
 import { initializeFlowChart, initializeIONodes, saveFlowChart } from "@/utils/flowPositionHandler";
+import { useTabsStore } from "@/stores/modules/tabs";
+const tabStore = useTabsStore();
 const formLabelWidth = "80px";
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
 const nodes = ref<Node[]>([]);
@@ -642,7 +644,8 @@ const handleBack = async () => {
   nodes.value = [];
   edges.value = [];
   await nextTick();
-
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/inventory/materialIndex/${projectId}`);
 };
 

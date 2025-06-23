@@ -113,8 +113,9 @@ import { ref, onMounted, watchEffect } from "vue";
 import { ElMessage } from "element-plus";
 import { useRouter, useRoute } from "vue-router";
 import { InfoFilled } from "@element-plus/icons-vue";
-// import { purposeScopeList } from "@/assets/mock/mockData";
 import axios from "axios";
+import { useTabsStore } from "@/stores/modules/tabs";
+const tabStore = useTabsStore();
 const formRef = ref();
 const router = useRouter();
 const route = useRoute();
@@ -128,25 +129,11 @@ const initFormData = async () => {
 
   //数据库
   const response = await axios.get(baseUrl + "/api/carbon/getPurposeScopeDataById?projectId=" + projectId);
-  console.log(response.data.data);
   if (response) {
     formData.value = response.data.data;
     formData.value.dataCollectionTime = JSON.parse(response.data.data.dataCollectionTime);
     return;
   }
-
-  // 先从 localStorage 中查找
-  // const savedData = localStorage.getItem(`purposeScopeData_${projectId}`);
-  // if (savedData) {
-  //   formData.value = JSON.parse(savedData);
-  //   return;
-  // }
-
-  // 如果没有找到，从 mockData 中查找
-  // const mockData = purposeScopeList.value.find(item => item.projectId === projectId);
-  // if (mockData) {
-  //   formData.value = { ...mockData };
-  // }
 };
 
 // 表单验证规则
@@ -207,6 +194,8 @@ const handleNext = async () => {
     await formRef.value.validate();
     // 保存到 localStorage
     localStorage.setItem(`purposeScopeData_${formData.value.projectId}`, JSON.stringify(formData.value));
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     // 跳转到清单分析界面
     router.push(`/lca/inventory/activityList/${formData.value.projectId}`);
   } catch (error) {

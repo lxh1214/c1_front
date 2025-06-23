@@ -208,6 +208,8 @@ import { factorType, unitType, regionType, IOUnitType } from "@/utils/serviceDic
 import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
 import { getMaterialListData } from "@/utils/localStorageHandler";
+import { useTabsStore } from "@/stores/modules/tabs";
+const tabStore = useTabsStore();
 
 const materialList = ref(getMaterialListData());
 const route = useRoute();
@@ -250,8 +252,12 @@ const goToPreviousStep = () => {
   const needAllocation = localStorage.getItem(`needAllocation_${projectId}`) === "true";
 
   if (needAllocation) {
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     router.push(`/lca/impact/allocation/${projectId}`);
   } else {
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     router.push(`/lca/inventory/materialIndex/${projectId}`);
   }
 };
@@ -335,6 +341,8 @@ const goToNextStep = async () => {
     const pcfKey = `pcfData_${projectId}`;
     localStorage.setItem(pcfKey, JSON.stringify(resData));
   });
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/impact/dataResults/${projectId}`);
 };
 

@@ -85,6 +85,8 @@
 import { ref, computed, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { OfficeBuilding, SetUp, Box, Monitor } from "@element-plus/icons-vue";
+import { useTabsStore } from "@/stores/modules/tabs";
+const tabStore = useTabsStore();
 
 const router = useRouter();
 const route = useRoute();
@@ -121,16 +123,22 @@ const isAllMethodsSelected = computed(() => {
 // 确认选择
 const handleConfirm = () => {
   localStorage.setItem(`allocationMethods_${projectId}`, JSON.stringify(allocationMethods.value));
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/impact/allocationParams/${projectId}`);
 };
 
 // 上一步
 const goToPreviousStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/inventory/materialIndex/${projectId}`);
 };
 
 // 下一步
 const goToNextStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/impact/index/${projectId}`);
 };
 </script>

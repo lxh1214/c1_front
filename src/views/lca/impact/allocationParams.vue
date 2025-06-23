@@ -205,6 +205,8 @@ import { useRouter, useRoute } from "vue-router";
 import { allocationList, energyAllocationResponse } from "@/assets/mock/mockData";
 import type { Allocation } from "@/api/interface";
 import axios from "axios";
+import { useTabsStore } from "@/stores/modules/tabs";
+const tabStore = useTabsStore();
 
 const router = useRouter();
 const route = useRoute();
@@ -486,11 +488,15 @@ const handleSave = async () => {
 
 // 上一步
 const goToPreviousStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/impact/allocation/${projectId}`);
 };
 
 // 下一步
 const goToNextStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/impact/index/${projectId}`);
 };
 </script>
