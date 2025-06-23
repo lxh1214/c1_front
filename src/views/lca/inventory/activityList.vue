@@ -181,6 +181,7 @@ const currentStepIndex = ref(0);
 
 const getSelfEmissionList = async () => {
   try {
+    console.log("currentProjectId:", currentProjectId);
     const res = await axios.get(`${baseUrl}/api/carbon/getSelfMadeMaterial?projectId=${currentProjectId}`);
     selfEmissionList.value = res.data.data ?? [];
     buildTableData();
