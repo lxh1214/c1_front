@@ -41,22 +41,20 @@
 
 <script setup lang="tsx" name="useProTable">
 import { onMounted, ref } from "vue";
-import { Project, Product } from "@/api/interface";
+import { Project } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, DataAnalysis } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import ProjectDrawer from "@/views/proTable/components/projectDrawer.vue";
-import { getProjectData, getProductListData, setProjectData } from "@/utils/localStorageHandler";
+import { setProjectData } from "@/utils/localStorageHandler";
 import { useRouter } from "vue-router";
 import axios from "axios";
 
 const router = useRouter();
 /**实际使用的项目列表 */
 const fetchedProjectList = ref<Partial<Project.ResProject>[]>([]);
-/**实际使用的产品列表 */
-const fetchedProductList = ref<Partial<Product.ResProduct>[]>([]);
 /**当前用户 */
 const userName = ref("");
 /**当前表格实例 */
@@ -96,7 +94,6 @@ const columns: ColumnProps<Project.ResProject>[] = [
 const baseUrl = import.meta.env.VITE_BASE_URL;
 onMounted(async () => {
   await initFormData();
-  fetchedProductList.value = getProductListData();
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
   if (userInfo.userName) {
     userName.value = userInfo.userName;
@@ -213,28 +210,28 @@ const compareProjects = (ids: string[]) => {
     });
     return;
   }
-  // 检查所有项目是否都已完成分析
-  const uncompletedProjects: string[] = [];
+  // // 检查所有项目是否都已完成分析
+  // const uncompletedProjects: string[] = [];
 
-  for (const id of ids) {
-    const key = `processCarbonEmission_${id}`;
-    const data = localStorage.getItem(key);
+  // for (const id of ids) {
+  //   const key = `processCarbonEmission_${id}`;
+  //   const data = localStorage.getItem(key);
 
-    if (!data) {
-      const project = fetchedProjectList.value.find(item => item.id === id);
-      const projectName = project ? fetchedProductList.value.find(p => p.id === project.productId)?.productName || id : id;
-      uncompletedProjects.push(projectName);
-    }
-  }
+  //   if (!data) {
+  //     const project = fetchedProjectList.value.find(item => item.id === id);
+  //     const projectName = project ? fetchedProductList.value.find(p => p.id === project.productId)?.productName || id : id;
+  //     uncompletedProjects.push(projectName);
+  //   }
+  // }
 
-  // 如果有未完成分析的项目，显示提示消息
-  if (uncompletedProjects.length > 0) {
-    ElMessage({
-      type: "error",
-      message: `无法进行对比分析：以下项目未完成分析：${uncompletedProjects.join(", ")}`
-    });
-    return;
-  }
+  // // 如果有未完成分析的项目，显示提示消息
+  // if (uncompletedProjects.length > 0) {
+  //   ElMessage({
+  //     type: "error",
+  //     message: `无法进行对比分析：以下项目未完成分析：${uncompletedProjects.join(", ")}`
+  //   });
+  //   return;
+  // }
 
   // 将所有项目ID以逗号分隔，作为查询参数传递
   const projectIdsParam = ids.join(",");
@@ -251,9 +248,7 @@ const compareProjects = (ids: string[]) => {
     ids.map(id => fetchedProjectList.value.find(item => item.id === id))
   );
 };
-const handleSubmit = () => {
-  // 重新获取最新数据
-  fetchedProjectList.value = getProjectData();
-  fetchedProductList.value = getProductListData();
+const handleSubmit = async () => {
+  await initFormData();
 };
 </script>
