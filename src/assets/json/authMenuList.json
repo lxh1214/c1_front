@@ -488,7 +488,7 @@
             "icon": "Menu",
             "title": "区块链信息",
             "isLink": "",
-            "isHide": false,
+            "isHide": true,
             "isFull": false,
             "isAffix": false,
             "isKeepAlive": true
