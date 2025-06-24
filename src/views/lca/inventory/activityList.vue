@@ -85,6 +85,8 @@ import { useRouter, useRoute } from "vue-router";
 import { EditPen } from "@element-plus/icons-vue";
 import axios from "axios";
 import { ElMessage } from "element-plus";
+import { useTabsStore } from "@/stores/modules/tabs";
+const tabStore = useTabsStore();
 // import { ElMessage } from "element-plus";
 // import { FlowChart } from "@/api/interface";
 // import { ElMessage, ElMessageBox } from "element-plus";
@@ -181,6 +183,7 @@ const currentStepIndex = ref(0);
 
 const getSelfEmissionList = async () => {
   try {
+    console.log("currentProjectId:", currentProjectId);
     const res = await axios.get(`${baseUrl}/api/carbon/getSelfMadeMaterial?projectId=${currentProjectId}`);
     selfEmissionList.value = res.data.data ?? [];
     buildTableData();
@@ -228,19 +231,27 @@ watch(
 );
 
 const goToPreviousStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/purposeScope/${currentProjectId}`);
 };
 /**下一步跳转 */
 const goToNextStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push(`/lca/inventory/structureTree/${currentProjectId}`);
 };
 const goToModal = (row: any) => {
   // 跳转到工艺流程图页面
   if (row.materialName === "产品装配") {
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     router.push({
       path: `/lca/inventory/selfMadeEmission/${currentProjectId}/0/${row.materialId}`
     });
   } else {
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     router.push({
       path: `/lca/inventory/selfMadeEmission/${currentProjectId}/1/${row.materialId}`
     });

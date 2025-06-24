@@ -40,6 +40,8 @@ import "@vue-flow/core/dist/theme-default.css";
 const app = createApp(App);
 
 app.config.errorHandler = errorHandler;
+app.config.warnHandler = () => null;
+
 
 // register the element Icons component
 Object.keys(Icons).forEach(key => {
