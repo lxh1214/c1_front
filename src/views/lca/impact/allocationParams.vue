@@ -96,10 +96,10 @@
             <div class="card-content">
               <template v-if="selectedMethods.productionLine === '产品产量'">
                 <el-form-item label="产品产量" prop="productionLineLayer.parameters.productQuantity">
-                  <el-input v-model="params.productionLineLayer.parameters.productQuantity" type="number"> </el-input>
+                  <el-input v-model="params.productionLineLayer.parameters.productQuantity" type="number" />
                 </el-form-item>
                 <el-form-item label="所有产品产量" prop="productionLineLayer.parameters.totalProductQuantity">
-                  <el-input v-model="params.productionLineLayer.parameters.totalProductQuantity" type="number"> </el-input>
+                  <el-input v-model="params.productionLineLayer.parameters.totalProductQuantity" type="number" />
                 </el-form-item>
               </template>
               <template v-else-if="selectedMethods.productionLine === '专家意见'">
@@ -123,10 +123,10 @@
             <div class="card-content">
               <template v-if="selectedMethods.product === '产品产量'">
                 <el-form-item label="产品产量" prop="productLayer.parameters.productQuantity">
-                  <el-input v-model="params.productLayer.parameters.productQuantity" type="number"> </el-input>
+                  <el-input v-model="params.productLayer.parameters.productQuantity" type="number" />
                 </el-form-item>
                 <el-form-item label="所有产品产量" prop="productLayer.parameters.totalProductQuantity">
-                  <el-input v-model="params.productLayer.parameters.totalProductQuantity" type="number"> </el-input>
+                  <el-input v-model="params.productLayer.parameters.totalProductQuantity" type="number" />
                 </el-form-item>
               </template>
               <template v-else-if="selectedMethods.product === '产品生产时长'">
@@ -202,7 +202,7 @@
 import { ElMessage } from "element-plus";
 import { ref, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { allocationList, energyAllocationResponse } from "@/assets/mock/mockData";
+import { energyAllocationResponse } from "@/assets/mock/mockData";
 import type { Allocation } from "@/api/interface";
 import axios from "axios";
 
@@ -216,114 +216,93 @@ const steps = ["分配参数配置", "选择碳排放因子", "碳足迹计算�
 // 获取选择的分配方法
 const selectedMethods = ref(JSON.parse(localStorage.getItem(`allocationMethods_${projectId}`) || "{}"));
 
-// 从 allocationList 中获取当前项目的数据，如果没有找到则使用空的 AllocationList 结构
+// 仅从 localStorage 读取已保存的参数，如无则初始化默认结构
 const params = ref<Allocation.AllocationList>(
-  // 先尝试从 localStorage 获取保存的参数
-  JSON.parse(localStorage.getItem(`allocationParams_${projectId}`) || "null") ||
-    // 如果没有保存的参数，则从 allocationList 获取
-    allocationList.value.find(item => item.projectId === projectId) || {
-      projectId: projectId as string,
-      totalEnergy: {
-        waterUsage: null,
-        electricityUsage: null,
-        gasUsage: null,
-        oilUsage: null
-      },
-      organizationLayer: {
-        method: null,
-        parameters: {
-          productionEnergy: null,
-          officeEnergy: null,
-          expertPercentage: 50
-        }
-      },
-      productionLineLayer: {
-        method: null,
-        parameters: {
-          productQuantity: null,
-          totalProductQuantity: null,
-          expertPercentage: 50
-        }
-      },
-      productLayer: {
-        method: null,
-        parameters: {
-          productQuantity: null,
-          totalProductQuantity: null,
-          productProcessingTime: null,
-          totalProcessingTime: null
-        }
-      },
-      equipmentLayer: {
-        method: null,
-        equipmentList: []
+  JSON.parse(localStorage.getItem(`allocationParams_${projectId}`) || "null") || {
+    projectId: projectId as string,
+    totalEnergy: {
+      waterUsage: null,
+      electricityUsage: null,
+      gasUsage: null,
+      oilUsage: null
+    },
+    organizationLayer: {
+      method: null,
+      parameters: {
+        productionEnergy: null,
+        officeEnergy: null,
+        expertPercentage: 50
       }
+    },
+    productionLineLayer: {
+      method: null,
+      parameters: {
+        productQuantity: null,
+        totalProductQuantity: null,
+        expertPercentage: 50
+      }
+    },
+    productLayer: {
+      method: null,
+      parameters: {
+        productQuantity: null,
+        totalProductQuantity: null,
+        productProcessingTime: null,
+        totalProcessingTime: null
+      }
+    },
+    equipmentLayer: {
+      method: null,
+      equipmentList: []
     }
+  }
 );
 
-// 在组件挂载时初始化设备列表
+// 在组件挂载时同步设备列表
 onMounted(() => {
-  const savedData = localStorage.getItem(`processCarbonEmission_${projectId}`);
-  if (savedData) {
-    const carbonEmissionData = JSON.parse(savedData);
+  fetchAndSyncEquipmentList();
+});
 
-    // 从所有节点中提取设备名称，并去重
-    const equipmentNames = [
-      ...(Array.from(
-        new Set(
-          carbonEmissionData
-            .flatMap(
-              (chart: {
-                nodes?: {
-                  process?: { processName?: string };
-                  equipmentName?: string;
-                  inputNodes?: { dataSource?: string }[];
-                }[];
-              }) => {
-                const filteredNodes = chart.nodes?.map(node => node.equipmentName) || [];
-                return filteredNodes;
-              }
-            )
-            .filter(Boolean)
-        )
-      ) as string[])
-    ];
+// 获取后端设备列表并与缓存对比，不新增减少则保持界面不变
+const fetchAndSyncEquipmentList = async () => {
+  try {
+    const res = await axios.get(baseUrl + "/api/carbon/projectEquipmentList", {
+      params: { projectId }
+    });
+    console.log("后端返回设备列表：", res.data);
+    if (res.data?.code !== 200) {
+      ElMessage({ type: "error", message: "获取设备列表失败" });
+      return;
+    }
+    const apiEquipList: { equipmentId: number | string; equipmentName: string }[] = res.data?.data || [];
 
-    // 获取已保存的分配参数
-    const savedAllocationParams = localStorage.getItem(`allocationParams_${projectId}`);
-    if (savedAllocationParams) {
-      const allocationParams = JSON.parse(savedAllocationParams);
-      const savedEquipmentNames = allocationParams.equipmentLayer.equipmentList.map(
-        (equipment: { equipmentName: string }) => equipment.equipmentName
-      );
-      
-      // 比较设备列表是否完全一致
-      const isEquipmentListSame = 
-        equipmentNames.length === savedEquipmentNames.length && 
-        equipmentNames.every(name => savedEquipmentNames.includes(name));
-      
-      // 如果设备列表不一致，才更新设备列表
-      if (!isEquipmentListSame) {
-        console.log("设备列表有变化，更新设备列表");
-        params.value.equipmentLayer.equipmentList = equipmentNames.map(name => ({
-          equipmentName: name,
-          estimatedEnergy: null,
-          totalEstimatedEnergy: null
-        }));
-      } else {
-        console.log("设备列表未变化，保持原有数据");
-      }
-    } else {
-      // 如果没有保存的分配参数，初始化设备列表
-      console.log("初始化设备列表");
-      params.value.equipmentLayer.equipmentList = equipmentNames.map(name => ({
-        equipmentName: name,
+    const apiIds = apiEquipList.map(item => item.equipmentId);
+
+    const savedAllocationStr = localStorage.getItem(`allocationParams_${projectId}`);
+    let savedEquipIds: Array<number | string> = [];
+
+    if (savedAllocationStr) {
+      const savedAllocation = JSON.parse(savedAllocationStr);
+      savedEquipIds =
+        savedAllocation.equipmentLayer?.equipmentList?.map((eq: { equipmentId: number | string }) => eq.equipmentId) || [];
+    }
+    const isSame = apiIds.length === savedEquipIds.length && apiIds.every(id => savedEquipIds.includes(id));
+    if (!isSame) {
+      console.log("设备列表有变化，更新界面");
+      params.value.equipmentLayer.equipmentList = apiEquipList.map(item => ({
+        equipmentId: item.equipmentId,
+        equipmentName: item.equipmentName,
         estimatedEnergy: null,
         totalEstimatedEnergy: null
       }));
+    } else if (savedAllocationStr) {
+      // 若列表一致且本地有缓存，直接使用缓存中的设备能耗数据
+      params.value.equipmentLayer.equipmentList = JSON.parse(savedAllocationStr).equipmentLayer.equipmentList;
     }
+  } catch (error) {
+    console.error("获取设备列表失败：", error);
   }
-});
+};
 
 const formRef = ref();
 const baseUrl = import.meta.env.VITE_BASE_URL;
@@ -369,8 +348,9 @@ const rules = {
 };
 const fetchEnergyAllocation = async (requestData: any) => {
   try {
+    console.log("请求数据：", requestData);
     const response = await axios.post(baseUrl + "/api/carbon/productAllocation2", requestData);
-    console.log("后端返回结果：", response.data);
+    console.log("后端返回分配结果：", response.data);
 
     energyAllocationResponse.value = response.data.data.processes || [];
     console.log("energyAllocationResponse", energyAllocationResponse.value);
@@ -396,9 +376,9 @@ const fillAllocationData = (carbonEmissionData: any) => {
     return Number.isInteger(parsed) ? parsed.toString() : parsed.toFixed(2);
   };
 
-  carbonEmissionData.forEach(chart => {
-    chart.nodes?.forEach(node => {
-      node.inputNodes?.forEach(input => {
+  carbonEmissionData.forEach((chart: any) => {
+    chart.nodes?.forEach((node: any) => {
+      node.inputNodes?.forEach((input: any) => {
         if (input.dataSource === "分配获取") {
           // 在能耗分配响应中查找对应的工序数据
           const processData = energyAllocationResponse.value.find(item => item.processName === node.process?.processName);

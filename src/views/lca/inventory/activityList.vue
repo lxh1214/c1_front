@@ -214,7 +214,7 @@ const fetchActivityList = async () => {
     activityList.value = res.data.data;
   } catch (error) {
     console.error("Error:", error);
-    ElMessage.warning("获取失败");
+    ElMessage.warning("获取外购物料失败");
     return;
   }
 };

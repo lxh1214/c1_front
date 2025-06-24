@@ -231,19 +231,54 @@ const handleToolbarAction = (action: string, nodeId: string) => {
   }
 };
 
+// 依据当前边关系计算各节点的拓扑顺序，返回按顺序排列的节点 id 列表
+const computeOrder = (ns: Node[], es: Edge[]): string[] => {
+  const inDegree: Record<string, number> = {};
+  ns.forEach(n => {
+    inDegree[n.id] = 0;
+  });
+
+  es.forEach(e => {
+    if (e.target && inDegree[e.target] !== undefined) {
+      inDegree[e.target] += 1;
+    }
+  });
+
+  const queue: string[] = [];
+  Object.keys(inDegree).forEach(id => {
+    if (inDegree[id] === 0) queue.push(id);
+  });
+
+  const ordered: string[] = [];
+  while (queue.length) {
+    const id = queue.shift() as string;
+    ordered.push(id);
+    es.forEach(e => {
+      if (e.source === id) {
+        inDegree[e.target as string] -= 1;
+        if (inDegree[e.target as string] === 0) queue.push(e.target as string);
+      }
+    });
+  }
+  console.log("计算出的节点顺序", ordered);
+  return ordered;
+};
+
 const save = async () => {
   try {
-    const processes = nodes.value
-      .map((node, index) => {
-        const processItem = processList.value.find(item => item.processName === node.data.label) as Process | undefined;
-        return {
-          processId: processItem?.id || "",
-          order: index + 1
-        };
-      })
-      .filter(item => item.processId !== "");
+    // 1. 计算拓扑顺序
+    const orderedNodeIds = computeOrder(nodes.value, edges.value);
 
-    if (processes.length === 0) {
+    const processesPayload = orderedNodeIds
+      .map((nid, idx) => {
+        const node = nodes.value.find(n => n.id === nid);
+        if (!node) return null;
+        const processItem = processList.value.find(item => item.processName === (node.data as any).label) as Process | undefined;
+        return processItem ? { processId: processItem.id, order: idx + 1 } : null;
+      })
+      .filter(Boolean) as { processId: string; order: number }[];
+
+    if (processesPayload.length === 0) {
       ElMessage.warning("没有可保存的工序");
       return;
     }
@@ -251,27 +286,18 @@ const save = async () => {
     const baseUrl = import.meta.env.VITE_BASE_URL;
     const requestData = {
       productId: Number(productId),
-      processes: processes
+      processes: processesPayload
     };
 
     const res = await axios.post(`${baseUrl}/api/carbon/saveProductProcess`, requestData);
     if (res.data?.code === 200) {
-      ElMessage({
-        type: "success",
-        message: "保存成功!"
-      });
+      ElMessage({ type: "success", message: "保存成功!" });
     } else {
-      ElMessage({
-        type: "error",
-        message: res.data?.msg || "保存失败!"
-      });
+      ElMessage({ type: "error", message: res.data?.msg || "保存失败!" });
     }
   } catch (error) {
     console.error("保存失败:", error);
-    ElMessage({
-      type: "error",
-      message: "保存失败，请稍后重试!"
-    });
+    ElMessage({ type: "error", message: "保存失败，请稍后重试!" });
   }
 };
 

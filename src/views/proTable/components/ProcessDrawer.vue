@@ -10,10 +10,10 @@
       :hide-required-asterisk="drawerProps.isView"
     >
       <el-form-item label="工序编号" prop="processId">
-        <el-input v-model="drawerProps.row!.processId" placeholder="请填写工序编号" clearable></el-input>
+        <el-input v-model="drawerProps.row!.processId" placeholder="请填写工序编号" clearable />
       </el-form-item>
       <el-form-item label="工序名称" prop="processName">
-        <el-input v-model="drawerProps.row!.processName" placeholder="请填写工序名称" clearable></el-input>
+        <el-input v-model="drawerProps.row!.processName" placeholder="请填写工序名称" clearable />
       </el-form-item>
       <el-form-item label="所需设备" prop="equipmentId">
         <el-select v-model="drawerProps.row!.equipmentId" placeholder="请选择所需设备" clearable>
@@ -21,13 +21,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="工序描述" prop="description">
-        <el-input
-          type="textarea"
-          v-model="drawerProps.row!.description"
-          placeholder="请填写工序描述"
-          clearable
-          :rows="5"
-        ></el-input>
+        <el-input type="textarea" v-model="drawerProps.row!.description" placeholder="请填写工序描述" clearable :rows="5" />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -38,10 +32,14 @@
 </template>
 
 <script setup lang="ts" name="ProcessDrawer">
-import { ref, reactive } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { ElMessage, FormInstance } from "element-plus";
 import { Process } from "@/api/interface";
-import { processList, equipmentList } from "@/assets/mock/mockData";
+import axios from "axios";
+import { processList } from "@/assets/mock/mockData";
+
+// 基础 URL
+const baseUrl = import.meta.env.VITE_BASE_URL;
 
 const rules = reactive({
   processId: [{ required: true, message: "请填写工序编号" }], // 工序编号
@@ -80,6 +78,34 @@ function formatDate(date: Date): string {
   const seconds = String(date.getSeconds()).padStart(2, "0");
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
+
+// 设备列表（从后端获取）
+const equipmentList = ref<any[]>([]);
+
+// 获取设备列表
+const fetchEquipmentList = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+    const response = await axios.post(`${baseUrl}/api/carbon/getAllEquipments`, {
+      userId
+    });
+    if (response.data && response.data.code === 200) {
+      equipmentList.value = response.data.data ?? [];
+      console.log("从后端获取设备列表:", equipmentList.value);
+    } else {
+      ElMessage.error(response.data.msg || "获取设备列表失败");
+    }
+  } catch (error) {
+    console.error("获取设备列表出错:", error);
+    ElMessage.error("获取设备列表失败，可能是网络问题");
+  }
+};
+
+// 组件挂载时拉取设备数据
+onMounted(() => {
+  fetchEquipmentList();
+});
 
 // 提交数据（新增/编辑）
 const ruleFormRef = ref<FormInstance>();

@@ -243,46 +243,78 @@ const handleToolbarAction = (action: string, nodeId: string) => {
     });
   }
 };
+
+// 依据当前边关系计算各节点的拓扑顺序，返回按顺序排列的节点 id 列表
+const computeOrder = (ns: Node[], es: Edge[]): string[] => {
+  // 初始化入度表
+  const inDegree: Record<string, number> = {};
+  ns.forEach(n => {
+    inDegree[n.id] = 0;
+  });
+
+  // 统计入度
+  es.forEach(e => {
+    if (e.target && inDegree[e.target] !== undefined) {
+      inDegree[e.target] += 1;
+    }
+  });
+
+  // 使用 Kahn 算法拓扑排序
+  const queue: string[] = [];
+  Object.keys(inDegree).forEach(id => {
+    if (inDegree[id] === 0) queue.push(id);
+  });
+
+  const ordered: string[] = [];
+  while (queue.length) {
+    const id = queue.shift() as string;
+    ordered.push(id);
+    es.forEach(e => {
+      if (e.source === id) {
+        inDegree[e.target as string] -= 1;
+        if (inDegree[e.target as string] === 0) queue.push(e.target as string);
+      }
+    });
+  }
+  console.log("计算出的节点顺序", ordered);
+  return ordered;
+};
+
 const save = async () => {
   try {
-    const processes = nodes.value
-      .map((node, index) => {
-        const processItem = processList.value.find(item => item.processName === node.data.label) as Process | undefined;
-        return {
-          processId: processItem?.id || "",
-          order: index + 1
-        };
-      })
-      .filter(item => item.processId !== "");
+    // 1. 计算节点拓扑顺序
+    const orderedNodeIds = computeOrder(nodes.value, edges.value);
 
-    if (processes.length === 0) {
+    const processesPayload = orderedNodeIds
+      .map((nid, idx) => {
+        const node = nodes.value.find(n => n.id === nid);
+        if (!node) return null;
+        const processItem = processList.value.find(item => item.processName === (node.data as any).label) as Process | undefined;
+        return processItem ? { processId: processItem.id, order: idx + 1 } : null;
+      })
+      .filter(Boolean) as { processId: string; order: number }[];
+
+    if (processesPayload.length === 0) {
       ElMessage.warning("没有可保存的工序");
       return;
     }
+
     const baseUrl = import.meta.env.VITE_BASE_URL;
     const requestData = {
       materialId: materialId,
-      processes: processes
+      processes: processesPayload
     };
 
+    console.log("向后端保存工序", requestData);
     const res = await axios.post(`${baseUrl}/api/carbon/saveMaterialProcess`, requestData);
     if (res.data?.code === 200) {
-      ElMessage({
-        type: "success",
-        message: "保存成功!"
-      });
+      ElMessage({ type: "success", message: "保存成功!" });
     } else {
-      ElMessage({
-        type: "error",
-        message: res.data?.msg || "保存失败!"
-      });
+      ElMessage({ type: "error", message: res.data?.msg || "保存失败!" });
     }
   } catch (error) {
     console.error("保存失败:", error);
-    ElMessage({
-      type: "error",
-      message: "保存失败，请稍后重试!"
-    });
+    ElMessage({ type: "error", message: "保存失败，请稍后重试!" });
   }
 };
 
