@@ -32,11 +32,10 @@
 </template>
 
 <script setup lang="ts" name="ProcessDrawer">
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, defineEmits } from "vue";
 import { ElMessage, FormInstance } from "element-plus";
 import { Process } from "@/api/interface";
 import axios from "axios";
-import { processList } from "@/assets/mock/mockData";
 
 // 基础 URL
 const baseUrl = import.meta.env.VITE_BASE_URL;
@@ -62,6 +61,9 @@ const drawerProps = ref<DrawerProps>({
   title: "",
   row: {}
 });
+
+// 向父组件派发刷新事件
+const emit = defineEmits(["refresh"]);
 
 // 接收父组件传过来的参数
 const acceptParams = (params: DrawerProps) => {
@@ -113,30 +115,40 @@ const handleSubmit = () => {
   ruleFormRef.value!.validate(async valid => {
     if (!valid) return;
     try {
-      //后端启用调用新增或编辑方法
-      // await drawerProps.value.api!(drawerProps.value.row);
-      //静态数组新增数据
       if (drawerProps.value.title === "新增") {
-        drawerProps.value.row.id = Date.now().toString();
-        drawerProps.value.row.createTime = formatDate(new Date());
-        processList.value.push({ ...drawerProps.value.row });
-      }
-      //静态数组编辑数据
-      else if (drawerProps.value.title === "编辑") {
-        const index = processList.value.findIndex(item => item.id === drawerProps.value.row.id);
-        if (index !== -1) {
-          processList.value[index] = { ...drawerProps.value.row }; // 更新对应数据
-        } else {
-          console.error("未找到要编辑的数据");
+        // 构造请求体
+        const payload: any = {
+          processId: drawerProps.value.row.processId,
+          processName: drawerProps.value.row.processName,
+          description: drawerProps.value.row.description,
+          createTime: formatDate(new Date())
+        };
+        if (drawerProps.value.row.equipmentId) {
+          payload.equipmentId = Number(drawerProps.value.row.equipmentId);
         }
+
+        try {
+          const resp = await axios.post(`${baseUrl}/api/carbon/createProcess`, payload);
+          if (resp.data && resp.data.code === 200) {
+            ElMessage.success("新增工序成功");
+            emit("refresh");
+            drawerVisible.value = false;
+          }
+        } catch (err: any) {
+          const respData = err?.response?.data;
+          if (respData && respData.msg) {
+            ElMessage.error(respData.msg);
+          } else {
+            ElMessage.error("新增工序失败，请稍后重试");
+          }
+        }
+      } else if (drawerProps.value.title === "编辑") {
+        // TODO: 编辑功能后续实现
+        ElMessage.warning("编辑功能暂未实现");
       }
-      // 使用时间戳作为 ID);
-      ElMessage.success({ message: `${drawerProps.value.title}工序成功！` });
-      //后端启用时刷新列表
-      // drawerProps.value.getTableList!();
-      drawerVisible.value = false;
     } catch (error) {
       console.log(error);
+      ElMessage.error("操作失败，请稍后重试");
     }
   });
 };

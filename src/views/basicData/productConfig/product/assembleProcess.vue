@@ -95,13 +95,13 @@ import { VueFlow, type Node, type Edge, Position, MarkerType } from "@vue-flow/c
 import { Background } from "@vue-flow/background";
 // import { MiniMap } from "@vue-flow/minimap";
 // import { Controls } from "@vue-flow/controls";
-import { processList } from "@/assets/mock/mockData";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import toolBarNode from "@/views/proTable/components/toolBarNode.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { CirclePlus, Document, Search } from "@element-plus/icons-vue";
 import axios from "axios";
+import { ref as vueRef } from "vue";
 
 interface Process {
   id?: string;
@@ -120,9 +120,12 @@ const edges = ref<Edge[]>([]);
 const search = ref("");
 const showInitialNodeButton = computed(() => nodes.value.length === 0);
 
+// 全部工序列表（后端获取）
+const processList = vueRef<Process[]>([]);
+
 const filterTableData = computed(() =>
   processList.value.filter(
-    data => !search.value || (data.processName && data.processName.toLowerCase().includes(search.value.toLowerCase()))
+    d => !search.value || (d.processName && d.processName.toLowerCase().includes(search.value.toLowerCase()))
   )
 );
 
@@ -143,8 +146,8 @@ interface ProcessDetail {
   createTime: string;
 }
 
-// 获取工序列表
-const getProcessList = async () => {
+// 获取产品已绑定工序列表（初始化画布）
+const getProductProcessList = async () => {
   try {
     const baseUrl = import.meta.env.VITE_BASE_URL;
     const res = await axios.get(`${baseUrl}/api/carbon/getProductProcesses?productId=${productId}`);
@@ -161,21 +164,34 @@ const getProcessList = async () => {
   }
 };
 
-// 获取工序名称列表
-const processNames = computed(() => {
-  return processes.value.map(process => process.processName);
-});
-
+// 获取全部工序（弹窗用）
+const fetchAllProcesses = async () => {
+  try {
+    const baseUrl = import.meta.env.VITE_BASE_URL;
+    const res = await axios.get(`${baseUrl}/api/carbon/getAllProcesses`);
+    if (res.data?.code === 200) {
+      processList.value = res.data.data;
+    } else {
+      ElMessage.warning(res.data?.msg || "获取全部工序失败");
+    }
+  } catch (error) {
+    console.error("获取全部工序失败", error);
+  }
+};
 // 自动初始化节点和连线
 const initializeNodesAndEdges = () => {
-  const newNodes: Node[] = processNames.value.map((name, index) => ({
+  const newNodes: Node[] = processes.value.map((proc, index) => ({
     id: (index + 1).toString(),
     type: "default",
-    data: { label: name, toolbarPosition: Position.Right },
+    data: {
+      label: proc.processName,
+      processId: proc.id,
+      toolbarPosition: Position.Right
+    },
     position: { x: 250, y: index * 100 }
   }));
 
-  const newEdges: Edge[] = processNames.value.slice(0, -1).map((_, index) => ({
+  const newEdges: Edge[] = processes.value.slice(0, -1).map((_, index) => ({
     id: `e${index + 1}-${index + 2}`,
     source: (index + 1).toString(),
     target: (index + 2).toString(),
@@ -273,8 +289,7 @@ const save = async () => {
       .map((nid, idx) => {
         const node = nodes.value.find(n => n.id === nid);
         if (!node) return null;
-        const processItem = processList.value.find(item => item.processName === (node.data as any).label) as Process | undefined;
-        return processItem ? { processId: processItem.id, order: idx + 1 } : null;
+        return (node.data as any)?.processId ? { processId: (node.data as any).processId, order: idx + 1 } : null;
       })
       .filter(Boolean) as { processId: string; order: number }[];
 
@@ -350,6 +365,17 @@ const deleteNode = (nodeId: string) => {
 
 //新建？还是below
 const handleAddNode = (newNodeLabel: string) => {
+  // 根据名称找到所选工序对象
+  const selectedProcess = processList.value.find(item => item.processName === newNodeLabel);
+  if (!selectedProcess) return;
+
+  // 判断是否已存在该工序节点
+  const exists = nodes.value.some(node => (node.data as any)?.processId === selectedProcess.id);
+  if (exists) {
+    ElMessage.warning("该工序已经被选择，无法插入该工序作为节点");
+    return;
+  }
+
   if (showInitialNodeButton.value) {
     addInitialNode(newNodeLabel);
   } else {
@@ -364,7 +390,11 @@ const addInitialNode = (nowNodeLabel: string) => {
   const initialNode: Node = {
     id: "1",
     type: "default",
-    data: { label: nowNodeLabel, toolbarPosition: Position.Right },
+    data: {
+      label: nowNodeLabel,
+      processId: (processList.value.find(item => item.processName === nowNodeLabel) as any)?.id || "",
+      toolbarPosition: Position.Right
+    },
     position: { x: 250, y: 50 } // 初始节点固定位置
   };
   // 添加初始节点到节点列表
@@ -397,7 +427,11 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
   const newNode: Node = {
     id: newNodeId,
     type: "default",
-    data: { label: newNodeLabel, toolbarPosition: Position.Right },
+    data: {
+      label: newNodeLabel,
+      processId: (processList.value.find(item => item.processName === newNodeLabel) as any)?.id || "",
+      toolbarPosition: Position.Right
+    },
     position: newNodePosition
   };
 
@@ -464,7 +498,8 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
 };
 
 onMounted(() => {
-  getProcessList();
+  getProductProcessList();
+  fetchAllProcesses();
 });
 </script>
 

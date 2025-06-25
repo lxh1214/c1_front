@@ -18,7 +18,7 @@
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
-    <ProcessDrawer ref="drawerRef" />
+    <ProcessDrawer ref="drawerRef" @refresh="fetchProcessList" />
     <ImportExcel ref="dialogRef" />
   </div>
 </template>
