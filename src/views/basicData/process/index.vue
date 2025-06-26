@@ -102,29 +102,29 @@ onMounted(() => {
   fetchProcessList();
 });
 
-//删除静态数组
-const deleteAccount = async (params: Process.ResProcess) => {
+// 删除单条工序
+const deleteAccount = async (row: Process.ResProcess) => {
   ElMessageBox.confirm("是否删除该项?", "温馨提示", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
-    type: "warning", // 使用字符串形式的类型
+    type: "warning",
     draggable: true
   })
-    .then(() => {
-      // 行索引
-      const index = processList.value.findIndex(item => item.id === params.id);
-      if (index !== -1) {
-        // 删除指定的行
-        processList.value.splice(index, 1);
-        ElMessage({
-          type: "success",
-          message: "删除工序成功!"
-        });
+    .then(async () => {
+      try {
+        const resp = await axios.post(`${baseUrl}/api/carbon/deleteProcess`, { id: row.id });
+        if (resp.data && resp.data.code === 200) {
+          ElMessage.success("删除工序成功!");
+          fetchProcessList(); // 重新获取列表
+        } else {
+          ElMessage.error(resp.data.msg || "删除工序失败");
+        }
+      } catch (error: any) {
+        const msg = error?.response?.data?.msg || "删除工序失败，请稍后重试";
+        ElMessage.error(msg);
       }
     })
-    .catch(() => {
-      // 如果用户取消了操作，则不做任何处理
-    });
+    .catch(() => {});
 };
 
 const batchDelete = async (ids: string[]) => {
@@ -134,19 +134,23 @@ const batchDelete = async (ids: string[]) => {
     type: "warning",
     draggable: true
   })
-    .then(() => {
-      // 批量删除操作
-      ids.forEach(id => {
-        const index = processList.value.findIndex(item => item.id === id);
-        if (index !== -1) {
-          processList.value.splice(index, 1);
+    .then(async () => {
+      try {
+        // 调用后端批量删除接口
+        const resp = await axios.post(`${baseUrl}/api/carbon/batchDeleteProcesses`, { ids });
+        if (resp.data && resp.data.code === 200) {
+          ElMessage.success("批量删除工序成功!");
+          // 刷新表格数据
+          fetchProcessList();
+          // 清空选择
+          proTable.value?.clearSelection();
+        } else {
+          ElMessage.error(resp.data.msg || "批量删除工序失败");
         }
-      });
-      ElMessage({
-        type: "success",
-        message: "批量删除工序成功!"
-      });
-      proTable.value?.clearSelection();
+      } catch (error: any) {
+        const msg = error?.response?.data?.msg || "批量删除工序失败，请稍后重试";
+        ElMessage.error(msg);
+      }
     })
     .catch(() => {});
 };

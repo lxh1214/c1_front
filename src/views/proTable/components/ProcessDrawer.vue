@@ -143,8 +143,39 @@ const handleSubmit = () => {
           }
         }
       } else if (drawerProps.value.title === "编辑") {
-        // TODO: 编辑功能后续实现
-        ElMessage.warning("编辑功能暂未实现");
+        // 构造请求体
+        const payload: any = {
+          id: drawerProps.value.row.id, // 主键 ID 必填
+          processId: drawerProps.value.row.processId,
+          processName: drawerProps.value.row.processName,
+          description: drawerProps.value.row.description
+        };
+
+        // 处理设备 ID（可选）
+        if (drawerProps.value.row.equipmentId) {
+          payload.equipmentId = Number(drawerProps.value.row.equipmentId);
+        }
+
+        // 保留创建时间，如果后端需要
+        if (drawerProps.value.row.createTime) {
+          payload.createTime = drawerProps.value.row.createTime;
+        }
+
+        try {
+          const resp = await axios.post(`${baseUrl}/api/carbon/updateProcess`, payload);
+          if (resp.data && resp.data.code === 200) {
+            ElMessage.success("修改工序成功");
+            emit("refresh"); // 通知父组件刷新
+            drawerVisible.value = false;
+          }
+        } catch (err: any) {
+          const respData = err?.response?.data;
+          if (respData && respData.msg) {
+            ElMessage.error(respData.msg);
+          } else {
+            ElMessage.error("修改工序失败，请稍后重试");
+          }
+        }
       }
     } catch (error) {
       console.log(error);
