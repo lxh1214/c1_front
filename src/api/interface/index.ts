@@ -272,6 +272,7 @@ export namespace Allocation {
 
   // 修改设备层的数据结构
   export interface EquipmentData {
+    equipmentId: number | string; // 设备ID
     equipmentName: string | null; // 设备名称
     estimatedEnergy: string | null; // 设备预计能耗
     totalEstimatedEnergy: string | null; // 所有设备预计能耗
