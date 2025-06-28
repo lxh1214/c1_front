@@ -127,10 +127,6 @@ onMounted(async () => {
   currentProjectId.value = route.params.projectId as string;
   await initFormData();
   initializeNodesAndEdges();
-  console.log("生成树：", tree.value);
-  console.log("生成节点：", nodes.value);
-  console.log("生成边：", edges.value);
-  console.log("生成材料：", materialList.value);
   initializeLeft();
 });
 

@@ -1,72 +1,25 @@
 /** * 该代码用于描述产品的结构信息 */
 <template>
-  <div style="position: relative; height: calc(73vh)">
+  <div style="position: relative; height: calc(70vh)">
     <div class="header">
       <button class="back-button" @click="back">返回</button>
-      <span class="title">产品结构建模 / {{ rootname }}</span>
-      <div class="header-buttons">
-        <el-button type="primary" link :icon="CirclePlus" @click="openInputWindow">添加节点</el-button>
-        <el-button type="primary" link :icon="Document" @click="saveModel">保存</el-button>
-      </div>
+      <span class="title">材料结构展示 / {{ rootname }}</span>
     </div>
     <!-- 主内容区域，分为左侧的侧边栏和右侧的主工作区 -->
     <div class="content" style="display: flex; height: 100%; overflow: hidden">
       <!-- 左侧侧边栏 -->
       <aside class="sidebar">
-        <!-- 添加侧边栏顶部的切换按钮 -->
-        <div class="sidebar-tabs">
-          <button :class="['sidebar-tab', { active: sidebarView === 'add' }]" @click="sidebarView = 'add'">快速添加材料</button>
-          <button :class="['sidebar-tab', { active: sidebarView === 'current' }]" @click="sidebarView = 'current'">
-            展示当前材料
-          </button>
-        </div>
-
-        <!-- 快速添加材料视图 -->
-        <div v-if="sidebarView === 'add'" class="sidebar-content">
-          <div
-            v-for="(material, index) in sidebarMaterials"
-            :key="index"
-            class="memo-item"
-            @click="handleMaterialClick(material)"
-          >
-            <!-- 物料名称在顶部 -->
-            <div class="memo-name">{{ material.materialName }}</div>
-            <!-- 下方分为左右两部分 -->
-            <div class="memo-content">
-              <div class="memo-status">类型：{{ material.sourceType === 1 ? "自制" : "外购" }}</div>
-              <button class="memo-button" @click.stop="addMaterial(material)">添加</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 当前材料视图 -->
-        <div v-else class="sidebar-content">
-          <div
-            v-for="(material, index) in currentMaterials"
-            :key="index"
-            :class="['memo-item', { 'memo-item-selected': selectedMaterialId === material.id }]"
-            @click="highlightMaterialNodes(material)"
-          >
-            <div class="memo-name">{{ material.materialName }}</div>
-            <div class="memo-content">
-              <div class="memo-status">类型：{{ material.sourceType === 1 ? "自制" : "外购" }}</div>
-            </div>
+        <div v-for="item in listedproductNames" :key="item.productId" class="memo-item">
+          <div class="memo-content">
+            <div class="memo-status">{{ item.productName }}</div>
+            <button class="memo-button">切换展示</button>
           </div>
         </div>
       </aside>
 
       <!-- 右侧主工作区 -->
       <div class="flow-container">
-        <Structure_Input ref="InputWindowRef" @node_add="handleNodeAdd"></Structure_Input>
         <Structure_Information ref="InformationWindowRef"></Structure_Information>
-        <!-- 删除窗口 -->
-        <div v-if="isModalDelOpen" class="modal">
-          <div class="modal-content">
-            <h4>确定要删除吗</h4>
-            <button @click="deleteNode">确定</button>
-            <button @click="closeDelModal">取消</button>
-          </div>
-        </div>
 
         <VueFlow
           v-model:nodes="nodes"
@@ -77,9 +30,8 @@
           :min-zoom="0.2"
           :max-zoom="4"
           @node-click="onNodeClick"
-          @connect-start="onConnect1"
-          @connect="onConnect2"
           @pane-click="clearSelection"
+          @before-connect="onBeforeConnect"
         >
           <Background color="white" />
           <!-- 节点模板 -->
@@ -92,19 +44,6 @@
           <template #node-productNode_outBuy1="props">
             <productNode_outBuy1 :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
           </template>
-          <template #edge-button="buttonEdgeProps">
-            <EdgeWithButton
-              :id="buttonEdgeProps.id"
-              :source-x="buttonEdgeProps.sourceX"
-              :source-y="buttonEdgeProps.sourceY"
-              :target-x="buttonEdgeProps.targetX"
-              :target-y="buttonEdgeProps.targetY"
-              :source-position="buttonEdgeProps.sourcePosition"
-              :target-position="buttonEdgeProps.targetPosition"
-              :marker-end="buttonEdgeProps.markerEnd"
-              :style="buttonEdgeProps.style"
-            />
-          </template>
         </VueFlow>
       </div>
     </div>
@@ -115,127 +54,102 @@
 import { onMounted, ref } from "vue";
 import { VueFlow, type Node, type Edge, MarkerType } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
-import { Material, ProductTree } from "@/api/interface";
+import { ProductTree } from "@/api/interface";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
 import productNode_homeMade from "@/views/proTable/components/productNode_homeMade.vue";
 import productNode_outBuy from "@/views/proTable/components/productNode_outBuy.vue";
 import productNode_outBuy1 from "@/views/proTable/components/productNode_outbuy1.vue";
-import Structure_Input from "./components/structure_Input.vue";
 import Structure_Information from "./components/structure_Information.vue";
-import { ElMessage, ElMessageBox } from "element-plus";
-import { CirclePlus, Document } from "@element-plus/icons-vue";
-import { getMaterialListData, getProductTreeData, setProductTreeData } from "@/utils/localStorageHandler";
-import EdgeWithButton from "./components/EdgeWithButton.vue";
+import { ElMessage } from "element-plus";
+import { calculateNodeCoordinates, assignNodeIndices } from "@/utils/nodePositionHandler";
+import axios from "axios";
 const route = useRoute();
-/**当前分析的产品id */
+/**当前分析的材料id */
 const materialId = route.params.id as string;
-/**实际使用的产品列表 */
-const fetchedMaterialList = ref<Partial<Material.ResMaterial>[]>([]);
-// 对应分析的产品
-const rootMaterial = computed(() => fetchedMaterialList.value.find(item => item.id === materialId));
-/**实际使用的产品分析树列表 */
-const fetchedproductTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([]);
-/**产品结构树 */
-const tree = computed(() => fetchedproductTree.value.find(item => item.id === rootMaterial.value?.treeId));
+/** 存储有对应材料的产品号码 */
+const listedproductNames = ref<Array<{ productId: number; productName: string }>>([]);
+// 对应分析的材料信息
+const rootMaterial = ref();
+/**当前展示的结构树 */
+const tree = ref<Partial<ProductTree.ResProduct_Tree>>();
 // type TreeType = typeof tree;
 /**产品名称 */
 const rootname = computed(() => rootMaterial.value?.materialName);
+const baseUrl = import.meta.env.VITE_BASE_URL;
+/**当前分析的产品id */
+const productId = ref("-1");
 const nodes = ref<Node[]>([]);
 const edges = ref<Edge[]>([]);
-// 动态添加新节点的函数
-const isModalAddOpen = ref(false); // 添加框
-const isModalDelOpen = ref(false); // 删除框显示
-const selectedNodeType = ref(""); // 存储选择的节点类型
 
-const InputWindowRef = ref<InstanceType<typeof Structure_Input> | null>(null);
 const InformationWindowRef = ref<InstanceType<typeof Structure_Information> | null>(null);
 const tabStore = useTabsStore();
 /**节点和其坐标 */
-const nodeCoordinates = ref<NodeLocation[]>([]);
+const nodeCoordinates = ref<ProductTree.NodeLocation[]>([]);
 /**节点序号与materialId的映射关系 */
-const indexToNodeMap = ref<Map<string, string>>(new Map());
+const indexToNodeMap = ref<Map<number, number>>(new Map());
 /**以节点序号的边描述 */
-const indexedEdges = ref<{ source: string; target: string }[]>([]);
-const selectedMaterialId = ref<string | null>(null);
-interface NodeLocation {
-  index: string;
-  x: number;
-  y: number;
-}
+const indexedEdges = ref<{ source: number; target: number }[]>([]);
+const selectedMaterialId = ref<number | null>(null);
 
-interface EdgePair {
-  source: string;
-  target: string;
-}
-
-/**
- * 返回材料在MateriaList中的下标
- * @param id 材料id
- */
-function findMaterialIndexById(id: string | undefined) {
-  return fetchedMaterialList.value.findIndex(material => material.id === id);
-}
-
-/**展示在左边的信息 */
-const sidebarMaterials = computed(() => {
-  // 过滤出不在当前树中的材料，可以根据需要修改这个逻辑
-  return fetchedMaterialList.value.filter(material => {
-    // 如果 tree.value?.node 包含此 material.id，则不显示在侧边栏
-    return !material.id || !tree.value?.node?.includes(material.id);
-  });
+onMounted(async () => {
+  await initFormData();
+  initializeNodesAndEdges();
 });
 
-// 处理材料点击
-const handleMaterialClick = material => {
-  console.log("Material clicked:", material);
-  // 可以添加点击处理逻辑
+/**获取产品结构树信息 */
+const initFormData = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    // 获取对应有多少产品的信息
+    let response = await axios.get(baseUrl + "/api/carbon/getProductInfosByMaterialId?materialId=" + materialId);
+    if (response.data && response.data.code === 200) {
+      listedproductNames.value = response.data.data;
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取产品信息失败";
+      console.error("获取产品信息错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+    // 获取材料详细信息
+    response = await axios.post(baseUrl + "/api/carbon/getMaterialById?materialId=" + materialId, {
+      userId: userId
+    });
+    if (response.data && response.data.code === 200) {
+      rootMaterial.value = response.data.data;
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取产品id信息失败";
+      console.error("获取产品id信息错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+    if (!listedproductNames.value || listedproductNames.value.length === 0) {
+      ElMessage.error("没有找到对应的材料信息，请检查材料id是否正确");
+      return;
+    }
+    const firstKeyNum = listedproductNames.value[0].productId;
+    response = await axios.post(baseUrl + "/api/carbon/getMaterialTree?productId=" + firstKeyNum + "&materialId=" + materialId, {
+      userId: userId
+    });
+    if (response.data && response.data.code === 200) {
+      tree.value = response.data.data;
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取产品结构树失败";
+      console.error("获取产品结构树错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("数据获取出错:", error);
+    ElMessage.error("数据获取出错，可能是因为参数错误或网络问题");
+  }
 };
 
-// 快速添加材料
-const addMaterial = material => {
-  console.log("Adding material:", material);
-  addNode(material.id);
-};
-// 添加到现有的 script 部分中
-// 侧边栏视图控制
-const sidebarView = ref("add"); // 'add' 或 'current'
-
-// 获取当前已添加的材料
-const currentMaterials = computed(() => {
-  if (!tree.value?.node) return [];
-
-  // 过滤出当前树中包含的材料
-  return fetchedMaterialList.value.filter(material => {
-    // 排除产品节点 (-1)
-    return material.id && tree.value?.node?.includes(material.id) && material.id !== "-1";
-  });
-});
-
-/**
- * 高亮显示与所选材料相关的节点
- * @param material 被点击的材料
- */
-const highlightMaterialNodes = material => {
-  // 更新选中的材料ID
-  selectedMaterialId.value = material.id;
-  // 首先重置所有节点的高亮状态
-  nodes.value.forEach(node => {
-    if (node.data) {
-      node.style = { ...node.style, background: "#fff" };
-    }
-  });
-
-  // 找到所有匹配该材料ID的节点并高亮显示
-  nodes.value.forEach(node => {
-    if (node.data && node.data.materialID === material.id) {
-      node.style = { ...node.style, background: "#e0f2f1" };
-    }
-  });
-
-  // 更新节点数组以触发重新渲染
-  nodes.value = [...nodes.value];
+const onBeforeConnect = () => {
+  // 阻止所有连线
+  return false;
 };
 
 /**
@@ -251,13 +165,6 @@ const clearSelection = () => {
   nodes.value = [...nodes.value];
 };
 
-onMounted(() => {
-  // 获取产品
-  fetchedMaterialList.value = getMaterialListData();
-  fetchedproductTree.value = getProductTreeData();
-  initializeNodesAndEdges();
-});
-
 /**返回主界面 */
 const back = () => {
   // 判断该标签页是否固定
@@ -266,486 +173,11 @@ const back = () => {
 };
 
 /**
- * 查询是否有环路
- * @param id1 起点
- * @param id2 终点
- */
-function hasCycle(id1: string, id2: string): boolean {
-  const graph = new Map<string, string[]>();
-
-  // 构建图的邻接表表示
-  edges.value.forEach(edge => {
-    if (!graph.has(edge.source)) {
-      graph.set(edge.source, []);
-    }
-    graph.get(edge.source)!.push(edge.target);
-  });
-
-  // 添加新的边
-  if (!graph.has(id1)) {
-    graph.set(id1, []);
-  }
-  graph.get(id1)!.push(id2);
-
-  const visited = new Set<string>();
-  const stack = new Set<string>();
-
-  function dfs(node: string): boolean {
-    if (stack.has(node)) return true; // 如果节点在当前路径中，说明存在回路
-    if (visited.has(node)) return false; // 如果节点已经访问过，且不在当前路径中，说明没有回路
-
-    visited.add(node);
-    stack.add(node);
-
-    const neighbors = graph.get(node) || [];
-    for (const neighbor of neighbors) {
-      if (dfs(neighbor)) return true;
-    }
-
-    stack.delete(node); // 回溯时移除节点
-    return false;
-  }
-
-  return dfs(id1);
-}
-
-/**
- * 边连接前触发函数
- * @param edge 添加的边
- */
-function onConnect1(edge: any) {
-  console.log("connected start:", edge);
-}
-/**
- * 边连接后触发函数
- * @param edge 添加的边
- */
-function onConnect2(edge: any) {
-  if (hasCycle(edge.source, edge.target)) {
-    ElMessage({
-      type: "warning",
-      message: "不能添加环路!"
-    });
-    return;
-  }
-  const newEdge: Edge = {
-    id: `e${edge.source}-${edge.target}`,
-    source: edge.source,
-    target: edge.target,
-    type: "button",
-    markerEnd: {
-      type: MarkerType.ArrowClosed,
-      color: "#999999"
-    }
-  };
-  edges.value.push(newEdge);
-  console.log(edge.source, edge.target);
-}
-
-/**
  * 节点点击事件
  * @param node 点击节点内容
  */
 function onNodeClick(node: any) {
   console.log(node);
-}
-
-/**
- * 通过层序遍历所有节点，返回materialID数组
- * @param tree 树
- */
-function traverseNodes() {
-  const result = []; // 存储遍历结果
-  console.log(nodes.value);
-  if (nodes.value) {
-    for (const node of nodes.value) {
-      result.push(node.data.materialID);
-    }
-  }
-  return result; // 返回层次遍历结果
-}
-
-/**
- * 通过材料id查询其对应node的
- * @param id 材料id
- */
-// const findNodeById = (id: string) => {
-//   return nodes.value.find(node => node.data.materialID === id);
-// };
-
-/**向productTree.node中添加一个节点（材料id） */
-function addTree_Node(materialIndex: string) {
-  if (tree.value && tree.value.node) {
-    tree.value.node.push(materialIndex);
-  }
-}
-/**向productTree.edge中添加一条边 */
-function addTree_Edge(source: string, target: string) {
-  if (tree.value && tree.value.edge) {
-    tree.value.edge.push({ source: source, target: target });
-  }
-}
-/**从edges获取当前所有边的起点和终点（材料id） */
-const getMaterialST = () => {
-  let result = [] as any;
-  edges.value.forEach(edge => {
-    let source_old = edge.source;
-    let source_new = nodes.value.find(node => node.id === source_old)?.data.materialID;
-    let target_old = edge.target;
-    let target_new = nodes.value.find(node => node.id === target_old)?.data.materialID;
-    result.push({ source: source_new, target: target_new });
-  });
-  return result;
-};
-/**从nodes获取所有点的材料id */
-const getMaterialNode = () => {
-  let result = [] as any;
-  nodes.value.forEach(node => {
-    let index = node.data.materialID;
-    result.push(index);
-  });
-  return result;
-};
-/**
- * 将新加入的边录入productTree中
- * @param newEdges 来自getMaterialST的结果
- */
-const Edge_addCheck = (newEdges: { source: string; target: string }[]) => {
-  // 检查tree中没有的内容
-  newEdges.forEach(edge => {
-    if (!tree.value?.edge?.some(e => e.source === edge.source && e.target === edge.target)) {
-      addTree_Edge(edge.source, edge.target);
-    }
-  });
-};
-/**
- * 从productTree中去掉原先的点
- * @param newEdges 来自getMaterialST的结果
- */
-const Edge_deleteCheck = (newEdges: { source: string; target: string }[]) => {
-  // 遍历tree.value?.edge?并检测中是否有newEdges中没有的内容，如果有的话则去掉
-  const edgesToRemove = tree.value?.edge?.filter(edge => {
-    return !newEdges.some(newEdge => newEdge.source === edge.source && newEdge.target === edge.target);
-  });
-
-  edgesToRemove?.forEach(edge => {
-    const index = tree.value?.edge?.indexOf(edge);
-    if (index !== undefined && index !== -1) {
-      tree.value?.edge?.splice(index, 1);
-    }
-  });
-};
-/**
- * 将新加入的节点录入productTree中
- * @param newNodes 来自getMaterialNode的结果
- */
-const Node_addCheck = (newNodes: string[]) => {
-  // 检查tree中没有的内容
-  newNodes.forEach(node => {
-    if (!tree.value?.node?.some(e => e === node)) {
-      addTree_Node(node);
-    }
-  });
-};
-/**
- * 从productTree中去掉原先的点
- */
-const Node_deleteCheck = (newNodes: string[]) => {
-  // 遍历tree.value?.node?并检测中是否有newNodes中没有的内容，如果有的话则去掉
-  const nodesToRemove = tree.value?.node?.filter(node => {
-    return !newNodes.some(newNode => newNode === node);
-  });
-
-  nodesToRemove?.forEach(node => {
-    const index = tree.value?.node?.indexOf(node);
-    if (index !== undefined && index !== -1) {
-      tree.value?.node?.splice(index, 1);
-    }
-  });
-};
-
-/**
- * 计算节点坐标，避免节点重叠
- * @param edges 边 用于计算节点坐标
- * @param rootId 根节点id（-1）
- * @param spacingX x轴各个节点间距
- * @param spacingY y轴各个节点间距
- * @returns 节点坐标{index:string ,x:number, y:number}
- */
-const calculateNodeCoordinates = (edges: EdgePair[], rootId: string, spacingX: number, spacingY: number) => {
-  const nodeCoordinates: NodeLocation[] = [];
-  const childrenMap = new Map<string, string[]>();
-  // 用于跟踪所有出现的节点ID
-  const allNodeIds = new Set<string>();
-  // 记录每个节点的引用关系：[sourceId, targetId] 数组
-  const nodeReferences = new Map<string, string[][]>();
-  // 用于跟踪已占用的位置
-  const occupiedPositions = new Map<string, boolean>();
-
-  // 构建子节点映射和引用关系
-  edges.forEach(edge => {
-    // 构建子节点映射
-    if (!childrenMap.has(edge.source)) {
-      childrenMap.set(edge.source, []);
-    }
-    childrenMap.get(edge.source)!.push(edge.target);
-
-    // 记录所有节点ID
-    allNodeIds.add(edge.source);
-    allNodeIds.add(edge.target);
-
-    // 记录引用关系
-    if (!nodeReferences.has(edge.target)) {
-      nodeReferences.set(edge.target, []);
-    }
-    nodeReferences.get(edge.target)!.push([edge.source, edge.target]);
-  });
-
-  // 计算每个节点有多少个引用
-  const referenceCount = new Map<string, number>();
-  for (const [nodeId, references] of nodeReferences.entries()) {
-    referenceCount.set(nodeId, references.length);
-  }
-
-  const processedReferences = new Map<string, number>();
-  // 用于跟踪已添加到结果中的基本节点ID (不包括重复实例)
-  const addedBaseNodes = new Set<string>();
-
-  // 计算子树大小 (包括当前节点在内的总节点数)
-  const getSubtreeSize = (nodeId: string, visited = new Set<string>()): number => {
-    if (visited.has(nodeId)) return 0;
-    visited.add(nodeId);
-
-    const children = childrenMap.get(nodeId) || [];
-    let size = 1; // 当前节点
-
-    for (const child of children) {
-      size += getSubtreeSize(child, new Set([...visited]));
-    }
-
-    return size;
-  };
-
-  // 检查位置是否已被占用
-  const isPositionOccupied = (x: number, y: number): boolean => {
-    return occupiedPositions.has(`${Math.round(x)},${Math.round(y)}`);
-  };
-
-  // 标记位置为已占用
-  const markPositionAsOccupied = (x: number, y: number): void => {
-    occupiedPositions.set(`${Math.round(x)},${Math.round(y)}`, true);
-  };
-
-  // 寻找可用位置 - 如果当前位置被占用，找附近可用位置
-  const findAvailablePosition = (baseX: number, baseY: number): { x: number; y: number } => {
-    // 如果基础位置可用，直接使用
-    if (!isPositionOccupied(baseX, baseY)) {
-      return { x: baseX, y: baseY };
-    }
-
-    // 否则，螺旋式地搜索可用位置
-    let distance = 1;
-    const maxAttempts = 20; // 防止无限循环
-
-    while (distance <= maxAttempts) {
-      // 检查水平方向
-      for (let dx = -distance; dx <= distance; dx += 2) {
-        const newX = baseX + (dx * spacingX) / 4;
-        if (!isPositionOccupied(newX, baseY)) {
-          return { x: newX, y: baseY };
-        }
-      }
-
-      // 检查垂直方向
-      for (let dy = -distance; dy <= distance; dy += 2) {
-        const newY = baseY + (dy * spacingY) / 4;
-        if (!isPositionOccupied(baseX, newY)) {
-          return { x: baseX, y: newY };
-        }
-      }
-
-      // 增加搜索范围
-      distance++;
-    }
-
-    // 如果附近没找到可用位置，尝试一个完全不同的位置
-    return { x: baseX + spacingX, y: baseY + distance * spacingY };
-  };
-
-  // 递归定位节点
-  const positionNode = (nodeId: string, x: number, y: number, parentId?: string) => {
-    let instanceOffset = 0;
-
-    // 如果是多个引用的目标节点，需要跟踪当前处理的是第几个引用
-    if (referenceCount.get(nodeId) && referenceCount.get(nodeId)! > 1) {
-      if (!processedReferences.has(nodeId)) {
-        processedReferences.set(nodeId, 0);
-      } else if (parentId) {
-        // 针对特定的父-子关系，计算实例编号
-        const referenceIdx = nodeReferences.get(nodeId)!.findIndex(ref => ref[0] === parentId && ref[1] === nodeId);
-        if (referenceIdx !== -1) {
-          instanceOffset = referenceIdx;
-          processedReferences.set(nodeId, processedReferences.get(nodeId)! + 1);
-        }
-      }
-    }
-
-    // 为具有多个引用的节点添加Y轴偏移
-    const instanceY = y + instanceOffset * (spacingY / 2);
-
-    // 找到一个可用位置
-    const { x: finalX, y: finalY } = findAvailablePosition(x, instanceY);
-
-    // 标记位置为已占用
-    markPositionAsOccupied(finalX, finalY);
-
-    // 添加节点到结果
-    nodeCoordinates.push({
-      index: nodeId,
-      x: finalX,
-      y: finalY
-    });
-
-    // 标记基础节点已添加
-    addedBaseNodes.add(nodeId);
-
-    // 处理子节点
-    const children = childrenMap.get(nodeId) || [];
-    if (children.length === 0) return;
-
-    // 子节点的X位置
-    const childX = finalX + spacingX;
-
-    // 计算子树的总大小，以便合理分配空间
-    const totalSize = children.reduce((sum, childId) => sum + getSubtreeSize(childId, new Set()), 0);
-
-    // 计算起始Y位置，让子树整体居中
-    let childY = finalY - ((totalSize - 1) * spacingY) / 2;
-
-    // 为每个子节点分配位置
-    for (const childId of children) {
-      const subtreeSize = getSubtreeSize(childId, new Set());
-
-      // 调整子节点Y位置，考虑子树大小
-      const centerY = childY + ((subtreeSize - 1) * spacingY) / 2;
-
-      // 如果是第一次遇到这个子节点，或是作为不同父节点的重复引用时
-      if (!addedBaseNodes.has(childId) || (referenceCount.get(childId) && referenceCount.get(childId)! > 1)) {
-        positionNode(childId, childX, centerY, nodeId);
-      }
-
-      // 更新下一个子节点的Y位置，考虑当前子树大小
-      childY += subtreeSize * spacingY;
-    }
-  };
-
-  // 从根节点开始布局
-  positionNode(rootId, 0, 0);
-
-  // 处理孤立节点（没有连接到根节点的节点）
-  allNodeIds.forEach(nodeId => {
-    if (!addedBaseNodes.has(nodeId)) {
-      const lastY = nodeCoordinates.length > 0 ? Math.max(...nodeCoordinates.map(coord => coord.y)) + spacingY * 1.5 : spacingY;
-      positionNode(nodeId, 0, lastY);
-    }
-  });
-
-  return nodeCoordinates;
-};
-
-/**
- * 为边集合中的节点分配唯一索引
- * @param edges 边集合
- * @returns { indexedEdges: Edge[], indexToNodeMap: Map<string, string> }
- */
-function assignNodeIndices(edges: EdgePair[]) {
-  // 收集所有唯一节点ID
-  const allNodeIds = new Set<string>();
-
-  // 记录节点作为目标节点出现的次数
-  const targetOccurrences = new Map<string, number>();
-
-  // 将所有节点ID添加到集合中
-  edges.forEach(edge => {
-    allNodeIds.add(edge.source);
-    allNodeIds.add(edge.target);
-
-    // 统计目标节点出现次数
-    if (!targetOccurrences.has(edge.target)) {
-      targetOccurrences.set(edge.target, 1);
-    } else {
-      targetOccurrences.set(edge.target, targetOccurrences.get(edge.target)! + 1);
-    }
-  });
-
-  // 为每个唯一节点分配一个从1开始的索引
-  let nextIndex = 1;
-  // 保留nodeToIndexMap用于内部计算，但不在返回值中包含它
-  const nodeToIndexMap = new Map<string, string[]>();
-  const indexToNodeMap = new Map<string, string>();
-
-  // 首先为非重复目标节点分配索引
-  allNodeIds.forEach(nodeId => {
-    if (!targetOccurrences.has(nodeId) || targetOccurrences.get(nodeId) === 1) {
-      // 如果节点不是目标节点或只作为目标出现一次，分配一个索引
-      const index = nextIndex.toString();
-      nodeToIndexMap.set(nodeId, [index]);
-      indexToNodeMap.set(index, nodeId);
-      nextIndex++;
-    }
-  });
-
-  // 然后为重复目标节点分配多个索引
-  allNodeIds.forEach(nodeId => {
-    if (targetOccurrences.get(nodeId) && targetOccurrences.get(nodeId)! > 1) {
-      const occurrences = targetOccurrences.get(nodeId)!;
-      const indices: string[] = [];
-
-      for (let i = 0; i < occurrences; i++) {
-        const index = nextIndex.toString();
-        indices.push(index);
-        indexToNodeMap.set(index, nodeId);
-        nextIndex++;
-      }
-
-      nodeToIndexMap.set(nodeId, indices);
-    }
-  });
-
-  // 跟踪每个目标节点已使用的索引位置
-  const usedIndicesCount = new Map<string, number>();
-
-  // 创建带有索引的边集合
-  const indexedEdges = edges.map(edge => {
-    const sourceIndex = nodeToIndexMap.get(edge.source)![0];
-
-    let targetIndex: string;
-    if (targetOccurrences.get(edge.target)! > 1) {
-      // 如果目标节点有多个实例，分配下一个可用索引
-      if (!usedIndicesCount.has(edge.target)) {
-        usedIndicesCount.set(edge.target, 0);
-      } else {
-        usedIndicesCount.set(edge.target, usedIndicesCount.get(edge.target)! + 1);
-      }
-      const instanceIdx = usedIndicesCount.get(edge.target)!;
-      targetIndex = nodeToIndexMap.get(edge.target)![instanceIdx];
-    } else {
-      // 目标节点只有一个实例
-      targetIndex = nodeToIndexMap.get(edge.target)![0];
-    }
-
-    return {
-      source: sourceIndex,
-      target: targetIndex
-    };
-  });
-
-  return {
-    // 索引到节点ID的映射
-    indexToNodeMap,
-    // 带有索引的边集合
-    indexedEdges
-  };
 }
 
 /**
@@ -760,9 +192,8 @@ const initializeNodesAndEdges = () => {
     });
     return;
   }
-
   // 处理特殊情况：只有根节点，没有边
-  if (!tree.value.edge || tree.value.edge.length === 0) {
+  if (tree.value.edge.length === 0) {
     // 创建单独的根节点
     nodes.value = [
       {
@@ -770,9 +201,9 @@ const initializeNodesAndEdges = () => {
         position: { x: 0, y: 0 },
         data: {
           selected: false,
-          materialID: "-1",
+          materialID: -1,
           label: rootname.value,
-          rootid: rootMaterial.value?.id
+          rootid: productId.value
         },
         style: {
           background: "#fff"
@@ -783,27 +214,24 @@ const initializeNodesAndEdges = () => {
     edges.value = []; // 边为空数组
     return; // 提前返回，不执行后续逻辑
   }
-
   const result = assignNodeIndices(tree.value.edge);
-  // 索引到材料id的映射
   indexToNodeMap.value = result.indexToNodeMap;
   indexedEdges.value = result.indexedEdges;
-  nodeCoordinates.value = calculateNodeCoordinates(indexedEdges.value, "1", 300, 80);
+  nodeCoordinates.value = calculateNodeCoordinates(indexedEdges.value, 1, 300, 80);
   // 添加节点
   const newNodes: (Node & { selected?: boolean })[] =
     nodeCoordinates.value.map(unitnode => {
       const materialID = indexToNodeMap.value.get(unitnode.index);
-      const materialIndex = findMaterialIndexById(materialID);
       // 没找到，则产品节点
-      if (materialID === "-1") {
+      if (materialID === -1) {
         return {
-          id: unitnode.index,
+          id: String(unitnode.index),
           position: { x: unitnode.x, y: unitnode.y }, // 节点垂直排列
           data: {
             selected: false,
-            materialID: "-1",
+            materialID: -1,
             label: rootname.value,
-            rootid: rootMaterial.value?.id
+            rootid: productId.value
           },
           style: {
             background: "#fff"
@@ -811,16 +239,12 @@ const initializeNodesAndEdges = () => {
           type: "productNode_outBuy"
         };
       } else {
-        // 添加防御性检查，确保material存在
-        const material = materialIndex !== -1 ? fetchedMaterialList.value[materialIndex] : null;
-        let nodeType = "productNode_outBuy1"; // 默认类型
-
-        // 安全检查
-        if (material && material.sourceType === 1) {
-          nodeType = "productNode_homeMade";
-        }
+        const material = findMaterialInfoById(materialID)!;
+        let nodeType = "";
+        if (material.sourceType === 1) nodeType = "productNode_homeMade";
+        else nodeType = "productNode_outBuy1";
         return {
-          id: unitnode.index,
+          id: String(unitnode.index),
           position: { x: unitnode.x, y: unitnode.y }, // 节点垂直排列
           data: {
             selected: false,
@@ -840,8 +264,8 @@ const initializeNodesAndEdges = () => {
     indexedEdges.value.map((unitnode, index) => {
       return {
         id: (index + 1).toString(),
-        source: unitnode.source,
-        target: unitnode.target,
+        source: unitnode.source.toString(),
+        target: unitnode.target.toString(),
         type: "button",
         markerEnd: {
           type: MarkerType.ArrowClosed,
@@ -853,84 +277,16 @@ const initializeNodesAndEdges = () => {
   edges.value = newEdges;
 };
 
-const closeAddModal = () => {
-  isModalAddOpen.value = false;
-  selectedNodeType.value = ""; // 清空选择
-};
-const closeDelModal = () => {
-  isModalDelOpen.value = false;
-  selectedNodeType.value = ""; // 清空选择
-};
-
 /**
- * 添加节点
+ * 返回材料在tree.value.node中的信息
  * @param id 材料id
  */
-const addNode = (id: string) => {
-  // 找到 ID 最大的节点
-  const maxNode = nodes.value.reduce((max, node) => (parseInt(node.id) > parseInt(max.id) ? node : max), nodes.value[0]);
-  // 获取当前最大 ID 并生成新的 ID
-  const newNodeId = (parseInt(maxNode.id) + 1).toString();
-  // 计算新节点的位置（在当前最大节点的正下方）
-  const newNodePosition = {
-    x: maxNode.position.x + 100,
-    y: maxNode.position.y
-  };
-  //获取名称
-  const materialIndex = findMaterialIndexById(id);
-  const material = fetchedMaterialList.value[materialIndex];
-  // 创建新节点
-  let nodeType = "";
-  if (material.sourceType === 1) nodeType = "productNode_homeMade";
-  else nodeType = "productNode_outBuy1";
-  const newNode: Node = {
-    id: newNodeId,
-    label: selectedNodeType.value, // 使用选择的节点类型作为名称
-    position: newNodePosition,
-    style: { background: "#fff" },
-    data: { selected: false, materialID: id, label: material.materialName },
-    type: nodeType
-  };
-  nodes.value.push(newNode);
-  closeAddModal();
-};
+function findMaterialInfoById(id: number | undefined) {
+  if (id === undefined) return undefined;
+  if (!tree.value || !tree.value.node) return undefined;
+  return tree.value.node.find(material => material.id === id);
+}
 
-const deleteNode = () => {
-  // 找到要删除的节点
-  const selectedNode = nodes.value.find(node => node.selected);
-  if (!selectedNode) {
-    ElMessage({
-      type: "warning",
-      message: "请选择一个物料!"
-    });
-    return;
-  }
-  let id = selectedNode.id;
-  if (selectedNode.id == "1") {
-    ElMessage({
-      type: "warning",
-      message: "产品节点不能删除!"
-    });
-    return;
-  }
-  const nodeIndex = nodes.value.findIndex(node => node.id === id);
-  // 删除节点
-  nodes.value.splice(nodeIndex, 1);
-  // 删除与该节点相关的边
-  edges.value = edges.value.filter(edge => edge.source !== id && edge.target !== id);
-  // 关闭模态框
-  closeDelModal();
-};
-
-/**
- * 打开输入内容函数，将已加入的内容输入
- */
-const openInputWindow = () => {
-  let leaves = traverseNodes().filter(leaf => leaf !== "-1") as string[];
-  if (InputWindowRef.value) {
-    InputWindowRef.value.openDialog({ leaves });
-  }
-};
 const openInformWindow = (nodeid: string, source: number) => {
   if (InformationWindowRef.value) {
     InformationWindowRef.value.openDialog(nodeid, source);
@@ -941,41 +297,7 @@ const openInformWindow = (nodeid: string, source: number) => {
  * 按下toolBar按钮的处理函数
  */
 const handleToolbarAction = (action: string, materialId: string, source: number) => {
-  if (action === "详情") openInformWindow(materialId, source);
-  else {
-    ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-      draggable: true
-    }).then(() => {
-      deleteNode(); // 调用删除逻辑
-      ElMessage({
-        type: "success",
-        message: "删除成功!"
-      });
-    });
-  }
-};
-/**
- * 处理structure_Input传过来的值
- */
-const handleNodeAdd = (selectedItems1: any[], selectedItems2: any[]) => {
-  if (selectedItems1.length === 1) addNode(selectedItems1[0].id);
-  if (selectedItems2.length === 1) addNode(selectedItems2[0].id);
-  // 在这里处理传递过来的值
-};
-
-const saveModel = () => {
-  Edge_addCheck(getMaterialST());
-  Edge_deleteCheck(getMaterialST());
-  Node_addCheck(getMaterialNode());
-  Node_deleteCheck(getMaterialNode());
-  setProductTreeData(fetchedproductTree.value);
-  ElMessage({
-    type: "success",
-    message: "保存成功!"
-  });
+  openInformWindow(materialId, source);
 };
 </script>
 
@@ -1108,7 +430,6 @@ const saveModel = () => {
 .header {
   display: flex;
   align-items: center;
-  justify-content: space-between; /* 左右分布 */
   padding: 10px 20px;
   background-color: #ffffff;
   border-bottom: 1px solid #dddddd;
@@ -1248,5 +569,8 @@ button:hover {
 }
 .vue-flow__node-productNode_outBuy1.selected {
   border: 1px solid red;
+}
+.vue-flow__handle {
+  pointer-events: none !important;
 }
 </style>

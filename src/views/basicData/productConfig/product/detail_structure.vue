@@ -171,8 +171,6 @@ onMounted(async () => {
   await initFormData();
   await initMaterialData();
   initializeNodesAndEdges();
-  console.log("nodes.value节点集合：", nodes.value);
-  console.log("edges.value边集合：", edges.value);
 });
 
 /**获取产品结构树信息 */
@@ -211,7 +209,6 @@ const initMaterialData = async () => {
     });
     if (response.data && response.data.code === 200) {
       materialList.value = response.data.data;
-      console.log("全部材料信息:", materialList.value);
     } else {
       // 处理后端返回的错误信息
       const errorMsg = response.data.msg || "获取材料信息失败";
