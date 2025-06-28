@@ -30,10 +30,11 @@
 </template>
 
 <script setup lang="ts" name="ProductDrawer">
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive } from "vue";
 import { ElMessage, FormInstance } from "element-plus";
-import { Product, ProductTree } from "@/api/interface";
-import { getProductListData, setProductListData, getProductTreeData, setProductTreeData } from "@/utils/localStorageHandler";
+import { Product } from "@/api/interface";
+import axios from "axios";
+const baseUrl = import.meta.env.VITE_BASE_URL;
 
 const rules = reactive({
   productId: [{ required: true, message: "请输入产品编号", trigger: "blur" }], // 产品编号
@@ -47,15 +48,7 @@ interface DrawerProps {
   isView: boolean;
   row: Partial<Product.ResProduct>;
 }
-/**实际使用的产品列表 */
-const fetchedProductList = ref<Partial<Product.ResProduct>[]>([]);
-const fetchedProductTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([]);
 const emit = defineEmits(["submit"]);
-
-onMounted(() => {
-  fetchedProductList.value = getProductListData();
-  fetchedProductTree.value = getProductTreeData();
-});
 
 const drawerVisible = ref(false);
 const drawerProps = ref<DrawerProps>({
@@ -84,47 +77,45 @@ function formatDate(date: Date): string {
 // 提交数据（新增/编辑）
 const ruleFormRef = ref<FormInstance>();
 const handleSubmit = () => {
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
   ruleFormRef.value!.validate(async valid => {
     if (!valid) return;
+    console.log(drawerProps.value.row);
     try {
       //静态数组新增数据
       if (drawerProps.value.title === "新增") {
-        // productList新增编号
-        let maxproductId = fetchedProductList.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
-        let newproductId = (maxproductId + 1).toString();
-        drawerProps.value.row.id = newproductId;
-        drawerProps.value.row.productId = `P00${newproductId}`;
         drawerProps.value.row.createTime = formatDate(new Date());
-        drawerProps.value.row.owner = drawerProps.value.owner;
-        // productTree新增树根
-        let maxId = fetchedProductTree.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
-        let newId = (maxId + 1).toString();
-        let treeId = `T00${newId}`;
-        fetchedProductTree.value.push({
-          id: newId,
-          treeId: treeId,
-          treeType: "2",
-          node: ["-1"],
-          edge: []
+        const response = await axios.post(baseUrl + "/api/carbon/createProduct", {
+          productName: drawerProps.value.row.productName,
+          userId: userId,
+          description: drawerProps.value.row.description
         });
-        drawerProps.value.row.treeId = newId;
-        fetchedProductList.value.push({ ...drawerProps.value.row });
+        if (response.data && response.data.code === 200) {
+          ElMessage.success("新增产品成功！");
+          emit("submit"); // 通知父组件刷新
+        } else {
+          ElMessage.error(response.data.msg || "新增产品失败");
+        }
       }
       //静态数组编辑数据
       else if (drawerProps.value.title === "编辑") {
-        const index = fetchedProductList.value.findIndex(item => item.id === drawerProps.value.row.id);
-        if (index !== -1) {
-          fetchedProductList.value[index] = { ...drawerProps.value.row }; // 更新对应数据
+        const response = await axios.post(baseUrl + "/api/carbon/editProduct", {
+          id: drawerProps.value.row.id, // 编辑时需要传id
+          productName: drawerProps.value.row.productName,
+          owner: userId,
+          description: drawerProps.value.row.description
+        });
+        if (response.data && response.data.code === 200) {
+          ElMessage.success("更新产品信息成功！");
+          emit("submit"); // 通知父组件刷新
         } else {
-          console.error("未找到要编辑的数据");
+          ElMessage.error(response.data.msg || "更新产品信息失败");
         }
       }
-      // 使用时间戳作为 ID);
-      ElMessage.success({ message: `${drawerProps.value.title}产品成功！` });
+      // 添加以下代码：通知父组件数据已更新
+      emit("submit");
       drawerVisible.value = false;
-      setProductListData(fetchedProductList.value);
-      setProductTreeData(fetchedProductTree.value);
-      emit("submit"); // 触发 submit 事件并传递数据给父组件
     } catch (error) {
       console.log(error);
     }

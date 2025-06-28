@@ -2,11 +2,8 @@
   <div class="table-box">
     <ProTable ref="proTable" title="产品列表" :columns="columns" :data="productList">
       <!-- 表格 header 按钮 -->
-      <template #tableHeader="scope">
+      <template #tableHeader>
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic(userName, '新增')">新增产品</el-button>
-        <el-button type="danger" :icon="Delete" plain @click="batchDelete(scope.selectedListIds)" :disabled="!scope.isSelected">
-          批量删除产品
-        </el-button>
       </template>
       <!-- Expand -->
       <template #expand="scope">
@@ -33,7 +30,6 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, Setting } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { useRouter } from "vue-router";
-import { getProductListData, setProductListData } from "@/utils/localStorageHandler";
 import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
 import axios from "axios";
 const router = useRouter();
@@ -128,47 +124,32 @@ const deleteAccount = async (params: Product.ResProduct) => {
     type: "warning", // 使用字符串形式的类型
     draggable: true
   })
-    .then(() => {
+    .then(async () => {
       // 行索引
-      const index = fetchedProductList.value.findIndex(item => item.id === params.id);
+      const index = productList.value.findIndex((item: any) => item.id === params.id);
       if (index !== -1) {
-        // 删除指定的行
-        fetchedProductList.value.splice(index, 1);
-        setProductListData(fetchedProductList.value);
-        ElMessage({
-          type: "success",
-          message: "删除产品成功!"
-        });
+        try {
+          const response = await axios.post(baseUrl + "/api/carbon/deleteProduct", {
+            id: params.id
+          });
+          if (response.data && response.data.code === 200) {
+            ElMessage({
+              type: "success",
+              message: "删除产品成功!"
+            });
+            await initFormData(); // 删除成功后刷新列表
+          } else {
+            ElMessage.error(response.data.msg || "删除失败");
+          }
+        } catch (error) {
+          console.error("删除产品出错:", error);
+          ElMessage.error("删除产品失败，可能是因为参数错误或网络问题");
+        }
       }
     })
     .catch(() => {
       // 如果用户取消了操作，则不做任何处理
     });
-};
-
-const batchDelete = async (ids: string[]) => {
-  ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-    draggable: true
-  })
-    .then(() => {
-      // 批量删除操作
-      ids.forEach(id => {
-        const index = fetchedProductList.value.findIndex(item => item.id === id);
-        if (index !== -1) {
-          fetchedProductList.value.splice(index, 1);
-        }
-      });
-      setProductListData(fetchedProductList.value);
-      ElMessage({
-        type: "success",
-        message: "批量删除产品成功!"
-      });
-      proTable.value?.clearSelection();
-    })
-    .catch(() => {});
 };
 
 // 打开 drawer(新增、查看、编辑)
@@ -186,8 +167,7 @@ const openDrawerStatic = (owner: string, title: string, row: Partial<Product.Res
   drawerRef.value?.acceptParams(params);
 };
 
-const handleSubmit = () => {
-  console.log("提交数据");
-  fetchedProductList.value = getProductListData();
+const handleSubmit = async () => {
+  await initFormData(); // 提交后刷新列表
 };
 </script>

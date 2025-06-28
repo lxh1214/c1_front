@@ -27,20 +27,13 @@
 </template>
 
 <script setup lang="ts" name="MaterialDrawer">
-import { ref, onMounted } from "vue";
+import { ref } from "vue";
 import { ElMessage, FormInstance, FormRules } from "element-plus";
-import { Material, ProductTree } from "@/api/interface";
-// 删除这行导入
-// import { materialList } from "@/assets/mock/mockData";
-// 添加这行导入
-import { getMaterialListData, setMaterialListData, getProductTreeData, setProductTreeData } from "@/utils/localStorageHandler";
+import { Material } from "@/api/interface";
 import { materialType } from "@/utils/serviceDict";
-import { getSelfMade, selfMadeList } from "@/utils/materialUtils";
-
-// 添加本地materialList引用
-const materialList = ref(getMaterialListData());
-const fetchedProductTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([]);
-
+import axios from "axios";
+const baseUrl = import.meta.env.VITE_BASE_URL;
+const emit = defineEmits(["refresh"]);
 const rules: FormRules = {
   materialId: [{ required: true, message: "请输入物料编号", trigger: "blur" }],
   materialName: [{ required: true, message: "请输入物料名称", trigger: "blur" }],
@@ -79,62 +72,51 @@ function formatDate(date: Date): string {
 // 提交数据（新增/编辑）
 const ruleFormRef = ref<FormInstance>();
 const handleSubmit = () => {
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
   ruleFormRef.value!.validate(async valid => {
     if (!valid) return;
     try {
-      //后端启用调用新增或编辑方法
-      // await drawerProps.value.api!(drawerProps.value.row);
       //静态数组新增数据
       if (drawerProps.value.title === "新增") {
-        let maxproductId = materialList.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
-        let newproductId = (maxproductId + 1).toString();
-        drawerProps.value.row.id = newproductId;
-        drawerProps.value.row.materialId = `ML0${newproductId}`;
+        drawerProps.value.row.id = Date.now();
         drawerProps.value.row.createTime = formatDate(new Date());
-        drawerProps.value.row.sourceType = 1;
-        // 添加新的树
-        let maxId = fetchedProductTree.value.reduce((max, item) => Math.max(max, parseInt(item.id as string)), 0);
-        let newId = (maxId + 1).toString();
-        let treeId = `T00${newId}`;
-        fetchedProductTree.value.push({
-          id: newId,
-          treeId: treeId,
-          treeType: "2",
-          node: ["-1"],
-          edge: []
+        const response = await axios.post(baseUrl + "/api/carbon/createMaterial", {
+          materialName: drawerProps.value.row.materialName,
+          owner: userId,
+          materialType: Number(drawerProps.value.row.materialType),
+          sourceType: 1
         });
-        drawerProps.value.row.treeId = newId;
-        materialList.value.push({ ...drawerProps.value.row }); //添加到物料表
-        selfMadeList.value = getSelfMade(materialList.value);
-        setMaterialListData(materialList.value);
-        setProductTreeData(fetchedProductTree.value);
+        if (response.data && response.data.code === 200) {
+          ElMessage.success("新增内部材料数据成功！");
+          emit("refresh"); // 通知父组件刷新
+        } else {
+          ElMessage.error(response.data.msg || "新增内部材料数据失败");
+        }
       }
       //静态数组编辑数据
       else if (drawerProps.value.title === "编辑") {
-        const index = materialList.value.findIndex(item => item.id === drawerProps.value.row.id);
-        if (index !== -1) {
-          materialList.value[index] = { ...drawerProps.value.row }; // 更新对应数据
-          selfMadeList.value = getSelfMade(materialList.value);
-          // 添加这行来保存数据
-          setMaterialListData(materialList.value);
+        const response = await axios.post(baseUrl + "/api/carbon/editMaterial", {
+          id: drawerProps.value.row.id, // 编辑时需要传id
+          materialName: drawerProps.value.row.materialName,
+          owner: userId,
+          materialType: Number(drawerProps.value.row.materialType)
+        });
+        if (response.data && response.data.code === 200) {
+          ElMessage.success("更新内部材料数据成功！");
+          emit("refresh"); // 通知父组件刷新
         } else {
-          console.error("未找到要编辑的数据");
+          ElMessage.error(response.data.msg || "更新内部材料数据失败");
         }
       }
-      // 使用时间戳作为 ID);
-      ElMessage.success({ message: `${drawerProps.value.title}物料成功！` });
-      //后端启用时刷新列表
-      // drawerProps.value.getTableList!();
+      // 添加以下代码：通知父组件数据已更新
+      emit("refresh");
       drawerVisible.value = false;
     } catch (error) {
       console.log(error);
     }
   });
 };
-
-onMounted(() => {
-  fetchedProductTree.value = getProductTreeData();
-});
 
 defineExpose({
   acceptParams

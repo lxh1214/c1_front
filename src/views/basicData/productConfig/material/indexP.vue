@@ -2,12 +2,9 @@
   <div class="table-box">
     <ProTable ref="proTable" title="物料列表" :columns="columns" :data="purchasedList">
       <!-- 表格 header 按钮 -->
-      <template #tableHeader="scope">
+      <template #tableHeader>
         <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增外购物料</el-button>
-        <el-button type="danger" :icon="Delete" plain @click="batchDelete(scope.selectedListIds)" :disabled="!scope.isSelected">
-          批量删除物料
-        </el-button>
       </template>
       <!-- Expand -->
       <template #expand="scope">
@@ -19,7 +16,7 @@
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
-    <MaterialP ref="drawerRef" @submit="refreshTable" />
+    <MaterialP ref="drawerRef" @refresh="refreshTable" />
     <ImportExcel ref="dialogRef" />
   </div>
 </template>
@@ -31,7 +28,6 @@ import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
-import { getMaterialListData, setMaterialListData } from "@/utils/localStorageHandler";
 import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialP from "@/views/proTable/components/MaterialP.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
@@ -55,6 +51,7 @@ onMounted(() => {
 
 const initFormData = async () => {
   try {
+    purchasedList.value = [];
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
     //数据库
@@ -160,51 +157,28 @@ const deleteAccount = async (params: Material.ResMaterial) => {
     type: "warning", // 使用字符串形式的类型
     draggable: true
   })
-    .then(() => {
-      // 行索引
-      const index = materialList.value.findIndex(item => item.id === params.id);
-      if (index !== -1) {
-        // 删除指定的行
-        materialList.value.splice(index, 1);
-        purchasedList.value = getPurchased(materialList.value);
-        // 保存回 localStorage 并更新原始数据
-        setMaterialListData(materialList.value);
-        ElMessage({
-          type: "success",
-          message: "删除物料成功!"
+    .then(async () => {
+      try {
+        const response = await axios.post(baseUrl + "/api/carbon/deleteMaterial", {
+          id: params.id
         });
+        if (response.data && response.data.code === 200) {
+          ElMessage({
+            type: "success",
+            message: "删除材料成功!"
+          });
+          await initFormData(); // 删除成功后刷新列表
+        } else {
+          ElMessage.error(response.data.msg || "删除失败");
+        }
+      } catch (error) {
+        console.error("删除材料出错:", error);
+        ElMessage.error("删除材料失败，可能是因为参数错误或网络问题");
       }
     })
     .catch(() => {
       // 如果用户取消了操作，则不做任何处理
     });
-};
-
-const batchDelete = async (ids: string[]) => {
-  ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-    draggable: true
-  })
-    .then(() => {
-      // 批量删除操作
-      ids.forEach(id => {
-        const index = materialList.value.findIndex(item => item.id === id);
-        if (index !== -1) {
-          materialList.value.splice(index, 1);
-        }
-      });
-      purchasedList.value = getPurchased(materialList.value);
-      // 保存回 localStorage 并更新原始数据
-      setMaterialListData(materialList.value);
-      ElMessage({
-        type: "success",
-        message: "批量删除物料成功!"
-      });
-      proTable.value?.clearSelection();
-    })
-    .catch(() => {});
 };
 
 // 打开 drawer(新增、查看、编辑)
@@ -220,9 +194,8 @@ const openDrawerStatic = (title: string, row: Partial<Material.ResMaterial> = {}
   };
   drawerRef.value?.acceptParams(params);
 };
-// 添加刷新表格的方法
-const refreshTable = () => {
-  materialList.value = getMaterialListData();
-  purchasedList.value = getPurchased(materialList.value);
+// 添加刷新方法
+const refreshTable = async () => {
+  await initFormData();
 };
 </script>

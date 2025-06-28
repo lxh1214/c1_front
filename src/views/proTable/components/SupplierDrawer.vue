@@ -36,10 +36,13 @@
 import { ref } from "vue";
 import { ElMessage, FormInstance, FormRules } from "element-plus";
 import { Supplier } from "@/api/interface";
-import { supplierList } from "@/assets/mock/mockData";
+import axios from "axios";
+import { defineEmits } from "vue";
+const baseUrl = import.meta.env.VITE_BASE_URL;
+const emit = defineEmits(["refresh"]);
 
 const rules: FormRules = {
-  supplierLicense: [{ required: true, message: "请输入营业执照编�?", trigger: "blur" }],
+  supplierLicense: [{ required: true, message: "请输入营业执照编号?", trigger: "blur" }],
   supplierName: [{ required: true, message: "请输入供应商名称", trigger: "blur" }],
   contactName: [{ required: true, message: "请输入联系人姓名", trigger: "blur" }],
   contactEmail: [
@@ -48,7 +51,7 @@ const rules: FormRules = {
   ],
   contactPhone: [
     { required: true, message: "请输入联系人电话", trigger: "blur" },
-    { pattern: /^1[3-9]\d{9}$/, message: "请输入正确的手机号格�?", trigger: "blur" }
+    { pattern: /^1[3-9]\d{9}$/, message: "请输入正确的手机号格式?", trigger: "blur" }
   ]
 };
 
@@ -65,7 +68,7 @@ const drawerProps = ref<DrawerProps>({
   row: {}
 });
 
-// 接收父组件传过来的参�?
+// 接收父组件传过来的参数?
 const acceptParams = (params: DrawerProps) => {
   drawerProps.value = params;
   drawerVisible.value = true;
@@ -73,7 +76,7 @@ const acceptParams = (params: DrawerProps) => {
 
 function formatDate(date: Date): string {
   const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0"); // 月份�?0开始，因此需要加1
+  const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   const hours = String(date.getHours()).padStart(2, "0");
   const minutes = String(date.getMinutes()).padStart(2, "0");
@@ -81,33 +84,50 @@ function formatDate(date: Date): string {
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
 
-// 提交数据（新�?/编辑�?
+// 提交数据
 const ruleFormRef = ref<FormInstance>();
 const handleSubmit = () => {
   ruleFormRef.value!.validate(async valid => {
     if (!valid) return;
     try {
-      //后端启用调用新增或编辑方�?
-      // await drawerProps.value.api!(drawerProps.value.row);
-      //静态数组新增数�?
+      //静态数组新增数据
       if (drawerProps.value.title === "新增") {
         drawerProps.value.row.id = Date.now().toString();
         drawerProps.value.row.createTime = formatDate(new Date());
-        supplierList.value.push({ ...drawerProps.value.row });
-      }
-      //静态数组编辑数�?
-      else if (drawerProps.value.title === "编辑") {
-        const index = supplierList.value.findIndex(item => item.id === drawerProps.value.row.id);
-        if (index !== -1) {
-          supplierList.value[index] = { ...drawerProps.value.row }; // 更新对应数据
+        const response = await axios.post(baseUrl + "/api/carbon/addSupplier", {
+          supplierLicense: drawerProps.value.row.supplierLicense,
+          supplierName: drawerProps.value.row.supplierName,
+          contactName: drawerProps.value.row.contactName,
+          contactEmail: drawerProps.value.row.contactEmail,
+          contactPhone: drawerProps.value.row.contactPhone,
+          createTime: drawerProps.value.row.createTime
+        });
+        if (response.data && response.data.code === 200) {
+          ElMessage.success("新增供应商成功！");
+          emit("refresh"); // 通知父组件刷新
         } else {
-          console.error("未找到要编辑的数�?");
+          ElMessage.error(response.data.msg || "新增供应商失败");
         }
       }
-      // 使用时间戳作�? ID);
-      ElMessage.success({ message: `${drawerProps.value.title}供应商成功！` });
-      //后端启用时刷新列�?
-      // drawerProps.value.getTableList!();
+      //静态数组编辑数据
+      else if (drawerProps.value.title === "编辑") {
+        drawerProps.value.row.createTime = drawerProps.value.row.createTime || formatDate(new Date());
+        const response = await axios.post(baseUrl + "/api/carbon/editSupplier", {
+          id: drawerProps.value.row.id, // 编辑时需要传id
+          supplierLicense: drawerProps.value.row.supplierLicense,
+          supplierName: drawerProps.value.row.supplierName,
+          contactName: drawerProps.value.row.contactName,
+          contactEmail: drawerProps.value.row.contactEmail,
+          contactPhone: drawerProps.value.row.contactPhone,
+          createTime: drawerProps.value.row.createTime
+        });
+        if (response.data && response.data.code === 200) {
+          ElMessage.success("编辑供应商成功！");
+          emit("refresh"); // 通知父组件刷新
+        } else {
+          ElMessage.error(response.data.msg || "编辑供应商失败");
+        }
+      }
       drawerVisible.value = false;
     } catch (error) {
       console.log(error);
