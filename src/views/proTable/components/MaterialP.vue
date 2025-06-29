@@ -10,7 +10,11 @@
       :hide-required-asterisk="drawerProps.isView"
     >
       <el-form-item label="物料名称" prop="productId">
+        <template v-if="drawerProps.isView">
+          <span>{{ drawerProps.row.materialName }}</span>
+        </template>
         <el-select
+          v-else
           v-model="drawerProps.row!.productId"
           placeholder="请选择物料名称"
           clearable

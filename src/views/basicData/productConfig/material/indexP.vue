@@ -11,8 +11,7 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看</el-button>
-        <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button>
+        <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看详细信息</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
@@ -27,7 +26,7 @@ import { Material } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
+import { CirclePlus, Delete, View } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialP from "@/views/proTable/components/MaterialP.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
@@ -61,6 +60,10 @@ const initFormData = async () => {
     console.log("响应数据_读取外购材料列表:", response.data);
     if (response.data && response.data.code === 200) {
       purchasedList.value = response.data.data;
+      purchasedList.value = response.data.data.map((item: any) => ({
+        ...item,
+        materialType: String(item.materialType)
+      }));
       console.log("外购材料列表:", purchasedList.value);
     } else {
       // 处理后端返回的错误信息
@@ -185,7 +188,7 @@ const deleteAccount = async (params: Material.ResMaterial) => {
 const drawerRef = ref<InstanceType<typeof MaterialP> | null>(null);
 
 // 静态方法（操作静态数组）
-const openDrawerStatic = (title: string, row: Partial<Material.ResMaterial> = {}) => {
+const openDrawerStatic = (title: string, row: any = {}) => {
   // 定义静态操作
   const params = {
     title,

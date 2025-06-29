@@ -64,6 +64,10 @@ const initFormData = async () => {
     console.log("响应数据_读取外购材料列表:", response.data);
     if (response.data && response.data.code === 200) {
       selfMadeList.value = response.data.data;
+      selfMadeList.value = response.data.data.map((item: any) => ({
+        ...item,
+        materialType: String(item.materialType)
+      }));
       console.log("自制材料列表:", selfMadeList.value);
     } else {
       // 处理后端返回的错误信息
@@ -197,9 +201,11 @@ const openDrawerStatic = (title: string, row: Partial<Material.ResMaterial> = {}
 };
 
 const toDetail_structure = (row: any) => {
-  router.push({
-    path: `/basicData/productConfig/material/detail_structure/${row.id}`
-  });
+  ElMessage.error("功能尚未开放，请直接定义对应产品的数据结构！");
+  console.log("row = ", row);
+  // router.push({
+  //   path: `/basicData/productConfig/material/detail_structure/${row.id}`
+  // });
 };
 
 // 添加刷新方法

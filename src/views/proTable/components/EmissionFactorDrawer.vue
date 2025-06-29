@@ -9,9 +9,6 @@
       :model="drawerProps.row"
       :hide-required-asterisk="drawerProps.isView"
     >
-      <el-form-item label="因子编号" prop="factorId">
-        <el-input v-model="drawerProps.row!.factorId" placeholder="请填写因子编号" clearable></el-input>
-      </el-form-item>
       <el-form-item label="因子名称" prop="factorLabel">
         <el-input v-model="drawerProps.row!.factorLabel" placeholder="请填写因子名称" clearable></el-input>
       </el-form-item>
@@ -33,7 +30,7 @@
           <el-option v-for="item in regionType" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="数据时间" prop="dataYear">
+      <!-- <el-form-item label="数据时间" prop="dataYear">
         <el-date-picker
           v-model="drawerProps.row!.dataYear"
           type="year"
@@ -41,7 +38,7 @@
           value-format="YYYY"
           clearable
         />
-      </el-form-item>
+      </el-form-item> -->
       <el-form-item label="数据来源" prop="source">
         <el-input type="textarea" v-model="drawerProps.row!.source" placeholder="请填写数据来源" clearable :rows="5"></el-input>
       </el-form-item>
@@ -57,8 +54,10 @@
 import { ref, reactive } from "vue";
 import { ElMessage, FormInstance } from "element-plus";
 import { EmissionFactor } from "@/api/interface";
-import { emissionFactorList } from "@/assets/mock/mockData";
 import { factorType, unitType, regionType } from "@/utils/serviceDict";
+import axios from "axios";
+const baseUrl = import.meta.env.VITE_BASE_URL;
+const emit = defineEmits(["refresh"]);
 
 const rules = reactive({
   factorId: [{ required: true, message: "请填写因子编号" }], // 碳排因子编号
@@ -110,23 +109,42 @@ const handleSubmit = () => {
       // await drawerProps.value.api!(drawerProps.value.row);
       //静态数组新增数据
       if (drawerProps.value.title === "新增") {
-        drawerProps.value.row.id = Date.now().toString();
         drawerProps.value.row.createTime = formatDate(new Date());
-        emissionFactorList.value.push({ ...drawerProps.value.row });
+        const response = await axios.post(baseUrl + "/api/carbon/createFactor", {
+          factorLabel: drawerProps.value.row.factorLabel,
+          factorName: Number(drawerProps.value.row.factorName),
+          factorValue: Number(drawerProps.value.row.factorValue),
+          region: Number(drawerProps.value.row.region),
+          factorUnit: String(drawerProps.value.row.factorUnit),
+          source: drawerProps.value.row.source,
+          createTime: drawerProps.value.row.createTime
+        });
+        if (response.data && response.data.code === 200) {
+          ElMessage.success("新增碳排因子成功！");
+          emit("refresh"); // 通知父组件刷新
+        } else {
+          ElMessage.error(response.data.msg || "新增碳排因子失败");
+        }
       }
       //静态数组编辑数据
       else if (drawerProps.value.title === "编辑") {
-        const index = emissionFactorList.value.findIndex(item => item.id === drawerProps.value.row.id);
-        if (index !== -1) {
-          emissionFactorList.value[index] = { ...drawerProps.value.row }; // 更新对应数据
+        console.log("编辑碳排因子信息:", drawerProps.value.row);
+        const response = await axios.post(baseUrl + "/api/carbon/updateFactor", {
+          id: drawerProps.value.row.id,
+          factorLabel: drawerProps.value.row.factorLabel,
+          factorName: Number(drawerProps.value.row.factorName),
+          factorValue: Number(drawerProps.value.row.factorValue),
+          region: Number(drawerProps.value.row.region),
+          factorUnit: String(drawerProps.value.row.factorUnit),
+          source: drawerProps.value.row.source,
+        });
+        if (response.data && response.data.code === 200) {
+          ElMessage.success("编辑碳排因子信息成功！");
+          emit("refresh"); // 通知父组件刷新
         } else {
-          console.error("未找到要编辑的数据");
+          ElMessage.error(response.data.msg || "修改碳排因子信息失败");
         }
       }
-      // 使用时间戳作为 ID);
-      ElMessage.success({ message: `${drawerProps.value.title}碳排因子成功！` });
-      //后端启用时刷新列表
-      // drawerProps.value.getTableList!();
       drawerVisible.value = false;
     } catch (error) {
       console.log(error);
