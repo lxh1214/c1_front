@@ -59,11 +59,14 @@ const initFormData = async () => {
     });
     console.log("响应数据_读取外购材料列表:", response.data);
     if (response.data && response.data.code === 200) {
-      purchasedList.value = response.data.data;
-      purchasedList.value = response.data.data.map((item: any) => ({
-        ...item,
-        materialType: String(item.materialType)
-      }));
+      if (response.data.data!= null && response.data.data.length > 0) {
+        purchasedList.value = response.data.data.map((item: any) => ({
+          ...item,
+          materialType: String(item.materialType)
+        }));
+      } else {
+        purchasedList.value = [];
+      }
       console.log("外购材料列表:", purchasedList.value);
     } else {
       // 处理后端返回的错误信息
