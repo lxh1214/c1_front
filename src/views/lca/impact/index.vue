@@ -203,7 +203,6 @@
 import { ref, onMounted, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { Box, Operation, Monitor, Setting, Search, CirclePlus } from "@element-plus/icons-vue";
-import { emissionFactorList } from "@/assets/mock/mockData";
 import { factorType, unitType, regionType, IOUnitType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
@@ -228,10 +227,38 @@ const energyFactors = ref([
   }))
 ]);
 
+interface EmissionFactor {
+  id: string;
+  factorName: number;
+  factorLabel: string;
+  factorValue: number;
+  factorUnit: number | string;
+  region: number;
+  [key: string]: any;
+}
+const emissionFactorList = ref<EmissionFactor[]>([]);
+
+// 获取排放因子数据
+const fetchEmissionFactors = async () => {
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/getAllFactors`);
+    if (res.data?.code === 200) {
+      emissionFactorList.value = res.data.data || [];
+    } else {
+      ElMessage.error(res.data.msg || "获取排放因子数据失败");
+    }
+  } catch (error) {
+    console.error("获取排放因子数据出错:", error);
+    ElMessage.error("获取排放因子数据失败");
+  }
+};
+
 // 获取因子单位标签
-const getFactorUnitLabel = (unitValue: number) => {
-  const unit = unitType.find(u => u.value === unitValue);
-  return unit ? unit.label : "";
+const getFactorUnitLabel = (unitValue: string | number) => {
+  // 处理后端返回的字符串类型或数字类型
+  const value = typeof unitValue === 'string' ? parseInt(unitValue, 10) : unitValue;
+  const unit = unitType.find(u => u.value === value);
+  return unit ? unit.label : unitValue;
 };
 
 // 获取输入输出单位标签
@@ -302,7 +329,7 @@ const goToNextStep = async () => {
     ElMessage.error(`PCF计算失败: ${error.message}`);
     return;
   }
-
+  console.log("energyFactors.value:", energyFactors.value);
   const result: { [key: string]: number } = {};
 
   // 创建因子类型到因子值的映射
@@ -367,6 +394,7 @@ const fetchFlowChartList = async () => {
     return [];
   }
 };
+
 
 interface FlowChartItem {
   projectId: number;
@@ -456,6 +484,10 @@ onMounted(async () => {
   // 获取流程图数据并直接用于表格显示
   flowChartData.value = await fetchFlowChartList();
   console.log("从后端读取flowChartData:", flowChartData.value);
+  
+  // 获取排放因子数据
+  await fetchEmissionFactors();
+  
   // 尝试从 localStorage 加载已保存的参数
   const key = `calcParams_${projectId}`;
   const savedParams = localStorage.getItem(key);
@@ -475,27 +507,46 @@ onMounted(async () => {
   }
 });
 
+// 保存计算参数
+const saveCalcParams = () => {
+  const projectId = route.params.projectId as string;
+  // 保存所有能源类型的选择
+  const params = [
+    { projectId },
+    ...energyFactors.value.map(factor => ({
+      factorType: factor.energyType,
+      factorId: factor.selectedFactor
+    }))
+  ];
+  localStorage.setItem(`calcParams_${projectId}`, JSON.stringify(params));
+  calcParamsVisible.value = false;
+};
+
 // 打开计算参数配置窗口
 const openCalcParamsWindow = () => {
-  const projectId = route.params.projectId as string; // 从路由参数获取 projectId
+  const projectId = route.params.projectId as string;
   calcParamsVisible.value = true;
   // 尝试从 localStorage 加载已保存的参数
   const key = `calcParams_${projectId}`;
   const savedParams = localStorage.getItem(key);
-
   if (savedParams) {
     try {
       const params = JSON.parse(savedParams);
       // 跳过第一个元素（projectId），遍历剩余的因子配置
       params.slice(1).forEach((param: { factorType: number; factorId: string }) => {
         const factor = energyFactors.value.find(f => f.energyType === param.factorType);
+        // 判断该因子id是否还在后端返回的因子列表中
+        const exists = emissionFactorList.value.some(f => String(f.id) === String(param.factorId));
         if (factor) {
-          factor.selectedFactor = param.factorId;
+          factor.selectedFactor = exists ? param.factorId : null;
         }
       });
     } catch (error) {
       console.error("加载已保存的计算参数失败:", error);
     }
+  } else {
+    // 没有保存时全部置空
+    energyFactors.value.forEach(factor => { factor.selectedFactor = null; });
   }
 };
 
@@ -512,20 +563,16 @@ const getFactorsByType = (energyType: number) => {
 
 // 格式化因子显示标签
 const formatFactorLabel = (factor: any) => {
-  const unitItem = unitType.find(u => u.value === factor.factorUnit);
-  return `${factor.factorValue} ${unitItem?.label || ""}`;
+  if (!factor) return "";
+  const value = typeof factor.factorUnit === 'string' ? parseInt(factor.factorUnit, 10) : factor.factorUnit;
+  const unitItem = unitType.find(u => u.value === value);
+  return `${factor.factorValue} ${unitItem?.label || factor.factorUnit}`;
 };
 
 // 处理因子选择变化
 const handleFactorChange = (row: any) => {
   const selectedFactor = emissionFactorList.value.find(f => f.id === row.selectedFactor);
   console.log("选择的因子:", selectedFactor);
-};
-
-// 保存计算参数
-const saveCalcParams = () => {
-  console.log("保存的因子配置:", energyFactors.value);
-  calcParamsVisible.value = false;
 };
 
 // 获取因子类型标签
@@ -586,9 +633,7 @@ const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: 
   if (columnIndex > 2) {
     return { rowspan: 1, colspan: 1 };
   }
-
   const prevRow = tableData.value[rowIndex - 1];
-
   // 计算需要合并的行数
   const getSpanCount = (condition: boolean) => {
     if (!condition) return { rowspan: 0, colspan: 0 };
