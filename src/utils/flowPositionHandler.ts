@@ -1,4 +1,3 @@
-import { equipmentList } from "@/assets/mock/mockData";
 import { Node, Edge, Position, MarkerType } from "@vue-flow/core";
 import { inputType } from "./serviceDict";
 import axios from "axios";
@@ -105,10 +104,6 @@ const createDefaultNode = (
 ): Node => {
   const { isEmission = 1 } = options;
 
-  // 从 equipmentList 中查找对应的设备名称
-  const equipment = equipmentList.value.find(eq => eq.id === processData?.equipmentId);
-  const equipmentName = equipment?.equipmentName || "";
-
   return {
     id,
     type: "default",
@@ -117,7 +112,7 @@ const createDefaultNode = (
       label: processData?.processName || "未知工序",
       processId: processData?.processId || "",
       equipmentId: processData?.equipmentId || "",
-      equipmentName: equipmentName,
+      equipmentName: processData?.equipmentName || "",
       description: processData?.description || "",
       createTime: processData?.createTime || "",
       isEmission, // 使用传入的 isEmission
