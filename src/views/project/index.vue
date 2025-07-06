@@ -39,7 +39,6 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, DataAnalysis } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import ProjectDrawer from "@/views/proTable/components/projectDrawer.vue";
-import { setProjectData } from "@/utils/localStorageHandler";
 import { useRouter } from "vue-router";
 import axios from "axios";
 
@@ -132,10 +131,10 @@ const openAnalysis = async (row: Partial<Project.ResProject> = {}) => {
   // 如果有保存的交易ID，尝试查询区块链信息
   if (savedTxId !== "") {
     ElMessage({
-        type: "warning",
-        message: "该项目已分析完毕，请直接查看结果!"
-      });
-      return;
+      type: "warning",
+      message: "该项目已分析完毕，请直接查看结果!"
+    });
+    return;
   }
   router.push(`/lca/purposeScope/${row.id}`);
 };
@@ -148,17 +147,23 @@ const deleteAccount = async (params: Project.ResProject) => {
     type: "warning", // 使用字符串形式的类型
     draggable: true
   })
-    .then(() => {
-      // 行索引
-      const index = fetchedProjectList.value.findIndex(item => item.id === params.id);
-      if (index !== -1) {
-        // 删除指定的行
-        fetchedProjectList.value.splice(index, 1);
-        setProjectData(fetchedProjectList.value);
-        ElMessage({
-          type: "success",
-          message: "删除项目!"
+    .then(async () => {
+      try {
+        const response = await axios.post(baseUrl + "/api/carbon/deleteProject", {
+          id: params.id
         });
+        if (response.data && response.data.code === 200) {
+          ElMessage({
+            type: "success",
+            message: "删除项目成功!"
+          });
+          await initFormData(); // 删除成功后刷新列表
+        } else {
+          ElMessage.error(response.data.msg || "删除失败");
+        }
+      } catch (error) {
+        console.error("删除项目出错:", error);
+        ElMessage.error("删除项目失败，可能是因为参数错误或网络问题");
       }
     })
     .catch(() => {

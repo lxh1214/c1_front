@@ -141,9 +141,17 @@ const deleteAccount = async (params: Product.ResProduct) => {
           } else {
             ElMessage.error(response.data.msg || "删除失败");
           }
-        } catch (error) {
+        } catch (error: any) {
           console.error("删除产品出错:", error);
-          ElMessage.error("删除产品失败，可能是因为参数错误或网络问题");
+          // 检查是否是 409 冲突状态码
+          if (error.response && error.response.status === 409) {
+            ElMessage({
+              type: "warning",
+              message: error.response.data?.msg || "该产品正在被项目使用，无法删除"
+            });
+          } else {
+            ElMessage.error("删除产品失败，可能是因为参数错误或网络问题");
+          }
         }
       }
     })
