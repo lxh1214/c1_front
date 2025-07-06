@@ -1003,6 +1003,7 @@ const createLCAProjectResult = async () => {
     console.error("项目ID未找到，无法创建LCA项目结果");
     return;
   }
+  await fetchTotalPCF();
   // 如果已经创建或正在创建，则直接返回
   if (isLCAResultCreated.value || isCreateLCARequestInProgress.value) {
     console.log("LCA项目结果已创建或正在创建中，跳过重复调用");

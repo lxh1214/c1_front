@@ -1,39 +1,30 @@
-// import { defineStore } from "pinia";
-// import { UserState } from "@/stores/interface";
-// import piniaPersistConfig from "@/config/piniaPersist";
-
-// export const useUserStore = defineStore({
-//   id: "geeker-user",
-//   state: (): UserState => ({
-//     token: "",
-//     userInfo: { name: "Geeker" }
-//   }),
-//   getters: {},
-//   actions: {
-//     // Set Token
-//     setToken(token: string) {
-//       this.token = token;
-//     },
-//     // Set setUserInfo
-//     setUserInfo(userInfo: UserState["userInfo"]) {
-//       this.userInfo = userInfo;
-//     }
-//   },
-//   persist: piniaPersistConfig("geeker-user")
-// });
 import { defineStore } from "pinia";
 import piniaPersistConfig from "@/config/piniaPersist";
-import { userList } from "@/assets/mock/mockData";
 import { User } from "@/api/interface";
+import axios from "axios";
+
+const baseUrl = import.meta.env.VITE_BASE_URL;
 
 export const useUserStore = defineStore("user", {
   state: () => ({
     token: "",
-    userInfo: {} as User.ResUser
+    userInfo: {} as User.ResUser,
+    userList: [] as any[] // 新增 userList
   }),
   actions: {
-    login(username: string, password: string) {
-      const user = userList.value.find(user => user.userName === username && user.password === password);
+    async fetchUserList() {
+      const response = await axios.get(baseUrl + "/api/carbon/getAllUsers");
+      if (response.data && response.data.code === 200) {
+        console.log("User list fetched successfully:", response.data.data);
+        this.userList = response.data.data || [];
+      } else {
+        this.userList = [];
+      }
+    },
+    async login(username: string, password: string) {
+      // 确保 userList 已经有数据
+      await this.fetchUserList();
+      const user = this.userList.find(user => user.userName === username && user.password === password);
       if (user) {
         this.setToken("dummy-token"); // 生成一个假的 token
         this.setUserInfo(user);
@@ -63,5 +54,5 @@ export const useUserStore = defineStore("user", {
       localStorage.setItem("userInfo", JSON.stringify(userInfo));
     }
   },
-  persist: piniaPersistConfig("user") // 添加持久化配置
+  persist: piniaPersistConfig("user")
 });

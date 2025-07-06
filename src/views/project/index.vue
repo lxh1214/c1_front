@@ -5,15 +5,6 @@
       <template #tableHeader="scope">
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增项目</el-button>
         <el-button
-          type="danger"
-          :icon="Delete"
-          plain
-          @click="batchDelete(scope.selectedListIds)"
-          :disabled="scope.selectedListIds.length < 2"
-        >
-          批量删除项目
-        </el-button>
-        <el-button
           type="primary"
           :icon="DataAnalysis"
           plain
@@ -124,8 +115,28 @@ const initFormData = async () => {
 };
 
 /**进入项目编辑界面 */
-const openAnalysis = (row: Partial<Project.ResProject> = {}) => {
+const openAnalysis = async (row: Partial<Project.ResProject> = {}) => {
   console.log(row.id);
+  let savedTxId = "";
+  try {
+    const response = await axios.get(`${baseUrl}/api/carbon/getTxId?projectId=${row.id}`);
+    if (response.data && response.data.code === 200) {
+      savedTxId = response.data.data.txId;
+      console.log("获取到的txId:", savedTxId);
+    } else {
+      console.warn("获取txId失败：", response.data?.msg || "未知错误");
+    }
+  } catch (error) {
+    console.error("请求txId出错：", error);
+  }
+  // 如果有保存的交易ID，尝试查询区块链信息
+  if (savedTxId !== "") {
+    ElMessage({
+        type: "warning",
+        message: "该项目已分析完毕，请直接查看结果!"
+      });
+      return;
+  }
   router.push(`/lca/purposeScope/${row.id}`);
 };
 
@@ -153,31 +164,6 @@ const deleteAccount = async (params: Project.ResProject) => {
     .catch(() => {
       // 如果用户取消了操作，则不做任何处理
     });
-};
-
-const batchDelete = async (ids: string[]) => {
-  ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-    draggable: true
-  })
-    .then(() => {
-      // 批量删除操作
-      ids.forEach(id => {
-        const index = fetchedProjectList.value.findIndex(item => item.id === id);
-        if (index !== -1) {
-          fetchedProjectList.value.splice(index, 1);
-          setProjectData(fetchedProjectList.value);
-        }
-      });
-      ElMessage({
-        type: "success",
-        message: "批量删除项目成功!"
-      });
-      proTable.value?.clearSelection();
-    })
-    .catch(() => {});
 };
 
 /**项目新增/编辑界面 */

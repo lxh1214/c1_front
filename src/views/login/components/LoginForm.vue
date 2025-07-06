@@ -62,27 +62,8 @@ const login = (formEl: FormInstance | undefined) => {
     if (!valid) return;
     loading.value = true;
     try {
-      // // 1.执行登录接口
-      // const { data } = await loginApi({ ...loginForm, password: md5(loginForm.password) });
-      // userStore.setToken(data.access_token);
-
-      // // 2.添加动态路由
-      // await initDynamicRouter();
-
-      // // 3.清空 tabs、keepAlive 数据
-      // tabsStore.closeMultipleTab();
-      // keepAliveStore.setKeepAliveName();
-
-      // // 4.跳转到首页
-      // router.push(HOME_URL);
-      // ElNotification({
-      //   title: getTimeState(),
-      //   message: "欢迎登录 Geeker-Admin",
-      //   type: "success",
-      //   duration: 3000
-      // });
       // 1.执行本地登录判定
-      const success = userStore.login(loginForm.username, loginForm.password);
+      const success = await userStore.login(loginForm.username, loginForm.password);
       if (success) {
         // 2.添加动态路由
         await initDynamicRouter();
