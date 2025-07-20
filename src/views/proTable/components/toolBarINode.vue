@@ -25,7 +25,7 @@ const actions = computed(() => {
   if (props.data.isEmission === 0) {
     return ["添加能耗量", "查看详情"];
   }
-  return ["删除"];
+  return ["详情", "删除"];
 });
 
 const handleType = "input";

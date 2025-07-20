@@ -20,6 +20,12 @@
               <el-option v-for="item in factorType" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </el-form-item>
+          <!-- 绑定设备选择 -->
+          <el-form-item label="绑定设备" prop="equipmentId" :label-width="formLabelWidth">
+            <el-select v-model="inputForm.equipmentId" placeholder="请选择设备">
+              <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+            </el-select>
+          </el-form-item>
         </el-form>
         <template #footer>
           <div class="dialog-footer">
@@ -49,25 +55,92 @@
         </template>
       </el-dialog>
 
-      <el-drawer v-model="isDetailOpen" :destroy-on-close="true" size="450px" :title="'查看详情'">
-        <el-form label-width="100px" label-suffix=" :" :disabled="true" :model="detailForm">
-          <el-form-item label="工序编号">
-            <el-input v-model="detailForm.processId" clearable />
+      <!-- 设备绑定弹窗（查看详情） -->
+      <el-dialog v-model="isDetailOpen" title="查看详情" width="860px" :close-on-click-modal="false">
+        <!-- 只读信息 -->
+        <el-descriptions :column="1" size="default" border>
+          <el-descriptions-item label="工序编号" :label-style="{ width: '80px' }">
+            {{ detailForm.processId }}
+          </el-descriptions-item>
+
+          <el-descriptions-item label="工序名称" :label-style="{ width: '80px' }">
+            {{ detailForm.processName }}
+          </el-descriptions-item>
+
+          <el-descriptions-item label="工序描述" :label-style="{ width: '80px' }">
+            {{ detailForm.description }}
+          </el-descriptions-item>
+        </el-descriptions>
+
+        <!-- 所属设备 -->
+        <h4 style="margin: 20px 0 10px; font-weight: 600">所属设备</h4>
+
+        <!-- 设备绑定表格 -->
+        <el-table
+          :data="equipmentBindings"
+          style="width: 100%"
+          max-height="400px"
+          border
+          :header-cell-style="{ background: '#f5f7fa', color: '#606266', height: '50px', fontWeight: 600 }"
+          :cell-style="{ height: '45px' }"
+          ref="equipTable"
+          @header-dragend="equipTable!.doLayout()"
+        >
+          <el-table-column type="index" label="序号" align="center" min-width="60" />
+          <el-table-column label="设备名称" align="center" min-width="180">
+            <template #default="{ row }">
+              <el-select
+                v-model="row.equipmentId"
+                placeholder="选择设备"
+                filterable
+                remote
+                :remote-method="queryEquipments"
+                style="width: 180px"
+              >
+                <el-option v-for="item in equipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" align="center" fixed="right" min-width="100">
+            <template #default="{ $index }">
+              <el-button link type="danger" @click="removeBinding($index)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <div style=" display: flex; align-items: center; justify-content: space-between;margin-top: 10px">
+          <!-- 添加设备按钮：最多两条 -->
+          <el-button type="primary" link @click="addBinding" :disabled="equipmentBindings.length >= 2">+ 添加所属设备</el-button>
+
+          <!-- 右侧操作按钮 -->
+          <div>
+            <el-button @click="isDetailOpen = false">取消</el-button>
+            <el-button type="primary" @click="confirmBindings">确认</el-button>
+          </div>
+        </div>
+      </el-dialog>
+      <!-- 输入节点详情编辑对话框 -->
+      <el-dialog v-model="inputNodeDetailDialogVisible" title="详情" width="500px" :close-on-click-modal="false">
+        <el-form :model="inputNodeForm" label-width="100px">
+          <el-form-item label="能源类型">
+            <el-select v-model="inputNodeForm.source" placeholder="请选择能源类型" style="width: 100%">
+              <el-option v-for="item in factorType" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
           </el-form-item>
-          <el-form-item label="工序名称">
-            <el-input v-model="detailForm.processName" clearable />
-          </el-form-item>
-          <el-form-item label="所属设备">
-            <el-input v-model="detailForm.equipmentName" clearable />
-          </el-form-item>
-          <el-form-item label="工序描述">
-            <el-input type="textarea" v-model="detailForm.description" clearable :rows="5" />
+          <el-form-item label="绑定设备">
+            <el-select v-model="inputNodeForm.equipmentId" placeholder="请选择绑定设备" style="width: 100%">
+              <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+            </el-select>
           </el-form-item>
         </el-form>
         <template #footer>
-          <el-button type="primary" @click="isDetailOpen = false">关闭</el-button>
+          <div class="dialog-footer">
+            <el-button @click="inputNodeDetailDialogVisible = false">取消</el-button>
+            <el-button type="primary" @click="updateInputNodeDetail">确定</el-button>
+          </div>
         </template>
-      </el-drawer>
+      </el-dialog>
+
       <div class="process-flow-container">
         <VueFlow
           v-model:nodes="nodes"
@@ -121,6 +194,11 @@ import {
   saveFlowChart
 } from "@/utils/flowPositionHandler";
 
+import { ElTable } from "element-plus";
+const equipTable = ref<InstanceType<typeof ElTable> | null>(null);
+// 设备映射：id -> name
+const equipmentNameMap = ref<Record<number, string>>({});
+
 const formLabelWidth = "80px";
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
 const nodes = ref<Node[]>([]);
@@ -139,8 +217,12 @@ const materialOrProductName = ref<string>("");
 const inputRuleFormRef = ref<FormInstance>();
 const outputRuleFormRef = ref<FormInstance>();
 const inputForm = reactive({
-  source: ""
+  source: "", // 能源类型
+  equipmentId: "" // 绑定设备
 });
+
+// 输入弹窗绑定设备下拉选项
+const inputEquipmentOptions = ref<any[]>([]);
 const outputForm = reactive({
   output: "",
   label: ""
@@ -149,14 +231,18 @@ const detailForm = reactive({
   processId: "", // 工艺编号
   processName: "", // 工艺名称
   equipmentName: "", // 所属设备
-  description: "" // 工艺描述
+  description: "", // 工艺描述
+  title: "" // 标题
 });
 
+// 设备绑定数据与合计
+const equipmentBindings = ref<any[]>([]);
 const isComponentMounted = ref(false);
 const isDataProcessing = ref(false); // 添加数据处理状态标志
 
 const inputRules = reactive({
-  source: [{ required: true, message: "请选择能源类型", trigger: "blur" }] // 工艺编号
+  source: [{ required: true, message: "请选择能源类型", trigger: "blur" }],
+  equipmentId: [{ required: true, message: "请选择绑定设备", trigger: "blur" }]
 });
 const outputRules = reactive({
   output: [{ required: true, message: "请选择输出类型", trigger: "blur" }], // 输出类型
@@ -166,6 +252,12 @@ const outputRules = reactive({
 const isInputModalOpen = ref(false);
 const isOutputModalOpen = ref(false);
 const isDetailOpen = ref(false);
+// 添加输入节点详情对话框控制
+const inputNodeDetailDialogVisible = ref(false);
+const inputNodeForm = reactive({
+  source: "",
+  equipmentId: ""
+});
 
 const addInputNode = () => {
   inputRuleFormRef.value!.validate(async valid => {
@@ -178,11 +270,15 @@ const addInputNode = () => {
 
     const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
 
-    // 使用 handler 创建新节点
+    const equipId = Number(inputForm.equipmentId);
+    const equipName = equipmentNameMap.value[equipId] || `设备${equipId}`;
+
     const newNode = createNewNode(newNodeId, "output", {
       label: inputForm.source,
       isEmission: 1,
-      output: inputForm.source
+      output: inputForm.source,
+      equipmentId: equipId,
+      equipmentName: equipName
     });
 
     // 使用 handler 创建新边
@@ -195,6 +291,7 @@ const addInputNode = () => {
     realignIONodes(nodes.value, edges.value, currentNodeId.value || "");
 
     inputForm.source = "";
+    inputForm.equipmentId = "";
     isInputModalOpen.value = false;
   });
 };
@@ -264,12 +361,13 @@ const initializeNodesAndEdges = async () => {
   }
 };
 
-// 获取装配流程数据
-const fetchAssemblyProcesses = async (productId: number) => {
+// 获取装配流程数据（按项目过滤，objectType 固定为 0 => 装配流程）
+const fetchAssemblyProcesses = async (projId: number) => {
   try {
-    const res = await axios.get(`${baseUrl}/api/carbon/getProductProcesses`, {
-      params: { productId: productId }
+    const res = await axios.get(`${baseUrl}/api/carbon/getProjectProcessesEquipment`, {
+      params: { projectId: projId, objectType: 0 }
     });
+    console.log("获取装配流程数据:", res.data);
     if (res.data?.code === 200) {
       return res.data.data || [];
     }
@@ -317,7 +415,7 @@ const initializeAssemblyProcess = async () => {
     return;
   }
 
-  const processData = await fetchAssemblyProcesses(Number(productId));
+  const processData = await fetchAssemblyProcesses(Number(projectId));
   if (processData.length === 0) {
     nodes.value = [];
     edges.value = [];
@@ -386,9 +484,29 @@ const fetchMaterialProcesses = async (materialId: number) => {
   return res.data?.code === 200 ? res.data.data : [];
 };
 
-const openInputModal = () => {
+const openInputModal = async () => {
+  const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
+  if (!currentNode) {
+    ElMessage.error("未找到对应的节点！");
+    return;
+  }
+
+  // 保证映射表最新
+  await queryEquipments("");
+
+  // 从当前默认节点的 data.equipments 中提取设备列表
+  const equips = currentNode.data.equipments || [];
+  inputEquipmentOptions.value = equips.map((e: any) => {
+    const idNum = Number(e.equipmentId);
+    return {
+      id: idNum,
+      equipmentName: equipmentNameMap.value[idNum] || `设备${idNum}`
+    };
+  });
+
   isInputModalOpen.value = true;
   inputForm.source = "";
+  inputForm.equipmentId = "";
   if (inputRuleFormRef.value) {
     inputRuleFormRef.value.clearValidate();
   }
@@ -417,19 +535,76 @@ const openAllocationWindow = () => {
   }
 };
 
-const handleToolbarAction = (action: string, nodeId: string, type?: string) => {
+const handleToolbarAction = async (action: string, nodeId: string, type?: string) => {
   currentNodeId.value = nodeId;
+  console.log("Toolbar action:", action, "Node ID:", nodeId, "Type:", type);
+
   if (action === "添加输入") {
     openInputModal();
   } else if (action === "添加输出") {
     openOutputModal();
+  } else if (action === "详情") {
+    const currentNode = nodes.value.find(node => node.id === nodeId);
+    if (!currentNode) return;
+
+    // ------------- 生成绑定设备下拉选项 -------------
+    // 保证设备映射最新
+    await queryEquipments("");
+
+    // 查找当前输入节点所连接的默认（工序）节点
+    const edge = edges.value.find(e => e.source === nodeId || e.target === nodeId);
+    let defaultNode: Node | undefined;
+    if (edge) {
+      const defaultNodeId = edge.source === nodeId ? edge.target : edge.source;
+      defaultNode = nodes.value.find(n => n.id === defaultNodeId);
+    }
+
+    if (defaultNode && defaultNode.data?.equipments) {
+      inputEquipmentOptions.value = (defaultNode.data.equipments || []).map((e: any) => {
+        const idNum = Number(e.equipmentId);
+        return {
+          id: idNum,
+          equipmentName: equipmentNameMap.value[idNum] || `设备${idNum}`
+        };
+      });
+    } else {
+      // 回退全部设备
+      inputEquipmentOptions.value = equipmentOptions.value.map((item: any) => ({
+        id: item.id,
+        equipmentName: item.equipmentName
+      }));
+    }
+    // --------------------------------------------------
+
+    // 初始化表单
+    inputNodeForm.source = currentNode.data.label || "";
+    inputNodeForm.equipmentId =
+      Number(currentNode.data.equipmentId) || (inputEquipmentOptions.value.length ? inputEquipmentOptions.value[0].id : "");
+    inputNodeDetailDialogVisible.value = true;
   } else if (action === "查看详情") {
     const currentNode = nodes.value.find(node => node.id === nodeId);
-    if (currentNode) {
-      detailForm.processId = currentNode.data.processId || "";
-      detailForm.processName = currentNode.data.label || "";
-      detailForm.equipmentName = currentNode.data.equipmentName || "";
-      detailForm.description = currentNode.data.description || "";
+    if (!currentNode) return;
+
+    // 工序节点详情
+    // 先加载全部设备列表，保证 select 有对应 label
+    await queryEquipments("");
+
+    detailForm.processId = currentNode.data.processId || "";
+    detailForm.processName = currentNode.data.label || "";
+    detailForm.description = currentNode.data.description || "";
+
+    equipmentBindings.value = currentNode.data.equipments ? JSON.parse(JSON.stringify(currentNode.data.equipments)) : [];
+    if (equipmentBindings.value.length === 0) {
+      equipmentBindings.value.push({ equipmentId: "" });
+    }
+
+    // 根据设备绑定信息，设置设备名称（如果存在）
+    if (equipmentBindings.value.length > 0) {
+      const equip = equipmentBindings.value[0];
+      const idNum = Number(equip.equipmentId);
+      detailForm.equipmentName = equipmentNameMap.value[idNum] || `设备${idNum}`;
+    } else {
+      detailForm.equipmentName = "";
     }
     openDetailModal();
   } else if (action === "删除") {
@@ -451,6 +626,13 @@ const handleToolbarAction = (action: string, nodeId: string, type?: string) => {
 };
 
 const save = () => {
+  const unboundNodes = nodes.value.filter(n => n.type === "default" && (!n.data.equipments || n.data.equipments.length === 0));
+
+  if (unboundNodes.length > 0) {
+    ElMessage.warning("存在未绑定设备的工序节点，请先选择设备后再保存！");
+    return;
+  }
+
   try {
     saveFlowChart(nodes.value, edges.value, Number(projectId), typeId, id, flowChartList.value, { isProcessFlow: false });
     ElMessage.success("保存成功");
@@ -517,6 +699,93 @@ const fetchFlowChartList = async () => {
     ElMessage.error("获取流程图失败");
   }
 };
+
+// 获取设备列表
+const equipmentOptions = ref<any[]>([]);
+const queryEquipments = async (keyword: string) => {
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  const userId = Number(userInfo.id) || 0;
+
+  try {
+    const res = await axios.post(`${baseUrl}/api/carbon/getAllEquipments`, {
+      userId
+    });
+
+    if (res.data?.code === 200) {
+      const list = res.data.data || [];
+      // 构建映射表：id -> name
+      list.forEach((item: any) => {
+        equipmentNameMap.value[item.id] = item.equipmentName;
+      });
+
+      equipmentOptions.value = keyword ? list.filter((item: any) => item.equipmentName.includes(keyword)) : list;
+    } else {
+      equipmentOptions.value = [];
+    }
+  } catch (error) {
+    console.error("查询设备失败:", error);
+    equipmentOptions.value = [];
+  }
+};
+
+// 添加设备绑定
+const addBinding = () => {
+  if (equipmentBindings.value.length >= 2) {
+    ElMessage.warning("最多只能绑定两个设备");
+    return;
+  }
+
+  equipmentBindings.value.push({
+    equipmentId: ""
+  });
+};
+
+// 移除设备绑定
+const removeBinding = (index: number) => {
+  equipmentBindings.value.splice(index, 1);
+};
+
+// 确认设备绑定
+const confirmBindings = () => {
+  // 更新当前节点的数据
+  const targetNode = nodes.value.find(n => n.id === currentNodeId.value);
+  if (targetNode) {
+    targetNode.data = {
+      ...targetNode.data,
+      equipments: JSON.parse(JSON.stringify(equipmentBindings.value)),
+      equipmentName:
+        equipmentBindings.value.length > 0
+          ? (() => {
+              const idNum = Number(equipmentBindings.value[0].equipmentId);
+              return equipmentNameMap.value[idNum] || `设备${idNum}`;
+            })()
+          : ""
+    };
+  }
+  isDetailOpen.value = false;
+};
+
+// 更新输入节点详情
+const updateInputNodeDetail = () => {
+  const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
+  if (currentNode) {
+    // 将选择的能源类型转为数字类型
+    const labelValue = Number(inputNodeForm.source);
+    const equipIdNum = Number(inputNodeForm.equipmentId);
+
+    // 只更新label属性为数字类型
+    currentNode.data = {
+      ...currentNode.data,
+      label: labelValue,
+      equipmentId: equipIdNum,
+      equipmentName: equipmentNameMap.value[equipIdNum] || `设备${equipIdNum}`
+    };
+
+    inputNodeDetailDialogVisible.value = false;
+    ElMessage.success("更新成功");
+  }
+};
+
 onMounted(async () => {
   isComponentMounted.value = true;
   console.log("组件挂载，开始初始化...");
@@ -752,5 +1021,12 @@ select {
 .vue-flow__viewport {
   width: 100%;
   height: 100%;
+}
+
+/* 仅作用于弹窗内部的 descriptions 标签列 */
+.el-dialog .el-descriptions__label {
+  width: 80px; /* 想要多窄改这里 */
+  min-width: 80px; /* 防止被拉伸 */
+  padding-right: 8px; /* 适当留一点间距 */
 }
 </style>

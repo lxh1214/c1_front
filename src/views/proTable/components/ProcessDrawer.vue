@@ -15,11 +15,6 @@
       <el-form-item label="工序名称" prop="processName">
         <el-input v-model="drawerProps.row!.processName" placeholder="请填写工序名称" clearable />
       </el-form-item>
-      <el-form-item label="所需设备" prop="equipmentId">
-        <el-select v-model="drawerProps.row!.equipmentId" placeholder="请选择所需设备" clearable>
-          <el-option v-for="item in equipmentList" :key="item.id" :label="item.equipmentName" :value="item.id as string" />
-        </el-select>
-      </el-form-item>
       <el-form-item label="工序描述" prop="description">
         <el-input type="textarea" v-model="drawerProps.row!.description" placeholder="请填写工序描述" clearable :rows="5" />
       </el-form-item>
@@ -32,7 +27,7 @@
 </template>
 
 <script setup lang="ts" name="ProcessDrawer">
-import { ref, reactive, onMounted, defineEmits } from "vue";
+import { ref, reactive, defineEmits } from "vue";
 import { ElMessage, FormInstance } from "element-plus";
 import { Process } from "@/api/interface";
 import axios from "axios";
@@ -43,7 +38,6 @@ const baseUrl = import.meta.env.VITE_BASE_URL;
 const rules = reactive({
   processId: [{ required: true, message: "请填写工序编号" }], // 工序编号
   processName: [{ required: true, message: "请填写工序名称" }], // 工序名称
-  equipmentId: [{ required: true, message: "请选择所需设备" }], // 所需设备
   description: [{ required: true, message: "请填写工序描述" }] // 工序描述
 });
 
@@ -81,34 +75,6 @@ function formatDate(date: Date): string {
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
 
-// 设备列表（从后端获取）
-const equipmentList = ref<any[]>([]);
-
-// 获取设备列表
-const fetchEquipmentList = async () => {
-  try {
-    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-    const userId = Number(userInfo.id) || 0;
-    const response = await axios.post(`${baseUrl}/api/carbon/getAllEquipments`, {
-      userId
-    });
-    if (response.data && response.data.code === 200) {
-      equipmentList.value = response.data.data ?? [];
-      console.log("从后端获取设备列表:", equipmentList.value);
-    } else {
-      ElMessage.error(response.data.msg || "获取设备列表失败");
-    }
-  } catch (error) {
-    console.error("获取设备列表出错:", error);
-    ElMessage.error("获取设备列表失败，可能是网络问题");
-  }
-};
-
-// 组件挂载时拉取设备数据
-onMounted(() => {
-  fetchEquipmentList();
-});
-
 // 提交数据（新增/编辑）
 const ruleFormRef = ref<FormInstance>();
 const handleSubmit = () => {
@@ -123,9 +89,6 @@ const handleSubmit = () => {
           description: drawerProps.value.row.description,
           createTime: formatDate(new Date())
         };
-        if (drawerProps.value.row.equipmentId) {
-          payload.equipmentId = Number(drawerProps.value.row.equipmentId);
-        }
 
         try {
           const resp = await axios.post(`${baseUrl}/api/carbon/createProcess`, payload);
@@ -151,17 +114,13 @@ const handleSubmit = () => {
           description: drawerProps.value.row.description
         };
 
-        // 处理设备 ID（可选）
-        if (drawerProps.value.row.equipmentId) {
-          payload.equipmentId = Number(drawerProps.value.row.equipmentId);
-        }
-
         // 保留创建时间，如果后端需要
         if (drawerProps.value.row.createTime) {
           payload.createTime = drawerProps.value.row.createTime;
         }
 
         try {
+          console.log("修改工序请求体:", payload);
           const resp = await axios.post(`${baseUrl}/api/carbon/updateProcess`, payload);
           if (resp.data && resp.data.code === 200) {
             ElMessage.success("修改工序成功");

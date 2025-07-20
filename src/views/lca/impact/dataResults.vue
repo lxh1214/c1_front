@@ -85,7 +85,7 @@
         </el-table-column>
 
         <!-- 碳排因子 -->
-        <el-table-column prop="factor" label="碳排因子" min-width="220" align="center">
+        <!-- <el-table-column prop="factor" label="碳排因子" min-width="220" align="center">
           <template #default="{ row }">
             <div class="emission-sources">
               <div class="source-wrapper">
@@ -93,7 +93,7 @@
               </div>
             </div>
           </template>
-        </el-table-column>
+        </el-table-column> -->
 
         <!-- 碳足迹 -->
         <el-table-column label="碳足迹" min-width="220" align="center">
@@ -397,7 +397,7 @@ const fetchTotalPCF = async () => {
     const response = await axios.post(`${baseUrl}/api/carbon/CalculateTotalPCF`, {
       projectId: Number(projectId)
     });
-
+    console.log("获取总碳足迹数据:", response.data);
     if (response.data.code !== 200) {
       throw new Error(response.data.msg || "获取总碳足迹失败");
     }
@@ -851,7 +851,7 @@ const initChart_outMaterial = () => {
     },
     xAxis: {
       type: "category",
-      data: PCFs_outMaterial.value.map((item:any) => item.materialName),
+      data: PCFs_outMaterial.value.map((item: any) => item.materialName),
       axisLabel: {
         interval: 0,
         rotate: 45,
@@ -868,7 +868,7 @@ const initChart_outMaterial = () => {
       {
         type: "bar",
         barWidth: "45px",
-        data: PCFs_outMaterial.value.map((item:any) => item.PCF),
+        data: PCFs_outMaterial.value.map((item: any) => item.PCF),
         itemStyle: {
           color: "#C5D8FF",
           borderRadius: [12, 12, 0, 0]

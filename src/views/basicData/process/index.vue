@@ -51,11 +51,6 @@ const columns: ColumnProps<Process.ResProcess>[] = [
     search: { el: "input" }
   },
   {
-    prop: "equipmentName",
-    label: "所需设备",
-    search: { el: "input" }
-  },
-  {
     prop: "description",
     label: "工序描述"
   },

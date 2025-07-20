@@ -215,6 +215,26 @@ const route = useRoute();
 const router = useRouter();
 const steps = ref(["分配参数配置", "选择碳排放因子", "碳足迹计算结果"]);
 const baseUrl = import.meta.env.VITE_BASE_URL;
+
+const equipmentNameMap = ref<Record<number, string>>({});
+
+// 拉取所有设备并建立映射（id -> name）
+const fetchEquipments = async () => {
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  const userId = Number(userInfo.id) || 0;
+
+  try {
+    const res = await axios.post(`${baseUrl}/api/carbon/getAllEquipments`, { userId });
+    if (res.data?.code === 200) {
+      const list = res.data.data || [];
+      list.forEach((item: any) => {
+        equipmentNameMap.value[item.id] = item.equipmentName;
+      });
+    }
+  } catch (err) {
+    console.error("获取设备列表失败", err);
+  }
+};
 // 计算参数配置相关
 const calcParamsVisible = ref(false);
 
@@ -256,7 +276,7 @@ const fetchEmissionFactors = async () => {
 // 获取因子单位标签
 const getFactorUnitLabel = (unitValue: string | number) => {
   // 处理后端返回的字符串类型或数字类型
-  const value = typeof unitValue === 'string' ? parseInt(unitValue, 10) : unitValue;
+  const value = typeof unitValue === "string" ? parseInt(unitValue, 10) : unitValue;
   const unit = unitType.find(u => u.value === value);
   return unit ? unit.label : unitValue;
 };
@@ -395,7 +415,6 @@ const fetchFlowChartList = async () => {
   }
 };
 
-
 interface FlowChartItem {
   projectId: number;
   objectId: string;
@@ -405,17 +424,20 @@ interface FlowChartItem {
     process: {
       processName: string;
     };
+    equipments?: Array<{ equipmentId: number; ratio?: number }>;
     equipmentName: string;
     inputNodes?: Array<{
       inputType: number;
       inputConsumption: number;
       inputUnit: number;
       dataSource: string;
+      equipmentId?: number; // Added equipmentId to inputNodes
     }>;
     outputNodes?: Array<{
       outputName: string;
       outputConsumption: number;
       outputUnit: number;
+      equipmentId?: number; // Added equipmentId to outputNodes
     }>;
   }>;
 }
@@ -424,17 +446,45 @@ const flowChartData = ref<FlowChartItem[]>([]);
 
 // 转换数据结构
 const tableData = computed(() => {
-  const result: any[] = [];
+  const rows: any[] = [];
   flowChartData.value.forEach(flowChart => {
     flowChart.nodes.forEach(node => {
-      // 处理输入节点
-      if (node.inputNodes?.length) {
-        node.inputNodes.forEach(input => {
-          result.push({
+      // 如果节点没有显式设备列表，则创建一个虚拟设备占位，equipmentId 为 undefined
+      const equipmentsArray =
+        node.equipments && node.equipments.length ? node.equipments : [{ equipmentId: undefined } as { equipmentId?: number }];
+
+      equipmentsArray.forEach(eq => {
+        const equipName = eq.equipmentId
+          ? equipmentNameMap.value[eq.equipmentId] || `设备${eq.equipmentId}`
+          : (node as any).equipmentName || "——";
+
+        // 过滤与该设备相关的输入 / 输出节点
+        const relateInputs = (node.inputNodes || []).filter(input => (input.equipmentId ?? eq.equipmentId) === eq.equipmentId);
+        const relateOutputs = (node.outputNodes || []).filter(
+          output => ((output as any).equipmentId ?? eq.equipmentId) === eq.equipmentId
+        );
+
+        // 若相关输入/输出均为空，则仍添加空行
+        if (!relateInputs.length && !relateOutputs.length) {
+          rows.push({
             objectId: flowChart.objectId,
             objectType: flowChart.objectType,
             processName: node.process.processName,
-            equipmentName: node.equipmentName,
+            equipmentName: equipName,
+            type: "——",
+            label: "——",
+            consumption: "——",
+            unit: "——"
+          });
+        }
+
+        // 输入行
+        relateInputs.forEach(input => {
+          rows.push({
+            objectId: flowChart.objectId,
+            objectType: flowChart.objectType,
+            processName: node.process.processName,
+            equipmentName: equipName,
             type: "input",
             label: input.inputType,
             consumption: input.inputConsumption,
@@ -442,52 +492,37 @@ const tableData = computed(() => {
             dataSource: input.dataSource
           });
         });
-      }
 
-      // 处理输出节点
-      if (node.outputNodes?.length) {
-        node.outputNodes.forEach(output => {
-          result.push({
+        // 输出行
+        relateOutputs.forEach(output => {
+          rows.push({
             objectId: flowChart.objectId,
             objectType: flowChart.objectType,
             processName: node.process.processName,
-            equipmentName: node.equipmentName,
+            equipmentName: equipName,
             type: "output",
             label: output.outputName,
             consumption: output.outputConsumption,
             unit: output.outputUnit
           });
         });
-      }
-
-      // 如果没有输入输出节点，添加一个空行
-      if (!node.inputNodes?.length && !node.outputNodes?.length) {
-        result.push({
-          objectId: flowChart.objectId,
-          objectType: flowChart.objectType,
-          processName: node.process.processName,
-          equipmentName: node.equipmentName,
-          type: "——",
-          label: "——",
-          consumption: "——",
-          unit: "——"
-        });
-      }
+      });
     });
   });
-
-  return result;
+  return rows;
 });
 
 onMounted(async () => {
   const projectId = route.params.projectId as string;
+  // 先拉取设备映射
+  await fetchEquipments();
   // 获取流程图数据并直接用于表格显示
   flowChartData.value = await fetchFlowChartList();
   console.log("从后端读取flowChartData:", flowChartData.value);
-  
+
   // 获取排放因子数据
   await fetchEmissionFactors();
-  
+
   // 尝试从 localStorage 加载已保存的参数
   const key = `calcParams_${projectId}`;
   const savedParams = localStorage.getItem(key);
@@ -546,7 +581,9 @@ const openCalcParamsWindow = () => {
     }
   } else {
     // 没有保存时全部置空
-    energyFactors.value.forEach(factor => { factor.selectedFactor = null; });
+    energyFactors.value.forEach(factor => {
+      factor.selectedFactor = null;
+    });
   }
 };
 
@@ -564,7 +601,7 @@ const getFactorsByType = (energyType: number) => {
 // 格式化因子显示标签
 const formatFactorLabel = (factor: any) => {
   if (!factor) return "";
-  const value = typeof factor.factorUnit === 'string' ? parseInt(factor.factorUnit, 10) : factor.factorUnit;
+  const value = typeof factor.factorUnit === "string" ? parseInt(factor.factorUnit, 10) : factor.factorUnit;
   const unitItem = unitType.find(u => u.value === value);
   return `${factor.factorValue} ${unitItem?.label || factor.factorUnit}`;
 };
@@ -629,11 +666,13 @@ const getActivityName = (objectId: string, objectType: string) => {
 
 // 修改单元格合并方法
 const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: number; columnIndex: number }) => {
-  // 只处理前三列，其他列不合并
-  if (columnIndex > 2) {
+  // 仅合并前两列，其余列不合并
+  if (columnIndex > 1) {
     return { rowspan: 1, colspan: 1 };
   }
+
   const prevRow = tableData.value[rowIndex - 1];
+
   // 计算需要合并的行数
   const getSpanCount = (condition: boolean) => {
     if (!condition) return { rowspan: 0, colspan: 0 };
@@ -657,7 +696,7 @@ const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: 
     return getSpanCount(!prevRow || prevRow.objectId !== row.objectId);
   }
 
-  // 工序名称和设备名称列
+  // 单元过程列
   return getSpanCount(!prevRow || prevRow.processName !== row.processName || prevRow.objectId !== row.objectId);
 };
 </script>

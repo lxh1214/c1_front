@@ -111,11 +111,10 @@ const createDefaultNode = (
       id: processData?.id || "",
       label: processData?.processName || "未知工序",
       processId: processData?.processId || "",
-      equipmentId: processData?.equipmentId || "",
-      equipmentName: processData?.equipmentName || "",
       description: processData?.description || "",
       createTime: processData?.createTime || "",
       isEmission, // 使用传入的 isEmission
+      equipments: processData?.equipments || [],
       toolbarPosition: Position.Bottom
     },
     position,
@@ -134,8 +133,8 @@ const initializeFlowChart = (
     processName: string;
     description: string;
     createTime: string;
-    equipmentName: string;
-    equipmentId: string;
+    equipmentName?: string;
+    equipments?: { equipmentId: number }[];
   }[],
   options: {
     spacing?: number;
@@ -207,6 +206,7 @@ const initializeIONodes = (
           consumption: input.inputConsumption,
           unit: input.inputUnit,
           dataSource: input.dataSource,
+          equipmentId: input.equipmentId,
 
           toolbarPosition: Position.Left,
           isEmission: isProcessFlow ? 0 : 1
@@ -336,15 +336,15 @@ const buildFlowChartData = (
         processId: defaultNode.data.processId,
         processName: defaultNode.data.label,
         description: defaultNode.data.description,
-        equipmentId: defaultNode.data.equipmentId || "",
         createTime: defaultNode.data.createTime
       },
-      equipmentName: defaultNode.data.equipmentName || "",
+      equipments: defaultNode.data.equipments || [],
       inputNodes: getConnectedNodes(defaultNode, nodes, edges, "output").map(node => ({
         inputType: node.data?.label || "",
         inputConsumption: Number(node.data?.consumption) || 0,
         inputUnit: node.data?.unit || 0,
         dataSource: node.data?.dataSource || "",
+        equipmentId: Number(node.data?.equipmentId) || 0,
         XLocation: node.position.x,
         YLocation: node.position.y
       })),

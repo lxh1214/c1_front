@@ -55,25 +55,35 @@
       </template>
     </el-dialog>
 
-    <el-drawer v-model="isDetailOpen" :destroy-on-close="true" size="450px" :title="'查看详情'">
-      <el-form label-width="100px" label-suffix=" :" :disabled="true" :model="detailForm">
-        <el-form-item label="工序编号">
-          <el-input v-model="detailForm.processId" clearable></el-input>
-        </el-form-item>
-        <el-form-item label="工序名称">
-          <el-input v-model="detailForm.processName" clearable></el-input>
-        </el-form-item>
-        <el-form-item label="所属设备">
-          <el-input v-model="detailForm.equipmentName" clearable></el-input>
-        </el-form-item>
-        <el-form-item label="工序描述">
-          <el-input type="textarea" v-model="detailForm.description" clearable :rows="5"></el-input>
-        </el-form-item>
-      </el-form>
+    <!-- 详情弹窗（只读，风格与 selfMadeEmission.vue 一致） -->
+    <el-dialog v-model="isDetailOpen" title="查看详情" width="860px" :close-on-click-modal="false">
+      <!-- 只读信息 -->
+      <el-descriptions :column="1" size="default" border>
+        <el-descriptions-item label="工序编号">{{ detailForm.processId }}</el-descriptions-item>
+        <el-descriptions-item label="工序名称">{{ detailForm.processName }}</el-descriptions-item>
+        <el-descriptions-item label="工序描述">{{ detailForm.description }}</el-descriptions-item>
+      </el-descriptions>
+
+      <!-- 所属设备 -->
+      <h4 style="margin: 20px 0 10px; font-weight: 600">所属设备</h4>
+      <el-table
+        :data="equipmentBindings"
+        style="width: 100%"
+        max-height="400px"
+        border
+        :header-cell-style="{ background: '#f5f7fa', color: '#606266', height: '50px', fontWeight: 600 }"
+        :cell-style="{ height: '45px' }"
+      >
+        <el-table-column type="index" label="序号" align="center" min-width="60" />
+        <el-table-column label="设备名称" align="center" min-width="180">
+          <template #default="{ row }">{{ row.equipmentName }}</template>
+        </el-table-column>
+      </el-table>
+
       <template #footer>
         <el-button type="primary" @click="isDetailOpen = false">关闭</el-button>
       </template>
-    </el-drawer>
+    </el-dialog>
 
     <!-- 节点详情对话框 -->
     <el-dialog v-model="nodeDetailDialogVisible" title="节点详情" width="500px">
@@ -88,6 +98,9 @@
           </el-descriptions-item>
           <el-descriptions-item label="单位">
             {{ getUnitLabel(currentNodeDetail.unit) || "暂未定义" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="设备名称">
+            {{ getEquipmentName(currentNodeDetail.equipmentId) || "暂未定义" }}
           </el-descriptions-item>
           <el-descriptions-item label="数据来源">
             {{ currentNodeDetail.dataSource || "暂未定义" }}
@@ -198,8 +211,6 @@ import { IOUnitType, factorType, outputType } from "@/utils/serviceDict";
 import axios from "axios";
 import { useRoute, useRouter } from "vue-router";
 import { initializeFlowChart, initializeIONodes, saveFlowChart } from "@/utils/flowPositionHandler";
-import { useTabsStore } from "@/stores/modules/tabs";
-const tabStore = useTabsStore();
 const formLabelWidth = "80px";
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
 const nodes = ref<Node[]>([]);
@@ -221,11 +232,32 @@ const outputForm = reactive({
   unit: ""
 });
 const detailForm = reactive({
-  processId: "", // 工艺编号
-  processName: "", // 工艺名称
-  equipmentName: "", // 所属设备
+  processId: "", // 工序编号
+  processName: "", // 工序名称
   description: "" // 工艺描述
 });
+
+// 设备绑定只读数据
+const equipmentBindings = ref<any[]>([]);
+
+// 设备名称映射
+const equipmentNameMap = ref<Record<number, string>>({});
+// 拉取一次设备表
+const loadEquipmentMap = async () => {
+  if (Object.keys(equipmentNameMap.value).length) return;
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  const userId = Number(userInfo.id) || 0;
+  try {
+    const res = await axios.post(`${baseUrl}/api/carbon/getAllEquipments`, { userId });
+    if (res.data?.code === 200) {
+      (res.data.data || []).forEach((item: any) => {
+        equipmentNameMap.value[item.id] = item.equipmentName;
+      });
+    }
+  } catch (e) {
+    console.warn("获取设备列表失败", e);
+  }
+};
 
 const isComponentMounted = ref(false);
 const isDataProcessing = ref(false); // 添加数据处理状态标志
@@ -577,8 +609,12 @@ const getUnitLabel = (value: string | number) => {
   return IOUnitType.find(item => item.value === value)?.label || "暂未定义";
 };
 
+const getEquipmentName = (id: number | string) => {
+  return equipmentNameMap.value[Number(id)] || `设备${id}`;
+};
+
 // 修改 handleToolbarAction 函数
-const handleToolbarAction = (action: string, nodeId: string, type?: string) => {
+const handleToolbarAction = async (action: string, nodeId: string, type?: string) => {
   currentNodeId.value = nodeId;
   if (action === "添加能耗量") {
     openDataSourceDialog();
@@ -593,11 +629,17 @@ const handleToolbarAction = (action: string, nodeId: string, type?: string) => {
         // 如果是默认节点，显示工序详情
         detailForm.processId = currentNode.data.processId || "";
         detailForm.processName = currentNode.data.label || "";
-        detailForm.equipmentName = currentNode.data.equipmentName || "";
         detailForm.description = currentNode.data.description || "";
+
+        // 设备绑定列表，先确保有名称映射
+        await loadEquipmentMap();
+        equipmentBindings.value = (currentNode.data.equipments || []).map((e: any) => ({
+          equipmentId: e.equipmentId,
+          equipmentName: equipmentNameMap.value[e.equipmentId] || `设备${e.equipmentId}`
+        }));
         isDetailOpen.value = true;
       } else {
-        // 如果是输入输出节点，显示节点详情
+        await loadEquipmentMap();
         currentNodeType.value = type as "input" | "output";
         currentNodeDetail.value = currentNode.data;
         nodeDetailDialogVisible.value = true;
@@ -644,8 +686,7 @@ const handleBack = async () => {
   nodes.value = [];
   edges.value = [];
   await nextTick();
-  if (route.meta.isAffix) return;
-  tabStore.removeTabs(route.fullPath);
+
   router.push(`/lca/inventory/materialIndex/${projectId}`);
 };
 
