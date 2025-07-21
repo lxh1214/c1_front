@@ -15,6 +15,12 @@
       <el-form-item label="工序名称" prop="processName">
         <el-input v-model="drawerProps.row!.processName" placeholder="请填写工序名称" clearable />
       </el-form-item>
+      <el-form-item label="工序类型" prop="isTransport">
+        <el-select v-model="drawerProps.row!.isTransport" placeholder="请选择工序类型">
+          <el-option label="运输工序" :value="1" />
+          <el-option label="生产工序" :value="0" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="工序描述" prop="description">
         <el-input type="textarea" v-model="drawerProps.row!.description" placeholder="请填写工序描述" clearable :rows="5" />
       </el-form-item>
@@ -38,6 +44,7 @@ const baseUrl = import.meta.env.VITE_BASE_URL;
 const rules = reactive({
   processId: [{ required: true, message: "请填写工序编号" }], // 工序编号
   processName: [{ required: true, message: "请填写工序名称" }], // 工序名称
+  isTransport: [{ required: true, message: "请选择工序类型" }], // 工序类型
   description: [{ required: true, message: "请填写工序描述" }] // 工序描述
 });
 
@@ -87,6 +94,7 @@ const handleSubmit = () => {
           processId: drawerProps.value.row.processId,
           processName: drawerProps.value.row.processName,
           description: drawerProps.value.row.description,
+          isTransport: drawerProps.value.row.isTransport,
           createTime: formatDate(new Date())
         };
 
@@ -111,7 +119,8 @@ const handleSubmit = () => {
           id: drawerProps.value.row.id, // 主键 ID 必填
           processId: drawerProps.value.row.processId,
           processName: drawerProps.value.row.processName,
-          description: drawerProps.value.row.description
+          description: drawerProps.value.row.description,
+          isTransport: drawerProps.value.row.isTransport
         };
 
         // 保留创建时间，如果后端需要

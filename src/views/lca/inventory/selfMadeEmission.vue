@@ -108,7 +108,7 @@
           </el-table-column>
         </el-table>
 
-        <div style=" display: flex; align-items: center; justify-content: space-between;margin-top: 10px">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px">
           <!-- 添加设备按钮：最多两条 -->
           <el-button type="primary" link @click="addBinding" :disabled="equipmentBindings.length >= 2">+ 添加所属设备</el-button>
 
@@ -365,7 +365,7 @@ const initializeNodesAndEdges = async () => {
 const fetchAssemblyProcesses = async (projId: number) => {
   try {
     const res = await axios.get(`${baseUrl}/api/carbon/getProjectProcessesEquipment`, {
-      params: { projectId: projId, objectType: 0 }
+      params: { projectId: projId }
     });
     console.log("获取装配流程数据:", res.data);
     if (res.data?.code === 200) {
@@ -381,40 +381,39 @@ const fetchAssemblyProcesses = async (projId: number) => {
 };
 
 // 从后端获取项目信息
-const fetchProjectDetails = async (projectId: string) => {
-  try {
-    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-    const userId = Number(userInfo.id) || 0;
+// const fetchProjectDetails = async (projectId: string) => {
+//   try {
+//     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+//     const userId = Number(userInfo.id) || 0;
 
-    const res = await axios.post(`${baseUrl}/api/carbon/getProjectById?projectId=${projectId}`, {
-      userId: userId
-    });
-    console.log("从后端获取项目信息:", res.data);
-    if (res.data?.code === 200) {
-      return res.data.data;
-    }
-    ElMessage.warning(res.data?.msg || "获取项目信息失败");
-    return null;
-  } catch (error) {
-    console.error("获取项目信息失败:", error);
-    ElMessage.error("获取项目信息失败");
-    return null;
-  }
-};
+//     const res = await axios.post(`${baseUrl}/api/carbon/getProjectById?projectId=${projectId}`, {
+//       userId: userId
+//     });
+//     console.log("从后端获取项目信息:", res.data);
+//     if (res.data?.code === 200) {
+//       return res.data.data;
+//     }
+//     ElMessage.warning(res.data?.msg || "获取项目信息失败");
+//     return null;
+//   } catch (error) {
+//     console.error("获取项目信息失败:", error);
+//     ElMessage.error("获取项目信息失败");
+//     return null;
+//   }
+// };
 
 // 初始化装配流程
 const initializeAssemblyProcess = async () => {
   // 获取项目信息
-  const projectInfo = await fetchProjectDetails(projectId);
-  if (!projectInfo) {
-    return;
-  }
-  const productId = projectInfo.productId;
-  if (!productId) {
-    ElMessage.warning("项目未关联产品");
-    return;
-  }
-
+  // const projectInfo = await fetchProjectDetails(projectId);
+  // if (!projectInfo) {
+  //   return;
+  // }
+  // const productId = projectInfo.productId;
+  // if (!productId) {
+  //   ElMessage.warning("项目未关联产品");
+  //   return;
+  // }
   const processData = await fetchAssemblyProcesses(Number(projectId));
   if (processData.length === 0) {
     nodes.value = [];
@@ -473,15 +472,21 @@ const fetchMaterialDetail = async (userId: number, materialId: number) => {
 
 // 获取物料工序数据
 const fetchMaterialProcesses = async (materialId: number) => {
-  const res = await axios.get(`${baseUrl}/api/carbon/getMaterialProcesses`, {
-    params: { materialId: materialId }
-  });
-  console.log("从后端获取物料工序节点:", res.data);
-  if (res.data?.code !== 200) {
-    throw new Error(res.data?.msg || "获取工序数据失败");
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/getMaterialProcessesEquipment`, {
+      params: { projectId, materialId }
+    });
+    console.log("获取物料流程(含设备):", res.data);
+    if (res.data?.code === 200) {
+      return res.data.data || [];
+    }
+    ElMessage.warning(res.data?.msg || "获取物料流程数据失败");
+    return [];
+  } catch (error) {
+    console.error("获取物料流程数据失败:", error);
+    ElMessage.error("获取物料流程数据失败");
+    return [];
   }
-
-  return res.data?.code === 200 ? res.data.data : [];
 };
 
 const openInputModal = async () => {

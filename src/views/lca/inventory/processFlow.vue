@@ -311,27 +311,29 @@ const fetchMaterialDetail = async (userId: number, materialId: number) => {
 // 获取物料工序数据
 const fetchMaterialProcesses = async (materialId: number) => {
   try {
-    const res = await axios.get(`${baseUrl}/api/carbon/getMaterialProcesses`, {
-      params: { materialId: materialId }
+    const res = await axios.get(`${baseUrl}/api/carbon/getMaterialProcessesEquipment`, {
+      params: { projectId, materialId }
     });
+    console.log("获取物料流程(含设备):", res.data);
     if (res.data?.code === 200) {
       return res.data.data || [];
     }
-    ElMessage.warning(res.data?.msg || "获取工序数据失败");
+    ElMessage.warning(res.data?.msg || "获取物料流程数据失败");
     return [];
   } catch (error) {
-    console.error("获取工序数据失败:", error);
-    ElMessage.error("获取工序数据失败");
+    console.error("获取物料流程数据失败:", error);
+    ElMessage.error("获取物料流程数据失败");
     return [];
   }
 };
 
-// 获取装配流程数据
-const fetchAssemblyProcesses = async (productId: number) => {
+// 获取装配流程数据（装配流程固定 object_type=0，按 projectId 取设备）
+const fetchAssemblyProcesses = async (projId: number) => {
   try {
-    const res = await axios.get(`${baseUrl}/api/carbon/getProductProcesses`, {
-      params: { productId: productId }
+    const res = await axios.get(`${baseUrl}/api/carbon/getProjectProcessesEquipment`, {
+      params: { projectId: projId }
     });
+    console.log("获取装配流程数据:", res.data);
     if (res.data?.code === 200) {
       return res.data.data || [];
     }

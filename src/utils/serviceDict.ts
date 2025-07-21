@@ -18,7 +18,8 @@ export const unitType = [
   { label: "kgCO2eq/Nm³", value: 2 },
   { label: "kgCO2eq/kg", value: 3 },
   { label: "kgCO2eq/L", value: 4 },
-  { label: "kgCO2eq/m³", value: 5 }
+  { label: "kgCO2eq/m³", value: 5 },
+  { label: "kgCO2eq/km", value: 6 }
 ];
 
 /**
@@ -104,7 +105,8 @@ export const IOUnitType = [
   { label: "Nm³", value: 2 },
   { label: "kg", value: 3 },
   { label: "L", value: 4 },
-  { label: "m³", value: 5 }
+  { label: "m³", value: 5 },
+  { label: "km", value: 6 }
 ];
 /**
  * @description：用户性别

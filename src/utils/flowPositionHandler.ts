@@ -8,7 +8,6 @@ interface NodePosition {
 }
 
 //创建新节点
-
 const createNewNode = (id: string, type: "input" | "output", data: any, position: NodePosition = { x: 0, y: 0 }): Node => {
   return {
     id,
@@ -114,6 +113,7 @@ const createDefaultNode = (
       description: processData?.description || "",
       createTime: processData?.createTime || "",
       isEmission, // 使用传入的 isEmission
+      isTransport: processData?.isTransport ?? 0,
       equipments: processData?.equipments || [],
       toolbarPosition: Position.Bottom
     },
