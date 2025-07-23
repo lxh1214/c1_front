@@ -23,7 +23,7 @@
           <template #default="{ row }">
             <div class="activity-cell">
               <el-icon><Box /></el-icon>
-              <span>{{ getActivityName(row.objectId, row.objectType) }}</span>
+              <span>{{ getActivityName(row.objectName, row.objectType) }}</span>
             </div>
           </template>
         </el-table-column>
@@ -206,11 +206,9 @@ import { Box, Operation, Monitor, Setting, Search, CirclePlus } from "@element-p
 import { factorType, unitType, regionType, IOUnitType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
-import { getMaterialListData } from "@/utils/localStorageHandler";
 import { useTabsStore } from "@/stores/modules/tabs";
 const tabStore = useTabsStore();
 
-const materialList = ref(getMaterialListData());
 const route = useRoute();
 const router = useRouter();
 const steps = ref(["分配参数配置", "选择碳排放因子", "碳足迹计算结果"]);
@@ -469,6 +467,7 @@ const tableData = computed(() => {
           rows.push({
             objectId: flowChart.objectId,
             objectType: flowChart.objectType,
+            objectName: flowChart.objectName,
             processName: node.process.processName,
             equipmentName: equipName,
             type: "——",
@@ -483,6 +482,7 @@ const tableData = computed(() => {
           rows.push({
             objectId: flowChart.objectId,
             objectType: flowChart.objectType,
+            objectName: flowChart.objectName,
             processName: node.process.processName,
             equipmentName: equipName,
             type: "input",
@@ -498,6 +498,7 @@ const tableData = computed(() => {
           rows.push({
             objectId: flowChart.objectId,
             objectType: flowChart.objectType,
+            objectName: flowChart.objectName,
             processName: node.process.processName,
             equipmentName: equipName,
             type: "output",
@@ -656,12 +657,8 @@ const handleFactorDialogClose = () => {
 };
 
 // 获取生产活动名称
-const getActivityName = (objectId: string, objectType: string) => {
-  if (objectType === "0") {
-    return "产品装配";
-  }
-  const material = materialList.value.find(m => String(m.id) === objectId);
-  return material ? `${material.materialName}制造` : "——";
+const getActivityName = (objectName: string, objectType: string) => {
+  return objectType === "0" ? objectName : `${objectName}制造`;
 };
 
 // 修改单元格合并方法

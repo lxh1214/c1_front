@@ -320,7 +320,7 @@ const getFlowChartData = async (projectId: string) => {
     if (response.data.code !== 200) {
       throw new Error(response.data.msg || "获取数据失败");
     }
-    console.log("从后端获取流程图数据成功:", response.data.data);
+    console.log("从后端获取流程图数据成功:~~", response.data.data);
     const flowCharts = response.data.data;
     processData.value = flowCharts;
     isDataLoaded.value = true;

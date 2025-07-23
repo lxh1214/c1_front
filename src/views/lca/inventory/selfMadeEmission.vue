@@ -579,6 +579,15 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
         equipmentName: item.equipmentName
       }));
     }
+
+    // 确保当前节点绑定的设备在选项中，否则添加进去，避免初始显示为编号
+    const currentEquipId = Number(currentNode.data.equipmentId);
+    if (currentEquipId && !inputEquipmentOptions.value.some(opt => Number(opt.id) === currentEquipId)) {
+      inputEquipmentOptions.value.push({
+        id: currentEquipId,
+        equipmentName: equipmentNameMap.value[currentEquipId] || `设备${currentEquipId}`
+      });
+    }
     // --------------------------------------------------
 
     // 初始化表单
