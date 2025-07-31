@@ -9,7 +9,8 @@ export const useUserStore = defineStore("user", {
   state: () => ({
     token: "",
     userInfo: {} as User.ResUser,
-    userList: [] as any[] // 新增 userList
+    userList: [] as any[], // 新增 userList
+    clientType: "" as string
   }),
   actions: {
     async fetchUserList() {
@@ -51,6 +52,7 @@ export const useUserStore = defineStore("user", {
     },
     setUserInfo(userInfo: any) {
       this.userInfo = userInfo;
+      this.clientType = userInfo?.clientType || "";
       localStorage.setItem("userInfo", JSON.stringify(userInfo));
     }
   },

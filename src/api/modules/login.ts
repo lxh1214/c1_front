@@ -1,6 +1,7 @@
 import { Login } from "@/api/interface/index";
 import { PORT1 } from "@/api/config/servicePort";
-import authMenuList from "@/assets/json/authMenuList.json";
+import authMenuList_main from "@/assets/json/authMenuList.main.json";
+import authMenuList_sub from "@/assets/json/authMenuList.sub.json";
 import authButtonList from "@/assets/json/authButtonList.json";
 import http from "@/api";
 
@@ -18,9 +19,25 @@ export const loginApi = (params: Login.ReqLoginForm) => {
 
 // 获取菜单列表
 export const getAuthMenuListApi = () => {
-  // return http.get<Menu.MenuOptions[]>(PORT1 + `/menu/list`, {}, { noLoading: true });
-  // 如果想让菜单变为本地数据，注释上一行代码，并引入本地 authMenuList.json 数据
-  return authMenuList;
+  /*
+    如果后端已实现，可直接调接口：
+    return http.get<Menu.MenuOptions[]>(PORT1 + "/menu/list", { params: { clientType } }, { noLoading: true });
+  */
+  // 从 userInfo 中读取 clientType，不再使用单独的 clientType 缓存
+  let clientType;
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    clientType = userInfo.clientType || "main";
+  } catch (error) {
+    console.warn("Failed to parse userInfo from localStorage:", error);
+  }
+
+  switch (clientType) {
+    case "sub":
+      return authMenuList_sub;
+    default:
+      return authMenuList_main;
+  }
 };
 
 // 获取按钮权限

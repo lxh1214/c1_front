@@ -154,7 +154,7 @@ const columns: ColumnProps<Material.ResMaterial>[] = [
   { prop: "operation", label: "操作", fixed: "right", width: 500 } // 操作列
 ];
 
-//删除静态数组
+//删除
 const deleteAccount = async (params: Material.ResMaterial) => {
   ElMessageBox.confirm("是否删除该项?", "温馨提示", {
     confirmButtonText: "确定",

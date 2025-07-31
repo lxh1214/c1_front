@@ -51,6 +51,8 @@ export namespace User {
     password: string;
     /**所属企业编号 */
     companyID: string;
+    /**用户端类型 main(总厂)/sub(分厂)/admin/guest 等 */
+    clientType: string;
   }
 }
 

@@ -41,7 +41,39 @@
             "isFull": false,
             "isAffix": false,
             "isKeepAlive": true
-          }
+          },
+          "children": [
+            {
+              "path": "/basicData/supplier",
+              "name": "supplierInternal",
+              "component": "/basicData/supplier/index",
+              "meta": {
+                "icon": "Menu",
+                "title": "内部供应商管理",
+                "activeMenu": "/basicData/supplier",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/basicData/supplier/external",
+              "name": "supplierExternal",
+              "component": "/basicData/supplier/external",
+              "meta": {
+                "icon": "Menu",
+                "title": "外部供应商管理",
+                "activeMenu": "/basicData/supplier",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            }
+          ]
         },
         {
           "path": "/basicData/productConfig/material",

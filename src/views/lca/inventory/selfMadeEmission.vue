@@ -552,7 +552,7 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
     const currentNode = nodes.value.find(node => node.id === nodeId);
     if (!currentNode) return;
 
-    // ------------- 生成绑定设备下拉选项 -------------
+    // 生成绑定设备下拉选项
     // 保证设备映射最新
     await queryEquipments("");
 
@@ -580,7 +580,7 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
       }));
     }
 
-    // 确保当前节点绑定的设备在选项中，否则添加进去，避免初始显示为编号
+    // 确保当前节点绑定的设备在选项中
     const currentEquipId = Number(currentNode.data.equipmentId);
     if (currentEquipId && !inputEquipmentOptions.value.some(opt => Number(opt.id) === currentEquipId)) {
       inputEquipmentOptions.value.push({
@@ -588,7 +588,6 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
         equipmentName: equipmentNameMap.value[currentEquipId] || `设备${currentEquipId}`
       });
     }
-    // --------------------------------------------------
 
     // 初始化表单
     inputNodeForm.source = currentNode.data.label || "";
