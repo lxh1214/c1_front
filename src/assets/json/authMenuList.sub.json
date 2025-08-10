@@ -239,12 +239,57 @@
           }
         },
         {
+          "path": "/basicData/multiProcess",
+          "name": "multiProcess",
+          "component": "/basicData/multiProcess/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "复合工艺管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          },
+          "children": [
+            {
+              "path": "/basicData/multiProcess/detailMultiProcess/:id",
+              "name": "detailMultiProcess",
+              "component": "/basicData/multiProcess/detailMultiProcess",
+              "meta": {
+                "icon": "Menu",
+                "title": "工艺（复合工序）流程建模",
+                "activeMenu": "/basicData/multiProcess",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            }
+          ]
+        },
+        {
           "path": "/basicData/PCFrequests",
           "name": "PCFrequests",
           "component": "/basicData/PCFrequests/index",
           "meta": {
             "icon": "Menu",
-            "title": "PCF请求数据管理",
+            "title": "产品PCF请求数据管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/basicData/multiPCFrequests",
+          "name": "multiPCFrequests",
+          "component": "/basicData/multiPCFrequests/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "工艺PCF请求数据管理",
             "isLink": "",
             "isHide": false,
             "isFull": false,
@@ -366,6 +411,21 @@
               "meta": {
                 "icon": "Menu",
                 "title": "外购零部件碳排放值收集",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/multiProcessRequest/:projectId",
+              "name": "multiProcessRequest",
+              "component": "/lca/inventory/multiProcessRequest",
+              "meta": {
+                "icon": "Menu",
+                "title": "委托工艺碳排放值收集",
                 "activeMenu": "/lca/inventory",
                 "isLink": "",
                 "isHide": true,

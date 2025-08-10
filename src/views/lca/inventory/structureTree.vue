@@ -93,7 +93,7 @@ interface Memo {
 }
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const materialList = ref<Partial<Material.ResMaterial>[]>([]);
-const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
+const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "委托工艺碳排放值收集", "产品生产装配碳排放值收集"]);
 const router = useRouter();
 const route = useRoute();
 /**当前指定的project编号 */
@@ -359,10 +359,26 @@ const goToPreviousStep = () => {
   router.push(`/lca/inventory/activityList/${currentProjectId.value}`);
 };
 /**下一步跳转 */
-const goToNextStep = () => {
+const goToNextStep = async () => {
   if (route.meta.isAffix) return;
-  tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/inventory/materialIndex/${currentProjectId.value}`);
+
+  // 请求后端接口
+  try {
+    const res = await axios.get(baseUrl + "/api/carbon/getMultiProcessPCF?projectId=" + currentProjectId.value);
+    if (res.data && res.data.code === 200 && res.data.msg === "该项目无委托工艺") {
+      // 跳转到物料页面
+      tabStore.removeTabs(route.fullPath);
+      router.push(`/lca/inventory/materialIndex/${currentProjectId.value}`);
+    } else {
+      // 跳转到委托工艺页面
+      tabStore.removeTabs(route.fullPath);
+      router.push(`/lca/inventory/multiProcessRequest/${currentProjectId.value}`);
+    }
+  } catch (error) {
+    ElMessage.error("获取委托工艺信息失败");
+    tabStore.removeTabs(route.fullPath);
+    router.push(`/lca/inventory/materialIndex/${currentProjectId.value}`);
+  }
 };
 
 /**管理按钮事件 */

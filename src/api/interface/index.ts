@@ -124,6 +124,16 @@ export namespace Product {
   }
 }
 
+// 产品管理模块
+export namespace MultiProcess {
+  export interface ResMultiProcess {
+    id: number; // 复合工艺唯一标识
+    multiName: string; // 复合工艺名称
+    description: string; // 复合工艺描述
+    owner?: number;
+  }
+}
+
 //产品结构树
 export namespace ProductTree {
   // 定义边的接口

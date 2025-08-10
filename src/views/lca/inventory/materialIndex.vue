@@ -3,7 +3,7 @@
     <div class="header">
       <button class="nav-button" @click="goToPreviousStep">上一步</button>
       <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === 2 }]">
+        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === 3 }]">
           {{ step }}
         </div>
       </div>
@@ -56,13 +56,28 @@ const projectId = route.params.projectId;
 //   }
 // };
 
-const steps = ["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"];
+const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "委托工艺碳排放值收集", "产品生产装配碳排放值收集"]);
 
 // 上一步
-const goToPreviousStep = () => {
+const goToPreviousStep = async () => {
   if (route.meta.isAffix) return;
-  tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/inventory/structureTree/${projectId}`);
+  try {
+    const res = await axios.get(baseUrl + "/api/carbon/getMultiProcessPCF?projectId=" + projectId);
+    if (res.data && res.data.code === 200 && res.data.msg === "该项目无委托工艺") {
+      // 跳转到物料页面
+      tabStore.removeTabs(route.fullPath);
+      router.push(`/lca/inventory/structureTree/${projectId}`);
+    } else {
+      // 跳转到委托工艺页面
+      tabStore.removeTabs(route.fullPath);
+      router.push(`/lca/inventory/multiProcessRequest/${projectId}`);
+    }
+  } catch (error) {
+    ElMessage.error("获取委托工艺信息失败");
+    // 也可以选择跳转到物料页面
+    tabStore.removeTabs(route.fullPath);
+    router.push(`/lca/inventory/structureTree/${projectId}`);
+  }
 };
 
 // 获取流程图数据

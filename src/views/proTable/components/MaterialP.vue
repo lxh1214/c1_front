@@ -9,11 +9,19 @@
       :model="drawerProps.row"
       :hide-required-asterisk="drawerProps.isView"
     >
-      <el-form-item label="物料名称" prop="materialName">
+      <el-form-item label="物料名称" prop="productId">
         <template v-if="drawerProps.isView">
           <span>{{ drawerProps.row.materialName }}</span>
         </template>
-        <el-input v-else v-model="drawerProps.row!.materialName" placeholder="请输入物料名称" clearable />
+        <el-select
+          v-else
+          v-model="drawerProps.row!.productId"
+          placeholder="请选择物料名称"
+          clearable
+          :disabled="!drawerProps.row.supplierName"
+        >
+          <el-option v-for="item in productList" :key="item.id" :label="item.productName" :value="item.id" />
+        </el-select>
       </el-form-item>
 
       <el-form-item label="部件类型" prop="materialType">
@@ -129,12 +137,14 @@ const handleSubmit = () => {
       if (drawerProps.value.title === "新增") {
         drawerProps.value.row.id = Date.now();
         drawerProps.value.row.createTime = formatDate(new Date());
+        const product = productList.value.find(item => item.id === drawerProps.value.row.productId);
+        let productName = product ? product.productName : "";
         const response = await axios.post(baseUrl + "/api/carbon/createMaterial", {
           owner: userId,
           materialType: Number(drawerProps.value.row.materialType),
           sourceType: 2,
-          productId: 0,
-          materialName: drawerProps.value.row.materialName
+          productId: drawerProps.value.row.productId,
+          MaterialName: productName
         });
         if (response.data && response.data.code === 200) {
           ElMessage.success("新增外购数据成功！");

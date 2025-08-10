@@ -43,6 +43,38 @@
       </el-table>
     </div>
 
+    <div class="table-container" style="margin-top: 20px">
+      <div class="table-header">
+        <span class="table-title">委托工艺碳排放源分析</span>
+      </div>
+      <el-table :data="multiProcessInfo" style="width: 100%" border>
+        <!-- 生产活动 -->
+        <el-table-column prop="multiProcessId" label="委托工艺id" fixed="left">
+          <template #default="{ row }">
+            <div class="process-cell">
+              <span>{{ row.multiProcessId || "——" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <!-- 委托工艺 -->
+        <el-table-column prop="multiProcessName" label="委托工艺名称" fixed="left">
+          <template #default="{ row }">
+            <div class="process-cell">
+              <span>{{ row.multiProcessName || "——" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <!-- 委托厂家 -->
+        <el-table-column label="对应生产制造步骤">
+          <template #default="{ row }">
+            <div class="process-cell">
+              <span>{{ row.sources[0].materialName || "——" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+
     <!-- 表格部分 -->
     <div class="table-container" style="margin-top: 20px">
       <div class="table-header">
@@ -90,7 +122,7 @@ const tabStore = useTabsStore();
 // import { ElMessage } from "element-plus";
 // import { FlowChart } from "@/api/interface";
 // import { ElMessage, ElMessageBox } from "element-plus";
-const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "产品生产装配碳排放值收集"]);
+const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "委托工艺碳排放值收集", "产品生产装配碳排放值收集"]);
 const router = useRouter();
 const route = useRoute();
 const baseUrl = import.meta.env.VITE_BASE_URL;
@@ -145,6 +177,7 @@ interface AssemblyEmissionRow {
 
 // 定义装配排放数据
 const assemblyEmission = ref<AssemblyEmissionRow | null>(null);
+const multiProcessInfo = ref<any[]>([]);
 
 // 合并后的最终展示数据
 interface CombinedRow {
@@ -204,10 +237,22 @@ const getAssemblyEmission = async () => {
   }
 };
 
+const getMultiProcessList = async () => {
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/getProjectMultiProcessDetails?projectId=${currentProjectId}`);
+    multiProcessInfo.value = res.data.data;
+    buildTableData();
+  } catch (error) {
+    console.error(error);
+    ElMessage.warning("获取复合工序信息失败");
+  }
+};
+
 onMounted(async () => {
   fetchActivityList();
   await getSelfEmissionList();
   await getAssemblyEmission();
+  await getMultiProcessList();
 });
 
 const fetchActivityList = async () => {
