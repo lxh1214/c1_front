@@ -11,7 +11,7 @@
       </template>
       <template #operation="scope">
         <el-button type="primary" link :icon="Setting" @click="toDetail_structure(scope.row)">产品结构</el-button>
-        <el-button type="primary" link :icon="EditPen" @click="handleProcessClick(scope.row)">工序流程</el-button>
+        <!-- <el-button type="primary" link :icon="EditPen" @click="handleProcessClick(scope.row)">工序流程</el-button> -->
         <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic(userName, '编辑', scope.row)">编辑</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
@@ -47,14 +47,14 @@ const toDetail_structure = (row: any) => {
 };
 
 /**打开详细工序信息 */
-const handleProcessClick = (row: any) => {
-  // router.push({
-  //   path: `/basicData/productConfig/product/detailProcess/${row.id}` // 使用完整路径
-  // });
-  router.push({
-    path: `/basicData/productConfig/product/assembleProcess/${row.id}` // 使用完整路径
-  });
-};
+// const handleProcessClick = (row: any) => {
+//   // router.push({
+//   //   path: `/basicData/productConfig/product/detailProcess/${row.id}` // 使用完整路径
+//   // });
+//   router.push({
+//     path: `/basicData/productConfig/product/assembleProcess/${row.id}` // 使用完整路径
+//   });
+// };
 
 onMounted(() => {
   initFormData();

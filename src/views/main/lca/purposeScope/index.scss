@@ -1,0 +1,48 @@
+h2 {
+  padding: 10px;
+  color: #009688;
+  text-align: center;
+}
+.body {
+  margin: 20px;
+  font-family: Arial, sans-serif;
+}
+.form-container {
+  max-width: 400px;
+  margin: auto;
+}
+.form-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 20px;
+}
+label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 5px;
+  font-weight: bold;
+}
+label i {
+  padding: 2px;
+  font-size: 1.2em;
+  color: #009688;
+}
+input,
+select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #cccccc;
+  border-radius: 5px;
+}
+button {
+  padding: 10px 20px;
+  color: #cccccc;
+  background-color: #009688;
+  border: none;
+  kerning: auto;
+  border-radius: 5px;
+}
+button:hover {
+  background-color: #009688;
+}

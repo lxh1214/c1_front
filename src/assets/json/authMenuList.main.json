@@ -135,36 +135,6 @@
           },
           "children": [
             {
-              "path": "/basicData/productConfig/product/detailProcess/:id",
-              "name": "productProcess",
-              "component": "/main/basicData/product/detailProcess",
-              "meta": {
-                "icon": "Menu",
-                "title": "工序流程建模",
-                "activeMenu": "/basicData/productConfig/product",
-                "isLink": "",
-                "isHide": true,
-                "isFull": false,
-                "isAffix": false,
-                "isKeepAlive": true
-              }
-            },
-            {
-              "path": "/basicData/productConfig/product/assembleProcess/:id",
-              "name": "assembleProcess",
-              "component": "/main/basicData/product/assembleProcess",
-              "meta": {
-                "icon": "Menu",
-                "title": "装配流程",
-                "activeMenu": "/basicData/productConfig/product",
-                "isLink": "",
-                "isHide": true,
-                "isFull": false,
-                "isAffix": false,
-                "isKeepAlive": true
-              }
-            },
-            {
               "path": "/basicData/productConfig/product/detail_structure/:id",
               "name": "productStructure",
               "component": "/main/basicData/product/detail_structure",
@@ -186,7 +156,7 @@
     {
       "path": "/project/index",
       "name": "project",
-      "component": "/project/index",
+      "component": "/main/project/index",
       "meta": {
         "icon": "management",
         "title": "项目管理",
@@ -200,7 +170,7 @@
     {
       "path": "/lca",
       "name": "lca",
-      "redirect": "/lca/purposeScope/:projectId",
+      "redirect": "/main/lca/purposeScope/:projectId",
       "meta": {
         "icon": "Odometer",
         "title": "生命周期评价",
@@ -214,8 +184,8 @@
         {
           "path": "/lca/purposeScope",
           "name": "purposeScope",
-          "component": "/lca/purposeScope/index",
-          "redirect": "/lca/purposeScope/:projectId",
+          "component": "/main/lca/purposeScope/index",
+          "redirect": "/main/lca/purposeScope/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "目的与范围",
@@ -229,7 +199,7 @@
             {
               "path": "/lca/purposeScope/:projectId",
               "name": "purposeScopeDetail",
-              "component": "/lca/purposeScope/index",
+              "component": "/main/lca/purposeScope/index",
               "meta": {
                 "icon": "Menu",
                 "title": "目的与范围",
@@ -246,7 +216,7 @@
         {
           "path": "/lca/inventory",
           "name": "inventory",
-          "redirect": "/lca/inventory/activityList/:projectId",
+          "redirect": "/main/lca/inventory/activityList/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "清单分析",
@@ -278,7 +248,7 @@
         {
           "path": "/lca/impact",
           "name": "impact",
-          "redirect": "/lca/impact/index/:projectId",
+          "redirect": "/lca/impact/dataResults/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "影响评价",
@@ -291,24 +261,9 @@
           },
           "children": [
             {
-              "path": "/lca/impact/index/:projectId",
-              "name": "impactIndex",
-              "component": "/lca/impact/index",
-              "meta": {
-                "icon": "Menu",
-                "title": "评价结果",
-                "activeMenu": "/lca/impact",
-                "isLink": "",
-                "isHide": true,
-                "isFull": false,
-                "isAffix": false,
-                "isKeepAlive": true
-              }
-            },
-            {
               "path": "/lca/impact/dataResults/:projectId",
               "name": "dataResults",
-              "component": "/lca/impact/dataResults",
+              "component": "/main/lca/impact/dataResults",
               "meta": {
                 "icon": "Menu",
                 "title": "数据结果",
@@ -325,7 +280,7 @@
         {
           "path": "/lca/interpretation/:projectId",
           "name": "interpretation",
-          "component": "/lca/interpretation/index",
+          "component": "/main/lca/interpretation/index",
           "meta": {
             "icon": "Menu",
             "title": "结果解释",
@@ -353,7 +308,7 @@
         {
           "path": "/lca/projectCompare",
           "name": "projectCompare",
-          "component": "/lca/projectCompare/projectCompare",
+          "component": "/main/lca/projectCompare/projectCompare",
           "meta": {
             "icon": "Menu",
             "title": "项目对比",
