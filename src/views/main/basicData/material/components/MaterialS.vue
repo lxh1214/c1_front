@@ -29,8 +29,8 @@
           <el-option v-for="item in materialType" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="供应商名称" prop="supplierName">
-        <el-select v-model="drawerProps.row!.supplierName" placeholder="请选择供应商" clearable @change="onSupplierChange">
+      <el-form-item label="厂家名称" prop="supplierName">
+        <el-select v-model="drawerProps.row!.supplierName" placeholder="请选择来源" clearable @change="onSupplierChange">
           <el-option v-for="item in supplierList" :key="item.id" :label="item.supplierName" :value="item.id || ''" />
         </el-select>
       </el-form-item>

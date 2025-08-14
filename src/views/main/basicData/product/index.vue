@@ -11,11 +11,12 @@
       </template>
       <template #operation="scope">
         <el-button type="primary" link :icon="Setting" @click="toDetail_structure(scope.row)">产品结构</el-button>
-        <!-- <el-button type="primary" link :icon="EditPen" @click="handleProcessClick(scope.row)">工序流程</el-button> -->
+        <el-button type="primary" link :icon="EditPen" @click="handleProcessClick(scope.row)">装配工艺绑定</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic(userName, '编辑', scope.row)">编辑</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
+    <ProcessDrawer ref="drawerRef2" @submit="handleSubmit" />
     <ProductDrawer ref="drawerRef" @submit="handleSubmit" />
     <ImportExcel ref="dialogRef" />
   </div>
@@ -30,7 +31,9 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, Setting } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { useRouter } from "vue-router";
+import ProcessDrawer from "@/views/main/basicData/product/components/ProcessDrawer.vue";
 import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
+
 import axios from "axios";
 const router = useRouter();
 const proTable = ref<ProTableInstance>();
@@ -45,16 +48,6 @@ const toDetail_structure = (row: any) => {
     path: `/basicData/productConfig/product/detail_structure/${row.id}`
   });
 };
-
-/**打开详细工序信息 */
-// const handleProcessClick = (row: any) => {
-//   // router.push({
-//   //   path: `/basicData/productConfig/product/detailProcess/${row.id}` // 使用完整路径
-//   // });
-//   router.push({
-//     path: `/basicData/productConfig/product/assembleProcess/${row.id}` // 使用完整路径
-//   });
-// };
 
 onMounted(() => {
   initFormData();
@@ -162,6 +155,7 @@ const deleteAccount = async (params: Product.ResProduct) => {
 
 // 打开 drawer(新增、查看、编辑)
 const drawerRef = ref<InstanceType<typeof ProductDrawer> | null>(null);
+const drawerRef2 = ref<InstanceType<typeof ProcessDrawer> | null>(null);
 
 // 静态方法（操作静态数组）
 const openDrawerStatic = (owner: string, title: string, row: Partial<Product.ResProduct> = {}) => {
@@ -173,6 +167,16 @@ const openDrawerStatic = (owner: string, title: string, row: Partial<Product.Res
     row: { ...row } // 静态模式下仅操作此行数据
   };
   drawerRef.value?.acceptParams(params);
+};
+
+const handleProcessClick = (row: Partial<Product.ResProduct> = {}) => {
+  const params = {
+    owner: "",
+    title: "",
+    isView: false,
+    row: { ...row } // 静态模式下仅操作此行数据
+  };
+  drawerRef2.value?.acceptParams(params);
 };
 
 const handleSubmit = async () => {

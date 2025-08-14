@@ -87,7 +87,8 @@
             "isFull": false,
             "isAffix": false,
             "isKeepAlive": true
-          },"children": [
+          },
+          "children": [
             {
               "path": "/basicData/productConfig/material/indexS",
               "name": "materialS",
@@ -231,10 +232,25 @@
             {
               "path": "/lca/inventory/structureTree/:projectId",
               "name": "structureTree",
-              "component": "/lca/inventory/structureTree",
+              "component": "/main/lca/inventory/structureTree",
               "meta": {
                 "icon": "Menu",
                 "title": "外购零部件碳排放值收集",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/multiProcessRequest/:projectId",
+              "name": "multiProcessRequest",
+              "component": "/main/lca/inventory/multiProcessRequest",
+              "meta": {
+                "icon": "Menu",
+                "title": "委托工艺碳排放值收集",
                 "activeMenu": "/lca/inventory",
                 "isLink": "",
                 "isHide": true,

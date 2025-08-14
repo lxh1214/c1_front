@@ -97,7 +97,7 @@ const filterData = [
     key: "state",
     options: [
       {
-        label: "自制物料",
+        label: "内部物料",
         value: "1",
         icon: "Guide"
       },

@@ -197,7 +197,7 @@ const handleNext = async () => {
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
     // 跳转到清单分析界面
-    router.push(`/lca/inventory/activityList/${formData.value.projectId}`);
+    router.push(`/lca/inventory/structureTree/${formData.value.projectId}`);
   } catch (error) {
     ElMessage({
       type: "error",
