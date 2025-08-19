@@ -29,10 +29,10 @@
             @click="handleMaterialClick(material)"
           >
             <!-- 物料名称在顶部 -->
-            <div class="memo-name">{{ material.materialName }}</div>
+            <div class="memo-name">{{ material?.materialName || "未知材料" }}</div>
             <!-- 下方分为左右两部分 -->
             <div class="memo-content">
-              <div class="memo-status">类型：{{ material.sourceType === 1 ? "自制" : "外购" }}</div>
+              <div class="memo-status">类型：{{ material?.sourceType === 1 ? "自制" : "外购" }}</div>
               <button class="memo-button" @click.stop="addMaterial(material)">添加</button>
             </div>
           </div>
@@ -46,9 +46,9 @@
             :class="['memo-item', { 'memo-item-selected': selectedMaterialId === material.id }]"
             @click="highlightMaterialNodes(material)"
           >
-            <div class="memo-name">{{ material.materialName }}</div>
+            <div class="memo-name">{{ material?.materialName || "未知材料" }}</div>
             <div class="memo-content">
-              <div class="memo-status">类型：{{ material.sourceType === 1 ? "自制" : "外购" }}</div>
+              <div class="memo-status">类型：{{ material?.sourceType === 1 ? "自制" : "外购" }}</div>
             </div>
           </div>
         </div>
@@ -167,10 +167,23 @@ const back = () => {
 };
 
 onMounted(async () => {
-  productId.value = route.params.id as string;
-  await initFormData();
-  await initMaterialData();
-  initializeNodesAndEdges();
+  try {
+    productId.value = route.params.id as string;
+    console.log("Product ID:", productId.value);
+
+    await initFormData();
+    console.log("产品树数据加载完成:", tree.value);
+
+    // 再获取材料数据
+    await initMaterialData();
+    console.log("材料数据加载完成:", materialList.value);
+
+    // 最后初始化节点和边
+    initializeNodesAndEdges();
+  } catch (error) {
+    console.error("初始化过程中发生错误:", error);
+    ElMessage.error("页面初始化失败");
+  }
 });
 
 /**获取产品结构树信息 */
@@ -262,7 +275,7 @@ const initializeNodesAndEdges = () => {
     nodeCoordinates.value.map(unitnode => {
       const materialID = indexToNodeMap.value.get(unitnode.index);
       // 没找到，则产品节点
-      if (materialID === -1) {
+      if (materialID === undefined || materialID === -1) {
         return {
           id: String(unitnode.index),
           position: { x: unitnode.x, y: unitnode.y }, // 节点垂直排列
@@ -278,7 +291,23 @@ const initializeNodesAndEdges = () => {
           type: "productNode_outBuy"
         };
       } else {
-        const material = findMaterialInfoById(materialID)!;
+        const material = findMaterialInfoById(materialID);
+        if (!material) {
+          console.error(`Material with ID ${materialID} not found`);
+          return {
+            id: String(unitnode.index),
+            position: { x: unitnode.x, y: unitnode.y },
+            data: {
+              selected: false,
+              materialID: materialID,
+              label: "未知材料"
+            },
+            style: {
+              background: "#fff"
+            },
+            type: "productNode_outBuy1"
+          };
+        }
         let nodeType = "";
         if (material.sourceType === 1) nodeType = "productNode_homeMade";
         else nodeType = "productNode_outBuy1";
@@ -321,9 +350,19 @@ const initializeNodesAndEdges = () => {
  * @param id 材料id
  */
 function findMaterialInfoById(id: number | undefined) {
-  if (id === undefined) return undefined;
-  if (!tree.value || !tree.value.node) return undefined;
-  return tree.value.node.find(material => material.id === id);
+  if (id === undefined) {
+    console.warn("findMaterialInfoById: id is undefined");
+    return undefined;
+  }
+  if (!tree.value || !tree.value.node) {
+    console.warn("findMaterialInfoById: tree.value or tree.value.node is undefined");
+    return undefined;
+  }
+  const material = tree.value.node.find(material => material.id === id);
+  if (!material) {
+    console.warn(`findMaterialInfoById: Material with id ${id} not found in tree.value.node`);
+  }
+  return material;
 }
 
 /**展示在左边的信息 */
@@ -341,6 +380,13 @@ const handleMaterialClick = (material: any) => {
 
 // 快速添加材料
 const addMaterial = (material: any) => {
+  if (!material || !material.id) {
+    ElMessage({
+      type: "warning",
+      message: "材料数据无效!"
+    });
+    return;
+  }
   addNode(material.id);
 };
 
@@ -357,6 +403,10 @@ const currentMaterials = computed(() => {
  * @param material 被点击的材料
  */
 const highlightMaterialNodes = (material: any) => {
+  if (!material || !material.id) {
+    console.warn("highlightMaterialNodes: invalid material data");
+    return;
+  }
   // 更新选中的材料ID
   selectedMaterialId.value = material.id;
   // 首先重置所有节点的高亮状态
@@ -523,11 +573,18 @@ const addNode = (id: number) => {
   };
   //获取名称
   const materialIndex = findMaterialIndexById(id);
-  const material = materialList.value[materialIndex];
-  if (!material) {
+  if (materialIndex === -1 || !materialList.value || materialIndex >= materialList.value.length) {
     ElMessage({
       type: "warning",
       message: "物料不存在!"
+    });
+    return;
+  }
+  const material = materialList.value[materialIndex];
+  if (!material || material.sourceType === undefined) {
+    ElMessage({
+      type: "warning",
+      message: "物料数据不完整!"
     });
     return;
   }
