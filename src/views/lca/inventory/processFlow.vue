@@ -489,10 +489,10 @@ const dataSources = computed(() => {
       description: "手工录入数据"
     },
     {
-      label: "环境数据库",
+      label: "LCI数据库",
       value: "database",
       icon: Document,
-      description: "从环境数据库中获取"
+      description: "从LCI数据库中获取"
     },
     {
       label: "物联网系统",

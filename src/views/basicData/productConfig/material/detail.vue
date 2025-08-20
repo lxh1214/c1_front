@@ -104,7 +104,8 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { CirclePlus, Document, Search } from "@element-plus/icons-vue";
 import axios from "axios";
 import { ref as vueRef } from "vue";
-import router from "@/routers";
+import { useTabsStore } from "@/stores/modules/tabs";
+const tabStore = useTabsStore();
 
 interface Process {
   id?: string;
@@ -138,9 +139,8 @@ const filterTableData = computed(() =>
 //   tabStore.removeTabs(route.fullPath);
 // };
 const back = () => {
-  router.push({
-    path: "/basicData/productConfig/material"
-  });
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
 };
 const material = ref<any>(null);
 const materialName = computed(() => material.value?.materialName || "未知产品");

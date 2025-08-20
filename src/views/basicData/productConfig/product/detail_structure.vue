@@ -279,6 +279,7 @@ const initializeNodesAndEdges = () => {
         };
       } else {
         const material = findMaterialInfoById(materialID)!;
+        console.log("Found material:", material);
         let nodeType = "";
         if (material.sourceType === 1) nodeType = "productNode_homeMade";
         else nodeType = "productNode_outBuy1";
@@ -323,6 +324,8 @@ const initializeNodesAndEdges = () => {
 function findMaterialInfoById(id: number | undefined) {
   if (id === undefined) return undefined;
   if (!tree.value || !tree.value.node) return undefined;
+  console.log("Finding material info for ID:", id);
+  console.log("Current tree nodes:", tree.value.node);
   return tree.value.node.find(material => material.id === id);
 }
 
