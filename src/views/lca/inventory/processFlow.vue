@@ -341,7 +341,9 @@ const fetchAssemblyProcesses = async (projId: number) => {
     return [];
   } catch (error) {
     console.error("获取装配流程数据失败:", error);
-    ElMessage.error("获取装配流程数据失败");
+    if (isComponentMounted.value) {
+      ElMessage.error("获取装配流程数据失败");
+    }
     return [];
   }
 };
@@ -382,7 +384,7 @@ const initializeAssemblyProcess = async () => {
     return;
   }
 
-  const processData = await fetchAssemblyProcesses(Number(productId));
+  const processData = await fetchAssemblyProcesses(Number(projectId));
   if (processData.length === 0) {
     nodes.value = [];
     edges.value = [];
