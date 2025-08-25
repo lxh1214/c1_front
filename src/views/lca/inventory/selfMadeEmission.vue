@@ -70,54 +70,70 @@
           <el-descriptions-item label="工序描述" :label-style="{ width: '80px' }">
             {{ detailForm.description }}
           </el-descriptions-item>
+
+          <el-descriptions-item label="工序类型" :label-style="{ width: '80px' }">
+            {{ detailForm.isMulti === 1 ? "委托工序" : "自制工序" }}
+          </el-descriptions-item>
         </el-descriptions>
 
-        <!-- 所属设备 -->
-        <h4 style="margin: 20px 0 10px; font-weight: 600">所属设备</h4>
+        <!-- 所属设备 (仅在非复合工序时显示) -->
+        <template v-if="!isCurrentNodeMulti">
+          <h4 style="margin: 20px 0 10px; font-weight: 600">所属设备</h4>
 
-        <!-- 设备绑定表格 -->
-        <el-table
-          :data="equipmentBindings"
-          style="width: 100%"
-          max-height="400px"
-          border
-          :header-cell-style="{ background: '#f5f7fa', color: '#606266', height: '50px', fontWeight: 600 }"
-          :cell-style="{ height: '45px' }"
-          ref="equipTable"
-          @header-dragend="equipTable!.doLayout()"
-        >
-          <el-table-column type="index" label="序号" align="center" min-width="60" />
-          <el-table-column label="设备名称" align="center" min-width="180">
-            <template #default="{ row }">
-              <el-select
-                v-model="row.equipmentId"
-                placeholder="选择设备"
-                filterable
-                remote
-                :remote-method="queryEquipments"
-                style="width: 180px"
-              >
-                <el-option v-for="item in equipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
-              </el-select>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" align="center" fixed="right" min-width="100">
-            <template #default="{ $index }">
-              <el-button link type="danger" @click="removeBinding($index)">删除</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+          <!-- 设备绑定表格 -->
+          <el-table
+            :data="equipmentBindings"
+            style="width: 100%"
+            max-height="400px"
+            border
+            :header-cell-style="{ background: '#f5f7fa', color: '#606266', height: '50px', fontWeight: 600 }"
+            :cell-style="{ height: '45px' }"
+            ref="equipTable"
+            @header-dragend="equipTable!.doLayout()"
+          >
+            <el-table-column type="index" label="序号" align="center" min-width="60" />
+            <el-table-column label="设备名称" align="center" min-width="180">
+              <template #default="{ row }">
+                <el-select
+                  v-model="row.equipmentId"
+                  placeholder="选择设备"
+                  filterable
+                  remote
+                  :remote-method="queryEquipments"
+                  style="width: 180px"
+                >
+                  <el-option v-for="item in equipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" align="center" fixed="right" min-width="100">
+              <template #default="{ $index }">
+                <el-button link type="danger" @click="removeBinding($index)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
 
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px">
-          <!-- 添加设备按钮：最多两条 -->
-          <el-button type="primary" link @click="addBinding" :disabled="equipmentBindings.length >= 2">+ 添加所属设备</el-button>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px">
+            <!-- 添加设备按钮：最多两条 -->
+            <el-button type="primary" link @click="addBinding" :disabled="equipmentBindings.length >= 2"
+              >+ 添加所属设备</el-button
+            >
 
-          <!-- 右侧操作按钮 -->
-          <div>
+            <!-- 右侧操作按钮 -->
+            <div>
+              <el-button @click="isDetailOpen = false">取消</el-button>
+              <el-button type="primary" @click="confirmBindings">确认</el-button>
+            </div>
+          </div>
+        </template>
+
+        <!-- 复合工序时只显示确认按钮 -->
+        <template v-else>
+          <div style="display: flex; align-items: center; justify-content: flex-end; margin-top: 20px">
             <el-button @click="isDetailOpen = false">取消</el-button>
             <el-button type="primary" @click="confirmBindings">确认</el-button>
           </div>
-        </div>
+        </template>
       </el-dialog>
       <!-- 输入节点详情编辑对话框 -->
       <el-dialog v-model="inputNodeDetailDialogVisible" title="详情" width="500px" :close-on-click-modal="false">
@@ -170,7 +186,7 @@
 </template>
 
 <script lang="tsx" setup>
-import { onMounted, onBeforeUnmount, reactive, ref, watch } from "vue";
+import { onMounted, onBeforeUnmount, reactive, ref, watch, computed } from "vue";
 import { VueFlow, type Node, type Edge } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
 import toolBarDefault from "@/views/proTable/components/toolBarDNode.vue";
@@ -239,6 +255,13 @@ const detailForm = reactive({
 const equipmentBindings = ref<any[]>([]);
 const isComponentMounted = ref(false);
 const isDataProcessing = ref(false); // 添加数据处理状态标志
+
+// 计算当前节点是否为复合工序
+const isCurrentNodeMulti = computed(() => {
+  if (!currentNodeId.value) return false;
+  const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
+  return currentNode?.data?.isMulti === 1;
+});
 
 const inputRules = reactive({
   source: [{ required: true, message: "请选择能源类型", trigger: "blur" }],
@@ -597,14 +620,12 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
   } else if (action === "查看详情") {
     const currentNode = nodes.value.find(node => node.id === nodeId);
     if (!currentNode) return;
-
-    // 工序节点详情
-    // 先加载全部设备列表，保证 select 有对应 label
     await queryEquipments("");
 
     detailForm.processId = currentNode.data.processId || "";
     detailForm.processName = currentNode.data.label || "";
     detailForm.description = currentNode.data.description || "";
+    detailForm.isMulti = currentNode.data.isMulti || 0;
 
     equipmentBindings.value = currentNode.data.equipments ? JSON.parse(JSON.stringify(currentNode.data.equipments)) : [];
     if (equipmentBindings.value.length === 0) {
@@ -639,7 +660,10 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
 };
 
 const save = () => {
-  const unboundNodes = nodes.value.filter(n => n.type === "default" && (!n.data.equipments || n.data.equipments.length === 0));
+  // 过滤出需要验证设备绑定的节点：default类型且非复合工序(isMulti !== 1)
+  const unboundNodes = nodes.value.filter(
+    n => n.type === "default" && n.data?.isMulti !== 1 && (!n.data.equipments || n.data.equipments.length === 0)
+  );
 
   if (unboundNodes.length > 0) {
     ElMessage.warning("存在未绑定设备的工序节点，请先选择设备后再保存！");

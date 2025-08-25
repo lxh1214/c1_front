@@ -91,10 +91,10 @@
             数据要求
           </h2>
           <el-form-item label="数据取舍原则" prop="dataPrinciple">
-            <el-input v-model="formData.dataPrinciple" type="textarea" :rows="3" placeholder="请输入数据取舍原则" disabled />
+            <el-input v-model="formData.dataPrinciple" type="textarea" :rows="3" placeholder="请输入数据取舍原则" />
           </el-form-item>
           <el-form-item label="数据质量要求" prop="dataQuality">
-            <el-input v-model="formData.dataQuality" type="textarea" :rows="3" placeholder="请输入数据质量要求" disabled />
+            <el-input v-model="formData.dataQuality" type="textarea" :rows="3" placeholder="请输入数据质量要求" />
           </el-form-item>
         </div>
 
@@ -109,7 +109,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watchEffect } from "vue";
+import { ref, onMounted, watchEffect, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import { useRouter, useRoute } from "vue-router";
 import { InfoFilled } from "@element-plus/icons-vue";
@@ -131,8 +131,70 @@ const initFormData = async () => {
   const response = await axios.get(baseUrl + "/api/carbon/getPurposeScopeDataById?projectId=" + projectId);
   if (response) {
     formData.value = response.data.data;
-    formData.value.dataCollectionTime = JSON.parse(response.data.data.dataCollectionTime);
+    console.log("formData.value", formData.value);
+    formData.value.dataCollectionTime = [];
+    // 延迟执行自动填充，确保表单完全初始化
+    setTimeout(async () => {
+      await autoFillPurposeScopeData(projectId);
+    }, 100);
     return;
+  }
+};
+
+// 自动填充目的与范围数据
+const autoFillPurposeScopeData = async (projectId: string) => {
+  // 检查是否有自动创建标记
+  const autoPurposeScope = localStorage.getItem("autoPurposeScope");
+  const purposeScopeAutoData = localStorage.getItem("purposeScopeAutoData");
+
+  if (autoPurposeScope === "true" && purposeScopeAutoData) {
+    try {
+      const autoData = JSON.parse(purposeScopeAutoData);
+      console.log("找到自动填充数据:", autoData);
+
+      // 检查是否是当前项目的数据
+      if (autoData.projectId == projectId) {
+        // 使用nextTick确保在DOM更新后填充数据
+        await nextTick();
+        // 自动填充字段（除了时间）
+        if (autoData.systemBoundary) {
+          formData.value.systemBoundary = autoData.systemBoundary;
+        }
+        if (autoData.functionalUnit) {
+          formData.value.functionalUnit = autoData.functionalUnit;
+        }
+        if (autoData.accountingBasis) {
+          formData.value.accountingBasis = autoData.accountingBasis;
+        }
+        if (autoData.accountingMethod) {
+          formData.value.accountingMethod = autoData.accountingMethod;
+        }
+        if (autoData.dataPrinciple) {
+          formData.value.dataPrinciple = autoData.dataPrinciple;
+        }
+        if (autoData.dataQuality) {
+          formData.value.dataQuality = autoData.dataQuality;
+        }
+
+        // 再次使用nextTick确保数据更新后清除验证错误
+        await nextTick();
+        // 清除表单验证错误
+        if (formRef.value) {
+          formRef.value.clearValidate();
+        }
+        console.log("自动填充目的与范围数据完成");
+      } else {
+        console.log("跳过自动填充");
+      }
+      // 清除自动创建标记
+      localStorage.removeItem("autoPurposeScope");
+      localStorage.removeItem("purposeScopeAutoData");
+    } catch (error) {
+      console.error("自动填充目的与范围数据失败:", error);
+      // 即使失败也要清除标记
+      localStorage.removeItem("autoPurposeScope");
+      localStorage.removeItem("purposeScopeAutoData");
+    }
   }
 };
 

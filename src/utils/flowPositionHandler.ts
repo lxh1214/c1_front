@@ -114,6 +114,7 @@ const createDefaultNode = (
       createTime: processData?.createTime || "",
       isEmission, // 使用传入的 isEmission
       isTransport: processData?.isTransport ?? 0,
+      isMulti: processData?.isMulti ?? 0,
       equipments: processData?.equipments || [],
       toolbarPosition: Position.Bottom
     },

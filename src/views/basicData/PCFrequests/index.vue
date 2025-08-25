@@ -6,6 +6,7 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
+        <el-button type="primary" link :icon="View" @click="viewPCFRequest(scope.row)">查看申请</el-button>
         <el-button type="primary" link :icon="Check" @click="showDialog(scope.row)">接受</el-button>
         <el-button type="primary" link :icon="Close" @click="deleteRequest(scope.row)">拒绝</el-button>
       </template>
@@ -21,10 +22,12 @@ import { ref, onMounted } from "vue";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance } from "@/components/ProTable/interface";
-import { Close, Check } from "@element-plus/icons-vue";
+import { Close, Check, View } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import axios from "axios";
+import { useRouter } from "vue-router";
 const baseUrl = import.meta.env.VITE_BASE_URL;
+const router = useRouter();
 import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
 import DialogComponent from "./components/DialogComponent.vue"; // 根据你的目录结构调整
 const PCFinputRef = ref<InstanceType<typeof DialogComponent> | null>(null);
@@ -143,6 +146,12 @@ const deleteRequest = (row: any) => {
   });
 };
 
+/**查看申请详情 */
+const viewPCFRequest = (row: any) => {
+  console.log("查看申请:", row);
+  router.push(`/lca/pCFRequest/${row.projectId}`);
+};
+
 // 打开 drawer(新增、查看、编辑)
 const drawerRef = ref<InstanceType<typeof ProductDrawer> | null>(null);
 </script>
@@ -150,11 +159,10 @@ const drawerRef = ref<InstanceType<typeof ProductDrawer> | null>(null);
 /* 隐藏数字输入框右侧的调整按钮 */
 .el-input[type="number"]::-webkit-outer-spin-button,
 .el-input[type="number"]::-webkit-inner-spin-button {
-  -webkit-appearance: none;
   margin: 0;
+  appearance: none;
 }
 .el-input[type="number"] {
   appearance: textfield;
-  -moz-appearance: textfield;
 }
 </style>

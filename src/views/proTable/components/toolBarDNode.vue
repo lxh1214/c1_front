@@ -17,10 +17,13 @@ const props = defineProps({
   }
 });
 
-// 根据传入的 data.isEmission 计算显示的按钮
+// 根据传入的 data.isEmission 和 data.isMulti 计算显示的按钮
 const actions = computed(() => {
   const baseActions = ["查看详情"];
-  return props.data.isEmission === 1 ? [...baseActions, "添加输入", "添加输出"] : baseActions;
+  if (props.data.isEmission === 1 && props.data.isMulti !== 1) {
+    return [...baseActions, "添加输入", "添加输出"];
+  }
+  return baseActions;
 });
 
 const handleType = "default"; // 添加节点类型标识

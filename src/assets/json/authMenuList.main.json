@@ -258,6 +258,20 @@
                 "isAffix": false,
                 "isKeepAlive": true
               }
+            },{
+              "path": "/lca/inventory/pcfRequest/:projectId/:materialId",
+              "name": "pcfRequest",
+              "component": "/lca/inventory/pcfRequest",
+              "meta": {
+                "icon": "Menu",
+                "title": "PCF申请",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
             }
           ]
         },

@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="dialogVisible" title="碳排放数据传递" :width="'800px'">
+  <el-dialog v-model="dialogVisible" title="碳排放数据传递" :width="'900px'" class="pcf-dialog">
     <!-- 步骤条 -->
     <div class="steps-container">
       <el-steps class="custom-steps" :active="currentStep" finish-status="success">
@@ -11,7 +11,7 @@
     <div v-if="currentStep === 0" class="step-content">
       <div class="layer-selection">
         <div class="selection-title">
-          <h3>请选择录入的数据类型</h3>
+          <h3>请选择录入方式</h3>
         </div>
         <div class="layer-options">
           <div
@@ -63,7 +63,7 @@
           <el-button type="primary" @click="confirm">确定</el-button>
         </div>
       </div>
-      <div v-else class="step-content">
+      <div v-else-if="selectedLayer !== '4'" class="step-content">
         <el-form>
           <!-- 第一行：左侧和右侧下拉栏 -->
           <el-row :gutter="0">
@@ -228,35 +228,81 @@
           <el-button type="primary" @click="confirm">下一步</el-button>
         </div>
       </div>
+      <div v-else-if="selectedLayer === '4'" class="step-content">
+        <el-alert type="info" :closable="false" style="margin-bottom: 8px" title="已完成的碳足迹核算项目" />
+        <el-table ref="tableRef" :data="filteredProjects" height="300" border @selection-change="onSelectProject">
+          <el-table-column type="selection" width="50" />
+          <el-table-column prop="id" label="项目编号" width="100" />
+          <el-table-column prop="productName" label="产品名称" width="160" />
+          <el-table-column prop="batchNo" label="批次号" width="120" />
+          <el-table-column prop="projectStart" label="计算起始时间" width="140" />
+          <el-table-column prop="projectEnd" label="计算结束时间" width="140" />
+          <el-table-column
+            prop="totalPCF"
+            label="碳足迹计算结果(kgCO₂eq)"
+            width="220"
+            :formatter="(_, __, v) => (v != null ? Number(v).toFixed(2) : '-')"
+          />
+        </el-table>
+        <div class="dialog-footer">
+          <el-button @click="previewstep">上一步</el-button>
+          <el-button type="primary" :disabled="!selectedProject" @click="gotoResultFromProject">下一步</el-button>
+        </div>
+      </div>
     </div>
     <div v-else>
       <h3>数据录入结果</h3>
-      <el-table
-        :data="filterTableData"
-        style="width: 100%"
-        max-height="290px"
-        border
-        :header-cell-style="{
-          background: '#f5f7fa',
-          color: '#606266',
-          height: '50px',
-          fontWeight: 600
-        }"
-        :cell-style="{
-          height: '45px'
-        }"
-        :span-method="objectSpanMethod"
-      >
-        <el-table-column prop="source" label="来源" align="center" />
-        <el-table-column prop="key" label="属性" align="center" />
-        <el-table-column prop="value" label="值" align="center" />
-      </el-table>
+      <!-- 选项4：展示所选已核算项目的基本信息表 -->
+      <template v-if="selectedLayer === '4' && selectedProject">
+        <el-table
+          :data="[selectedProject]"
+          style="width: 100%"
+          max-height="290px"
+          border
+          :header-cell-style="{ background: '#f5f7fa', color: '#606266', height: '50px', fontWeight: 600 }"
+          :cell-style="{ height: '45px' }"
+        >
+          <el-table-column prop="id" label="项目编号" align="center" />
+          <el-table-column prop="productName" label="产品名称" align="center" />
+          <el-table-column prop="batchNo" label="批次号" align="center" />
+          <el-table-column prop="projectStart" label="计算起始时间" align="center" />
+          <el-table-column prop="projectEnd" label="计算结束时间" align="center" />
+          <el-table-column label="碳足迹计算结果" align="center">
+            <template #default="{ row }">{{
+              row.totalPCF != null ? Number(row.totalPCF).toFixed(2) + " kgCO₂eq" : "-"
+            }}</template>
+          </el-table-column>
+        </el-table>
+      </template>
+      <!-- 其它选项维持原有的属性-值表格 -->
+      <template v-else>
+        <el-table
+          :data="filterTableData"
+          style="width: 100%"
+          max-height="290px"
+          border
+          :header-cell-style="{
+            background: '#f5f7fa',
+            color: '#606266',
+            height: '50px',
+            fontWeight: 600
+          }"
+          :cell-style="{
+            height: '45px'
+          }"
+          :span-method="objectSpanMethod"
+        >
+          <el-table-column prop="source" label="来源" align="center" />
+          <el-table-column prop="key" label="属性" align="center" />
+          <el-table-column prop="value" label="值" align="center" />
+        </el-table>
 
-      <!-- 数字签名显示区域 -->
-      <div v-if="digitalSignature" class="signature-container">
-        <div class="signature-label">数字签名：</div>
-        <div class="signature-value">{{ digitalSignature }}</div>
-      </div>
+        <!-- 数字签名仅在非选项4时显示 -->
+        <div v-if="selectedLayer !== '4' && digitalSignature" class="signature-container">
+          <div class="signature-label">数字签名：</div>
+          <div class="signature-value">{{ digitalSignature }}</div>
+        </div>
+      </template>
       <div class="dialog-footer">
         <el-button type="primary" @click="exitBox">确定</el-button>
       </div>
@@ -267,9 +313,11 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import { Edit, MessageBox, Box, Check } from "@element-plus/icons-vue";
+import { useRouter } from "vue-router";
 import axios from "axios";
 import { ElMessage } from "element-plus";
 const baseUrl = import.meta.env.VITE_BASE_URL;
+const router = useRouter();
 
 const dialogVisible = ref(false);
 const inputValue = ref("");
@@ -301,6 +349,20 @@ const layers = [
     value: "2",
     icon: Box,
     description: "用于计算碳排放的基础数据（电能，水能，天然气，柴油）"
+  },
+  {
+    label: "在本系统计算产品碳足迹",
+    level: 3,
+    value: "3",
+    icon: Box,
+    description: "跳转到项目管理创建新项目，使用本系统完整的LCA流程计算产品碳足迹"
+  },
+  {
+    label: "选择已核算的碳足迹项目",
+    level: 4,
+    value: "4",
+    icon: Box,
+    description: "从已完成核算的项目中选择并复用PCF结果"
   }
 ];
 
@@ -429,6 +491,74 @@ const digitalSignature = computed(() => {
   return EncryptList.value["signature"];
 });
 
+// 追加：选项4所需的最小状态与函数（不影响既有逻辑）
+const filteredProjects = ref<any[]>([]);
+const selectedProject = ref<any | null>(null);
+const tableRef = ref();
+
+const onSelectProject = (rows: any[]) => {
+  // 实现单选
+  if (rows.length > 1) {
+    const lastSelected = rows[rows.length - 1];
+    tableRef.value?.clearSelection();
+    tableRef.value?.toggleRowSelection(lastSelected, true);
+    selectedProject.value = lastSelected;
+  } else {
+    selectedProject.value = rows.length > 0 ? rows[0] : null;
+  }
+};
+
+const gotoResultFromProject = () => {
+  if (!selectedProject.value || selectedProject.value.totalPCF == null) return;
+  const pcfVal = Number(selectedProject.value.totalPCF);
+  emits("submit", Number(pcfVal.toFixed(2)), currentRow.value);
+  currentStep.value = 2;
+};
+
+// 在弹窗打开后加载筛选数据
+const loadAndFilterProjects = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+    const resp = await axios.post(baseUrl + "/api/carbon/getProjectList", { userId });
+    console.log("allprojects", resp);
+    const all = resp.data?.data || [];
+    // 从接口拿当前申请详情：拿 materialId 与 batchNo
+    const reqDetail = await axios.get(`${baseUrl}/api/carbon/getPCFRequestByProjectId?projectId=${currentRow.value.projectId}`);
+    if (reqDetail.data?.code === 200) {
+      const pcfReq = reqDetail.data.data.pcfRequest;
+      const batchNo = pcfReq?.batchNo ?? null;
+      const materialId = reqDetail.data.data.materialInfo?.id;
+      console.log("materialId", materialId);
+      console.log("batchNo", batchNo);
+      let productId: number | null = null;
+      if (materialId != null) {
+        const mapResp = await axios.post(`${baseUrl}/api/carbon/getMaterialToProduct`, { materialId });
+        if (mapResp.data?.code === 200) productId = mapResp.data.data.productId;
+        console.log("productId", productId);
+      }
+      filteredProjects.value = all.filter((p: any) => p.productId == productId && p.batchNo == batchNo && p.totalPCF != null);
+    } else {
+      filteredProjects.value = [];
+    }
+  } catch (e) {
+    filteredProjects.value = [];
+  }
+};
+
+// 钩住现有 openDialog，不覆盖其定义。如果已定义则不重复定义
+// 这里用微任务延迟调用，避免和原有 initFormData 冲突
+setTimeout(() => {
+  if (typeof (openDialog as any) === "function") {
+    const originalOpen = openDialog as any;
+    (openDialog as any) = (row: any) => {
+      originalOpen(row);
+      // 弹窗已打开后加载项目列表
+      loadAndFilterProjects();
+    };
+  }
+}, 0);
+
 // 打开弹窗的方法
 const openDialog = (row: any) => {
   dialogVisible.value = true;
@@ -436,6 +566,7 @@ const openDialog = (row: any) => {
   currentStep.value = 0;
   selectedLayer.value = "0";
   initFormData();
+  loadAndFilterProjects?.();
 };
 
 const initFormData = async () => {
@@ -562,8 +693,64 @@ const cancel = () => {
   dialogVisible.value = false;
 };
 
-const nextStep = () => {
-  currentStep.value++;
+const nextStep = async () => {
+  // 如果选择第三种录入方式：在本系统计算产品碳足迹
+  if (selectedLayer.value === "3") {
+    try {
+      // 获取PCF申请的详细信息
+      const response = await axios.get(`${baseUrl}/api/carbon/getPCFRequestByProjectId?projectId=${currentRow.value.projectId}`);
+
+      if (response.data?.code === 200) {
+        const pcfRequestData = response.data.data.pcfRequest;
+        const materialInfo = response.data.data.materialInfo;
+
+        // 查询mppair表获取产品信息
+        const mppairResponse = await axios.post(`${baseUrl}/api/carbon/getMaterialToProduct`, {
+          materialId: materialInfo.id
+        });
+
+        let productId = null;
+        if (mppairResponse.data?.code === 200) {
+          productId = mppairResponse.data.data.productId;
+        }
+
+        // 准备传递给新建项目的数据
+        const projectData = {
+          productId: productId,
+          batchNo: pcfRequestData.batchNo,
+          // 目的与范围的数据
+          purposeScopeData: {
+            systemBoundary: pcfRequestData.systemBoundary,
+            functionalUnit: pcfRequestData.functionalUnit,
+            accountingBasis: pcfRequestData.accountingBasis,
+            accountingMethod: pcfRequestData.accountingMethod,
+            dataPrinciple: pcfRequestData.dataPrinciple,
+            dataQuality: pcfRequestData.dataMethod
+          }
+        };
+
+        // 将数据存储到localStorage供新建项目使用
+        localStorage.setItem("newProjectData", JSON.stringify(projectData));
+        localStorage.setItem("autoCreateProject", "true");
+
+        // 关闭当前对话框
+        dialogVisible.value = false;
+
+        // 跳转到项目管理界面
+        router.push("/project/index");
+
+        ElMessage.success("正在跳转到项目管理界面...");
+      } else {
+        ElMessage.error("获取申请信息失败");
+      }
+    } catch (error) {
+      console.error("处理申请信息失败:", error);
+      ElMessage.error("处理申请信息失败");
+    }
+  } else {
+    // 原有的下一步逻辑
+    currentStep.value++;
+  }
 };
 
 const previewstep = () => {
@@ -711,24 +898,33 @@ defineExpose({ openDialog });
   color: #009688;
 }
 .static-text-field {
+  position: relative;
   display: flex;
   align-items: center;
   height: 32px;
   padding: 0 15px;
+  overflow: hidden;
   font-size: 14px;
   font-weight: 500;
   color: #303133;
   background-color: #ffffff;
   border: 1px solid #dcdfe6;
   border-radius: 4px;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 3%);
   transition: all 0.3s;
-  position: relative;
-  overflow: hidden;
 }
 .step-content {
-  height: 350px; /* 设置固定高度，可以根据需要调整 */
-  overflow-y: auto; /* 启用垂直滚动 */
   position: relative;
+  height: 450px; /* 增加高度 */
+  overflow-y: auto; /* 启用垂直滚动 */
+}
+
+/* Dialog 样式 */
+:deep(.pcf-dialog .el-dialog) {
+  min-height: 600px;
+}
+:deep(.pcf-dialog .el-dialog__body) {
+  min-height: 500px;
+  padding: 20px 20px 10px;
 }
 </style>

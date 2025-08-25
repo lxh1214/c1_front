@@ -194,10 +194,14 @@ export namespace Project {
     userName: string;
     /**产品编号 */
     productId: string;
+    /**项目批次号 */
+    batchNo: string;
     /**项目开始时间 */
     projectStart: string;
     /**项目结束时间 */
     projectEnd: string;
+    /**项目总碳足迹 */
+    totalPCF?: number;
     /**外购产品对应PCF序列 */
     outPCFs: outPCF[];
   }
