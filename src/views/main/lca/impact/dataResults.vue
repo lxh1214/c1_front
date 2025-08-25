@@ -291,6 +291,7 @@ const fetchTotalPCF = async () => {
 
   try {
     const response = await axios.get(`${baseUrl}/api/carbon/calculateProjectTotalPCF?projectId=${projectId}`);
+
     console.log("计算结果:", response.data);
     if (response.data.code !== 200) {
       throw new Error(response.data.msg || "获取总碳足迹失败");
