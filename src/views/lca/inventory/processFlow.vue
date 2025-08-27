@@ -55,6 +55,21 @@
       </template>
     </el-dialog>
 
+    <!-- 取样程序表述弹出窗口 -->
+    <el-dialog v-model="isSamplingNoteModalOpen" title="取样程序表述" width="500px">
+      <el-form :model="samplingNoteForm" :rules="samplingNoteRules" ref="samplingNoteRuleFormRef">
+        <el-form-item label="取样程序表述" prop="samplingNote" :label-width="formLabelWidth" style="margin-top: 10px">
+          <el-input v-model="samplingNoteForm.samplingNote" type="textarea" placeholder="请输入取样程序表述" :rows="4" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="isSamplingNoteModalOpen = false">取消</el-button>
+          <el-button type="primary" @click="updateNodeSamplingNote()">确定</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
     <!-- 详情弹窗（只读，风格与 selfMadeEmission.vue 一致） -->
     <el-dialog v-model="isDetailOpen" title="查看详情" width="860px" :close-on-click-modal="false">
       <!-- 只读信息 -->
@@ -223,6 +238,7 @@ const id = route.params.id as string;
 const materialOrProductName = ref<string>("");
 const inputRuleFormRef = ref<FormInstance>();
 const outputRuleFormRef = ref<FormInstance>();
+const samplingNoteRuleFormRef = ref<FormInstance>();
 const inputForm = reactive({
   consumption: "",
   unit: ""
@@ -230,6 +246,10 @@ const inputForm = reactive({
 const outputForm = reactive({
   consumption: "",
   unit: ""
+});
+
+const samplingNoteForm = reactive({
+  samplingNote: ""
 });
 const detailForm = reactive({
   processId: "", // 工序编号
@@ -274,6 +294,10 @@ const inputRules = reactive({
 const outputRules = reactive({
   consumption: [{ required: true, message: "请输入数量", trigger: "blur" }], // 数量
   unit: [{ required: true, message: "请选择单位", trigger: "blur" }] // 单位
+});
+
+const samplingNoteRules = reactive({
+  samplingNote: [{ required: true, message: "请输入取样程序表述", trigger: "blur" }]
 });
 
 // ====================== 获取流程图数据 ======================
@@ -460,6 +484,7 @@ const initializeNodesAndEdges = async () => {
 // 动态添加新节点的函数
 const isInputModalOpen = ref(false); // 控制模态框显示
 const isOutputModalOpen = ref(false); // 控制模态框显示
+const isSamplingNoteModalOpen = ref(false); // 控制取样程序表述模态框显示
 const isDetailOpen = ref(false);
 
 const openInputModal = () => {
@@ -467,6 +492,9 @@ const openInputModal = () => {
 };
 const openOutputModal = () => {
   isOutputModalOpen.value = true;
+};
+const openSamplingNoteModal = () => {
+  isSamplingNoteModalOpen.value = true;
 };
 // const openDetailModal = () => {
 //   isDetailOpen.value = true;
@@ -624,6 +652,13 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
     openDataSourceDialog();
   } else if (action === "添加输出量") {
     openOutputModal();
+  } else if (action === "添加取样程序") {
+    // 获取当前节点的取样程序表述
+    const currentNode = nodes.value.find(node => node.id === nodeId);
+    if (currentNode) {
+      samplingNoteForm.samplingNote = currentNode.data.samplingNote || "";
+    }
+    openSamplingNoteModal();
   } else if (action === "查看详情") {
     // 处理查看详情的逻辑
     const currentNode = nodes.value.find(node => node.id === nodeId);
@@ -803,6 +838,34 @@ const updateNodeOutput = () => {
     // 关闭模态框
     isOutputModalOpen.value = false;
     ElMessage.success("输出数据更新成功！");
+  });
+};
+
+// 添加更新节点取样程序表述的方法
+const updateNodeSamplingNote = () => {
+  samplingNoteRuleFormRef.value!.validate(async valid => {
+    if (!valid) return;
+
+    // 使用 map 创建新的数组
+    nodes.value = nodes.value.map(node => {
+      if (node.id === currentNodeId.value) {
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            samplingNote: samplingNoteForm.samplingNote
+          }
+        };
+      }
+      return node;
+    });
+    console.log("更新节点取样程序表述:", nodes.value);
+    // 清空表单
+    samplingNoteForm.samplingNote = "";
+
+    // 关闭模态框
+    isSamplingNoteModalOpen.value = false;
+    ElMessage.success("取样程序表述更新成功！");
   });
 };
 </script>
