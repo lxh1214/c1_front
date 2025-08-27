@@ -201,11 +201,9 @@ const openDrawerStatic = (title: string, row: Partial<Material.ResMaterial> = {}
 };
 
 const toDetail_structure = (row: any) => {
-  ElMessage.error("功能尚未开放，请在“产品管理”中直接定义对应产品的BOM结构！");
-  console.log("row = ", row);
-  // router.push({
-  //   path: `/basicData/productConfig/material/detail_structure/${row.id}`
-  // });
+  router.push({
+    path: `/basicData/productConfig/material/detail_structure/${row.id}`
+  });
 };
 
 // 添加刷新方法

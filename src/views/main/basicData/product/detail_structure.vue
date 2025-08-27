@@ -29,10 +29,10 @@
             @click="handleMaterialClick(material)"
           >
             <!-- 物料名称在顶部 -->
-            <div class="memo-name">{{ material?.materialName || "未知材料" }}</div>
+            <div class="memo-name">{{ material.materialName }}</div>
             <!-- 下方分为左右两部分 -->
             <div class="memo-content">
-              <div class="memo-status">类型：{{ material?.sourceType === 1 ? "自制" : "外购" }}</div>
+              <div class="memo-status">类型：{{ material.sourceType === 1 ? "自制" : "外购" }}</div>
               <button class="memo-button" @click.stop="addMaterial(material)">添加</button>
             </div>
           </div>
@@ -46,9 +46,9 @@
             :class="['memo-item', { 'memo-item-selected': selectedMaterialId === material.id }]"
             @click="highlightMaterialNodes(material)"
           >
-            <div class="memo-name">{{ material?.materialName || "未知材料" }}</div>
+            <div class="memo-name">{{ material.materialName }}</div>
             <div class="memo-content">
-              <div class="memo-status">类型：{{ material?.sourceType === 1 ? "自制" : "外购" }}</div>
+              <div class="memo-status">类型：{{ material.sourceType === 1 ? "自制" : "外购" }}</div>
             </div>
           </div>
         </div>
@@ -56,8 +56,8 @@
 
       <!-- 右侧主工作区 -->
       <div class="flow-container">
-        <Structure_Input ref="InputWindowRef" @node_add="handleNodeAdd" />
-        <Structure_Information ref="InformationWindowRef" />
+        <Structure_Input ref="InputWindowRef" @node_add="handleNodeAdd"></Structure_Input>
+        <Structure_Information ref="InformationWindowRef"></Structure_Information>
         <!-- 删除窗口 -->
         <div v-if="isModalDelOpen" class="modal">
           <div class="modal-content">
@@ -114,7 +114,7 @@
 import { onMounted, ref } from "vue";
 import { VueFlow, type Node, type Edge, MarkerType } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
-import { ProductTree } from "@/api/interface";
+import { ProductTree, MaterialTree } from "@/api/interface";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
@@ -153,7 +153,7 @@ const tabStore = useTabsStore();
 const nodeCoordinates = ref<ProductTree.NodeLocation[]>([]);
 /**节点序号与materialId的映射关系 */
 const indexToNodeMap = ref<Map<number, number>>(new Map());
-/**以节点序号的边描述 */
+/**以节点序号的边描述(添加节点以后需要刷新页面) */
 const indexedEdges = ref<{ source: number; target: number }[]>([]);
 const selectedMaterialId = ref<number | null>(null);
 /**侧边栏视图控制 */
@@ -167,23 +167,10 @@ const back = () => {
 };
 
 onMounted(async () => {
-  try {
-    productId.value = route.params.id as string;
-    console.log("Product ID:", productId.value);
-
-    await initFormData();
-    console.log("产品树数据加载完成:", tree.value);
-
-    // 再获取材料数据
-    await initMaterialData();
-    console.log("材料数据加载完成:", materialList.value);
-
-    // 最后初始化节点和边
-    initializeNodesAndEdges();
-  } catch (error) {
-    console.error("初始化过程中发生错误:", error);
-    ElMessage.error("页面初始化失败");
-  }
+  productId.value = route.params.id as string;
+  await initFormData();
+  await initMaterialData();
+  initializeNodesAndEdges();
 });
 
 /**获取产品结构树信息 */
@@ -275,7 +262,7 @@ const initializeNodesAndEdges = () => {
     nodeCoordinates.value.map(unitnode => {
       const materialID = indexToNodeMap.value.get(unitnode.index);
       // 没找到，则产品节点
-      if (materialID === undefined || materialID === -1) {
+      if (materialID === -1) {
         return {
           id: String(unitnode.index),
           position: { x: unitnode.x, y: unitnode.y }, // 节点垂直排列
@@ -291,23 +278,8 @@ const initializeNodesAndEdges = () => {
           type: "productNode_outBuy"
         };
       } else {
-        const material = findMaterialInfoById(materialID);
-        if (!material) {
-          console.error(`Material with ID ${materialID} not found`);
-          return {
-            id: String(unitnode.index),
-            position: { x: unitnode.x, y: unitnode.y },
-            data: {
-              selected: false,
-              materialID: materialID,
-              label: "未知材料"
-            },
-            style: {
-              background: "#fff"
-            },
-            type: "productNode_outBuy1"
-          };
-        }
+        const material = findMaterialInfoById(materialID)!;
+        console.log("Found material:", material);
         let nodeType = "";
         if (material.sourceType === 1) nodeType = "productNode_homeMade";
         else nodeType = "productNode_outBuy1";
@@ -330,18 +302,22 @@ const initializeNodesAndEdges = () => {
   // 添加边
   const newEdges: Edge[] =
     indexedEdges.value.map((unitnode, index) => {
-      return {
+      const sourceId = unitnode.source.toString();
+      const targetId = unitnode.target.toString();
+      const edge: Edge = {
         id: (index + 1).toString(),
-        source: unitnode.source.toString(),
-        target: unitnode.target.toString(),
-        type: "button",
+        source: sourceId,
+        target: targetId,
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: "#999999"
         }
       };
+      if (sourceId === "1") {
+        edge.type = "button";
+      }
+      return edge;
     }) || [];
-  // 更新 edges.value
   edges.value = newEdges;
 };
 
@@ -350,26 +326,18 @@ const initializeNodesAndEdges = () => {
  * @param id 材料id
  */
 function findMaterialInfoById(id: number | undefined) {
-  if (id === undefined) {
-    console.warn("findMaterialInfoById: id is undefined");
-    return undefined;
-  }
-  if (!tree.value || !tree.value.node) {
-    console.warn("findMaterialInfoById: tree.value or tree.value.node is undefined");
-    return undefined;
-  }
-  const material = tree.value.node.find(material => material.id === id);
-  if (!material) {
-    console.warn(`findMaterialInfoById: Material with id ${id} not found in tree.value.node`);
-  }
-  return material;
+  if (id === undefined) return undefined;
+  if (!tree.value || !tree.value.node) return undefined;
+  console.log("Finding material info for ID:", id);
+  console.log("Current tree nodes:", tree.value.node);
+  return tree.value.node.find(material => material.id === id);
 }
 
 /**展示在左边的信息 */
 const sidebarMaterials = computed(() => {
   if (materialList.value === undefined) return [];
-  // 过滤出不在当前树中的材料，可以根据需要修改这个逻辑
-  return materialList.value;
+  // 过滤掉id为productId的材料
+  return materialList.value.filter((material: any) => String(material.id) !== String(productId.value));
 });
 
 // 处理材料点击
@@ -380,13 +348,6 @@ const handleMaterialClick = (material: any) => {
 
 // 快速添加材料
 const addMaterial = (material: any) => {
-  if (!material || !material.id) {
-    ElMessage({
-      type: "warning",
-      message: "材料数据无效!"
-    });
-    return;
-  }
   addNode(material.id);
 };
 
@@ -403,10 +364,6 @@ const currentMaterials = computed(() => {
  * @param material 被点击的材料
  */
 const highlightMaterialNodes = (material: any) => {
-  if (!material || !material.id) {
-    console.warn("highlightMaterialNodes: invalid material data");
-    return;
-  }
   // 更新选中的材料ID
   selectedMaterialId.value = material.id;
   // 首先重置所有节点的高亮状态
@@ -496,6 +453,30 @@ function onConnect1(edge: any) {
  * @param edge 添加的边
  */
 function onConnect2(edge: any) {
+  if (edge.source !== "1") {
+    ElMessage({
+      type: "warning",
+      message: "只能从产品根节点添加连接。如需修改自制材料结构，请前往对应自制材料界面操作。"
+    });
+    return;
+  }
+  const sourceNode = nodes.value.find(node => node.id === edge.source);
+  const targetNode = nodes.value.find(node => node.id === edge.target);
+  const sourceMaterialID = sourceNode?.data?.materialID;
+  const targetMaterialID = targetNode?.data?.materialID;
+  // 检查是否已存在相同 materialID 的边
+  const exists = edges.value.some(e => {
+    const sNode = nodes.value.find(n => n.id === e.source);
+    const tNode = nodes.value.find(n => n.id === e.target);
+    return sNode?.data?.materialID === sourceMaterialID && tNode?.data?.materialID === targetMaterialID;
+  });
+  if (exists) {
+    ElMessage({
+      type: "warning",
+      message: "该材料连接已存在，不能重复添加！"
+    });
+    return;
+  }
   if (hasCycle(edge.source, edge.target)) {
     ElMessage({
       type: "warning",
@@ -525,21 +506,6 @@ function onNodeClick(node: any) {
   console.log(node);
 }
 
-/**
- * 通过层序遍历所有节点，返回materialID数组
- * @param tree 树
- */
-// function traverseNodes() {
-//   const result = []; // 存储遍历结果
-//   console.log(nodes.value);
-//   if (nodes.value) {
-//     for (const node of nodes.value) {
-//       result.push(node.data.materialID);
-//     }
-//   }
-//   return result; // 返回层次遍历结果
-// }
-
 const closeAddModal = () => {
   isModalAddOpen.value = false;
   selectedNodeType.value = ""; // 清空选择
@@ -561,48 +527,138 @@ function findMaterialIndexById(id: number | undefined) {
  * 添加节点
  * @param id 材料id
  */
-const addNode = (id: number) => {
+const addNode = async (id: number) => {
   // 找到 ID 最大的节点
   const maxNode = nodes.value.reduce((max, node) => (parseInt(node.id) > parseInt(max.id) ? node : max), nodes.value[0]);
   // 获取当前最大 ID 并生成新的 ID
   const newNodeId = (parseInt(maxNode.id) + 1).toString();
-  // 计算新节点的位置（在当前最大节点的正下方）
+  // 计算新节点的位置（在当前最大节点的右边）
+  const maxYNode = nodes.value.reduce((max, node) => (node.position.y > max.position.y ? node : max), nodes.value[0]);
   const newNodePosition = {
-    x: maxNode.position.x + 100,
-    y: maxNode.position.y
+    x: maxYNode.position.x,
+    y: maxYNode.position.y + 160
   };
   //获取名称
   const materialIndex = findMaterialIndexById(id);
-  if (materialIndex === -1 || !materialList.value || materialIndex >= materialList.value.length) {
+  const material = materialList.value[materialIndex];
+  if (!material) {
     ElMessage({
       type: "warning",
       message: "物料不存在!"
     });
     return;
   }
-  const material = materialList.value[materialIndex];
-  if (!material || material.sourceType === undefined) {
+  let materialTree = ref<Partial<MaterialTree.ResMaterial_Tree>>({}); // 新节点的树结构
+  // 获取新节点的结构树
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+    //数据库
+    const response = await axios.post(baseUrl + "/api/carbon/getMaterialTree?materialId=" + id, {
+      userId: userId
+    });
+    if (response.data && response.data.code === 200) {
+      materialTree.value = response.data.data;
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取材料结构树失败";
+      console.error("获取材料结构树错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取材料结构树出错:", error);
+    ElMessage.error("获取材料结构树失败，可能是因为参数错误或网络问题");
+  }
+  if (!materialTree.value || !materialTree.value.node || !materialTree.value.edge) {
     ElMessage({
       type: "warning",
-      message: "物料数据不完整!"
+      message: "新添加材料树为空!"
     });
     return;
   }
-  // 创建新节点
-  let nodeType = "";
-  if (material.sourceType === 1) nodeType = "productNode_homeMade";
-  else nodeType = "productNode_outBuy1";
-  const newNode: Node = {
-    id: newNodeId,
-    label: selectedNodeType.value, // 使用选择的节点类型作为名称
-    position: newNodePosition,
-    style: { background: "#fff" },
-    data: { selected: false, materialID: id, label: material.materialName },
-    type: nodeType
-  };
-  nodes.value.push(newNode);
+  // 处理特殊情况：只有根节点，没有边
+  if (materialTree.value.edge.length === 0) {
+    // 创建新节点
+    let nodeType = "";
+    if (material.sourceType === 1) nodeType = "productNode_homeMade";
+    else nodeType = "productNode_outBuy1";
+    const newNode: Node = {
+      id: newNodeId,
+      label: selectedNodeType.value, // 使用选择的节点类型作为名称
+      position: newNodePosition,
+      style: { background: "#fff" },
+      data: { selected: false, materialID: id, label: material.materialName },
+      type: nodeType
+    };
+    nodes.value.push(newNode);
+    Node_addCheck(getMaterialNode());
+    closeAddModal();
+    return;
+  }
+  const result = assignNodeIndices(materialTree.value.edge);
+  let indexToNodeMap = result.indexToNodeMap;
+  let indexedEdges = result.indexedEdges;
+  let nodeCoordinates = calculateNodeCoordinates(indexedEdges, 1, 300, 80, newNodePosition.x, newNodePosition.y);
+  // 添加节点
+  const newNodes: (Node & { selected?: boolean })[] =
+    nodeCoordinates.map(unitnode => {
+      const materialID = indexToNodeMap.get(unitnode.index);
+      const materialIndex = findMaterialIndexById(materialID);
+      const tempMaterial = materialList.value[materialIndex];
+      // 没找到，则产品节点
+      if (materialID === -1) {
+        return {
+          id: (parseInt(maxNode.id) + unitnode.index).toString(),
+          position: { x: unitnode.x, y: unitnode.y },
+          data: {
+            selected: false,
+            materialID: id,
+            label: material.materialName
+          },
+          style: {
+            background: "#fff"
+          },
+          type: "productNode_homeMade"
+        };
+      } else {
+        let nodeType = "";
+        if (tempMaterial.sourceType === 1) nodeType = "productNode_homeMade";
+        else nodeType = "productNode_outBuy1";
+        return {
+          id: (parseInt(maxNode.id) + unitnode.index).toString(),
+          position: { x: unitnode.x, y: unitnode.y },
+          data: {
+            selected: false,
+            materialID: materialID,
+            label: tempMaterial.materialName
+          },
+          style: {
+            background: "#fff"
+          },
+          type: nodeType
+        };
+      }
+    }) || [];
+  nodes.value = [...nodes.value, ...newNodes];
   Node_addCheck(getMaterialNode());
   closeAddModal();
+  // 添加边
+  const newEdges: Edge[] =
+    indexedEdges.map(unitnode => {
+      let newSource = (parseInt(maxNode.id) + unitnode.source).toString();
+      let newTarget = (parseInt(maxNode.id) + unitnode.target).toString();
+      return {
+        id: `e${newSource}-${newTarget}`,
+        source: newSource,
+        target: newTarget,
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: "#999999"
+        }
+      };
+    }) || [];
+  // 更新 edges.value
+  edges.value = [...edges.value, ...newEdges];
 };
 
 const deleteNode = () => {
@@ -615,7 +671,6 @@ const deleteNode = () => {
     });
     return;
   }
-  let id = selectedNode.id;
   if (selectedNode.id == "1") {
     ElMessage({
       type: "warning",
@@ -623,11 +678,28 @@ const deleteNode = () => {
     });
     return;
   }
-  const nodeIndex = nodes.value.findIndex(node => node.id === id);
+  // 递归查找所有以该节点为根的子节点
+  function getSubtreeNodeIds(rootId: string, allEdges: Edge[]): Set<string> {
+    const result = new Set<string>();
+    function dfs(nodeId: string) {
+      result.add(nodeId);
+      allEdges
+        .filter(edge => edge.source === nodeId)
+        .forEach(edge => {
+          if (!result.has(edge.target)) {
+            dfs(edge.target);
+          }
+        });
+    }
+    dfs(rootId);
+    return result;
+  }
+  const subtreeIds = getSubtreeNodeIds(selectedNode.id, edges.value);
   // 删除节点
-  nodes.value.splice(nodeIndex, 1);
-  // 删除与该节点相关的边
-  edges.value = edges.value.filter(edge => edge.source !== id && edge.target !== id);
+  nodes.value = nodes.value.filter(node => !subtreeIds.has(node.id));
+  // 删除与这些节点相关的边
+  edges.value = edges.value.filter(edge => !subtreeIds.has(edge.source) && !subtreeIds.has(edge.target));
+  // 同步 tree 结构
   Edge_deleteCheck(getMaterialST());
   Node_deleteCheck(getMaterialNode());
   // 关闭模态框
@@ -637,12 +709,6 @@ const deleteNode = () => {
 /**
  * 打开输入内容函数，将已加入的内容输入
  */
-// const openInputWindow = () => {
-//   let leaves = traverseNodes().filter(leaf => leaf !== "-1") as string[];
-//   if (InputWindowRef.value) {
-//     InputWindowRef.value.openDialog(leaves);
-//   }
-// };
 const openInformWindow = (nodeid: string, source: number) => {
   if (InformationWindowRef.value) {
     InformationWindowRef.value.openDialog(nodeid, source);
@@ -846,6 +912,7 @@ const Node_deleteCheck = (newNodes: number[]) => {
   height: 100%;
   overflow: hidden;
 }
+
 .sidebar {
   box-sizing: border-box;
   display: flex;
@@ -861,6 +928,7 @@ const Node_deleteCheck = (newNodes: number[]) => {
   border-radius: 8px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
 }
+
 .sidebar .memo-item {
   padding: 12px 16px;
   margin-bottom: 3px;
@@ -871,24 +939,29 @@ const Node_deleteCheck = (newNodes: number[]) => {
   box-shadow: 0 2px 5px rgb(0 0 0 / 10%);
   transition: background-color 0.3s;
 }
+
 .sidebar .memo-item:hover {
   background-color: #e6f5f3;
 }
+
 .sidebar .memo-name {
   margin-bottom: 10px;
   font-size: 16px;
   font-weight: bold;
 }
+
 .sidebar .memo-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
+
 .sidebar .memo-status {
   flex: 1;
   padding-right: 10px;
   font-size: 14px;
 }
+
 .sidebar .memo-button {
   padding: 6px 12px;
   color: white;
@@ -898,16 +971,15 @@ const Node_deleteCheck = (newNodes: number[]) => {
   border-radius: 5px;
   transition: background-color 0.3s;
 }
+
 .sidebar .memo-button:hover {
   background-color: #007d6a;
 }
-
 /* 选中材料项的样式 */
 .memo-item-selected {
   background-color: #b2dfdb !important; /* 改为更浅的绿色 */
   border-left: 4px solid #009688; /* 保持深绿色边框作为高亮指示 */
   transform: translateX(15px);
-
   /* 移除文字颜色修改，保持原来的黑色文字以提高可读性 */
 }
 
@@ -915,17 +987,19 @@ const Node_deleteCheck = (newNodes: number[]) => {
 .sidebar .memo-item-selected:hover {
   background-color: #b2dfdb !important; /* 鼠标悬停时保持相同的浅色 */
 }
+
 .sidebar-tabs {
   display: flex;
   margin-bottom: 15px;
   border-bottom: 1px solid #e0e0e0;
 }
+
 .sidebar-tab {
   flex: 1;
   padding: 8px 0;
   margin: 0;
   font-size: 14px;
-  color: #555555;
+  color: #555;
   cursor: pointer;
   background-color: transparent;
   border: none;
@@ -933,22 +1007,26 @@ const Node_deleteCheck = (newNodes: number[]) => {
   border-radius: 0;
   transition: all 0.3s ease;
 }
+
 .sidebar-tab:hover {
   color: #009688;
   background-color: transparent;
 }
+
 .sidebar-tab.active {
-  font-weight: bold;
   color: #009688;
+  font-weight: bold;
   background-color: transparent;
   border-bottom: 2px solid #009688;
 }
+
 .sidebar-content {
   display: flex;
   flex-direction: column;
   gap: 15px;
   overflow-y: auto;
 }
+
 .flow-container {
   position: relative;
   flex: 1;

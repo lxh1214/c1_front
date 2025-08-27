@@ -8,7 +8,14 @@ import { ProductTree } from "@/api/interface";
  * @param spacingY y轴各个节点间距
  * @returns 节点坐标{index:number ,x:number, y:number}
  */
-const calculateNodeCoordinates = (edges: ProductTree.Edge[], rootId: number, spacingX: number, spacingY: number) => {
+const calculateNodeCoordinates = (
+  edges: ProductTree.Edge[],
+  rootId: number,
+  spacingX: number,
+  spacingY: number,
+  rootX: number = 0,
+  rootY: number = 0
+) => {
   const nodeCoordinates: ProductTree.NodeLocation[] = [];
   const childrenMap = new Map<number, number[]>();
   // 用于跟踪所有出现的节点ID
@@ -176,7 +183,7 @@ const calculateNodeCoordinates = (edges: ProductTree.Edge[], rootId: number, spa
   };
 
   // 从根节点开始布局
-  positionNode(rootId, 0, 0);
+  positionNode(rootId, rootX, rootY);
 
   // 处理孤立节点（没有连接到根节点的节点）
   allNodeIds.forEach(nodeId => {

@@ -160,6 +160,32 @@ export namespace ProductTree {
   }
 }
 
+//材料结构树
+export namespace MaterialTree {
+  // 定义边的接口
+  export interface Edge {
+    source: number; // 边的起点节点号
+    target: number; // 边的终点节点号
+  }
+  export interface Node {
+    id: number; // 物料ID
+    materialName: string; // 物料名称
+    sourceType: number; // 来源类型，1自制，2外购
+  }
+  export interface NodeLocation {
+    index: number;
+    x: number;
+    y: number;
+  }
+
+  // 定义响应数据的接口，其中包含树的标识符和根节点
+  export interface ResMaterial_Tree {
+    rootName: string; // 产品名称
+    edge: Edge[]; // 边数组
+    node: Node[]; // 节点详细数据
+  }
+}
+
 /**物料管理模块接口 */
 export namespace Material {
   export interface ResMaterial {
