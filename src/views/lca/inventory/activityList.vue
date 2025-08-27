@@ -4,14 +4,14 @@
     <div class="header">
       <button class="nav-button" @click="goToPreviousStep">上一步</button>
       <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === currentStepIndex }]">
+        <div v-for="(step, index) in stepsToShow" :key="index" :class="['step-box', { active: index === currentStepIndex }]">
           {{ step }}
         </div>
       </div>
       <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
     <!-- 表格部分 -->
-    <div class="table-container">
+    <div class="table-container" v-if="projectRange !== '从大门到大门'">
       <div class="table-header">
         <span class="table-title">外购产品碳排放源分析</span>
       </div>
@@ -43,7 +43,7 @@
       </el-table>
     </div>
 
-    <div class="table-container" style="margin-top: 20px">
+    <div class="table-container" style="margin-top: 20px" v-if="projectRange !== '从大门到大门'">
       <div class="table-header">
         <span class="table-title">委托工艺碳排放源分析</span>
       </div>
@@ -118,11 +118,23 @@ import { EditPen } from "@element-plus/icons-vue";
 import axios from "axios";
 import { ElMessage } from "element-plus";
 import { useTabsStore } from "@/stores/modules/tabs";
+import { computed } from "vue";
 const tabStore = useTabsStore();
 // import { ElMessage } from "element-plus";
 // import { FlowChart } from "@/api/interface";
 // import { ElMessage, ElMessageBox } from "element-plus";
-const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "委托工艺碳排放值收集", "产品生产装配碳排放值收集"]);
+const steps = ref([
+  "产品碳排放源分析",
+  "外购零部件碳排放值收集",
+  "委托工艺碳排放值收集",
+  "产品生产装配碳排放值收集"
+]);
+
+const stepsToShow = computed(() =>
+  projectRange.value === "从大门到大门"
+    ? ["产品碳排放源分析", "产品生产装配碳排放值收集"]
+    : steps.value
+);
 const router = useRouter();
 const route = useRoute();
 const baseUrl = import.meta.env.VITE_BASE_URL;
@@ -178,6 +190,7 @@ interface AssemblyEmissionRow {
 // 定义装配排放数据
 const assemblyEmission = ref<AssemblyEmissionRow | null>(null);
 const multiProcessInfo = ref<any[]>([]);
+const projectRange = ref("");
 
 // 合并后的最终展示数据
 interface CombinedRow {
@@ -249,11 +262,23 @@ const getMultiProcessList = async () => {
 };
 
 onMounted(async () => {
-  fetchActivityList();
+  await fetchActivityList();
+  await getProposeScope();
   await getSelfEmissionList();
   await getAssemblyEmission();
   await getMultiProcessList();
 });
+
+const getProposeScope = async () => {
+  try {
+    const res = await axios.get(baseUrl + `/api/carbon/getProjectRange?projectId=${currentProjectId}`);
+    projectRange.value = res.data.data.systemBoundary;
+  } catch (error) {
+    console.error("Error:", error);
+    ElMessage.warning("获取范围信息失败");
+    return;
+  }
+};
 
 const fetchActivityList = async () => {
   try {
@@ -284,7 +309,11 @@ const goToPreviousStep = () => {
 const goToNextStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/inventory/structureTree/${currentProjectId}`);
+  if (projectRange.value === "从大门到大门") {
+    router.push(`/lca/inventory/materialIndex/${currentProjectId}`);
+  } else {
+    router.push(`/lca/inventory/structureTree/${currentProjectId}`);
+  }
 };
 const goToModal = (row: any) => {
   // 跳转到工艺流程图页面

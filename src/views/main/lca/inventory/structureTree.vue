@@ -280,6 +280,7 @@ const initializeNodesAndEdges = () => {
       }
     }) || [];
   nodes.value = newNodes; // 更新节点
+  console.log("节点信息:", nodes.value);
   // 添加边
   const newEdges: Edge[] =
     indexedEdges.value.map((unitnode, index) => {
@@ -333,7 +334,7 @@ function initializeLeft() {
   const firstLevelNodes = new Set<number>();
   if (rootNodes.length > 0) {
     rootNodes.forEach(rootNode => {
-      tree.value!.edge.forEach(edge => {
+      tree.value!.edge!.forEach(edge => {
         if (edge.source === rootNode) {
           firstLevelNodes.add(edge.target);
         }
@@ -351,11 +352,12 @@ function initializeLeft() {
   firstLevelNodes.forEach(nodeId => {
     directlyConnectedMaterialIds.add(nodeId);
   });
+  console.log("材料列表：",materialList.value);
+  console.log("直接相连的材料ID：",directlyConnectedMaterialIds);
   // 在materialList中查找直接相连的外购物料
   materialList.value?.forEach(material => {
     // 判断是否是外购件且与产品直接相连
     if (material.sourceType === 2 && material.id && directlyConnectedMaterialIds.has(material.id)) {
-      console.log("Adding material to left panel:", material.materialName);
       if (material.status === 0)
         memos.value.push({
           name: material.materialName || "",

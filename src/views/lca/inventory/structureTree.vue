@@ -280,6 +280,7 @@ const initializeNodesAndEdges = () => {
       }
     }) || [];
   nodes.value = newNodes; // 更新节点
+  console.log("节点信息:", nodes.value);
   // 添加边
   const newEdges: Edge[] =
     indexedEdges.value.map((unitnode, index) => {
@@ -318,44 +319,9 @@ function handleMemoClick(memo: Memo) {
 /**初始化左边的外购物料信息 */
 function initializeLeft() {
   memos.value = []; // 先清空
-
-  // 如果没有树形结构数据，直接返回
-  if (!tree.value || !tree.value.edge || !tree.value.node) {
-    console.log("没有树形结构数据，直接返回");
-    return;
-  }
-  // 找到与产品直接相连的材料ID集合
-  const directlyConnectedMaterialIds = new Set<number>();
-  const targetsInEdges = new Set(tree.value.edge.map(edge => edge.target));
-  // 找到根节点
-  const rootNodes = tree.value.edge.map(edge => edge.source).filter(source => !targetsInEdges.has(source));
-  // 深度为1的所有节点
-  const firstLevelNodes = new Set<number>();
-  if (rootNodes.length > 0) {
-    rootNodes.forEach(rootNode => {
-      tree.value!.edge.forEach(edge => {
-        if (edge.source === rootNode) {
-          firstLevelNodes.add(edge.target);
-        }
-      });
-    });
-  } else {
-    tree.value.node.forEach(node => {
-      if (node.sourceType === 2) {
-        // 如果是外购物料
-        firstLevelNodes.add(node.id);
-      }
-    });
-  }
-  // 将第一层节点添加到直接相连的材料ID集合
-  firstLevelNodes.forEach(nodeId => {
-    directlyConnectedMaterialIds.add(nodeId);
-  });
-  // 在materialList中查找直接相连的外购物料
-  materialList.value?.forEach(material => {
-    // 判断是否是外购件且与产品直接相连
-    if (material.sourceType === 2 && material.id && directlyConnectedMaterialIds.has(material.id)) {
-      console.log("Adding material to left panel:", material.materialName);
+  materialList.value?.map(material => {
+    // 判断是否是外购件
+    if (material.sourceType === 2) {
       if (material.status === 0)
         memos.value.push({
           name: material.materialName || "",

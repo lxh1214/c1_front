@@ -16,7 +16,7 @@
         <el-descriptions-item label="数据质量要求">{{ purposeScopeData?.dataQuality || "未设定" }}</el-descriptions-item>
       </el-descriptions>
     </div>
-    <div class="table-container" style="margin-top: 20px">
+    <div class="table-container" style="margin-top: 20px" v-if="projectRange !== '从大门到大门'">
       <div class="table-header">
         <span class="table-title">外购材料碳排放分析</span>
       </div>
@@ -31,7 +31,7 @@
         </p>
       </div>
     </div>
-    <div class="table-container" style="margin-top: 20px">
+    <div class="table-container" style="margin-top: 20px" v-if="projectRange !== '从大门到大门'">
       <div class="table-header">
         <span class="table-title">内部工序与外部材料PCF比较</span>
       </div>
@@ -76,10 +76,12 @@ const purposeScopeData = ref();
 const PCFs_outMaterial = ref();
 const processTotal = ref<number>(0);
 const eachProcessPCF = ref<{ name: string; value: number }[]>([]);
+const projectRange = ref("");
 
 // 挂载函数
 onMounted(async () => {
   // 初始化项目
+  await getProposeScope();
   await initFormData();
   await fetchTotalPCF();
   await nextTick();
@@ -87,6 +89,17 @@ onMounted(async () => {
   initChart_inAndOut();
   initChart_Process();
 });
+
+const getProposeScope = async () => {
+  try {
+    const res = await axios.get(baseUrl + `/api/carbon/getProjectRange?projectId=${route.params.projectId?.toString()}`);
+    projectRange.value = res.data.data.systemBoundary;
+  } catch (error) {
+    console.error("Error:", error);
+    ElMessage.warning("获取范围信息失败");
+    return;
+  }
+};
 
 const initFormData = async () => {
   const projectId = route.params.projectId as string;

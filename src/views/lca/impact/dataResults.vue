@@ -25,7 +25,7 @@
       </div>
     </div>
     <!-- 外购物料碳足迹表格 -->
-    <div class="table-container">
+    <div class="table-container" v-if="projectRange !== '从大门到大门'">
       <div class="table-header">
         <span class="table-title">外购物料碳足迹</span>
       </div>
@@ -162,15 +162,17 @@
       </div>
       <div ref="echartsRef_Process" class="echarts" />
       <!-- 内外比例碳排放值 -->
-      <div class="table-header">
-        <span class="table-title">内外碳排放值对比</span>
+      <div v-if="projectRange !== '从大门到大门'">
+        <div class="table-header">
+          <span class="table-title">内外碳排放值对比</span>
+        </div>
+        <div ref="echartsRef_InandOut" class="echarts" />
+        <!-- 外购材料碳排放值对比 -->
+        <div class="table-header">
+          <span class="table-title">外购碳排放值对比</span>
+        </div>
+        <div ref="echartsRef_outMaterial" class="echarts" />
       </div>
-      <div ref="echartsRef_InandOut" class="echarts" />
-      <!-- 外购材料碳排放值对比 -->
-      <div class="table-header">
-        <span class="table-title">外购碳排放值对比</span>
-      </div>
-      <div ref="echartsRef_outMaterial" class="echarts" />
     </div>
     <!-- <div class="table-container" style="margin-top: 20px">
       <div class="table-header">
@@ -336,6 +338,7 @@ const baseUrl = import.meta.env.VITE_BASE_URL;
 
 // 设备名称映射
 const equipmentNameMap = ref<Record<number, string>>({});
+const projectRange = ref("");
 
 // 添加数据加载状态标志
 const isDataLoaded = ref(false);
@@ -376,6 +379,7 @@ const goToNextStep = () => {
 onMounted(async () => {
   const projectId = route.params.projectId?.toString();
   if (projectId) {
+    await getProposeScope();
     await fetchEquipments(); // 先获取设备映射
     await getProductInfo(); // 再获取产品信息和物料清单
     await initFormData(projectId); // 再获取外购材料PCF
@@ -389,6 +393,17 @@ onMounted(async () => {
     }
   }
 });
+
+const getProposeScope = async () => {
+  try {
+    const res = await axios.get(baseUrl + `/api/carbon/getProjectRange?projectId=${route.params.projectId?.toString()}`);
+    projectRange.value = res.data.data.systemBoundary;
+  } catch (error) {
+    console.error("Error:", error);
+    ElMessage.warning("获取范围信息失败");
+    return;
+  }
+};
 
 const initFormData = async (projectId: string) => {
   try {

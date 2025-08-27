@@ -33,6 +33,7 @@
           <el-form-item label="系统边界" prop="systemBoundary">
             <el-select v-model="formData.systemBoundary" placeholder="请选择系统边界">
               <el-option label="从摇篮到大门" value="从摇篮到大门" />
+              <el-option label="从大门到大门" value="从大门到大门" />
             </el-select>
           </el-form-item>
           <el-form-item prop="functionalUnit">
@@ -233,9 +234,6 @@ const handleSubmit = async () => {
     console.log(requestData);
     const response = await axios.post(baseUrl + "/api/carbon/savePurposeScopeDataById", requestData);
     console.log("更新结果：", response.data);
-
-    // 保存到 localStorage
-    // localStorage.setItem(`purposeScopeData_${formData.value.projectId}`, JSON.stringify(formData.value));
     ElMessage({
       type: "success",
       message: "保存成功"

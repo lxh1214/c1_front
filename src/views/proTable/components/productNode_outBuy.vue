@@ -30,6 +30,5 @@ const actions = ["详情"];
     </button>
   </NodeToolbar>
   {{ data.label }}
-  <Handle type="target" :position="Position.Left" id="left" />
   <Handle type="source" :position="Position.Right" id="right" />
 </template>

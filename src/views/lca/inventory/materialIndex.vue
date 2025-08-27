@@ -3,7 +3,11 @@
     <div class="header">
       <button class="nav-button" @click="goToPreviousStep">上一步</button>
       <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === 3 }]">
+        <div
+          v-for="(step, index) in stepsToShow"
+          :key="index"
+          :class="['step-box', { active: index === (projectRange === '从大门到大门' ? 1 : 3) }]"
+        >
           {{ step }}
         </div>
       </div>
@@ -38,6 +42,7 @@ import { useRouter, useRoute } from "vue-router";
 import axios from "axios";
 import { ElMessage } from "element-plus";
 import { useTabsStore } from "@/stores/modules/tabs";
+import { computed } from "vue";
 const tabStore = useTabsStore();
 
 const router = useRouter();
@@ -58,9 +63,20 @@ const projectId = route.params.projectId;
 
 const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "委托工艺碳排放值收集", "产品生产装配碳排放值收集"]);
 
+const projectRange = ref("");
+
+const stepsToShow = computed(() =>
+  projectRange.value === "从大门到大门" ? ["产品碳排放源分析", "产品生产装配碳排放值收集"] : steps.value
+);
+
 // 上一步
 const goToPreviousStep = async () => {
   if (route.meta.isAffix) return;
+  if (projectRange.value === "从大门到大门") {
+    tabStore.removeTabs(route.fullPath);
+    router.push(`/lca/inventory/activityList/${projectId}`);
+    return;
+  }
   try {
     const res = await axios.get(baseUrl + "/api/carbon/getMultiProcessPCF?projectId=" + projectId);
     if (res.data && res.data.code === 200 && res.data.msg === "该项目无委托工艺") {
@@ -223,8 +239,20 @@ const buildTableData = () => {
 
 onMounted(async () => {
   // 获取自制物料和装配碳排放源数据
+  await getProposeScope();
   await Promise.all([getSelfEmissionList(), getAssemblyEmission()]);
 });
+
+const getProposeScope = async () => {
+  try {
+    const res = await axios.get(baseUrl + `/api/carbon/getProjectRange?projectId=${projectId}`);
+    projectRange.value = res.data.data.systemBoundary;
+  } catch (error) {
+    console.error("Error:", error);
+    ElMessage.warning("获取范围信息失败");
+    return;
+  }
+};
 
 // 修改表格配置项以匹配新的数据结构
 const columns: ColumnProps<MaterialEmission>[] = [
