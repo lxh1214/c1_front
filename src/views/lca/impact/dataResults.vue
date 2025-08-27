@@ -24,21 +24,12 @@
         </div>
       </div>
     </div>
+    <!-- 外购物料碳足迹表格 -->
     <div class="table-container">
       <div class="table-header">
-        <span class="table-title">工艺流程清单</span>
+        <span class="table-title">外购物料碳足迹</span>
       </div>
-      <el-table :data="chartOut" style="width: 100%" border :span-method="objectSpanMethod">
-        <!-- 生产阶段 -->
-        <el-table-column prop="rowName" label="生产阶段" width="220" fixed="left">
-          <template #default="{ row }">
-            <div class="process-cell">
-              <el-icon><Operation /></el-icon>
-              <span>{{ row.rowName || "-" }}</span>
-            </div>
-          </template>
-        </el-table-column>
-
+      <el-table :data="outMaterialData" style="width: 100%" border>
         <!-- 生产活动 -->
         <el-table-column label="生产活动" prop="activity" min-width="220" align="center">
           <template #default="{ row }">
@@ -50,50 +41,16 @@
           </template>
         </el-table-column>
 
-        <!-- 输入/输出类型 -->
-        <el-table-column label="输入/输出" width="220" align="center">
-          <template #default="{ row }">
-            <div class="io-type">
-              <template v-if="row.in_out === '输入'">
-                <div class="io-item input">
-                  <span>输入</span>
-                </div>
-              </template>
-              <template v-if="row.in_out === '输出'">
-                <div class="io-item output">
-                  <span>输出</span>
-                </div>
-              </template>
-              <template v-if="row.in_out === '——'">
-                <div class="source-wrapper">
-                  <span class="source-type">{{ row.in_out }}</span>
-                </div>
-              </template>
-            </div>
-          </template>
-        </el-table-column>
-
-        <!-- 碳排放源 -->
-        <el-table-column prop="source" label="碳排放源" min-width="220" align="center">
+        <!-- 供应商名称 -->
+        <el-table-column label="供应商名称" prop="supplier" min-width="220" align="center">
           <template #default="{ row }">
             <div class="emission-sources">
               <div class="source-wrapper">
-                <span class="source-type">{{ row.source }}</span>
+                <span class="source-type">{{ row.supplier || "——" }}</span>
               </div>
             </div>
           </template>
         </el-table-column>
-
-        <!-- 碳排因子 -->
-        <!-- <el-table-column prop="factor" label="碳排因子" min-width="220" align="center">
-          <template #default="{ row }">
-            <div class="emission-sources">
-              <div class="source-wrapper">
-                <span class="source-type">{{ row.factor }}</span>
-              </div>
-            </div>
-          </template>
-        </el-table-column> -->
 
         <!-- 碳足迹 -->
         <el-table-column label="碳足迹" min-width="220" align="center">
@@ -101,10 +58,9 @@
             <div class="consumption-wrapper">
               <div class="consumption-item">
                 <span class="amount">
-                  {{ row.PCF || "——" }}
+                  {{ row.PCF || "0" }}
                 </span>
                 <span class="unit">kgCO2eq</span>
-                <template v-if="row.dataSource === '分配获取'"> （工序总量） </template>
               </div>
             </div>
           </template>
@@ -112,6 +68,93 @@
       </el-table>
     </div>
 
+    <!-- 单元过程碳足迹表格 -->
+    <div class="table-container" style="margin-top: 20px">
+      <div class="table-header">
+        <span class="table-title">单元过程碳足迹</span>
+      </div>
+      <el-table class="unit-table" :data="unitProcessData" border :span-method="spanMethod" style="width: 100%">
+        <el-table-column prop="activity" label="生产活动" width="180" fixed="left" header-align="center">
+          <template #default="{ row }">
+            <div class="activity-cell">
+              <el-icon><Box /></el-icon>
+              <span>{{ row.activity }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="processName" label="单元过程名称" width="180" fixed="left" header-align="center">
+          <template #default="{ row }">
+            <div class="process-cell">
+              <el-icon><Operation /></el-icon>
+              <span>{{ row.processName }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="单元过程表述" min-width="1000" class-name="col-io-desc" header-align="center">
+          <template #default="{ row }">
+            <div class="io-cell">
+              <div v-for="(block, bIdx) in splitByIO(row.details)" :key="bIdx" class="io-block">
+                <div class="io-merge" :style="{ gridRow: `1 / span ${block.rows.length}` }">{{ block.io }}</div>
+                <!-- 下面是你原来的 5 格内容 -->
+                <template v-for="(d, i) in block.rows" :key="i">
+                  <!-- 名称列 -->
+                  <div class="grid-cell name-cell" :class="d.rowType === 'category' ? 'category-row' : 'item-row'">
+                    <span v-if="d.rowType === 'item'" class="dot"></span>
+                    <span class="txt ellipsis">{{ d.name }}</span>
+                  </div>
+
+                  <!-- 单位 -->
+                  <div class="grid-cell unit-cell" :class="d.rowType === 'category' ? 'category-row' : 'item-row'">
+                    <template v-if="d.rowType === 'category'">单位</template>
+                    <template v-else>
+                      <span class="ellipsis">{{ d.unit || "——" }}</span>
+                    </template>
+                  </div>
+
+                  <!-- 生产设备 -->
+                  <div class="grid-cell equipment-cell" :class="d.rowType === 'category' ? 'category-row' : 'item-row'">
+                    <template v-if="d.rowType === 'category'">生产设备</template>
+                    <template v-else>
+                      <span class="ellipsis">{{ d.equipment || "——" }}</span>
+                    </template>
+                  </div>
+
+                  <!-- 取样程序表述 -->
+                  <div class="grid-cell sampling-cell" :class="d.rowType === 'category' ? 'category-row' : 'item-row'">
+                    <template v-if="d.rowType === 'category'">取样程序表述</template>
+                    <template v-else>
+                      <el-tooltip :content="d.sampling" placement="top" effect="dark" :disabled="!d.sampling">
+                        <span class="ellipsis">{{ d.sampling || "——" }}</span>
+                      </el-tooltip>
+                    </template>
+                  </div>
+
+                  <!-- 数据来源 -->
+                  <div class="grid-cell source-cell" :class="d.rowType === 'category' ? 'category-row' : 'item-row'">
+                    <template v-if="d.rowType === 'category'">数据来源</template>
+                    <template v-else>
+                      <span class="ellipsis">{{ d.source || "——" }}</span>
+                    </template>
+                  </div>
+
+                  <!-- 碳足迹 -->
+                  <div class="grid-cell carbon-cell" :class="d.rowType === 'category' ? 'category-row' : 'item-row'">
+                    <template v-if="d.rowType === 'category'">碳足迹</template>
+                    <template v-else>
+                      <div class="carbon-footprint">
+                        <span class="amount">{{ d.carbonFootprint || 0 }}</span>
+                        <span class="unit">kgCO2eq</span>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
     <div class="table-container" style="margin-top: 20px">
       <!-- 单元过程碳排放值 -->
       <div class="table-header">
@@ -185,13 +228,14 @@
 </template>
 
 <script setup lang="ts" name="DataResults">
-import { ref, onMounted, computed, watch, onBeforeUnmount } from "vue";
+import { ref, onMounted, watch, onBeforeUnmount } from "vue";
 import * as echarts from "echarts";
 import axios from "axios";
-import { factorType } from "@/utils/serviceDict";
+import { IOUnitType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { useTabsStore } from "@/stores/modules/tabs";
+import { Box, Operation } from "@element-plus/icons-vue";
 const tabStore = useTabsStore();
 const materialList = ref();
 const route = useRoute();
@@ -236,18 +280,83 @@ const eachProcessPCF = ref<{ name: string; value: number }[]>([]);
 /**外购材料PCF值 */
 const PCFs_outMaterial = ref();
 
+// 外购物料表格数据
+const outMaterialData = ref<any[]>([]);
+
+// 单元过程数据
+const unitProcessData = ref<any[]>([]);
+
 // 页面上展示的总碳足迹（按照需求，这里展示内部工艺阶段总和）
 const totalCarbonFootprint = ref<number>(0);
 
-interface Factor {
-  factorType: number;
-  factorId: string;
-  factorValue: number;
-}
-const factors = ref<Factor[]>([]);
+// 输入类型 → 能源/水 等
+const INPUT_CATEGORY_MAP: Record<number, { catKey: string; catLabel: string; itemLabel: string }> = {
+  1: { catKey: "energy", catLabel: "能源输入", itemLabel: "电能" },
+  2: { catKey: "water", catLabel: "水资源输入", itemLabel: "水能" },
+  3: { catKey: "energy", catLabel: "能源输入", itemLabel: "天然气" },
+  4: { catKey: "energy", catLabel: "能源输入", itemLabel: "柴油" }
+};
+
+// 输出类型（你的库：1=固体 2=液体 3=气体）
+const OUTPUT_CATEGORY_MAP: Record<number, { catKey: string; catLabel: string }> = {
+  3: { catKey: "air", catLabel: "空气排放（废气）" },
+  2: { catKey: "liquid", catLabel: "液体排放（废液）" },
+  1: { catKey: "solid", catLabel: "固体排放（废弃物）" }
+};
+
+// 获取单位标签
+const getUnitLabel = (unitValue: number) => {
+  const unit = IOUnitType.find(u => u.value === unitValue);
+  return unit ? unit.label : "";
+}; /** —— 子表行类型 —— */
+type DetailRow = {
+  rowType: "category" | "item";
+  io: "输入" | "输出";
+  name: string; // 分类名或明细名
+  unit?: string;
+  equipment?: string;
+  sampling?: string;
+  source?: string;
+  carbonFootprint?: string;
+};
+
+/** —— 表格行类型 —— */
+type Row = {
+  // 显示
+  activity: string; // 生产活动（对象名）
+  processName: string; // 单元过程名称（工序名）
+  details: DetailRow[]; // 子表数据
+  // 合并辅助
+  activityStart?: boolean;
+  activitySpan?: number;
+  processStart?: boolean;
+  processSpan?: number;
+};
 const baseUrl = import.meta.env.VITE_BASE_URL;
+
+// 设备名称映射
+const equipmentNameMap = ref<Record<number, string>>({});
+
 // 添加数据加载状态标志
 const isDataLoaded = ref(false);
+
+// 拉取所有设备并建立映射（id -> name）
+const fetchEquipments = async () => {
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  const userId = Number(userInfo.id) || 0;
+
+  try {
+    const res = await axios.post(`${baseUrl}/api/carbon/getAllEquipments`, { userId });
+    if (res.data?.code === 200) {
+      const list = res.data.data || [];
+      list.forEach((item: any) => {
+        equipmentNameMap.value[item.id] = item.equipmentName;
+      });
+    }
+  } catch (err) {
+    console.error("获取设备列表失败", err);
+  }
+};
 
 // 上一步跳转
 const goToPreviousStep = () => {
@@ -267,8 +376,9 @@ const goToNextStep = () => {
 onMounted(async () => {
   const projectId = route.params.projectId?.toString();
   if (projectId) {
-    await initFormData(projectId); // 先获取外购材料PCF
-    await getProductInfo(); // 再获取产品信息和流程图数据
+    await fetchEquipments(); // 先获取设备映射
+    await getProductInfo(); // 再获取产品信息和物料清单
+    await initFormData(projectId); // 再获取外购材料PCF
     await fetchTotalPCF(); // 再获取汇总PCF
     // 此时 getProductInfo 里的 getFlowChartData 也已完成
     if (processData.value && processData.value.length > 0) {
@@ -286,6 +396,8 @@ const initFormData = async (projectId: string) => {
     const response = await axios.get(baseUrl + "/api/carbon/getOutMaterialPCF?projectId=" + projectId);
     if (response.data && response.data.code === 200) {
       PCFs_outMaterial.value = response.data.data;
+      // 构建外购物料表格数据
+      buildOutMaterialData();
     } else {
       // 处理后端返回的错误信息
       const errorMsg = response.data.msg || "获取外购材料PCF失败";
@@ -298,31 +410,242 @@ const initFormData = async (projectId: string) => {
   }
 };
 
-/**根据排放源类型获取单位标签 */
-const getEmissionSourceLabel = (type: number) => {
-  const source = factorType.find(f => f.value === type);
-  return source ? source.label : type;
+// 构建外购物料表格数据
+const buildOutMaterialData = () => {
+  if (Array.isArray(PCFs_outMaterial.value)) {
+    outMaterialData.value = PCFs_outMaterial.value.map((item: any) => {
+      return {
+        activity: "外购" + item.materialName,
+        supplier: item.supplierName || "——",
+        PCF: item.PCF || "0"
+      };
+    });
+  }
 };
 
-// 获取产品流程图数据
+// 获取生产活动名称
+const getActivityName = (objectName: string, objectType: string) => {
+  if (objectType === "0") {
+    return "产品装配"; // 产品装配
+  } else {
+    // 查找对应的物料名称
+    const material = materialList.value?.find((m: any) => m.id === Number(objectName));
+    return material ? `${material.materialName}制造` : `${objectName}制造`;
+  }
+};
+
+/** —— 用接口返回构建表格 —— */
+function buildUnitRows(apiData: any[]) {
+  const allRows: Row[] = [];
+
+  apiData.forEach((obj: any) => {
+    const activityName = getActivityName(obj.objectId, obj.objectType);
+
+    (obj.nodes || []).forEach((node: any) => {
+      const processName = node?.process?.processName || "—";
+
+      // 生成该 node 的详细信息（包含 输入/输出 两块及分类/明细）
+      const details = buildDetailsForNode(node);
+
+      // 创建表格行
+      const row: Row = {
+        activity: activityName,
+        processName,
+        details
+      };
+
+      allRows.push(row);
+    });
+  });
+
+  // 计算合并信息
+  calculateMergeInfo(allRows);
+
+  unitProcessData.value = allRows;
+}
+
+/** —— 计算合并信息 —— */
+function calculateMergeInfo(rows: Row[]) {
+  let currentActivity = "";
+  let currentProcess = "";
+  let activityStartIndex = 0;
+  let processStartIndex = 0;
+
+  rows.forEach((row, index) => {
+    // 生产活动合并
+    if (row.activity !== currentActivity) {
+      // 结束上一个活动
+      if (currentActivity !== "") {
+        rows[activityStartIndex].activityStart = true;
+        rows[activityStartIndex].activitySpan = index - activityStartIndex;
+      }
+      // 开始新活动
+      currentActivity = row.activity;
+      activityStartIndex = index;
+    }
+
+    // 工序合并
+    if (row.processName !== currentProcess) {
+      // 结束上一个工序
+      if (currentProcess !== "") {
+        rows[processStartIndex].processStart = true;
+        rows[processStartIndex].processSpan = index - processStartIndex;
+      }
+      // 开始新工序
+      currentProcess = row.processName;
+      processStartIndex = index;
+    }
+  });
+
+  // 处理最后一组
+  if (currentActivity !== "") {
+    rows[activityStartIndex].activityStart = true;
+    rows[activityStartIndex].activitySpan = rows.length - activityStartIndex;
+  }
+  if (currentProcess !== "") {
+    rows[processStartIndex].processStart = true;
+    rows[processStartIndex].processSpan = rows.length - processStartIndex;
+  }
+}
+
+/** —— 构建单个 node 的详细信息 —— */
+function buildDetailsForNode(node: any): DetailRow[] {
+  const details: DetailRow[] = [];
+
+  // 1) 先按类型把输入分桶
+  const inputBucket: Record<string, DetailRow[]> = { energy: [], water: [] };
+  (node.inputNodes || []).forEach((inp: any) => {
+    const map = INPUT_CATEGORY_MAP[inp.inputType] || { catKey: "energy", catLabel: "能源输入", itemLabel: "输入项" };
+    inputBucket[map.catKey] = inputBucket[map.catKey] || [];
+    inputBucket[map.catKey].push({
+      rowType: "item",
+      io: "输入",
+      name: map.itemLabel,
+      unit: getUnitLabel(inp.inputUnit) || "",
+      equipment: equipmentNameMap.value[inp.equipmentId] || "",
+      sampling: inp.samplingNote || "",
+      source: inp.dataSource || "",
+      carbonFootprint: inp.inputPCF || 0
+    });
+  });
+
+  // 2) 输出分桶（气/液/固）
+  const outputBucket: Record<string, DetailRow[]> = { air: [], liquid: [], solid: [] };
+  (node.outputNodes || []).forEach((out: any) => {
+    let outputType = out.outputType;
+    if (!outputType && out.outputName) {
+      if (out.outputName.includes("废气") || out.outputName.includes("气体")) {
+        outputType = 3;
+      } else if (out.outputName.includes("废液") || out.outputName.includes("液体")) {
+        outputType = 2;
+      } else if (out.outputName.includes("废弃物") || out.outputName.includes("固体")) {
+        outputType = 1;
+      }
+    }
+
+    const map = OUTPUT_CATEGORY_MAP[outputType] || { catKey: "air", catLabel: "空气排放（废气）" };
+    outputBucket[map.catKey] = outputBucket[map.catKey] || [];
+    outputBucket[map.catKey].push({
+      rowType: "item",
+      io: "输出",
+      name: out.outputName || map.catLabel,
+      unit: getUnitLabel(out.outputUnit) || "",
+      equipment: equipmentNameMap.value[out.equipmentId] || "",
+      sampling: out.samplingNote || "",
+      source: (out as any).dataSource || "",
+      carbonFootprint: out.outputPCF || 0
+    });
+  });
+
+  const inputOrder: Array<{ key: keyof typeof inputBucket; label: string }> = [
+    { key: "energy", label: "能源输入" },
+    { key: "water", label: "水资源输入" }
+  ];
+
+  inputOrder.forEach(({ key, label }) => {
+    const items = inputBucket[key] || [];
+    if (items.length > 0) {
+      details.push({
+        rowType: "category",
+        io: "输入",
+        name: label
+      });
+
+      // 添加明细行
+      items.forEach(detail => details.push(detail));
+    }
+  });
+
+  const outputOrder: Array<{ key: keyof typeof outputBucket; label: string }> = [
+    { key: "air", label: "空气排放（废气）" },
+    { key: "liquid", label: "液体排放（废液）" },
+    { key: "solid", label: "固体排放（废弃物）" }
+  ];
+
+  outputOrder.forEach(({ key, label }) => {
+    const items = outputBucket[key] || [];
+    // 只有当该分类下有数据时才显示分类行
+    if (items.length > 0) {
+      details.push({
+        rowType: "category",
+        io: "输出",
+        name: label
+      });
+
+      // 添加明细行
+      items.forEach(detail => details.push(detail));
+    }
+  });
+
+  return details;
+}
+
+/** —— 合并函数：按列返回 rowspan/colspan —— */
+function spanMethod({ row, columnIndex }: { row: Row; columnIndex: number }) {
+  if (columnIndex === 0) {
+    if (row.activityStart) return { rowspan: row.activitySpan || 1, colspan: 1 };
+    return { rowspan: 0, colspan: 0 };
+  }
+  if (columnIndex === 1) {
+    if (row.processStart) return { rowspan: row.processSpan || 1, colspan: 1 };
+    return { rowspan: 0, colspan: 0 };
+  }
+  return { rowspan: 1, colspan: 1 };
+}
+
+function splitByIO(details: any[]) {
+  const inRows = details.filter(d => d.io === "输入");
+  const outRows = details.filter(d => d.io === "输出");
+  const blocks: Array<{ io: "输入" | "输出"; rows: any[] }> = [];
+  if (inRows.length) blocks.push({ io: "输入", rows: inRows });
+  if (outRows.length) blocks.push({ io: "输出", rows: outRows });
+  return blocks;
+} // 获取产品流程图数据
 const getFlowChartData = async (projectId: string) => {
   if (isDataLoaded.value) {
     console.log("数据已加载，跳过获取");
     return;
   }
-
-  console.log("开始获取碳排放数据...");
-
   try {
     // 获取计算结果
     const response = await axios.post(`${baseUrl}/api/carbon/getNodePCF`, { projectId: Number(projectId) });
-
     if (response.data.code !== 200) {
       throw new Error(response.data.msg || "获取数据失败");
     }
     console.log("从后端获取流程图数据成功:~~", response.data.data);
     const flowCharts = response.data.data;
     processData.value = flowCharts;
+    // 确保物料清单已加载，然后构建单元过程表格数据
+    if (materialList.value && materialList.value.length > 0) {
+      buildUnitRows(flowCharts);
+    } else {
+      console.log("等待物料清单加载完成...");
+      // 如果物料清单还没加载完成，等待一下再构建
+      setTimeout(() => {
+        buildUnitRows(flowCharts);
+      }, 100);
+    }
+
     isDataLoaded.value = true;
     return flowCharts;
   } catch (error) {
@@ -420,67 +743,7 @@ const fetchTotalPCF = async () => {
   }
 };
 
-/**展示在表格上的内容 */
-const chartOut = computed(() => {
-  const result: any[] = [];
-
-  // 1. 添加外购材料信息
-  if (Array.isArray(PCFs_outMaterial.value)) {
-    PCFs_outMaterial.value.forEach((item: any) => {
-      result.push({
-        rowName: "原材料获取",
-        activity: "外购" + item.materialName,
-        PCF: item.PCF || "0", // PCF 为空时显示 0
-        source: "——",
-        factor: "——",
-        in_out: "——"
-      });
-    });
-  }
-
-  // 2. 处理零部件生产制造和产品装配信息
-  if (Array.isArray(processData.value)) {
-    console.log("factors.value", factors.value);
-    processData.value.forEach(flowChart => {
-      // 获取物料名称
-      const materialName =
-        flowChart.objectType === "0"
-          ? "产品装配"
-          : materialList.value.find((m: any) => m.id === Number(flowChart.objectId))?.materialName || "——";
-
-      // 遍历每个节点
-      flowChart.nodes.forEach((node: any) => {
-        // 判断是否为装配工序
-        const rowName = flowChart.objectType === "0" ? "产品生产装配" : "零部件生产制造";
-        // 处理输入节点
-        node.inputNodes?.forEach((input: any) => {
-          result.push({
-            rowName: rowName,
-            activity: materialName,
-            PCF: input.inputPCF || "0", // PCF 为空时显示 0
-            source: getEmissionSourceLabel(input.inputType) || "—",
-            dataSource: input.dataSource || "——",
-            factor: factors.value.find(f => f.factorType === input.inputType)?.factorValue || "——",
-            in_out: "输入"
-          });
-        });
-
-        // 处理输出节点
-        node.outputNodes?.forEach((output: any) => {
-          result.push({
-            rowName: rowName,
-            activity: materialName,
-            PCF: output.outputPCF || "0", // PCF 为空时显示 0
-            source: output.outputName || "——",
-            factor: "——",
-            in_out: "输出"
-          });
-        });
-      });
-    });
-  }
-  return result;
-});
+// 移除原来的chartOut计算属性，因为现在使用outMaterialData和unitProcessData
 /**展示在表格上的内容 */
 // const chartOut2 = computed(() => {
 //   const result: any[] = [];
@@ -531,25 +794,7 @@ const chartOut = computed(() => {
 //   return result;
 // });
 
-// 修改单元格合并方法
-const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: number; columnIndex: number }) => {
-  if (columnIndex > 1) return { rowspan: 1, colspan: 1 };
-
-  const prevRow = chartOut.value[rowIndex - 1];
-  const getSpanCount = (condition: boolean) => {
-    if (!condition) return { rowspan: 0, colspan: 0 };
-    let count = 0;
-    for (let i = rowIndex; i < chartOut.value.length; i++) {
-      const currentRow = chartOut.value[i];
-      if (columnIndex === 0 ? currentRow.rowName !== row.rowName : currentRow.activity !== row.activity) break;
-      count++;
-    }
-    return { rowspan: count, colspan: 1 };
-  };
-
-  return getSpanCount(!prevRow || (columnIndex === 0 ? prevRow.rowName !== row.rowName : prevRow.activity !== row.activity));
-};
-
+// 移除objectSpanMethod函数，因为外购物料表格不需要合并
 // const objectSpanMethod2 = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: number; columnIndex: number }) => {
 //   // 检查同一行的第2、3、4列内容是否相同（索引1、2、3）
 //   if (columnIndex === 1) {
@@ -645,7 +890,6 @@ const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: 
 //     return { rowspan: count, colspan: 1 };
 //   }
 // };
-
 /**初始化工艺比较图 */
 const initChart_Process = () => {
   // 确保容器和数据都存在
@@ -729,9 +973,7 @@ const initChart_Process = () => {
       myChart_Process.resize();
     }
   };
-
   window.addEventListener("resize", handleResize);
-
   // 返回清理函数，供 onBeforeUnmount 使用
   return () => {
     window.removeEventListener("resize", handleResize);
@@ -744,9 +986,15 @@ const initChart_Process = () => {
 
 /**初始化内外图 */
 const initChart_InandOut = () => {
-  // 确保容器和数据都存在
-  if (!echartsRef_InandOut.value || !processTotal.value || !outMaterialTotal.value) {
-    console.warn("容器或数据未就绪");
+  // 确保容器存在
+  if (!echartsRef_InandOut.value) {
+    console.warn("容器未就绪");
+    return;
+  }
+
+  // 确保数据已加载（允许值为0）
+  if (processTotal.value === undefined || outMaterialTotal.value === undefined) {
+    console.warn("数据未就绪");
     return;
   }
   if (echartsRef_InandOut.value.clientWidth === 0 || echartsRef_InandOut.value.clientHeight === 0) {
@@ -763,8 +1011,8 @@ const initChart_InandOut = () => {
 
   // 数据来源
   const pieData = [
-    { name: "外购材料", value: outMaterialTotal.value },
-    { name: "内部工艺", value: processTotal.value }
+    { name: "外购材料", value: outMaterialTotal.value || 0 },
+    { name: "内部工艺", value: processTotal.value || 0 }
   ];
 
   const option = {
@@ -1165,12 +1413,38 @@ watch(
 
 // 监视 processTotal 和 outMaterialTotal，变化时初始化内外比例饼状图
 watch([() => processTotal.value, () => outMaterialTotal.value], ([newProcessTotal, newOutMaterialTotal]) => {
-  if (newProcessTotal > 0 || newOutMaterialTotal > 0) {
+  // 只要数据已加载（包括值为0的情况），就初始化图表
+  if (newProcessTotal !== undefined && newOutMaterialTotal !== undefined) {
     window.requestAnimationFrame(() => {
       initChart_InandOut();
     });
   }
 });
+
+// 监听物料清单变化，重新构建单元过程表格数据
+watch(
+  () => materialList.value,
+  newMaterialList => {
+    if (newMaterialList && newMaterialList.length > 0 && processData.value && processData.value.length > 0) {
+      console.log("物料清单已加载，重新构建单元过程表格数据");
+      buildUnitRows(processData.value);
+    }
+  },
+  { deep: true }
+);
+
+watch(
+  () => PCFs_outMaterial.value,
+  newPCFs => {
+    if (newPCFs && Array.isArray(newPCFs) && newPCFs.length > 0) {
+      console.log("外购材料PCF数据已加载，重新初始化外购材料图表");
+      window.requestAnimationFrame(() => {
+        initChart_outMaterial();
+      });
+    }
+  },
+  { deep: true }
+);
 
 // 组件卸载时清理
 onBeforeUnmount(() => {
@@ -1266,17 +1540,20 @@ const formatNumber = (num: string | number) => {
 .step-box:last-child::after {
   visibility: hidden;
 }
-.impact-container {
-  height: 100vh;
-  padding: 16px;
-  background-color: var(--el-bg-color-page);
-}
 .table-container {
   padding: 20px;
   margin-top: 20px;
   background-color: #ffffff;
   border-radius: 8px;
   box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
+}
+
+/* 去掉表格的横向滚动条 */
+:deep(.el-table__body-wrapper) {
+  overflow-x: hidden !important;
+}
+:deep(.el-table__body) {
+  overflow-x: hidden !important;
 }
 .table-header {
   display: flex;
@@ -1302,21 +1579,6 @@ const formatNumber = (num: string | number) => {
   flex-direction: column;
   gap: 8px;
 }
-.source-item {
-  padding: 4px 8px;
-  font-size: 13px;
-  border-radius: 4px;
-}
-.source-item.input {
-  color: var(--el-color-primary);
-  background-color: var(--el-color-primary-light-9);
-  border: 1px solid var(--el-color-primary-light-5);
-}
-.source-item.output {
-  color: var(--el-color-success);
-  background-color: var(--el-color-success-light-9);
-  border: 1px solid var(--el-color-success-light-5);
-}
 .consumption-wrapper {
   display: flex;
   flex-direction: column;
@@ -1335,123 +1597,29 @@ const formatNumber = (num: string | number) => {
   font-size: 13px;
   color: var(--el-text-color-secondary);
 }
-.divider {
-  height: 1px;
-  margin: 8px 0;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-}
 .source-type {
   padding: 8px;
   color: var(--el-text-color-regular);
 }
-:deep(.el-table) {
-  --el-table-border-color: var(--el-border-color-lighter);
-  --el-table-header-bg-color: var(--el-color-primary-light-9);
-  --el-table-row-hover-bg-color: var(--el-color-primary-light-9);
-  --el-table-row-height: auto;
-  --el-table-padding: 12px;
-}
 :deep(.el-table__cell) {
   padding: 12px !important;
 }
-:deep(.el-table th) {
-  font-weight: 600;
-  color: var(--el-color-primary);
-  background-color: var(--el-color-primary-light-9);
+
+/* 单元过程表格特殊样式覆盖 */
+:deep(.unit-table) {
+  --el-table-row-height: 44px !important;
+  --el-table-padding: 0px;
+}
+:deep(.unit-table .el-table__cell) {
+  padding: 0 !important;
 }
 :deep(.el-table--striped .el-table__body tr.el-table__row--striped td) {
   background-color: var(--el-color-primary-light-9);
-}
-.io-type {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.io-item {
-  padding: 4px 8px;
-  font-size: 13px;
-  text-align: center;
-  border-radius: 4px;
-}
-.io-item.input {
-  color: var(--el-color-primary);
-  background-color: var(--el-color-primary-light-9);
-  border: 1px solid var(--el-color-primary-light-5);
-}
-.io-item.output {
-  color: var(--el-color-success);
-  background-color: var(--el-color-success-light-9);
-  border: 1px solid var(--el-color-success-light-5);
-}
-.header-buttons {
-  display: flex;
-  gap: 10px;
-}
-.calc-params-dialog :deep(.el-dialog) {
-  display: flex;
-  flex-direction: column;
-  max-height: 80vh;
-}
-.calc-params-dialog :deep(.el-dialog__body) {
-  flex: 1;
-  overflow-y: auto;
-}
-.method-select {
-  padding: 20px;
-}
-.dialog-footer {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-}
-.el-descriptions {
-  margin: 0;
-}
-:deep(.el-descriptions__cell) {
-  padding: 8px 12px;
-}
-.factor-details {
-  padding: 8px;
-}
-.factor-title {
-  margin-bottom: 16px;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-}
-.factor-select {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.selected-factor {
-  font-weight: 600;
-  color: var(--el-color-primary);
-}
-.no-factor {
-  color: var(--el-text-color-secondary);
-}
-.factor-dialog :deep(.el-dialog) {
-  display: flex;
-  flex-direction: column;
-  max-height: 80vh;
-}
-.factor-dialog :deep(.el-dialog__body) {
-  flex: 1;
-  overflow-y: auto;
 }
 .echarts {
   width: 100%;
   height: 400px;
   min-height: 400px;
-}
-.product-info-container {
-  display: flex;
-  justify-content: center;
-  padding: 20px;
-  margin: 20px;
-  background-color: #f4f6f8;
-  border-radius: 8px;
 }
 .info-card {
   padding: 16px 24px;
@@ -1489,6 +1657,219 @@ const formatNumber = (num: string | number) => {
   font-size: 20px;
   font-weight: bold;
   color: #009688;
+}
+
+/* ===== Table theme tokens ===== */
+:deep(.el-table) {
+  --tbl-border: var(--el-border-color-lighter);
+  --tbl-head-bg: var(--el-color-primary-light-9);
+  --tbl-head-fg: var(--el-color-primary);
+  --tbl-row-hover: transparent;
+  --el-table-border-color: var(--tbl-border);
+  --el-table-header-bg-color: var(--tbl-head-bg);
+  --el-table-row-hover-bg-color: var(--tbl-row-hover);
+  --el-table-current-row-bg-color: var(--tbl-row-hover);
+
+  /* 子表各列宽度（可按需调） */
+  --io-col-io: 140px;
+  --io-col-name: minmax(100px, 1fr);
+  --io-col-unit: 160px;
+  --io-col-equip: 160px;
+  --io-col-sampling: 260px;
+  --io-col-source: 160px;
+  --io-col-carbon: 160px;
+}
+:deep(.el-table th) {
+  font-weight: 600;
+  color: var(--tbl-head-fg);
+  background-color: var(--tbl-head-bg);
+}
+
+/* 主表头文字水平居中 */
+:deep(.el-table th > .cell) {
+  display: flex;
+  justify-content: center;
+}
+
+/* 表格单元格内容居左 */
+:deep(.el-table td > .cell) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+/* 固定列阴影更柔和（或取消） */
+:deep(.el-table__fixed) {
+  box-shadow: none !important;
+}
+
+/* 第三列（单元过程表述）里内嵌内容取消额外内边距，继承字体 */
+:deep(.el-table .col-io-desc .cell) {
+  display: block !important; /* 覆盖上面的居中样式，让内嵌表格正常显示 */
+  padding: 0 !important;
+  overflow: visible !important;
+  font-size: 14px;
+  color: inherit;
+}
+
+/* ===== 右侧"复合表"：CSS Grid 实现 ===== */
+.io-cell {
+  width: 100%;
+}
+.io-block {
+  display: grid;
+  grid-template-columns:
+    var(--io-col-io)
+    var(--io-col-name)
+    var(--io-col-unit)
+    var(--io-col-equip)
+    var(--io-col-sampling)
+    var(--io-col-source)
+    var(--io-col-carbon);
+  align-items: stretch;
+}
+.io-merge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  font-weight: 400; /* 输入/输出不加粗 */
+  border-right: 1px solid var(--tbl-border);
+  border-bottom: 1px solid var(--tbl-border);
+}
+.grid-cell {
+  display: block;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  border-right: 1px solid var(--tbl-border);
+  border-bottom: 1px solid var(--tbl-border);
+}
+
+/* 第一块加顶边；块与块之间连成完整表格 */
+.io-block:first-of-type .io-merge,
+.io-block:first-of-type .grid-cell {
+  border-top: 1px solid var(--tbl-border);
+}
+.io-block + .io-block .io-merge,
+.io-block + .io-block .grid-cell {
+  border-top: 1px solid var(--tbl-border);
+}
+
+/* 分类/明细行区分 */
+.category-row {
+  font-weight: 500;
+  background: #f9f9f9;
+}
+.item-row {
+  background: #ffffff;
+}
+
+/* 名称列小圆点 */
+.name-cell {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+}
+.name-cell .dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  background: #999999;
+  border-radius: 50%;
+}
+
+/* 对齐规则 */
+.unit-cell,
+.equipment-cell,
+.source-cell,
+.sampling-cell,
+.carbon-cell {
+  text-align: left;
+}
+
+/* 文本省略号 */
+.ellipsis {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.carbon-footprint .amount {
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+.carbon-footprint .unit {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+/* 添加生产活动单元格样式 */
+.activity-cell {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+}
+.activity-cell .el-icon {
+  color: var(--el-color-warning);
+}
+:deep(.unit-table__row > td) {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important; /* 避免 padding 把高度又撑大 */
+}
+:deep(.unit-table th) {
+  height: 44px !important;
+  line-height: 44px !important;
+}
+
+/* 外购物料表格独立样式 - 恢复原来的行高 */
+:deep(.table-container:not(:has(.unit-table)) .el-table) {
+  --el-table-row-height: auto; /* 恢复原来的行高 */
+}
+:deep(.table-container:not(:has(.unit-table)) .el-table__row > td) {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important; /* 恢复原来的padding */
+}
+
+/* 3) 全部文本单行省略（不换行、不撑高） */
+:deep(.unit-table .cell),
+.grid-cell,
+.io-merge,
+.activity-cell span,
+.process-cell span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 4) 左两列是 flex，需要显式给容器定高并垂直居中 */
+.activity-cell,
+.process-cell {
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+.name-cell span:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* —— 分类行和具体输入输出项都居左 —— */
+.name-cell.category-row,
+.name-cell.item-row {
+  justify-content: flex-start;
+}
+.name-cell.category-row .txt,
+.name-cell.item-row .txt {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 /* 添加区块链表格背景 */

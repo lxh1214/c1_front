@@ -318,9 +318,44 @@ function handleMemoClick(memo: Memo) {
 /**初始化左边的外购物料信息 */
 function initializeLeft() {
   memos.value = []; // 先清空
-  materialList.value?.map(material => {
-    // 判断是否是外购件
-    if (material.sourceType === 2) {
+
+  // 如果没有树形结构数据，直接返回
+  if (!tree.value || !tree.value.edge || !tree.value.node) {
+    console.log("没有树形结构数据，直接返回");
+    return;
+  }
+  // 找到与产品直接相连的材料ID集合
+  const directlyConnectedMaterialIds = new Set<number>();
+  const targetsInEdges = new Set(tree.value.edge.map(edge => edge.target));
+  // 找到根节点
+  const rootNodes = tree.value.edge.map(edge => edge.source).filter(source => !targetsInEdges.has(source));
+  // 深度为1的所有节点
+  const firstLevelNodes = new Set<number>();
+  if (rootNodes.length > 0) {
+    rootNodes.forEach(rootNode => {
+      tree.value!.edge.forEach(edge => {
+        if (edge.source === rootNode) {
+          firstLevelNodes.add(edge.target);
+        }
+      });
+    });
+  } else {
+    tree.value.node.forEach(node => {
+      if (node.sourceType === 2) {
+        // 如果是外购物料
+        firstLevelNodes.add(node.id);
+      }
+    });
+  }
+  // 将第一层节点添加到直接相连的材料ID集合
+  firstLevelNodes.forEach(nodeId => {
+    directlyConnectedMaterialIds.add(nodeId);
+  });
+  // 在materialList中查找直接相连的外购物料
+  materialList.value?.forEach(material => {
+    // 判断是否是外购件且与产品直接相连
+    if (material.sourceType === 2 && material.id && directlyConnectedMaterialIds.has(material.id)) {
+      console.log("Adding material to left panel:", material.materialName);
       if (material.status === 0)
         memos.value.push({
           name: material.materialName || "",
@@ -404,25 +439,29 @@ async function handleMemo(memo: Memo) {
       console.log("PCF:", PCF);
       if (PCF.status === 2) openOutMaterialWindow(PCF);
       else if (PCF.status === 0 || PCF.status === 3) {
-        const response = await axios.post(
-          baseUrl + "/api/carbon/createPCFrequest?projectId=" + currentProjectId.value + "&materialId=" + memo.materialId,
-          {
-            userId: userId
-          }
-        );
-        if (response.data && response.data.code === 200) {
-          // 获取MPpair信息
-          materialList.value.find(node => node.id === memo.materialId)!.status = 1;
-          initializeLeft();
-          ElMessage({
-            type: "success",
-            message: "申请成功!"
-          });
-        } else {
-          const errorMsg = response.data.msg || "申请失败";
-          console.error("申请材料信息错误:", errorMsg);
-          ElMessage.error(errorMsg);
-        }
+        // const response = await axios.post(
+        //   baseUrl + "/api/carbon/createPCFrequest?projectId=" + currentProjectId.value + "&materialId=" + memo.materialId,
+        //   {
+        //     userId: userId
+        //   }
+        // );
+        // if (response.data && response.data.code === 200) {
+        //   // 获取MPpair信息
+        //   materialList.value.find(node => node.id === memo.materialId)!.status = 1;
+        //   initializeLeft();
+        //   ElMessage({
+        //     type: "success",
+        //     message: "申请成功!"
+        //   });
+        // } else {
+        //   const errorMsg = response.data.msg || "申请失败";
+        //   console.error("申请材料信息错误:", errorMsg);
+        //   ElMessage.error(errorMsg);
+        // }
+        // 进入新建的 PCF 申请页面
+        router.push({
+          path: `/lca/inventory/pcfRequest/${currentProjectId.value}/${memo.materialId}`
+        });
       } else if (PCF.status === 1) {
         ElMessageBox.confirm("是否撤销申请?", "温馨提示", {
           confirmButtonText: "确定",

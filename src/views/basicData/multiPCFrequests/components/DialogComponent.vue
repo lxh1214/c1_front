@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="dialogVisible" title="碳排放数据传递" :width="'800px'">
+  <el-dialog v-model="dialogVisible" title="碳排放数据传递" :width="'900px'" class="pcf-dialog">
     <!-- 步骤条 -->
     <div class="steps-container">
       <el-steps class="custom-steps" :active="currentStep" finish-status="success">
@@ -11,7 +11,7 @@
     <div v-if="currentStep === 0" class="step-content">
       <div class="layer-selection">
         <div class="selection-title">
-          <h3>请选择录入的数据类型</h3>
+          <h3>请选择录入方式</h3>
         </div>
         <div class="layer-options">
           <div
@@ -64,169 +64,192 @@
         </div>
       </div>
       <div v-else class="step-content">
-        <el-form>
-          <!-- 第一行：左侧和右侧下拉栏 -->
-          <el-row :gutter="0">
-            <!-- 将gutter从20减小到10 -->
-            <el-col :span="6">
-              <el-form-item label="碳排源：" class="input-item">
-                <div class="static-text-field">
-                  <span>天然气</span>
-                </div>
-              </el-form-item>
-            </el-col>
-            <el-col :span="18">
-              <el-form-item label="选择碳排放因子来源" class="input-item">
-                <el-select v-model="carbonSourceSubtype_NG" placeholder="请选择碳排放因子来源">
-                  <el-option
-                    v-for="item in subtypeOptions_NG"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.factorValue ?? 0"
-                  />
-                </el-select>
-              </el-form-item>
-            </el-col>
-          </el-row>
+        <template v-if="selectedLayer === '4'">
+          <el-alert type="info" :closable="false" style="margin-bottom: 8px" title="已完成的碳足迹项目" />
+          <el-table :data="filteredProjects" height="300" border @selection-change="onSelectProject">
+            <el-table-column type="selection" width="50" :selectable="row => true" />
+            <el-table-column prop="id" label="项目编号" width="100" />
+            <el-table-column prop="productName" label="产品名称" width="160" />
+            <el-table-column prop="batchNo" label="批次号" width="120" />
+            <el-table-column prop="projectStart" label="计算起始时间" width="140" />
+            <el-table-column prop="projectEnd" label="计算结束时间" width="140" />
+            <el-table-column
+              prop="totalPCF"
+              label="碳足迹计算结果(kgCO₂eq)"
+              width="220"
+              :formatter="(_, __, v) => (v != null ? Number(v).toFixed(2) : '-')"
+            />
+          </el-table>
+          <div class="dialog-footer">
+            <el-button @click="previewstep">上一步</el-button>
+            <el-button type="primary" :disabled="!selectedProject" @click="gotoResultFromProject">下一步</el-button>
+          </div>
+        </template>
+        <template v-else>
+          <el-form>
+            <!-- 第一行：左侧和右侧下拉栏 -->
+            <el-row :gutter="0">
+              <!-- 将gutter从20减小到10 -->
+              <el-col :span="6">
+                <el-form-item label="碳排源：" class="input-item">
+                  <div class="static-text-field">
+                    <span>天然气</span>
+                  </div>
+                </el-form-item>
+              </el-col>
+              <el-col :span="18">
+                <el-form-item label="选择碳排放因子来源" class="input-item">
+                  <el-select v-model="carbonSourceSubtype_NG" placeholder="请选择碳排放因子来源">
+                    <el-option
+                      v-for="item in subtypeOptions_NG"
+                      :key="item.value"
+                      :label="item.label"
+                      :value="item.factorValue ?? 0"
+                    />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+            </el-row>
 
-          <el-form-item label="请输入AD值" class="input-item">
-            <el-input
-              v-model="adValueNG"
-              placeholder="请输入AD值"
-              type="number"
-              :controls="false"
-              @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
-            >
-              <template #suffix>
-                <span>m3</span>
-              </template>
-            </el-input>
-          </el-form-item>
-        </el-form>
-        <el-divider class="footer-divider"></el-divider>
-        <el-form>
-          <!-- 第二行：左侧和右侧下拉栏 -->
-          <el-row :gutter="0">
-            <!-- 将gutter从20减小到10 -->
-            <el-col :span="6">
-              <el-form-item label="碳排源：" class="input-item">
-                <div class="static-text-field">
-                  <span>水</span>
-                </div>
-              </el-form-item>
-            </el-col>
-            <el-col :span="18">
-              <el-form-item label="选择碳排放因子来源" class="input-item">
-                <el-select v-model="carbonSourceSubtype_Water" placeholder="请选择碳排放因子来源">
-                  <el-option
-                    v-for="item in subtypeOptions_Water"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.factorValue ?? 0"
-                  />
-                </el-select>
-              </el-form-item>
-            </el-col>
-          </el-row>
+            <el-form-item label="请输入AD值" class="input-item">
+              <el-input
+                v-model="adValueNG"
+                placeholder="请输入AD值"
+                type="number"
+                :controls="false"
+                @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
+              >
+                <template #suffix>
+                  <span>m3</span>
+                </template>
+              </el-input>
+            </el-form-item>
+          </el-form>
+          <el-divider class="footer-divider"></el-divider>
+          <el-form>
+            <!-- 第二行：左侧和右侧下拉栏 -->
+            <el-row :gutter="0">
+              <!-- 将gutter从20减小到10 -->
+              <el-col :span="6">
+                <el-form-item label="碳排源：" class="input-item">
+                  <div class="static-text-field">
+                    <span>水</span>
+                  </div>
+                </el-form-item>
+              </el-col>
+              <el-col :span="18">
+                <el-form-item label="选择碳排放因子来源" class="input-item">
+                  <el-select v-model="carbonSourceSubtype_Water" placeholder="请选择碳排放因子来源">
+                    <el-option
+                      v-for="item in subtypeOptions_Water"
+                      :key="item.value"
+                      :label="item.label"
+                      :value="item.factorValue ?? 0"
+                    />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+            </el-row>
 
-          <el-form-item label="请输入AD值" class="input-item">
-            <el-input
-              v-model="adValueWater"
-              placeholder="请输入AD值"
-              type="number"
-              :controls="false"
-              @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
-            >
-              <template #suffix>
-                <span>L</span>
-              </template>
-            </el-input>
-          </el-form-item>
-        </el-form>
-        <el-divider class="footer-divider"></el-divider>
-        <el-form>
-          <!-- 第三行：左侧和右侧下拉栏 -->
-          <el-row :gutter="0">
-            <!-- 将gutter从20减小到10 -->
-            <el-col :span="6">
-              <el-form-item label="碳排源：" class="input-item">
-                <div class="static-text-field">
-                  <span>柴油</span>
-                </div>
-              </el-form-item>
-            </el-col>
-            <el-col :span="18">
-              <el-form-item label="选择碳排放因子来源" class="input-item">
-                <el-select v-model="carbonSourceSubtype_Diesel" placeholder="请选择碳排放因子来源">
-                  <el-option
-                    v-for="item in subtypeOptions_Diesel"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.factorValue ?? 0"
-                  />
-                </el-select>
-              </el-form-item>
-            </el-col>
-          </el-row>
+            <el-form-item label="请输入AD值" class="input-item">
+              <el-input
+                v-model="adValueWater"
+                placeholder="请输入AD值"
+                type="number"
+                :controls="false"
+                @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
+              >
+                <template #suffix>
+                  <span>L</span>
+                </template>
+              </el-input>
+            </el-form-item>
+          </el-form>
+          <el-divider class="footer-divider"></el-divider>
+          <el-form>
+            <!-- 第三行：左侧和右侧下拉栏 -->
+            <el-row :gutter="0">
+              <!-- 将gutter从20减小到10 -->
+              <el-col :span="6">
+                <el-form-item label="碳排源：" class="input-item">
+                  <div class="static-text-field">
+                    <span>柴油</span>
+                  </div>
+                </el-form-item>
+              </el-col>
+              <el-col :span="18">
+                <el-form-item label="选择碳排放因子来源" class="input-item">
+                  <el-select v-model="carbonSourceSubtype_Diesel" placeholder="请选择碳排放因子来源">
+                    <el-option
+                      v-for="item in subtypeOptions_Diesel"
+                      :key="item.value"
+                      :label="item.label"
+                      :value="item.factorValue ?? 0"
+                    />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+            </el-row>
 
-          <el-form-item label="请输入AD值" class="input-item">
-            <el-input
-              v-model="adValueDiesel"
-              placeholder="请输入AD值"
-              type="number"
-              :controls="false"
-              @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
-            >
-              <template #suffix>
-                <span>L</span>
-              </template>
-            </el-input>
-          </el-form-item>
-        </el-form>
-        <el-divider class="footer-divider"></el-divider>
-        <el-form>
-          <!-- 第四行：左侧和右侧下拉栏 -->
-          <el-row :gutter="0">
-            <!-- 将gutter从20减小到10 -->
-            <el-col :span="6">
-              <el-form-item label="碳排源：" class="input-item">
-                <div class="static-text-field">
-                  <span>电能</span>
-                </div>
-              </el-form-item>
-            </el-col>
-            <el-col :span="18">
-              <el-form-item label="选择碳排放因子来源" class="input-item">
-                <el-select v-model="carbonSourceSubtype_Ele" placeholder="请选择碳排放因子来源">
-                  <el-option
-                    v-for="item in subtypeOptions_Ele"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.factorValue ?? 0"
-                  />
-                </el-select>
-              </el-form-item>
-            </el-col>
-          </el-row>
+            <el-form-item label="请输入AD值" class="input-item">
+              <el-input
+                v-model="adValueDiesel"
+                placeholder="请输入AD值"
+                type="number"
+                :controls="false"
+                @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
+              >
+                <template #suffix>
+                  <span>L</span>
+                </template>
+              </el-input>
+            </el-form-item>
+          </el-form>
+          <el-divider class="footer-divider"></el-divider>
+          <el-form>
+            <!-- 第四行：左侧和右侧下拉栏 -->
+            <el-row :gutter="0">
+              <!-- 将gutter从20减小到10 -->
+              <el-col :span="6">
+                <el-form-item label="碳排源：" class="input-item">
+                  <div class="static-text-field">
+                    <span>电能</span>
+                  </div>
+                </el-form-item>
+              </el-col>
+              <el-col :span="18">
+                <el-form-item label="选择碳排放因子来源" class="input-item">
+                  <el-select v-model="carbonSourceSubtype_Ele" placeholder="请选择碳排放因子来源">
+                    <el-option
+                      v-for="item in subtypeOptions_Ele"
+                      :key="item.value"
+                      :label="item.label"
+                      :value="item.factorValue ?? 0"
+                    />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+            </el-row>
 
-          <el-form-item label="请输入AD值" class="input-item">
-            <el-input
-              v-model="adValueEle"
-              placeholder="请输入AD值"
-              type="number"
-              :controls="false"
-              @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
-            >
-              <template #suffix>
-                <span>kwh</span>
-              </template>
-            </el-input>
-          </el-form-item>
-        </el-form>
-        <div class="dialog-footer">
-          <el-button @click="previewstep">上一步</el-button>
-          <el-button type="primary" @click="confirm">下一步</el-button>
-        </div>
+            <el-form-item label="请输入AD值" class="input-item">
+              <el-input
+                v-model="adValueEle"
+                placeholder="请输入AD值"
+                type="number"
+                :controls="false"
+                @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
+              >
+                <template #suffix>
+                  <span>kwh</span>
+                </template>
+              </el-input>
+            </el-form-item>
+          </el-form>
+          <div class="dialog-footer">
+            <el-button @click="previewstep">上一步</el-button>
+            <el-button type="primary" @click="confirm">下一步</el-button>
+          </div>
+        </template>
       </div>
     </div>
     <div v-else>
@@ -267,9 +290,26 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import { Edit, MessageBox, Box, Check } from "@element-plus/icons-vue";
+import { useRouter } from "vue-router";
 import axios from "axios";
 import { ElMessage } from "element-plus";
 const baseUrl = import.meta.env.VITE_BASE_URL;
+const router = useRouter();
+
+// 新增：项目选择相关状态
+const filteredProjects = ref<any[]>([]);
+const selectedProject = ref<any | null>(null);
+
+const onSelectProject = (rows: any[]) => {
+  // 仅允许选择一个
+  selectedProject.value = rows && rows.length > 0 ? rows[rows.length - 1] : null;
+};
+
+const gotoResultFromProject = () => {
+  if (!selectedProject.value) return;
+  // 进入结果页并带入PCF值
+  currentStep.value = 2;
+};
 
 const dialogVisible = ref(false);
 const inputValue = ref("");
@@ -289,7 +329,7 @@ const emissionFactorList = ref();
 const EncryptList = ref();
 const layers = [
   {
-    label: "PCF (Product Carbon Footprint) - 产品碳足迹",
+    label: "PCF (Product Carbon Footprint) - 直接录入产品碳足迹",
     icon: Box,
     description: "产品在其整个生命周期中产生的温室气体排放总量(kgCO₂eq)",
     level: 1,
@@ -301,6 +341,20 @@ const layers = [
     value: "2",
     icon: Box,
     description: "用于计算碳排放的基础数据（电能，水能，天然气，柴油）"
+  },
+  {
+    label: "在本系统计算产品碳足迹",
+    level: 3,
+    value: "3",
+    icon: Box,
+    description: "跳转到项目管理创建新项目，使用本系统完整的LCA流程计算产品碳足迹"
+  },
+  {
+    label: "选择已核算的碳足迹项目",
+    level: 4,
+    value: "4",
+    icon: Box,
+    description: "从已完成核算的项目中选择并复用PCF结果"
   }
 ];
 
@@ -436,6 +490,7 @@ const openDialog = (row: any) => {
   currentStep.value = 0;
   selectedLayer.value = "0";
   initFormData();
+  loadAndFilterProjects();
 };
 
 const initFormData = async () => {
@@ -468,6 +523,14 @@ const confirm = async () => {
       emits("submit", Number(inputValue.value), currentRow.value); // 将数据传给父组件
       nextStep(); // Move to the next step
     }
+  } else if (selectedLayer.value === "4") {
+    if (!selectedProject.value || selectedProject.value.totalPCF == null) {
+      ElMessage.error("请选择一个已核算完成的项目");
+      return;
+    }
+    const pcfVal = Number(selectedProject.value.totalPCF);
+    emits("submit", Number(pcfVal.toFixed(2)), currentRow.value);
+    nextStep();
   } else {
     // Check that at least one AD value is provided with its emission factor
     const hasValidInput =
@@ -562,8 +625,67 @@ const cancel = () => {
   dialogVisible.value = false;
 };
 
-const nextStep = () => {
-  currentStep.value++;
+const nextStep = async () => {
+  // 如果选择第三种录入方式：在本系统计算产品碳足迹
+  if (selectedLayer.value === "3") {
+    try {
+      // 获取PCF申请的详细信息
+      const response = await axios.get(`${baseUrl}/api/carbon/getPCFRequestByProjectId?projectId=${currentRow.value.projectId}`);
+
+      if (response.data?.code === 200) {
+        const pcfRequestData = response.data.data.pcfRequest;
+        const materialInfo = response.data.data.materialInfo;
+        console.log("pcfRequestData", pcfRequestData);
+        console.log("materialInfo", materialInfo);
+        // 查询mppair表获取产品信息
+        const mppairResponse = await axios.post(`${baseUrl}/api/carbon/getMaterialToProduct`, {
+          materialId: materialInfo.id
+        });
+
+        let productId = null;
+        if (mppairResponse.data?.code === 200) {
+          productId = mppairResponse.data.data.productId;
+          c;
+        }
+
+        // 准备传递给新建项目的数据
+        const projectData = {
+          productId: productId,
+          batchNo: pcfRequestData.batchNo,
+          // 目的与范围的数据
+          purposeScopeData: {
+            systemBoundary: pcfRequestData.systemBoundary,
+            functionalUnit: pcfRequestData.functionalUnit,
+            dataCollectionTime: `["${pcfRequestData.deadline}", "${pcfRequestData.deadline}"]`,
+            accountingBasis: pcfRequestData.accountingBasis,
+            accountingMethod: pcfRequestData.accountingMethod,
+            dataPrinciple: pcfRequestData.dataPrinciple,
+            dataQuality: pcfRequestData.dataMethod
+          }
+        };
+        console.log("projectData", projectData);
+        // 将数据存储到localStorage供新建项目使用
+        localStorage.setItem("newProjectData", JSON.stringify(projectData));
+        localStorage.setItem("autoCreateProject", "true");
+
+        // 关闭当前对话框
+        dialogVisible.value = false;
+
+        // 跳转到项目管理界面
+        router.push("/project/index");
+
+        ElMessage.success("正在跳转到项目管理界面...");
+      } else {
+        ElMessage.error("获取申请信息失败");
+      }
+    } catch (error) {
+      console.error("处理申请信息失败:", error);
+      ElMessage.error("处理申请信息失败");
+    }
+  } else {
+    // 原有的下一步逻辑
+    currentStep.value++;
+  }
 };
 
 const previewstep = () => {
@@ -711,24 +833,33 @@ defineExpose({ openDialog });
   color: #009688;
 }
 .static-text-field {
+  position: relative;
   display: flex;
   align-items: center;
   height: 32px;
   padding: 0 15px;
+  overflow: hidden;
   font-size: 14px;
   font-weight: 500;
   color: #303133;
   background-color: #ffffff;
   border: 1px solid #dcdfe6;
   border-radius: 4px;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 3%);
   transition: all 0.3s;
-  position: relative;
-  overflow: hidden;
 }
 .step-content {
-  height: 350px; /* 设置固定高度，可以根据需要调整 */
-  overflow-y: auto; /* 启用垂直滚动 */
   position: relative;
+  height: 450px; /* 增加高度 */
+  overflow-y: auto; /* 启用垂直滚动 */
+}
+
+/* Dialog 样式 */
+:deep(.pcf-dialog .el-dialog) {
+  min-height: 600px;
+}
+:deep(.pcf-dialog .el-dialog__body) {
+  min-height: 500px;
+  padding: 20px 20px 10px;
 }
 </style>

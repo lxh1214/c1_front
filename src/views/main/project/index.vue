@@ -70,6 +70,12 @@ const columns: ColumnProps<Project.ResProject>[] = [
     // }
   },
   {
+    prop: "batchNo",
+    label: "批次号",
+    search: { el: "input" },
+    width: 150
+  },
+  {
     prop: "projectStart",
     label: "计算起始时间",
     search: { el: "input" }
@@ -78,6 +84,15 @@ const columns: ColumnProps<Project.ResProject>[] = [
     prop: "projectEnd",
     label: "计算结束时间",
     search: { el: "input" }
+  },
+  {
+    prop: "totalPCF",
+    label: "碳足迹计算结果",
+    width: 160,
+    render: row => {
+      const pcf = row.row.totalPCF;
+      return pcf !== null && pcf !== undefined ? `${Number(pcf).toFixed(2)} kgCO₂eq` : "未计算";
+    }
   },
   { prop: "operation", label: "操作", fixed: "right", width: 280 }
 ];

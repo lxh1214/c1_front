@@ -23,7 +23,7 @@ const props = defineProps({
 // 根据传入的 data.isEmission 计算显示的按钮
 const actions = computed(() => {
   if (props.data.isEmission === 0) {
-    return ["添加能耗量", "查看详情"];
+    return ["添加能耗量", "添加取样程序", "查看详情"];
   }
   return ["详情", "删除"];
 });

@@ -114,6 +114,7 @@ const createDefaultNode = (
       createTime: processData?.createTime || "",
       isEmission, // 使用传入的 isEmission
       isTransport: processData?.isTransport ?? 0,
+      isMulti: processData?.isMulti ?? 0,
       equipments: processData?.equipments || [],
       toolbarPosition: Position.Bottom
     },
@@ -207,6 +208,7 @@ const initializeIONodes = (
           unit: input.inputUnit,
           dataSource: input.dataSource,
           equipmentId: input.equipmentId,
+          samplingNote: input.samplingNote,
 
           toolbarPosition: Position.Left,
           isEmission: isProcessFlow ? 0 : 1
@@ -234,6 +236,7 @@ const initializeIONodes = (
 
           consumption: output.outputConsumption,
           unit: output.outputUnit,
+          samplingNote: output.samplingNote,
 
           toolbarPosition: Position.Right,
           isEmission: isProcessFlow ? 0 : 1
@@ -345,6 +348,7 @@ const buildFlowChartData = (
         inputUnit: node.data?.unit || 0,
         dataSource: node.data?.dataSource || "",
         equipmentId: Number(node.data?.equipmentId) || 0,
+        samplingNote: node.data?.samplingNote || "",
         XLocation: node.position.x,
         YLocation: node.position.y
       })),
@@ -353,6 +357,7 @@ const buildFlowChartData = (
         outputConsumption: Number(node.data?.consumption) || 0,
         outputName: node.data?.label || "",
         outputUnit: node.data?.unit || 0,
+        samplingNote: node.data?.samplingNote || "",
         XLocation: node.position.x,
         YLocation: node.position.y
       }))

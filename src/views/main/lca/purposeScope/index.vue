@@ -91,10 +91,10 @@
             数据要求
           </h2>
           <el-form-item label="数据取舍原则" prop="dataPrinciple">
-            <el-input v-model="formData.dataPrinciple" type="textarea" :rows="3" placeholder="请输入数据取舍原则" disabled />
+            <el-input v-model="formData.dataPrinciple" type="textarea" :rows="3" placeholder="请输入数据取舍原则" />
           </el-form-item>
           <el-form-item label="数据质量要求" prop="dataQuality">
-            <el-input v-model="formData.dataQuality" type="textarea" :rows="3" placeholder="请输入数据质量要求" disabled />
+            <el-input v-model="formData.dataQuality" type="textarea" :rows="3" placeholder="请输入数据质量要求" />
           </el-form-item>
         </div>
 
