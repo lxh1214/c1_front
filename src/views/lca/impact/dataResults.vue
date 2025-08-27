@@ -1433,6 +1433,19 @@ watch(
   { deep: true }
 );
 
+watch(
+  () => PCFs_outMaterial.value,
+  newPCFs => {
+    if (newPCFs && Array.isArray(newPCFs) && newPCFs.length > 0) {
+      console.log("外购材料PCF数据已加载，重新初始化外购材料图表");
+      window.requestAnimationFrame(() => {
+        initChart_outMaterial();
+      });
+    }
+  },
+  { deep: true }
+);
+
 // 组件卸载时清理
 onBeforeUnmount(() => {
   // 原有的清理代码
@@ -1758,6 +1771,7 @@ const formatNumber = (num: string | number) => {
   gap: 6px;
   align-items: center;
   justify-content: flex-start;
+  min-width: 0;
 }
 .name-cell .dot {
   flex-shrink: 0;
@@ -1803,8 +1817,6 @@ const formatNumber = (num: string | number) => {
 .activity-cell .el-icon {
   color: var(--el-color-warning);
 }
-
-/* 1) 固定主表的行高 */
 :deep(.unit-table__row > td) {
   padding-top: 0 !important;
   padding-bottom: 0 !important; /* 避免 padding 把高度又撑大 */
