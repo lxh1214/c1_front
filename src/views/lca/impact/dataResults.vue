@@ -1853,8 +1853,6 @@ const formatNumber = (num: string | number) => {
   align-items: center;
   height: 44px;
 }
-
-/* 5) 名称列是 flex，给内容开"缩小权限"以便省略号生效 */
 .name-cell span:last-child {
   flex: 1 1 auto;
   min-width: 0;
