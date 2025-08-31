@@ -55,7 +55,7 @@ const initFormData = async () => {
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
     //数据库
     const response = await axios.post(baseUrl + "/api/carbonMain/getExternalSupplierMaterials", {
-      userId: userId
+      userId: userId,
     });
     console.log("响应数据_读取外购材料列表:", response.data);
     if (response.data && response.data.code === 200) {

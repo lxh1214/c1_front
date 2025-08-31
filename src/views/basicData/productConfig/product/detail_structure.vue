@@ -256,7 +256,17 @@ const initializeNodesAndEdges = () => {
   const result = assignNodeIndices(tree.value.edge);
   indexToNodeMap.value = result.indexToNodeMap;
   indexedEdges.value = result.indexedEdges;
-  nodeCoordinates.value = calculateNodeCoordinates(indexedEdges.value, 1, 300, 80);
+  let rootIndex: number | undefined = undefined;
+  for (const [key, value] of indexToNodeMap.value.entries()) {
+    if (value === -1) {
+      rootIndex = key;
+      break;
+    }
+  }
+  if (rootIndex === undefined) {
+    rootIndex = 1; // 没找到 -1 时，默认用 1
+  }
+  nodeCoordinates.value = calculateNodeCoordinates(indexedEdges.value, rootIndex, 300, 80);
   // 添加节点
   const newNodes: (Node & { selected?: boolean })[] =
     nodeCoordinates.value.map(unitnode => {
@@ -313,7 +323,7 @@ const initializeNodesAndEdges = () => {
           color: "#999999"
         }
       };
-      if (sourceId === "1") {
+      if (sourceId === rootIndex.toString()) {
         edge.type = "button";
       }
       return edge;
