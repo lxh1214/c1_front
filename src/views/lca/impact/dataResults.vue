@@ -251,7 +251,7 @@
 import { ref, onMounted, watch, onBeforeUnmount } from "vue";
 import * as echarts from "echarts";
 import axios from "axios";
-import { IOUnitType } from "@/utils/serviceDict";
+import { IOUnitType, inputType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { useTabsStore } from "@/stores/modules/tabs";
@@ -309,25 +309,33 @@ const unitProcessData = ref<any[]>([]);
 // 页面上展示的总碳足迹（按照需求，这里展示内部工艺阶段总和）
 const totalCarbonFootprint = ref<number>(0);
 
-// 输入类型 → 能源/水/原辅材料 等 (基于 inputCategory)
-const INPUT_CATEGORY_MAP: Record<number, { catKey: string; catLabel: string; itemLabel: string }> = {
-  1: { catKey: "energy", catLabel: "能源输入", itemLabel: "能耗" },
-  2: { catKey: "water", catLabel: "水资源输入", itemLabel: "水耗" },
-  3: { catKey: "material", catLabel: "原辅材料输入", itemLabel: "耗材" }
+// 输入类型
+const INPUT_CATEGORY_MAP: Record<number, { catKey: string; catLabel: string }> = {
+  1: { catKey: "energy", catLabel: "能源输入" },
+  2: { catKey: "water", catLabel: "水资源输入" },
+  3: { catKey: "material", catLabel: "原辅材料输入" }
 };
 
-// 输出类型（你的库：1=固体 2=液体 3=气体）
+// 输出类型映射
 const OUTPUT_CATEGORY_MAP: Record<number, { catKey: string; catLabel: string }> = {
-  3: { catKey: "air", catLabel: "空气排放（废气）" },
-  2: { catKey: "liquid", catLabel: "液体排放（废液）" },
-  1: { catKey: "solid", catLabel: "固体排放（废弃物）" }
+  1: { catKey: "air", catLabel: "废气" },
+  2: { catKey: "liquid", catLabel: "废水" },
+  3: { catKey: "solid", catLabel: "固废" }
 };
 
 // 获取单位标签
 const getUnitLabel = (unitValue: number) => {
   const unit = IOUnitType.find(u => u.value === unitValue);
   return unit ? unit.label : "";
-}; /** —— 子表行类型 —— */
+};
+
+// 获取具体的输入类型名称
+const getInputTypeName = (inputTypeValue: number) => {
+  const inputTypeItem = inputType.find(item => item.value === inputTypeValue);
+  return inputTypeItem ? inputTypeItem.label : "未知类型";
+};
+
+/** —— 子表行类型 —— */
 type DetailRow = {
   rowType: "category" | "item" | "empty";
   io: "输入" | "输出" | "——";
@@ -548,11 +556,18 @@ function buildDetailsForNode(node: any): DetailRow[] {
   // 1) 先按类型把输入分桶
   const inputBucket: Record<string, DetailRow[]> = { energy: [], water: [], material: [] };
   (node.inputNodes || []).forEach((inp: any) => {
-    const map = INPUT_CATEGORY_MAP[inp.inputCategory] || { catKey: "energy", catLabel: "能源输入", itemLabel: "输入项" };
+    const map = INPUT_CATEGORY_MAP[inp.inputCategory] || { catKey: "energy", catLabel: "能源输入" };
     inputBucket[map.catKey] = inputBucket[map.catKey] || [];
-    // 对于原辅材料，使用 consumableName 作为名称
-    let itemName = map.itemLabel;
-    if (inp.inputCategory === 3 && inp.consumableName) {
+    // 根据不同的输入类型确定显示名称
+    let itemName = "";
+    if (inp.inputCategory === 1) {
+      // 能源输入
+      itemName = getInputTypeName(inp.inputType);
+    } else if (inp.inputCategory === 2) {
+      // 水资源输入：显示"水能"
+      itemName = "水能";
+    } else if (inp.inputCategory === 3 && inp.consumableName) {
+      // 原辅材料：使用 consumableName 作为名称
       itemName = inp.consumableName;
     }
 
@@ -572,18 +587,8 @@ function buildDetailsForNode(node: any): DetailRow[] {
   // 2) 输出分桶（气/液/固）
   const outputBucket: Record<string, DetailRow[]> = { air: [], liquid: [], solid: [] };
   (node.outputNodes || []).forEach((out: any) => {
-    let outputType = out.outputType;
-    if (!outputType && out.outputName) {
-      if (out.outputName.includes("废气") || out.outputName.includes("气体")) {
-        outputType = 3;
-      } else if (out.outputName.includes("废液") || out.outputName.includes("液体")) {
-        outputType = 2;
-      } else if (out.outputName.includes("废弃物") || out.outputName.includes("固体")) {
-        outputType = 1;
-      }
-    }
-
-    const map = OUTPUT_CATEGORY_MAP[outputType] || { catKey: "air", catLabel: "空气排放（废气）" };
+    const outputType = out.outputType;
+    const map = OUTPUT_CATEGORY_MAP[outputType] || { catKey: "air", catLabel: "废气" };
     outputBucket[map.catKey] = outputBucket[map.catKey] || [];
     outputBucket[map.catKey].push({
       rowType: "item",
@@ -1726,15 +1731,13 @@ const formatNumber = (num: string | number) => {
   --el-table-header-bg-color: var(--tbl-head-bg);
   --el-table-row-hover-bg-color: var(--tbl-row-hover);
   --el-table-current-row-bg-color: var(--tbl-row-hover);
-
-  /* 子表各列宽度（可按需调） */
   --io-col-io: 120px;
-  --io-col-name: minmax(200px, 1fr);
+  --io-col-name: minmax(140px, 1fr);
   --io-col-consumption: 120px;
-  --io-col-unit: 120px;
-  --io-col-equip: 180px;
-  --io-col-sampling: 400px;
-  --io-col-source: 160px;
+  --io-col-unit: 60px;
+  --io-col-equip: 140px;
+  --io-col-sampling: 350px;
+  --io-col-source: 100px;
   --io-col-carbon: 160px;
 }
 :deep(.el-table th) {
