@@ -1,5 +1,5 @@
 <template>
-  <el-drawer v-model="drawerVisible" :destroy-on-close="true" size="450px" :title="`${drawerProps.title}外购物料`">
+  <el-drawer v-model="drawerVisible" :destroy-on-close="true" size="450px" :title="`${drawerProps.title}子厂物料`">
     <el-form
       ref="ruleFormRef"
       label-width="100px"
@@ -135,10 +135,10 @@ const handleSubmit = () => {
         drawerProps.value.row.createTime = formatDate(new Date());
         const product = productList.value.find(item => item.id === drawerProps.value.row.productId);
         let productName = product ? product.productName : "";
-        const response = await axios.post(baseUrl + "/api/carbon/createMaterial", {
+        const response = await axios.post(baseUrl + "/api/carbonMain/createMaterial", {
           owner: userId,
           materialType: Number(drawerProps.value.row.materialType),
-          sourceType: 2,
+          sourceType: 1,
           productId: drawerProps.value.row.productId,
           MaterialName: productName
         });

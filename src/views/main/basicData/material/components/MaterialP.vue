@@ -135,7 +135,7 @@ const handleSubmit = () => {
         drawerProps.value.row.createTime = formatDate(new Date());
         const product = productList.value.find(item => item.id === drawerProps.value.row.productId);
         let productName = product ? product.productName : "";
-        const response = await axios.post(baseUrl + "/api/carbon/createMaterial", {
+        const response = await axios.post(baseUrl + "/api/carbonMain/createMaterial", {
           owner: userId,
           materialType: Number(drawerProps.value.row.materialType),
           sourceType: 2,

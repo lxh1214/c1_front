@@ -4,7 +4,7 @@
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
-        <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增厂内物料</el-button>
+        <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">引入子厂物料</el-button>
       </template>
       <!-- Expand -->
       <template #expand="scope">
