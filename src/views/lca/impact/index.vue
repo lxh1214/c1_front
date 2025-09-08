@@ -49,6 +49,14 @@
                     <span class="txt ellipsis">{{ d.name }}</span>
                   </div>
 
+                  <!-- 消耗量 -->
+                  <div class="grid-cell consumption-cell" :class="d.rowType === 'category' ? 'category-row' : 'item-row'">
+                    <template v-if="d.rowType === 'category'">消耗量</template>
+                    <template v-else>
+                      <span class="ellipsis">{{ d.consumption || "——" }}</span>
+                    </template>
+                  </div>
+
                   <!-- 单位 -->
                   <div class="grid-cell unit-cell" :class="d.rowType === 'category' ? 'category-row' : 'item-row'">
                     <template v-if="d.rowType === 'category'">单位</template>
@@ -258,12 +266,11 @@ const fetchEquipments = async () => {
   }
 };
 
-// 输入类型 → 能源/水 等
+// 输入类型 → 能源/水/原辅材料 等 (基于 inputCategory)
 const INPUT_CATEGORY_MAP: Record<number, { catKey: string; catLabel: string; itemLabel: string }> = {
-  1: { catKey: "energy", catLabel: "能源输入", itemLabel: "电能" },
-  2: { catKey: "water", catLabel: "水资源输入", itemLabel: "水能" },
-  3: { catKey: "energy", catLabel: "能源输入", itemLabel: "天然气" },
-  4: { catKey: "energy", catLabel: "能源输入", itemLabel: "柴油" }
+  1: { catKey: "energy", catLabel: "能源输入", itemLabel: "能耗" },
+  2: { catKey: "water", catLabel: "水资源输入", itemLabel: "水耗" },
+  3: { catKey: "material", catLabel: "原辅材料输入", itemLabel: "耗材" }
 };
 // 输出类型（你的库：1=固体 2=液体 3=气体）
 const OUTPUT_CATEGORY_MAP: Record<number, { catKey: string; catLabel: string }> = {
@@ -283,6 +290,7 @@ type DetailRow = {
   rowType: "category" | "item";
   io: "输入" | "输出";
   name: string; // 分类名或明细名
+  consumption?: string; // 消耗量
   unit?: string;
   equipment?: string;
   sampling?: string;
@@ -574,14 +582,21 @@ function buildDetailsForNode(node: any): DetailRow[] {
   const details: DetailRow[] = [];
 
   // 1) 先按类型把输入分桶
-  const inputBucket: Record<string, DetailRow[]> = { energy: [], water: [] };
+  const inputBucket: Record<string, DetailRow[]> = { energy: [], water: [], material: [] };
   (node.inputNodes || []).forEach((inp: any) => {
-    const map = INPUT_CATEGORY_MAP[inp.inputType] || { catKey: "energy", catLabel: "能源输入", itemLabel: "输入项" };
+    const map = INPUT_CATEGORY_MAP[inp.inputCategory] || { catKey: "energy", catLabel: "能源输入", itemLabel: "输入项" };
     inputBucket[map.catKey] = inputBucket[map.catKey] || [];
+    // 对于原辅材料，使用 consumableName 作为名称
+    let itemName = map.itemLabel;
+    if (inp.inputCategory === 3 && inp.consumableName) {
+      itemName = inp.consumableName;
+    }
+
     inputBucket[map.catKey].push({
       rowType: "item",
       io: "输入",
-      name: map.itemLabel,
+      name: itemName,
+      consumption: inp.inputConsumption ? inp.inputConsumption.toString() : "",
       unit: getUnitLabel(inp.inputUnit) || "",
       equipment: equipmentNameMap.value[inp.equipmentId] || "",
       sampling: inp.samplingNote || "",
@@ -609,6 +624,7 @@ function buildDetailsForNode(node: any): DetailRow[] {
       rowType: "item",
       io: "输出",
       name: out.outputName || map.catLabel,
+      consumption: out.outputConsumption ? out.outputConsumption.toString() : "",
       unit: getUnitLabel(out.outputUnit) || "",
       equipment: equipmentNameMap.value[out.equipmentId] || "",
       sampling: out.samplingNote || "",
@@ -618,7 +634,8 @@ function buildDetailsForNode(node: any): DetailRow[] {
 
   const inputOrder: Array<{ key: keyof typeof inputBucket; label: string }> = [
     { key: "energy", label: "能源输入" },
-    { key: "water", label: "水资源输入" }
+    { key: "water", label: "水资源输入" },
+    { key: "material", label: "原辅材料输入" }
   ];
 
   inputOrder.forEach(({ key, label }) => {
@@ -854,9 +871,10 @@ const allFactorsSelected = computed(() => {
   /* 子表各列宽度（可按需调） */
   --io-col-io: 120px;
   --io-col-name: minmax(200px, 1fr);
+  --io-col-consumption: 120px;
   --io-col-unit: 120px;
   --io-col-equip: 180px;
-  --io-col-sampling: 480px;
+  --io-col-sampling: 400px;
   --io-col-source: 160px;
 
   /* Element Plus 表格基础属性 */
@@ -952,6 +970,7 @@ const allFactorsSelected = computed(() => {
   grid-template-columns:
     var(--io-col-io)
     var(--io-col-name)
+    var(--io-col-consumption)
     var(--io-col-unit)
     var(--io-col-equip)
     var(--io-col-sampling)
@@ -1011,6 +1030,7 @@ const allFactorsSelected = computed(() => {
 }
 
 /* 对齐规则 */
+.consumption-cell,
 .unit-cell,
 .equipment-cell,
 .source-cell,

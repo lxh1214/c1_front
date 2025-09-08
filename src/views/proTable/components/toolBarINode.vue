@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Position, Handle } from "@vue-flow/core"; // 导入 Position 类型
 import { NodeToolbar } from "@vue-flow/node-toolbar";
-import { IOUnitType, factorType } from "@/utils/serviceDict";
+import { IOUnitType, inputType } from "@/utils/serviceDict";
 import { computed } from "vue";
 
 // props 类型定义
@@ -23,7 +23,7 @@ const props = defineProps({
 // 根据传入的 data.isEmission 计算显示的按钮
 const actions = computed(() => {
   if (props.data.isEmission === 0) {
-    return ["添加能耗量", "添加取样程序", "查看详情"];
+    return ["添加消耗量", "添加取样程序", "查看详情"];
   }
   return ["详情", "删除"];
 });
@@ -38,7 +38,7 @@ const getUnitLabel = (value: number) => {
 
 // 添加值转换为标签的方法
 const getLabel = (value: number) => {
-  const factor = factorType.find(item => item.value === value);
+  const factor = inputType.find(item => item.value === value);
   return factor ? factor.label : "";
 };
 </script>
@@ -50,11 +50,16 @@ const getLabel = (value: number) => {
   </NodeToolbar>
   <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
     <div style="display: flex; align-items: center">
-      <img v-if="data.label === 3" style="width: 20px; margin-right: 6px" src="@/assets/images/naturalGas.svg" />
-      <img v-if="data.label === 4" style="width: 20px; margin-right: 6px" src="@/assets/images/oil.svg" />
-      <img v-if="data.label === 2" style="width: 20px; margin-right: 6px" src="@/assets/images/water.svg" />
-      <img v-if="data.label === 1" style="width: 20px; margin-right: 6px" src="@/assets/images/electric.svg" />
-      {{ getLabel(data.label) }}
+      <!-- 能耗图标（根据 inputType 显示：1=电、2=水、3=气、4=油） -->
+      <img v-if="data.inputType === 1" style="width: 20px; margin-right: 6px" src="@/assets/images/electric.svg" />
+      <img v-if="data.inputType === 2" style="width: 20px; margin-right: 6px" src="@/assets/images/water.svg" />
+      <img v-if="data.inputType === 3" style="width: 20px; margin-right: 6px" src="@/assets/images/naturalGas.svg" />
+      <img v-if="data.inputType === 4" style="width: 20px; margin-right: 6px" src="@/assets/images/oil.svg" />
+      <!-- 原辅材料图标（inputType === 0） -->
+      <img v-if="data.inputType === 0" style="width: 20px; margin-right: 6px" src="@/assets/images/consumable.svg" />
+      <!-- 显示标签 -->
+      <span v-if="data.inputCategory === 3">{{ data.consumableName || data.label }}</span>
+      <span v-else>{{ getLabel(data.inputType || data.label) }}</span>
     </div>
 
     <div style="display: flex; align-items: center">

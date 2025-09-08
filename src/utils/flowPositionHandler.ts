@@ -202,10 +202,13 @@ const initializeIONodes = (
         id: newNodeId,
         type: "output",
         data: {
-          label: input.inputType,
-
+          label: input.consumableName || input.inputType, // 显示标签（原辅材料显示名称，其他显示类型）
+          inputType: input.inputType, // 存储具体的能源类型（1=水、2=电、3=气、4=油）
+          inputCategory: input.inputCategory, // 存储输入分类（1=能耗、2=水耗、3=原辅材料消耗）
           consumption: input.inputConsumption,
           unit: input.inputUnit,
+          consumableName: input.consumableName, // 原辅材料名称
+          materialId: input.materialId, // 原辅材料ID
           dataSource: input.dataSource,
           equipmentId: input.equipmentId,
           samplingNote: input.samplingNote,
@@ -343,17 +346,20 @@ const buildFlowChartData = (
       },
       equipments: defaultNode.data.equipments || [],
       inputNodes: getConnectedNodes(defaultNode, nodes, edges, "output").map(node => ({
-        inputType: node.data?.label || "",
+        inputType: Number(node.data?.inputType) || Number(node.data?.label) || 0, // 确保是数字类型
+        inputCategory: node.data?.inputCategory || null,
         inputConsumption: Number(node.data?.consumption) || 0,
         inputUnit: node.data?.unit || 0,
+        consumableName: node.data?.consumableName || null,
+        materialId: node.data?.materialId || null, // 原辅材料ID
         dataSource: node.data?.dataSource || "",
         equipmentId: Number(node.data?.equipmentId) || 0,
-        samplingNote: node.data?.samplingNote || "",
+        samplingNote: node.data?.samplingNote || null,
         XLocation: node.position.x,
         YLocation: node.position.y
       })),
       outputNodes: getConnectedNodes(defaultNode, nodes, edges, "input").map(node => ({
-        outputType: node.data?.output || "",
+        outputType: Number(node.data?.output) || 0, // 确保是数字类型
         outputConsumption: Number(node.data?.consumption) || 0,
         outputName: node.data?.label || "",
         outputUnit: node.data?.unit || 0,
@@ -411,10 +417,25 @@ const saveFlowChart = async (
     // 构建流程图数据
     const flowChartData = buildFlowChartData(defaultNodes, nodes, edges, projectId, typeId, id);
     console.log("flowChartDatasave", flowChartData);
+
+    // 调试：检查输入节点的数据类型
+    flowChartData.nodes.forEach((node, nodeIndex) => {
+      console.log(`节点 ${nodeIndex} 的输入节点:`, node.inputNodes);
+      node.inputNodes.forEach((input, inputIndex) => {
+        console.log(`  输入节点 ${inputIndex}:`, {
+          inputType: input.inputType,
+          inputTypeType: typeof input.inputType,
+          inputCategory: input.inputCategory,
+          consumableName: input.consumableName
+        });
+      });
+    });
+
     // 调用后端接口保存数据
     const baseUrl = import.meta.env.VITE_BASE_URL;
     const res = await axios.post(`${baseUrl}/api/carbon/saveFlowchart`, flowChartData);
     if (res.status !== 200 || res.data?.code !== 200) {
+      console.error("后端返回错误:", res.data);
       throw new Error(res.data?.msg || "保存失败");
     }
 

@@ -3,7 +3,7 @@
     <div class="header">
       <button class="nav-button" @click="goBack">返回</button>
       <div class="page-title">
-        <span>PCF 申请信息</span>
+        <span>碳足迹申请信息</span>
       </div>
       <button class="nav-button" @click="saveDraft">提交</button>
     </div>
@@ -251,22 +251,32 @@ const fetchEnterpriseName = async () => {
     if (response.data?.code === 200) {
       const material = response.data.data;
       console.log("material", material);
-      if (material.supplierName) {
-        enterpriseName.value = material.supplierName;
-      } else {
-        // 通过owner查询
-        if (material.owner) {
-          const supplierResponse = await axios.get(`${baseUrl}/api/carbon/getSupplierById?supplierId=${material.owner}`);
-          if (supplierResponse.data?.code === 200) {
-            enterpriseName.value = supplierResponse.data.data.supplierName || supplierResponse.data.data.name || "未知企业";
-            console.log("enterpriseName", enterpriseName.value);
-          }
+
+      // 直接通过material.owner获取供应商信息
+      if (material.owner) {
+        // 通过material.owner找到user表，再通过user.companyID找到organization表的name
+        const supplierResponse = await axios.get(`${baseUrl}/api/carbon/getMaterialSupplierInfo?materialId=${materialId.value}`);
+        if (supplierResponse.data?.code === 200) {
+          enterpriseName.value = supplierResponse.data.data.supplierName || "未知企业";
+          console.log("enterpriseName", enterpriseName.value);
+        } else if (supplierResponse.data?.code === 404) {
+          enterpriseName.value = "供应商信息不存在";
+          console.warn("供应商信息不存在:", supplierResponse.data?.message);
+        } else {
+          enterpriseName.value = "获取供应商信息失败";
+          console.error("获取供应商信息失败:", supplierResponse.data?.message);
         }
+      } else {
+        enterpriseName.value = "物料无所有者信息";
+        console.warn("物料无所有者信息");
       }
+    } else {
+      enterpriseName.value = "获取物料信息失败";
+      console.error("获取物料信息失败:", response.data?.message);
     }
   } catch (error) {
     console.error("获取企业名称错误:", error);
-    enterpriseName.value = "获取失败";
+    enterpriseName.value = "网络请求失败";
   }
 };
 

@@ -191,7 +191,6 @@ const handleSubmit = async () => {
         ElMessage.error("创建项目成功，但未返回项目ID");
         return;
       }
-
       // 检查是否有来自PCF申请的数据
       const newProjectDataStr = localStorage.getItem("newProjectData");
       if (newProjectDataStr) {

@@ -12,20 +12,67 @@
     </div>
     <div style="position: relative; flex: 1; overflow: hidden">
       <allocation-window ref="allocationWindowRef" />
+      <!-- 选择输入类型对话框 -->
+      <el-dialog v-model="inputTypeDialogVisible" title="选择输入类型" width="500px" append-to-body>
+        <div class="input-type-options">
+          <div v-for="type in inputTypes" :key="type.value" class="input-type-option" @click="handleInputTypeSelect(type.value)">
+            <div class="type-icon">
+              <el-icon :size="24">
+                <component :is="type.icon" />
+              </el-icon>
+            </div>
+            <div class="type-info">
+              <h4>{{ type.label }}</h4>
+              <p>{{ type.description }}</p>
+            </div>
+          </div>
+        </div>
+      </el-dialog>
+
       <!-- 输入弹出窗口 -->
       <el-dialog v-model="isInputModalOpen" title="输入" width="400px">
         <el-form :model="inputForm" :rules="inputRules" ref="inputRuleFormRef" style="margin-top: 20px">
-          <el-form-item label="能源类型" prop="source" :label-width="formLabelWidth">
-            <el-select v-model="inputForm.source" placeholder="请选择能源类型">
-              <el-option v-for="item in factorType" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
-          </el-form-item>
-          <!-- 绑定设备选择 -->
-          <el-form-item label="绑定设备" prop="equipmentId" :label-width="formLabelWidth">
-            <el-select v-model="inputForm.equipmentId" placeholder="请选择设备">
-              <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
-            </el-select>
-          </el-form-item>
+          <!-- 能耗输入表单 -->
+          <template v-if="inputForm.inputCategory === 1">
+            <el-form-item label="能耗类型" prop="source" :label-width="formLabelWidth">
+              <el-select v-model="inputForm.source" placeholder="请选择能耗类型">
+                <el-option v-for="item in energyTypes" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="绑定设备" prop="equipmentId" :label-width="formLabelWidth">
+              <el-select v-model="inputForm.equipmentId" placeholder="请选择设备">
+                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
+            </el-form-item>
+          </template>
+
+          <!-- 水资源输入表单 -->
+          <template v-if="inputForm.inputCategory === 2">
+            <el-form-item label="水资源类型" prop="source" :label-width="formLabelWidth">
+              <el-select v-model="inputForm.source" placeholder="请选择水资源类型">
+                <el-option v-for="item in waterTypes" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="绑定设备" prop="equipmentId" :label-width="formLabelWidth">
+              <el-select v-model="inputForm.equipmentId" placeholder="请选择设备">
+                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
+            </el-form-item>
+          </template>
+
+          <!-- 原辅材料输入表单 -->
+          <template v-if="inputForm.inputCategory === 3">
+            <el-form-item label="原辅材料名称" prop="materialId" :label-width="formLabelWidth">
+              <el-select v-model="inputForm.materialId" placeholder="请选择原辅材料" filterable>
+                <el-option v-for="item in materialOptions" :key="item.id" :label="item.materialName" :value="item.id" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="绑定设备" prop="equipmentId" :label-width="formLabelWidth">
+              <el-select v-model="inputForm.equipmentId" placeholder="请选择设备">
+                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
+            </el-form-item>
+          </template>
         </el-form>
         <template #footer>
           <div class="dialog-footer">
@@ -138,16 +185,47 @@
       <!-- 输入节点详情编辑对话框 -->
       <el-dialog v-model="inputNodeDetailDialogVisible" title="详情" width="500px" :close-on-click-modal="false">
         <el-form :model="inputNodeForm" label-width="100px">
-          <el-form-item label="能源类型">
-            <el-select v-model="inputNodeForm.source" placeholder="请选择能源类型" style="width: 100%">
-              <el-option v-for="item in factorType" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="绑定设备">
-            <el-select v-model="inputNodeForm.equipmentId" placeholder="请选择绑定设备" style="width: 100%">
-              <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
-            </el-select>
-          </el-form-item>
+          <!-- 能耗输入表单 -->
+          <template v-if="inputNodeForm.inputCategory === 1">
+            <el-form-item label="能耗类型">
+              <el-select v-model="inputNodeForm.source" placeholder="请选择能耗类型" style="width: 100%">
+                <el-option v-for="item in energyTypes" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="绑定设备">
+              <el-select v-model="inputNodeForm.equipmentId" placeholder="请选择绑定设备" style="width: 100%">
+                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
+            </el-form-item>
+          </template>
+
+          <!-- 水资源输入表单 -->
+          <template v-if="inputNodeForm.inputCategory === 2">
+            <el-form-item label="水资源类型">
+              <el-select v-model="inputNodeForm.source" placeholder="请选择水资源类型" style="width: 100%">
+                <el-option v-for="item in waterTypes" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="绑定设备">
+              <el-select v-model="inputNodeForm.equipmentId" placeholder="请选择绑定设备" style="width: 100%">
+                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
+            </el-form-item>
+          </template>
+
+          <!-- 原辅材料输入表单 -->
+          <template v-if="inputNodeForm.inputCategory === 3">
+            <el-form-item label="原辅材料名称">
+              <el-select v-model="inputNodeForm.materialId" placeholder="请选择原辅材料" filterable style="width: 100%">
+                <el-option v-for="item in materialOptions" :key="item.id" :label="item.materialName" :value="item.id" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="绑定设备">
+              <el-select v-model="inputNodeForm.equipmentId" placeholder="请选择绑定设备" style="width: 100%">
+                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
+            </el-form-item>
+          </template>
         </el-form>
         <template #footer>
           <div class="dialog-footer">
@@ -193,8 +271,8 @@ import toolBarDefault from "@/views/proTable/components/toolBarDNode.vue";
 import toolBarInput from "@/views/proTable/components/toolBarINode.vue";
 import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
 import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
-import { Document, CirclePlus } from "@element-plus/icons-vue";
-import { factorType, outputType } from "@/utils/serviceDict";
+import { Document, CirclePlus, Lightning, Pear, Box } from "@element-plus/icons-vue";
+import { outputType } from "@/utils/serviceDict";
 import axios from "axios";
 import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
@@ -234,8 +312,24 @@ const inputRuleFormRef = ref<FormInstance>();
 const outputRuleFormRef = ref<FormInstance>();
 const inputForm = reactive({
   source: "", // 能源类型
+  inputCategory: null as number | null, // 输入分类
+  consumableName: "", // 消耗品名称
+  materialId: "", // 原辅材料ID
   equipmentId: "" // 绑定设备
 });
+
+// 能耗类型选项（inputType: 1=电、2=水、3=气、4=油）
+const energyTypes = [
+  { label: "电能", value: 1 },
+  { label: "天然气", value: 3 },
+  { label: "柴油", value: 4 }
+];
+
+// 水资源类型选项
+const waterTypes = [{ label: "水能", value: 2 }];
+
+// 原辅材料选项
+const materialOptions = ref<any[]>([]);
 
 // 输入弹窗绑定设备下拉选项
 const inputEquipmentOptions = ref<any[]>([]);
@@ -264,7 +358,8 @@ const isCurrentNodeMulti = computed(() => {
 });
 
 const inputRules = reactive({
-  source: [{ required: true, message: "请选择能源类型", trigger: "blur" }],
+  source: [{ required: true, message: "请选择类型", trigger: "blur" }],
+  materialId: [{ required: true, message: "请选择原辅材料", trigger: "blur" }],
   equipmentId: [{ required: true, message: "请选择绑定设备", trigger: "blur" }]
 });
 const outputRules = reactive({
@@ -277,12 +372,53 @@ const isOutputModalOpen = ref(false);
 const isDetailOpen = ref(false);
 // 添加输入节点详情对话框控制
 const inputNodeDetailDialogVisible = ref(false);
+// 添加选择输入类型对话框控制
+const inputTypeDialogVisible = ref(false);
 const inputNodeForm = reactive({
   source: "",
+  inputCategory: null as number | null,
+  consumableName: "",
+  materialId: "",
   equipmentId: ""
 });
 
+// 输入类型选项
+const inputTypes = computed(() => [
+  {
+    label: "能耗输入",
+    value: 1,
+    icon: Lightning,
+    description: "电能、天然气、柴油等能源消耗"
+  },
+  {
+    label: "水资源输入",
+    value: 2,
+    icon: Pear,
+    description: "自来水、工业用水等水资源消耗"
+  },
+  {
+    label: "原辅材料输入",
+    value: 3,
+    icon: Box,
+    description: "原材料、辅料等物质消耗"
+  }
+]);
+
 const addInputNode = () => {
+  // 根据输入分类动态设置验证规则
+  const currentRules = { ...inputRules };
+  if (inputForm.inputCategory === 3) {
+    // 原辅材料输入：验证材料ID和设备
+    currentRules.source = [];
+    currentRules.materialId = [{ required: true, message: "请选择原辅材料", trigger: "blur" }];
+  } else {
+    // 能耗和水资源输入：验证类型和设备
+    currentRules.source = [{ required: true, message: "请选择类型", trigger: "blur" }];
+    currentRules.materialId = [];
+  }
+  // 临时设置验证规则
+  const originalRules = inputRuleFormRef.value!.rules;
+  inputRuleFormRef.value!.rules = currentRules;
   inputRuleFormRef.value!.validate(async valid => {
     if (!valid) return;
     const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
@@ -296,12 +432,33 @@ const addInputNode = () => {
     const equipId = Number(inputForm.equipmentId);
     const equipName = equipmentNameMap.value[equipId] || `设备${equipId}`;
 
+    // 根据输入分类设置不同的标签
+    let label = "";
+    if (inputForm.inputCategory === 1) {
+      // 能耗输入
+      const energyType = energyTypes.find(item => item.value === inputForm.source);
+      label = energyType ? energyType.label : "";
+    } else if (inputForm.inputCategory === 2) {
+      // 水资源输入
+      const waterType = waterTypes.find(item => item.value === inputForm.source);
+      label = waterType ? waterType.label : "";
+    } else if (inputForm.inputCategory === 3) {
+      // 原辅材料输入
+      const material = materialOptions.value.find(item => item.id === Number(inputForm.materialId));
+      label = material ? material.materialName : "";
+    }
+
     const newNode = createNewNode(newNodeId, "output", {
-      label: inputForm.source,
+      label: label,
       isEmission: 1,
-      output: inputForm.source,
+      output: label,
+      inputType: inputForm.inputCategory === 3 ? 0 : inputForm.source, // 原辅材料设为0，其他使用具体类型
+      inputCategory: inputForm.inputCategory, // 存储输入分类（1=能耗、2=水耗、3=原辅材料消耗）
+      consumableName: label, // 原辅材料名称（用于显示）
+      materialId: inputForm.inputCategory === 3 ? Number(inputForm.materialId) : null, // 原辅材料ID
       equipmentId: equipId,
-      equipmentName: equipName
+      equipmentName: equipName,
+      samplingNote: "" // 初始化取样程序表述字段
     });
 
     // 使用 handler 创建新边
@@ -314,8 +471,14 @@ const addInputNode = () => {
     realignIONodes(nodes.value, edges.value, currentNodeId.value || "");
 
     inputForm.source = "";
+    inputForm.inputCategory = null;
+    inputForm.consumableName = "";
+    inputForm.materialId = "";
     inputForm.equipmentId = "";
     isInputModalOpen.value = false;
+
+    // 恢复原始验证规则
+    inputRuleFormRef.value!.rules = originalRules;
   });
 };
 
@@ -514,6 +677,18 @@ const fetchMaterialProcesses = async (materialId: number) => {
   }
 };
 
+const openInputTypeDialog = () => {
+  inputTypeDialogVisible.value = true;
+};
+
+const handleInputTypeSelect = (inputCategory: number) => {
+  inputTypeDialogVisible.value = false;
+  // 设置输入分类
+  inputForm.inputCategory = inputCategory;
+  // 打开输入详情对话框
+  openInputModal();
+};
+
 const openInputModal = async () => {
   const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
   if (!currentNode) {
@@ -570,7 +745,7 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
   console.log("Toolbar action:", action, "Node ID:", nodeId, "Type:", type);
 
   if (action === "添加输入") {
-    openInputModal();
+    openInputTypeDialog();
   } else if (action === "添加输出") {
     openOutputModal();
   } else if (action === "详情") {
@@ -615,7 +790,10 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
     }
 
     // 初始化表单
-    inputNodeForm.source = currentNode.data.label || "";
+    inputNodeForm.inputCategory = currentNode.data.inputCategory || null;
+    inputNodeForm.source = currentNode.data.source || "";
+    inputNodeForm.consumableName = currentNode.data.consumableName || "";
+    inputNodeForm.materialId = currentNode.data.materialId || "";
     inputNodeForm.equipmentId =
       Number(currentNode.data.equipmentId) || (inputEquipmentOptions.value.length ? inputEquipmentOptions.value[0].id : "");
     inputNodeDetailDialogVisible.value = true;
@@ -767,6 +945,28 @@ const queryEquipments = async (keyword: string) => {
   }
 };
 
+// 获取原辅材料列表（只获取materialType为3的原材料）
+const fetchMaterials = async () => {
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  const userId = Number(userInfo.id) || 0;
+
+  try {
+    const res = await axios.post(`${baseUrl}/api/carbon/getAllMaterialsWithoutFilter`, {
+      userId
+    });
+
+    if (res.data?.code === 200) {
+      // 过滤出materialType为3的原材料
+      materialOptions.value = (res.data.data || []).filter((item: any) => item.materialType === 3);
+    } else {
+      materialOptions.value = [];
+    }
+  } catch (error) {
+    console.error("获取原辅材料列表失败:", error);
+    materialOptions.value = [];
+  }
+};
+
 // 添加设备绑定
 const addBinding = () => {
   if (equipmentBindings.value.length >= 2) {
@@ -808,14 +1008,33 @@ const confirmBindings = () => {
 const updateInputNodeDetail = () => {
   const currentNode = nodes.value.find(node => node.id === currentNodeId.value);
   if (currentNode) {
-    // 将选择的能源类型转为数字类型
-    const labelValue = Number(inputNodeForm.source);
     const equipIdNum = Number(inputNodeForm.equipmentId);
 
-    // 只更新label属性为数字类型
+    // 根据输入分类设置不同的标签
+    let label = "";
+    if (inputNodeForm.inputCategory === 1) {
+      // 能耗输入
+      const energyType = energyTypes.find(item => item.value === inputNodeForm.source);
+      label = energyType ? energyType.label : "";
+    } else if (inputNodeForm.inputCategory === 2) {
+      // 水资源输入
+      const waterType = waterTypes.find(item => item.value === inputNodeForm.source);
+      label = waterType ? waterType.label : "";
+    } else if (inputNodeForm.inputCategory === 3) {
+      // 原辅材料输入
+      const material = materialOptions.value.find(item => item.id === Number(inputNodeForm.materialId));
+      label = material ? material.materialName : "";
+    }
+
+    // 更新节点数据
     currentNode.data = {
       ...currentNode.data,
-      label: labelValue,
+      label: label,
+      output: label,
+      inputType: inputNodeForm.inputCategory === 3 ? 0 : inputNodeForm.source, // 原辅材料设为0，其他使用具体类型
+      inputCategory: inputNodeForm.inputCategory, // 存储输入分类（1=能耗、2=水耗、3=原辅材料消耗）
+      consumableName: label, // 原辅材料名称（用于显示）
+      materialId: inputNodeForm.inputCategory === 3 ? Number(inputNodeForm.materialId) : null, // 原辅材料ID
       equipmentId: equipIdNum,
       equipmentName: equipmentNameMap.value[equipIdNum] || `设备${equipIdNum}`
     };
@@ -829,6 +1048,7 @@ onMounted(async () => {
   isComponentMounted.value = true;
   console.log("组件挂载，开始初始化...");
   await fetchFlowChartList();
+  await fetchMaterials(); // 获取原辅材料列表
   await initializeNodesAndEdges();
 });
 
@@ -1067,5 +1287,52 @@ select {
   width: 80px; /* 想要多窄改这里 */
   min-width: 80px; /* 防止被拉伸 */
   padding-right: 8px; /* 适当留一点间距 */
+}
+
+/* 输入类型选择对话框样式 */
+.input-type-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+.input-type-option {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  cursor: pointer;
+  background: #ffffff;
+  border: 1px solid #e6f5f3;
+  border-radius: 8px;
+  transition: all 0.3s;
+}
+.input-type-option:hover {
+  border-color: #009688;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
+  transform: translateY(-2px);
+}
+.type-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 16px;
+  color: #009688;
+  background: #e6f5f3;
+  border-radius: 8px;
+}
+.type-info {
+  flex: 1;
+}
+.type-info h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: #303133;
+}
+.type-info p {
+  margin: 0;
+  font-size: 13px;
+  color: #909399;
 }
 </style>
