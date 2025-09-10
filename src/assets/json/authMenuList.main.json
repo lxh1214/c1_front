@@ -324,7 +324,7 @@
         {
           "path": "/lca/blockchain/:projectId",
           "name": "blockchain",
-          "component": "/lca/blockchain/index",
+          "component": "/traceability/index",
           "meta": {
             "icon": "Menu",
             "title": "区块链信息",
