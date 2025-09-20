@@ -14,8 +14,7 @@ export interface CarbonFootprintData {
   specificationModel: string;
   declaredUnit: string;
   systemBoundary: string;
-  accountingPeriod:外购物料信息
- string;
+  accountingPeriod:string;
   carbonFootprint: string;
 
   // 企业信息
