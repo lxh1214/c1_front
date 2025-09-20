@@ -44,6 +44,7 @@
     "@wangeditor/editor": "^5.1.23",
     "@wangeditor/editor-for-vue": "^5.1.12",
     "axios": "^1.4.0",
+    "chart.js": "^4.5.0",
     "dayjs": "^1.11.7",
     "driver.js": "^0.9.8",
     "echarts": "^5.4.2",

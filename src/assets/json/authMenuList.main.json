@@ -258,7 +258,8 @@
                 "isAffix": false,
                 "isKeepAlive": true
               }
-            },{
+            },
+            {
               "path": "/lca/inventory/pcfRequest/:projectId/:materialId",
               "name": "pcfRequest",
               "component": "/lca/inventory/pcfRequest",
@@ -358,6 +359,20 @@
       "meta": {
         "icon": "user",
         "title": "用户信息管理",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": true
+      }
+    },
+    {
+      "path": "/newtrace/index",
+      "name": "newtrace",
+      "component": "/newtrace/index",
+      "meta": {
+        "icon": "document",
+        "title": "产品碳足迹追溯",
         "isLink": "",
         "isHide": false,
         "isFull": false,
