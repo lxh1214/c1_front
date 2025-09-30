@@ -3,7 +3,7 @@
     <div class="header">
       <button class="nav-button" @click="goBack">返回</button>
       <div class="page-title">
-        <span>PCF 申请信息查看</span>
+        <span>碳足迹申请信息查看</span>
       </div>
     </div>
 
@@ -212,9 +212,13 @@ const fetchPCFRequestData = async () => {
       // 设置企业名称
       if (data.materialInfo?.supplierName) {
         enterpriseName.value = data.materialInfo.supplierName;
+        console.log("设置企业名称:", enterpriseName.value);
+      } else {
+        console.log("未找到供应商名称，materialInfo:", data.materialInfo);
       }
 
       console.log("PCF申请数据:", data);
+      console.log("当前企业名称:", enterpriseName.value);
     } else {
       ElMessage.error(response.data?.msg || "获取PCF申请信息失败");
     }

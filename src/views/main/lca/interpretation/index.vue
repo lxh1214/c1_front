@@ -1,6 +1,26 @@
 <template>
   <div class="data-results">
+    <!-- 修改存证按钮样式 -->
     <div class="table-container">
+      <div class="table-header">
+        <span class="table-title">区块链存证</span>
+      </div>
+      <div class="blockchain-content">
+        <span>确定核算结果无误，存证到区块链</span>
+        <div class="button-wrapper">
+          <el-button 
+            type="primary" 
+            size="default" 
+            @click="handleSaveToBlockchain"
+            :loading="isSaving"
+          >
+            存证到区块链
+          </el-button>
+        </div>
+      </div>
+    </div>
+    
+    <div class="table-container" style="margin-top: 20px">
       <div class="table-header">
         <span class="table-title">项目基本信息</span>
       </div>
@@ -37,6 +57,25 @@
       </div>
       <div ref="echarts2Ref" class="echarts"></div>
     </div>
+    
+    <!-- 添加成功提示弹框 -->
+    <el-dialog
+      v-model="successDialogVisible"
+      title="存证成功"
+      width="30%"
+      center
+    >
+      <div style="text-align: center; padding: 20px">
+        <el-icon color="#67C23A" size="60"><Check /></el-icon>
+        <p style="margin-top: 15px; font-size: 16px">核算结果已成功存证到区块链！</p>
+        <p style="margin-top: 10px; color: #909399">交易哈希: {{ transactionHash }}</p>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button type="primary" @click="successDialogVisible = false">确定</el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -45,7 +84,8 @@ import { ref, onMounted, computed, nextTick } from "vue";
 import * as echarts from "echarts";
 import { useEcharts } from "@/hooks/useEcharts";
 import { useRoute } from "vue-router";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { Check } from "@element-plus/icons-vue";
 import axios from "axios";
 
 const route = useRoute();
@@ -53,6 +93,11 @@ const echarts1Ref = ref<HTMLElement>();
 const echarts2Ref = ref<HTMLElement>();
 const purposeScopeData = ref();
 const PCFs_outMaterial = ref();
+
+// 新增状态
+const isSaving = ref(false);
+const successDialogVisible = ref(false);
+const transactionHash = ref('');
 
 // 挂载函数
 onMounted(async () => {
@@ -89,14 +134,6 @@ const initFormData = async () => {
 
 const baseUrl = import.meta.env.VITE_BASE_URL;
 
-// 监听路由参数变化
-// watch(
-//   () => route.params.projectId,
-//   async () => {
-//     await getBlockchainInfo(); // 当项目ID变化时重新获取区块链信息
-//   }
-// );
-
 // 计算PCF最高的材料名称
 const highPCFMaterial = computed(() => {
   if (!Array.isArray(PCFs_outMaterial.value) || PCFs_outMaterial.value.length === 0) return { materialName: "未知", PCF: 0 };
@@ -109,12 +146,6 @@ const highPCFMaterial = computed(() => {
 // 提取高PCF的材料名称和数值
 const highPCFMaterialName = computed(() => highPCFMaterial.value.materialName);
 const highPCFValue = computed(() => highPCFMaterial.value.PCF);
-
-// 计算所有外购材料PCF的总和
-// const totalPCFValue = computed(() => {
-//   if (!Array.isArray(PCFs_outMaterial.value)) return 0;
-//   return PCFs_outMaterial.value.reduce((sum: any, current: any) => sum + current.PCF, 0);
-// });
 
 /**初始化图表_外购材料 */
 const initChart_outMaterial = () => {
@@ -237,8 +268,53 @@ const initChart_inAndOut = () => {
 
   useEcharts(myChart, option);
 };
+
+// 新增方法：处理存证到区块链
+const handleSaveToBlockchain = async () => {
+  const projectId = route.params.projectId as string;
+  
+  try {
+    // 弹出确认框
+    await ElMessageBox.confirm(
+      '确认将核算结果存证到区块链吗？此操作不可撤销。',
+      '确认存证',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      }
+    );
+    
+    isSaving.value = true;
+    
+    // 调用后端接口存证到区块链
+    const response = await axios.post(baseUrl + "/api/carbon/saveToBlockchain", {
+      projectId: projectId
+    });
+    
+    if (response.data && response.data.code === 200) {
+      // 存证成功
+      transactionHash.value = response.data.data.transactionHash || '交易哈希获取失败';
+      successDialogVisible.value = true;
+      ElMessage.success('存证成功！');
+    } else {
+      const errorMsg = response.data.msg || "存证失败";
+      ElMessage.error(errorMsg);
+    }
+  } catch (error: any) {
+    if (error === 'cancel') {
+      // 用户取消操作
+      return;
+    }
+    console.error("存证出错:", error);
+    ElMessage.error("存证失败，可能是因为网络问题或区块链服务异常");
+  } finally {
+    isSaving.value = false;
+  }
+};
 </script>
-<style>
+
+<style scoped>
 .table-container {
   padding: 20px;
   background-color: #ffffff;
@@ -268,5 +344,35 @@ const initChart_inAndOut = () => {
 }
 .custom-descriptions .el-descriptions__content {
   word-break: break-all;
+}
+
+/* 新增样式 */
+.blockchain-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.description-text {
+  font-size: 17px;
+  color: #606266;
+  flex: 1;
+  margin-right: 20px;
+}
+
+.button-wrapper {
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .blockchain-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .description-text {
+    margin-right: 0;
+    margin-bottom: 15px;
+  }
 }
 </style>

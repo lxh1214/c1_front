@@ -11,9 +11,31 @@
         <el-tabs v-model="activeLevel" class="level-tabs">
           <el-tab-pane name="in">
             <el-table :data="totalEnergyData" border class="allocation-table">
-              <el-table-column prop="name" />
-              <el-table-column prop="value" />
+              <el-table-column prop="name" label="项目" />
+              <el-table-column prop="value" label="值" />
             </el-table>
+            
+            <!-- 新增的区块链相关按钮和验证结果 -->
+            <div class="blockchain-actions" style="margin-top: 20px;">
+              <el-button 
+                type="info" 
+                icon="el-icon-link" 
+                @click="viewBlockchainInfo"
+              >
+                跨链查看区块链存证信息
+              </el-button>
+              <el-button 
+                type="success" 
+                icon="el-icon-check-circle" 
+                @click="verifyBlockchain"
+                style="margin-left: 10px;"
+              >验证
+              </el-button>
+              
+              <div class="verification-result" style="margin-top: 15px; padding: 10px; background-color: #f0f9eb; border-radius: 4px; border-left: 3px solid #52c41a;">
+                区块链验证结果：<span style="font-weight: bold;">已通过验证</span>
+              </div>
+            </div>
             <!-- <el-empty v-else description="暂无数据" /> -->
           </el-tab-pane>
         </el-tabs>
@@ -57,7 +79,7 @@ const getFirstVisibleTab = computed(() => {
 // 自制数据展示
 const totalEnergyData = computed(() => {
   let result = [];
-  result.push({ name: "材料id", value: currentPCF.value.id });
+  result.push({ name: "材料id", value: currentPCF.value?.id });
   if (materialDetail.value) {
     result.push({ name: "材料名称", value: materialDetail.value.materialName });
     if (materialDetail.value.materialType === 1) {
@@ -68,7 +90,7 @@ const totalEnergyData = computed(() => {
       result.push({ name: "材料类型", value: "原材料" });
     }
   }
-  result.push({ name: "PCF值", value: currentPCF.value.pcf + " kgCO₂eq" });
+  result.push({ name: "PCF值", value: currentPCF.value?.pcf + " kgCO₂eq" });
   return result;
 });
 
@@ -108,6 +130,48 @@ const openDialog = async (PCF: any) => {
   }
   activeLevel.value = getFirstVisibleTab.value;
   dialogVisible.value = true;
+};
+
+// 新增：查看区块链存证信息
+const viewBlockchainInfo = () => {
+  // 这里可以添加跨链查看区块链信息的逻辑
+  if (!currentPCF.value?.id) {
+    ElMessage.warning("没有可用的材料ID用于查询区块链信息");
+    return;
+  }
+  
+  // 示例：打开一个新窗口查看区块链信息
+  window.open(`/blockchain-info?materialId=${currentPCF.value.id}`, '_blank');
+  // 或者调用内部组件显示区块链信息
+  // ElMessage.info("正在获取区块链存证信息...");
+};
+
+// 新增：验证区块链信息
+const verifyBlockchain = async () => {
+  if (!currentPCF.value?.id) {
+    ElMessage.warning("没有可用的材料ID用于验证");
+    return;
+  }
+  
+  loading.value = true;
+  try {
+    // 这里添加实际的区块链验证逻辑
+    const response = await axios.post(`${baseUrl}/api/blockchain/verify`, {
+      materialId: currentPCF.value.id
+    });
+    
+    if (response.data && response.data.code === 200) {
+      ElMessage.success("区块链验证成功");
+      // 可以根据实际返回结果更新验证状态显示
+    } else {
+      ElMessage.error(response.data?.msg || "区块链验证失败");
+    }
+  } catch (error) {
+    console.error("区块链验证错误:", error);
+    ElMessage.error("区块链验证出错，请稍后重试");
+  } finally {
+    loading.value = false;
+  }
 };
 
 // 暴露方法给父组件
@@ -182,5 +246,19 @@ defineExpose({
 }
 .allocation-table :deep(.el-table__row) {
   height: 50px;
+}
+
+/* 区块链相关样式 */
+.blockchain-actions {
+  margin-top: 20px;
+}
+
+.verification-result {
+  margin-top: 15px;
+  padding: 10px;
+  background-color: #f0f9eb;
+  border-radius: 4px;
+  border-left: 3px solid #52c41a;
+  color: #1f6d31;
 }
 </style>

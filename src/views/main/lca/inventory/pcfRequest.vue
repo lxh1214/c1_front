@@ -3,7 +3,7 @@
     <div class="header">
       <button class="nav-button" @click="goBack">返回</button>
       <div class="page-title">
-        <span>PCF 申请信息</span>
+        <span>碳足迹申请信息</span>
       </div>
       <button class="nav-button" @click="saveDraft">提交</button>
     </div>

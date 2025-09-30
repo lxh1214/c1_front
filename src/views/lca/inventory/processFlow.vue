@@ -8,7 +8,7 @@
       </div>
     </div>
     <!-- 输入弹出窗口 -->
-    <el-dialog v-model="isInputModalOpen" title="输入能耗量" width="400px">
+    <el-dialog v-model="isInputModalOpen" title="输入消耗量" width="400px">
       <el-form :model="inputForm" :rules="inputRules" ref="inputRuleFormRef">
         <el-form-item label="消耗量" prop="consumption" :label-width="formLabelWidth">
           <el-input
@@ -648,7 +648,7 @@ const getEquipmentName = (id: number | string) => {
 // 修改 handleToolbarAction 函数
 const handleToolbarAction = async (action: string, nodeId: string, type?: string) => {
   currentNodeId.value = nodeId;
-  if (action === "添加能耗量") {
+  if (action === "添加消耗量") {
     openDataSourceDialog();
   } else if (action === "添加输出量") {
     openOutputModal();

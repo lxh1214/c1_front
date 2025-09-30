@@ -359,6 +359,8 @@ export namespace FlowChart {
     inputConsumption?: number; // 输入消耗量
     inputUnit?: number; // 输入单位
     inputType: number; // 输入类型（水电气油）
+    inputCategory?: number; // 输入大类（1=能耗、2=水耗、3=原辅材料消耗）
+    consumableName?: string; // 原辅材料名称
     dataSource: string; // 数据来源
     XLocation: number;
     YLocation: number;
@@ -507,6 +509,8 @@ export namespace ProcessCarbonEmission {
     inputConsumption: number; // 输入消耗量
     inputUnit: number; // 输入单位
     inputType: number; // 输入类型（水电气油）
+    inputCategory?: number; // 输入大类（1=能耗、2=水耗、3=原辅材料消耗）
+    consumableName?: string; // 原辅材料名称
     dataSource: string; // 数据来源
     XLocation: number;
     YLocation: number;
