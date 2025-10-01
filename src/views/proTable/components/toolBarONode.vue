@@ -52,7 +52,7 @@ const handleType = "output";
     </div>
 
     <div style="display: flex; align-items: center">
-      <span v-if="data.isEmission === 0">{{ data.consumption }}</span>
+      <span v-if="data.isEmission === 0 && data.consumption !== 0">{{ data.consumption }}</span>
       <span v-if="data.isEmission === 0" style="margin-left: 4px">{{ unitLabel }}</span>
     </div>
   </div>

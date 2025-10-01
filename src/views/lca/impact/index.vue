@@ -372,7 +372,7 @@ const goToPreviousStep = () => {
   if (needAllocation) {
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
-    router.push(`/lca/impact/allocation/${projectId}`);
+    router.push(`/lca/impact/allocationIndex/${projectId}`);
   } else {
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
