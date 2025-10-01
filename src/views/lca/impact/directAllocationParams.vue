@@ -34,7 +34,7 @@
               <div class="energy-vertical">
                 <template v-for="f in visibleEnergyFields" :key="f.key">
                   <el-form-item :label="f.label" :prop="f.prop">
-                    <el-input v-model="f.model.value" type="number">
+                    <el-input v-model="f.model.value" type="number" @mousewheel.native.prevent>
                       <template #append>{{ f.unit }}</template>
                     </el-input>
                   </el-form-item>
@@ -63,7 +63,7 @@
                 <div class="section-content">
                   <template v-if="selectedMethods.organizationDirect === '预估能耗'">
                     <el-form-item label="生产能耗" prop="organizationLayer.organizationParameters.productionEnergy">
-                      <el-input v-model="params.organizationLayer.organizationParameters.productionEnergy" type="number">
+                      <el-input v-model="params.organizationLayer.organizationParameters.productionEnergy" type="number" @mousewheel.prevent>
                         <template #append>kWh</template>
                       </el-input>
                     </el-form-item>
@@ -487,7 +487,7 @@ const rules = computed(() => {
 // 获取分配数据
 const fetchEnergyAllocation = async (requestData: any) => {
   try {
-    const response = await axios.post(`${baseUrl}/api/carbon/productAllocation2`, requestData);
+    const response = await axios.post(`${baseUrl}/api/carbon/directAllocationFunction`, requestData);
     energyAllocationResponse.value = response.data.data.processes || [];
   } catch (err) {
     console.error("调用接口失败：", err);

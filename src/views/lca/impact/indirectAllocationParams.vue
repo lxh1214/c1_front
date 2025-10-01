@@ -233,7 +233,7 @@ const rules = computed(() => {
 // 获取分配数据
 const fetchEnergyAllocation = async (requestData: any) => {
   try {
-    const response = await axios.post(`${baseUrl}/api/carbon/productAllocation2`, requestData);
+    const response = await axios.post(`${baseUrl}/api/carbon/inDirectAllocationFunction`, requestData);
     energyAllocationResponse.value = response.data.data.processes || [];
   } catch (err) {
     console.error("调用接口失败：", err);
