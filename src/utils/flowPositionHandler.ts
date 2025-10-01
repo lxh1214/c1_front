@@ -70,7 +70,7 @@ const realignIONodes = (nodes: Node[], edges: Edge[], parentNodeId: string) => {
 
     inputNodes.forEach((node, index) => {
       node.position = {
-        x: parentNode.position.x + inputOffsetX, // 使用较小的水平偏移
+        x: parentNode.position.x + inputOffsetX, 
         y: startY + index * spacingY
       };
     });
@@ -194,7 +194,7 @@ const initializeIONodes = (
     const defaultNode = newNodes.find(node => node.id === flowNode.nodeId);
     if (!defaultNode) return;
 
-    // 添加输入节点
+    // 添加输入节点（type="output"，位置在左侧）
     flowNode.inputNodes.forEach((input: any) => {
       const newNodeId = (Math.max(...newNodes.map(node => parseInt(node.id))) + 1).toString();
 
@@ -217,8 +217,8 @@ const initializeIONodes = (
           isEmission: isProcessFlow ? 0 : 1
         },
         position: {
-          x: input.XLocation,
-          y: input.YLocation
+          x: 0, // 临时位置，稍后会重新计算
+          y: 0
         }
       };
 
@@ -226,7 +226,7 @@ const initializeIONodes = (
       newEdges.push(createNewEdge(inputNode.id, defaultNode.id));
     });
 
-    // 添加输出节点
+    // 添加输出节点（type="input"，位置在右侧）
     flowNode.outputNodes.forEach((output: any) => {
       const newNodeId = (Math.max(...newNodes.map(node => parseInt(node.id))) + 1).toString();
 
@@ -245,14 +245,17 @@ const initializeIONodes = (
           isEmission: isProcessFlow ? 0 : 1
         },
         position: {
-          x: output.XLocation,
-          y: output.YLocation
+          x: 0, // 临时位置，稍后会重新计算
+          y: 0
         }
       };
 
       newNodes.push(outputNode);
       newEdges.push(createNewEdge(defaultNode.id, outputNode.id));
     });
+
+    // 为当前默认节点重新计算所有输入输出节点的位置
+    realignIONodes(newNodes, newEdges, flowNode.nodeId);
   });
   console.log("初始化输入输出节点完成！handler", newNodes, newEdges);
   return { nodes: newNodes, edges: newEdges };

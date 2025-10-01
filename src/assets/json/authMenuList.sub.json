@@ -514,7 +514,7 @@
         {
           "path": "/lca/impact",
           "name": "impact",
-          "redirect": "/lca/impact/index/:projectId",
+          "redirect": "/lca/impact/allocationIndex/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "影响评价",
@@ -526,6 +526,21 @@
             "activeMenu": "/lca/impact"
           },
           "children": [
+            {
+              "path": "/lca/impact/allocationIndex/:projectId",
+              "name": "allocationIndex",
+              "component": "/lca/impact/allocationIndex",
+              "meta": {
+                "icon": "Menu",
+                "title": "分配方法选择",
+                "activeMenu": "/lca/impact",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
             {
               "path": "/lca/impact/index/:projectId",
               "name": "impactIndex",
@@ -557,9 +572,9 @@
               }
             },
             {
-              "path": "/lca/impact/allocation/:projectId",
-              "name": "allocation",
-              "component": "/lca/impact/allocation",
+              "path": "/lca/impact/directAllocation/:projectId",
+              "name": "directAllocation",
+              "component": "/lca/impact/directAllocation",
               "meta": {
                 "icon": "Menu",
                 "title": "分配方法选择",
@@ -572,12 +587,42 @@
               }
             },
             {
-              "path": "/lca/impact/allocationParams/:projectId",
-              "name": "allocationParams",
-              "component": "/lca/impact/allocationParams",
+              "path": "/lca/impact/directAllocationParams/:projectId",
+              "name": "directAllocationParams",
+              "component": "/lca/impact/directAllocationParams",
               "meta": {
                 "icon": "Menu",
                 "title": "分配参数配置",
+                "activeMenu": "/lca/impact",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/impact/indirectAllocation/:projectId",
+              "name": "indirectAllocation",
+              "component": "/lca/impact/indirectAllocation",
+              "meta": {
+                "icon": "Menu",
+                "title": "间接碳数据分配方法选择",
+                "activeMenu": "/lca/impact",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/impact/indirectAllocationParams/:projectId",
+              "name": "indirectAllocationParams",
+              "component": "/lca/impact/indirectAllocationParams",
+              "meta": {
+                "icon": "Menu",
+                "title": "间接碳数据分配参数配置",
                 "activeMenu": "/lca/impact",
                 "isLink": "",
                 "isHide": true,

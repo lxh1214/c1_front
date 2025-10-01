@@ -5,7 +5,7 @@
       <span class="title">产品生产装配碳排放值收集 / {{ materialOrProductName }}</span>
       <div class="header-buttons">
         <el-button type="primary" link :icon="CirclePlus" @click="openAllocationWindow" v-if="typeId === '2'"
-          >设定分配数据</el-button
+        >设定分配数据</el-button
         >
         <el-button type="primary" link :icon="Document" @click="save">保存</el-button>
       </div>
@@ -163,7 +163,7 @@
           <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px">
             <!-- 添加设备按钮：最多两条 -->
             <el-button type="primary" link @click="addBinding" :disabled="equipmentBindings.length >= 2"
-              >+ 添加所属设备</el-button
+            >+ 添加所属设备</el-button
             >
 
             <!-- 右侧操作按钮 -->
@@ -791,7 +791,7 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
 
     // 初始化表单
     inputNodeForm.inputCategory = currentNode.data.inputCategory || null;
-    inputNodeForm.source = currentNode.data.source || "";
+    inputNodeForm.source = currentNode.data.inputType || "";
     inputNodeForm.consumableName = currentNode.data.consumableName || "";
     inputNodeForm.materialId = currentNode.data.materialId || "";
     inputNodeForm.equipmentId =
@@ -949,12 +949,10 @@ const queryEquipments = async (keyword: string) => {
 const fetchMaterials = async () => {
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
   const userId = Number(userInfo.id) || 0;
-
   try {
     const res = await axios.post(`${baseUrl}/api/carbon/getAllMaterialsWithoutFilter`, {
       userId
     });
-
     if (res.data?.code === 200) {
       // 过滤出materialType为3的原材料
       materialOptions.value = (res.data.data || []).filter((item: any) => item.materialType === 3);
@@ -1032,8 +1030,9 @@ const updateInputNodeDetail = () => {
       label: label,
       output: label,
       inputType: inputNodeForm.inputCategory === 3 ? 0 : inputNodeForm.source, // 原辅材料设为0，其他使用具体类型
+      source: inputNodeForm.inputCategory === 3 ? "" : inputNodeForm.source, // 存储选择的类型值
       inputCategory: inputNodeForm.inputCategory, // 存储输入分类（1=能耗、2=水耗、3=原辅材料消耗）
-      consumableName: label, // 原辅材料名称（用于显示）
+      consumableName: label, // 原辅材料名称
       materialId: inputNodeForm.inputCategory === 3 ? Number(inputNodeForm.materialId) : null, // 原辅材料ID
       equipmentId: equipIdNum,
       equipmentName: equipmentNameMap.value[equipIdNum] || `设备${equipIdNum}`

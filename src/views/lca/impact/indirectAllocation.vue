@@ -13,65 +13,40 @@
     <div class="table-container">
       <div class="table-header">
         <span class="table-title">分配方法选择</span>
-        <el-button type="primary" :disabled="!isAllMethodsSelected" @click="handleConfirm"> 确认选择并继续 </el-button>
+        <div class="button-group">
+          <el-button @click="goToAllocationIndex">返回列表</el-button>
+          <el-button type="primary" :disabled="!isAllMethodsSelected" @click="handleConfirm"> 确认选择并继续 </el-button>
+        </div>
       </div>
 
-      <div class="allocation-methods">
-        <div class="methods-column">
-          <div class="method-card">
-            <div class="card-header">
-              <el-icon><component :is="OfficeBuilding" /></el-icon>
-              <h3>组织层分配方法</h3>
-            </div>
-            <el-divider />
+      <div class="allocation-methods" :class="methodsLayoutClass">
+        <!-- 组织层 - 分为上下两部分 -->
+        <div class="method-card organization-card">
+          <div class="card-header">
+            <el-icon><component :is="OfficeBuilding" /></el-icon>
+            <h3>组织层分配方法</h3>
+          </div>
+          <el-divider />
+
+          <!-- 分配到间接碳数据 -->
+          <div class="method-section">
+            <div class="section-title">分配到间接碳数据</div>
             <div class="method-options">
-              <el-radio-group v-model="allocationMethods.organization">
+              <el-radio-group v-model="allocationMethods.organizationIndirect">
                 <el-radio :value="'预估能耗'">预估能耗</el-radio>
                 <el-radio :value="'专家意见'">专家意见</el-radio>
-                <el-radio :value="'额定功率'">额定功率</el-radio>
               </el-radio-group>
             </div>
           </div>
 
-          <div class="method-card">
-            <div class="card-header">
-              <el-icon><component :is="SetUp" /></el-icon>
-              <h3>产线层分配方法</h3>
-            </div>
-            <el-divider />
-            <div class="method-options">
-              <el-radio-group v-model="allocationMethods.productionLine">
-                <el-radio :value="'产品产量'">产品产量</el-radio>
-                <el-radio :value="'专家意见'">专家意见</el-radio>
-              </el-radio-group>
-            </div>
-          </div>
-        </div>
+          <el-divider style="margin: 12px 0" />
 
-        <div class="methods-column">
-          <div class="method-card">
-            <div class="card-header">
-              <el-icon><component :is="Box" /></el-icon>
-              <h3>产品层分配方法</h3>
-            </div>
-            <el-divider />
+          <!-- 分配到产品层 -->
+          <div class="method-section">
+            <div class="section-title">分配到产品层</div>
             <div class="method-options">
-              <el-radio-group v-model="allocationMethods.product">
-                <el-radio :value="'产品产量'">产品产量</el-radio>
-                <el-radio :value="'产品生产时长'">产品生产时长</el-radio>
-              </el-radio-group>
-            </div>
-          </div>
-
-          <div class="method-card">
-            <div class="card-header">
-              <el-icon><component :is="Monitor" /></el-icon>
-              <h3>设备层分配方法</h3>
-            </div>
-            <el-divider />
-            <div class="method-options">
-              <el-radio-group v-model="allocationMethods.equipment" disabled>
-                <el-radio :value="'预估能耗'">预估能耗</el-radio>
+              <el-radio-group v-model="allocationMethods.organizationToProduct">
+                <el-radio :value="'生产时长'">生产时长</el-radio>
               </el-radio-group>
             </div>
           </div>
@@ -84,23 +59,24 @@
 <script setup lang="ts" name="Allocation">
 import { ref, computed, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { OfficeBuilding, SetUp, Box, Monitor } from "@element-plus/icons-vue";
+import { OfficeBuilding } from "@element-plus/icons-vue";
 import { useTabsStore } from "@/stores/modules/tabs";
-const tabStore = useTabsStore();
 
+const tabStore = useTabsStore();
 const router = useRouter();
 const route = useRoute();
 const projectId = route.params.projectId;
+
+// 获取选择的分配层次
+// const selectedLevel = ref((route.query.level as string) || "组织层");
 
 // 定义步骤
 const steps = ["分配参数配置", "选择碳排放因子", "碳足迹计算结果"];
 
 // 分配方法选择状态
 const allocationMethods = ref({
-  organization: "" as string,
-  productionLine: "" as string,
-  product: "" as string,
-  equipment: "预估能耗"
+  organizationIndirect: "" as string, // 组织层-分配到间接碳数据
+  organizationToProduct: "" as string // 组织层-分配到产品层
 });
 
 // 初始化选择的分配方法
@@ -115,17 +91,24 @@ onMounted(() => {
   }
 });
 
-// 判断是否所有方法都已选择
+// 动态布局类
+const methodsLayoutClass = computed(() => {
+  return "layout-1";
+});
+
+// 判断是否所有需要的方法都已选择
 const isAllMethodsSelected = computed(() => {
-  return Object.values(allocationMethods.value).every(method => method !== "");
+  return allocationMethods.value.organizationIndirect !== "" && allocationMethods.value.organizationToProduct !== "";
 });
 
 // 确认选择
 const handleConfirm = () => {
   localStorage.setItem(`allocationMethods_${projectId}`, JSON.stringify(allocationMethods.value));
+  console.log("保存到缓存。", allocationMethods.value);
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/impact/allocationParams/${projectId}`);
+  // 跳转到参数配置页面
+  router.push(`/lca/impact/indirectAllocationParams/${projectId}`);
 };
 
 // 上一步
@@ -133,6 +116,13 @@ const goToPreviousStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
   router.push(`/lca/inventory/materialIndex/${projectId}`);
+};
+
+// 返回分配方法选择
+const goToAllocationIndex = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
+  router.push(`/lca/impact/allocationIndex/${projectId}`);
 };
 
 // 下一步
@@ -144,8 +134,14 @@ const goToNextStep = () => {
 </script>
 
 <style scoped>
+.allocation-container {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 160px);
+}
 .header {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   padding: 10px 20px;
@@ -205,6 +201,9 @@ const goToNextStep = () => {
   visibility: hidden;
 }
 .table-container {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   padding: 20px;
   background-color: #ffffff;
   border-radius: 8px;
@@ -219,31 +218,64 @@ const goToNextStep = () => {
   border-bottom: 1px solid var(--el-border-color-light);
 }
 .table-title {
-  font-size: 18px;
+  padding-left: 12px;
+  margin: 0;
+  font-size: 16px;
   font-weight: 600;
-  color: var(--el-text-color-primary);
+  line-height: 1.5;
+  color: #303133;
+  border-left: 4px solid #009688;
+}
+.button-group {
+  display: flex;
+  gap: 12px;
 }
 .allocation-methods {
-  display: flex;
+  display: grid;
+  flex: 1;
   gap: 24px;
+  align-content: start;
   padding: 20px;
   border: 1px solid #dcdcdc;
   border-radius: 8px;
 }
-.methods-column {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 24px;
+
+/* 1个卡片 - 单列居中 */
+.allocation-methods.layout-1 {
+  grid-template-columns: 1fr;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+/* 2个卡片 - 两列 */
+.allocation-methods.layout-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* 3个卡片 - 三列 */
+.allocation-methods.layout-3 {
+  grid-template-columns: repeat(3, 1fr);
 }
 .method-card {
   display: flex;
   flex-direction: column;
-  height: calc(50% - 12px);
+  min-width: 400px;
+  height: 400px;
+  min-height: 490px;
   padding: 24px;
   background-color: #ffffff;
   border: 1px solid var(--el-border-color-light);
   border-radius: 8px;
+  transition: all 0.3s;
+}
+
+/* 组织层卡片特殊样式 - 需要更高以容纳两个部分 */
+.organization-card {
+  height: 500px;
+}
+.method-card:hover {
+  box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+  transform: translateY(-2px);
 }
 .card-header {
   display: flex;
@@ -260,22 +292,39 @@ const goToNextStep = () => {
   font-size: 20px;
   color: var(--el-color-primary);
 }
+
+/* 方法部分样式 */
+.method-section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.section-title {
+  padding-left: 12px;
+  margin: 0;
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #303133;
+  border-left: 4px solid #009688;
+}
 .method-options {
   display: flex;
   flex: 1;
   align-items: center;
-  padding-top: 20px;
+  padding-top: 8px;
 }
 .el-radio-group {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
 }
 :deep(.el-radio) {
   display: flex;
   align-items: center;
-  height: 40px;
+  height: 36px;
   padding: 0 16px;
   margin: 0;
   border: 1px solid var(--el-border-color);
@@ -292,5 +341,10 @@ const goToNextStep = () => {
 }
 :deep(.el-radio__label) {
   font-size: 14px;
+}
+
+/* 组织层分隔线样式 */
+:deep(.el-divider--horizontal) {
+  margin: 16px 0;
 }
 </style>
