@@ -134,6 +134,7 @@ body,
   height: 100%;
   padding: 0;
   margin: 0;
+  overflow: hidden auto;  /* 禁止全局横向滚动条 */    /* 让整个页面产生竖向滚动 */
 }
 
 /* 解决 h1 标签在 webkit 内核浏览器中文字大小失效问题 */

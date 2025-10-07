@@ -314,6 +314,64 @@
       }
     },
     {
+      "path": "/dynamicAnalysis",
+      "name": "dynamicAnalysis",
+      "redirect": "/dynamicAnalysis/:projectId",
+      "meta": {
+        "icon": "DataAnalysis",
+        "title": "碳排放动态性分析",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": true
+      },
+      "children": [
+        {
+          "path": "/dynamicAnalysis/:projectId",
+          "name": "dynamicAnalysisIndex",
+          "component": "/dynamicAnalysis/index",
+          "meta": {
+            "icon": "DataAnalysis",
+            "title": "碳排放动态性分析",
+            "isLink": "",
+            "isHide": true,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/dynamicAnalysis/directAllocation/:projectId",
+          "name": "dynamicDirectAllocation",
+          "component": "/dynamicAnalysis/directAllocation",
+          "meta": {
+            "icon": "Menu",
+            "title": "动态性分析-分配方法选择",
+            "isLink": "",
+            "isHide": true,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/dynamicAnalysis/directAllocationParams/:projectId",
+          "name": "dynamicDirectAllocationParams",
+          "component": "/dynamicAnalysis/directAllocationParams",
+          "meta": {
+            "icon": "Menu",
+            "title": "动态性分析-分配参数配置",
+            "isLink": "",
+            "isHide": true,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        }
+      ]
+    },
+    {
       "path": "/lca",
       "name": "lca",
       "redirect": "/lca/purposeScope/:projectId",
