@@ -34,7 +34,7 @@
               <div class="energy-vertical">
                 <template v-for="f in visibleEnergyFields" :key="f.key">
                   <el-form-item :label="f.label" :prop="f.prop">
-                    <el-input v-model="f.model.value" type="number" @mousewheel.native.prevent>
+                    <el-input v-model="f.model.value" type="number" @wheel.prevent>
                       <template #append>{{ f.unit }}</template>
                     </el-input>
                   </el-form-item>
@@ -63,7 +63,11 @@
                 <div class="section-content">
                   <template v-if="selectedMethods.organizationDirect === '预估能耗'">
                     <el-form-item label="生产能耗" prop="organizationLayer.organizationParameters.productionEnergy">
-                      <el-input v-model="params.organizationLayer.organizationParameters.productionEnergy" type="number" @mousewheel.prevent>
+                      <el-input
+                        v-model="params.organizationLayer.organizationParameters.productionEnergy"
+                        type="number"
+                        @mousewheel.prevent
+                      >
                         <template #append>kWh</template>
                       </el-input>
                     </el-form-item>
@@ -379,7 +383,7 @@ const shouldShowEnergyField = computed(() => {
   const level = selectedLevel.value;
   const method = selectedMethods.value.equipment;
 
-  // 组织层/产线层：只显示电能（因为设备层不会有产品面积/产品重量）
+  // 组织层/产线层
   if (level === "组织层" || level === "产线层") {
     return { electricity: true, water: false, gas: false, transport: false };
   }
@@ -489,6 +493,7 @@ const fetchEnergyAllocation = async (requestData: any) => {
   try {
     const response = await axios.post(`${baseUrl}/api/carbon/directAllocationFunction`, requestData);
     energyAllocationResponse.value = response.data.data.processes || [];
+    console.log("获取直接分配数据成功", response.data.data);
   } catch (err) {
     console.error("调用接口失败：", err);
   }
@@ -585,8 +590,6 @@ const handleSave = async () => {
       ElMessage.error("未找到工序ID");
       return;
     }
-
-    // 构建清洁的参数数据
     const cleanParams = buildCleanParams(processId);
 
     // 构建发送给后端的数据

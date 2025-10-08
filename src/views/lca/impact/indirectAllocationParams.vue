@@ -235,6 +235,7 @@ const fetchEnergyAllocation = async (requestData: any) => {
   try {
     const response = await axios.post(`${baseUrl}/api/carbon/inDirectAllocationFunction`, requestData);
     energyAllocationResponse.value = response.data.data.processes || [];
+    console.log("获取间接分配数据成功", response.data.data);
   } catch (err) {
     console.error("调用接口失败：", err);
   }

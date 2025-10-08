@@ -22,7 +22,7 @@
         <el-button type="primary" link :icon="EditPen" @click="openAnalysis(scope.row)">清单分析</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openResult(scope.row)">结果展示</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openBlockchain(scope.row)">区块链信息</el-button>
-        <el-button type="success" link :icon="DataAnalysis" @click="openDynamicAnalysis(scope.row)">动态性分析</el-button>
+        <el-button type="primary" link :icon="DataAnalysis" @click="openDynamicAnalysis(scope.row)">动态性分析</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>

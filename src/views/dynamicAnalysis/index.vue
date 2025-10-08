@@ -338,7 +338,6 @@ const fetchAllData = async () => {
     if (response.data.code === 200) {
       const raw = response.data.data; // 后端 CarbonEmissionResult
       analysisResult.value = normalizeToGroups(raw);
-      ElMessage.success("获取分析数据成功");
       await nextTick();
       initCharts();
     } else {

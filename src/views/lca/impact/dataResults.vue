@@ -369,6 +369,26 @@ const projectRange = ref("");
 // 添加数据加载状态标志
 const isDataLoaded = ref(false);
 
+// [INDIRECT] 状态：保存后端返回的间接用量与PCF
+const indirectPCF = ref<null | {
+  electricityUsage: number;
+  waterUsage: number;
+  gasUsage: number;
+  dieselUsage: number;
+  electricityPcf: number;
+  waterPcf: number;
+  gasPcf: number;
+  dieselPcf: number;
+}>(null);
+
+// [INDIRECT] 单位映射（和 index 保持一致：1=kWh, 5=m³, 2=Nm³, 4=L）
+const INDIRECT_UNIT_MAP: Record<"electricity" | "water" | "gas" | "diesel", number> = {
+  electricity: 1, // kWh
+  water: 5, // m³
+  gas: 2, // Nm³
+  diesel: 4 // L
+};
+
 // 拉取所有设备并建立映射（id -> name）
 const fetchEquipments = async () => {
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
@@ -385,6 +405,78 @@ const fetchEquipments = async () => {
   } catch (err) {
     console.error("获取设备列表失败", err);
   }
+};
+
+// [INDIRECT] 拉取接口（后端已返回你贴的 JSON）
+const fetchIndirectPCF = async (projectId: string) => {
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/getIndirectPCF?projectId=${projectId}`);
+    if (res.data?.code === 200) indirectPCF.value = res.data.data;
+    else indirectPCF.value = null;
+  } catch (e) {
+    console.error("获取间接PCF失败:", e);
+    indirectPCF.value = null;
+  }
+};
+
+// [INDIRECT] 生成 index 同款结构的 Row，插入到单元过程表
+const appendIndirectRowIfAny = () => {
+  const d = indirectPCF.value;
+  if (!d) return;
+
+  // 全 0 就不追加
+  const sum =
+    (d.electricityUsage || 0) +
+    (d.waterUsage || 0) +
+    (d.gasUsage || 0) +
+    (d.dieselUsage || 0) +
+    (d.electricityPcf || 0) +
+    (d.waterPcf || 0) +
+    (d.gasPcf || 0) +
+    (d.dieselPcf || 0);
+  if (!sum) return;
+
+  const details: DetailRow[] = [];
+  const pushItem = (io: "输入", name: string, usage: number, unitId: number, pcf: number) => {
+    const unitLabel = getUnitLabel(unitId);
+    details.push(
+      { rowType: "category", io, name: name.includes("水") ? "水资源输入" : "能源输入" }, // 类目行
+      {
+        rowType: "item",
+        io,
+        name,
+        consumption: usage ? String(usage) : "",
+        unit: usage ? unitLabel : "",
+        equipment: "",
+        sampling: "",
+        source: "分配获取",
+        carbonFootprint: pcf ? String(pcf) : "0"
+      }
+    );
+  };
+
+  pushItem("输入", "电力", d.electricityUsage, INDIRECT_UNIT_MAP.electricity, d.electricityPcf);
+  pushItem("输入", "水能", d.waterUsage, INDIRECT_UNIT_MAP.water, d.waterPcf);
+  pushItem("输入", "天然气", d.gasUsage, INDIRECT_UNIT_MAP.gas, d.gasPcf);
+  pushItem("输入", "柴油", d.dieselUsage, INDIRECT_UNIT_MAP.diesel, d.dieselPcf);
+
+  // 去掉空分类：如果该分类的明细 usage/pcf 全 0，则不保留该两行
+  const cleaned: DetailRow[] = [];
+  for (let i = 0; i < details.length; i += 2) {
+    const cat = details[i],
+      item = details[i + 1];
+    const hasVal = Number(item.consumption || 0) || Number(item.carbonFootprint || 0);
+    if (hasVal) cleaned.push(cat, item);
+  }
+  if (!cleaned.length) return;
+
+  unitProcessData.value.push({
+    activity: "间接生产过程活动",
+    processName: "间接生产过程",
+    details: cleaned
+  });
+  // 重新计算左两列合并
+  calculateMergeInfo(unitProcessData.value);
 };
 
 // 上一步跳转
@@ -417,6 +509,9 @@ onMounted(async () => {
         blockchainInfo.value = blockchainData;
       }
     }
+    // [INDIRECT] 获取间接数据并追加到单元过程表
+    await fetchIndirectPCF(projectId);
+    appendIndirectRowIfAny();
   }
 });
 
@@ -1423,6 +1518,9 @@ watch(
       isDataLoaded.value = false; // 重置数据加载状态
       getProductInfo();
       fetchTotalPCF();
+      // [INDIRECT] 获取新项目的间接数据
+      fetchIndirectPCF(String(newId));
+      appendIndirectRowIfAny();
     }
   }
 );

@@ -3,12 +3,8 @@
     <!-- 步骤导航 -->
     <div class="header">
       <button class="nav-button" @click="goToPreviousStep">上一步</button>
-      <div class="steps-container">
-        <div v-for="step in steps" :key="step" class="step-box">
-          {{ step }}
-        </div>
-      </div>
-      <button class="nav-button" @click="goToNextStep">下一步</button>
+      <div class="header-spacer"></div>
+      <button class="nav-button" @click="handleSave">下一步</button>
     </div>
 
     <!-- 主表单 -->
@@ -28,10 +24,6 @@
             <div class="acquisition-info">
               <el-tag type="success" size="small">起始层次：{{ selectedLevel }}</el-tag>
             </div>
-          </div>
-          <div class="button-group">
-            <el-button @click="goToPreviousStep">返回分配方法选择</el-button>
-            <el-button type="primary" @click="handleSave">开始动态性分析</el-button>
           </div>
         </div>
 
@@ -409,9 +401,6 @@ const projectId = route.params.projectId as string;
 const selectedLevel = ref((route.query.level as string) || "组织层");
 const selectedMethods = ref(JSON.parse(localStorage.getItem(`directAllocationMethods_${projectId}`) || "{}"));
 
-// 步骤定义
-const steps = ["分配参数配置", "选择碳排放因子", "碳足迹计算结果"];
-
 // 层次结构映射
 const LEVEL_HIERARCHY: Record<string, string[]> = {
   组织层: ["organization", "productionLine", "equipment"],
@@ -518,7 +507,7 @@ const mergeParams = (savedParams: any) => {
 };
 
 // ==================== 响应式数据 ====================
-// 从 localStorage 读取已保存的参数，并合并默认结构
+// 从 localStorage
 const processId = route.query.processId as string;
 const savedParams = JSON.parse(localStorage.getItem(`directAllocationParams_${projectId}_${processId}`) || "null");
 const params = ref<Allocation.AllocationList>(mergeParams(savedParams));
@@ -531,19 +520,14 @@ const dyn = ref({
     calcMethod: null as null | "area" | "ordersAndDuration" | "none"
   },
 
-  // —— 方法级 mode（一个方法块一个开关）——
   organization: {
-    // 上半块：分配到"直接生产碳数据"（方法：预估能耗 / 专家意见）
     organizationParametersMode: "fixed" as "dynamic" | "fixed",
-    // 下半块：分配到"产线层"（方法：产线复杂度 / 产品产量 / 专家意见）
     directCarbonDataParametersMode: "fixed" as "dynamic" | "fixed"
   },
   productionLine: {
-    // 产线层参数块（方法：预估能耗 / 专家意见）
     parametersMode: "fixed" as "dynamic" | "fixed"
   },
   equipment: {
-    // 设备层参数块（方法：加工时间 / 特征过程数 / 产品面积 / 产品重量）
     parametersMode: "fixed" as "dynamic" | "fixed"
   }
 });
@@ -1073,12 +1057,6 @@ const goToPreviousStep = () => {
   router.push(`/dynamicAnalysis/directAllocation/${projectId}?level=${selectedLevel.value}&processId=${processId}`);
 };
 
-const goToNextStep = () => {
-  if (route.meta.isAffix) return;
-  tabStore.removeTabs(route.fullPath);
-  router.push(`/dynamicAnalysis/${projectId}?processId=${processId}`);
-};
-
 onMounted(() => {
   const savedParams = localStorage.getItem(`directAllocationParams_${projectId}_${processId}`);
   if (savedParams) {
@@ -1109,41 +1087,8 @@ onMounted(() => {
   border-radius: 8px;
   box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
 }
-.steps-container {
-  display: flex;
-  justify-content: space-between;
-  width: 80%;
-}
-.step-box {
-  position: relative;
+.header-spacer {
   flex: 1;
-  padding: 15px 10px;
-  margin: 0 10px;
-  color: #777777;
-  text-align: center;
-  cursor: pointer;
-  background-color: #f9f9f9;
-  border: 1px solid #dcdcdc;
-  border-radius: 5px;
-  transition: all 0.3s;
-}
-.step-box:first-child {
-  font-weight: bold;
-  color: #009688;
-  background-color: #e6f5f3;
-  border-color: #009688;
-}
-.step-box::after {
-  position: absolute;
-  top: 50%;
-  right: -20px;
-  font-size: 20px;
-  color: #009688;
-  content: "→";
-  transform: translateY(-50%);
-}
-.step-box:last-child::after {
-  visibility: hidden;
 }
 .nav-button {
   padding: 10px 20px;
@@ -1157,10 +1102,6 @@ onMounted(() => {
 }
 .nav-button:hover {
   background-color: #007d6a;
-}
-.button-group {
-  display: flex;
-  gap: 12px;
 }
 .table-header {
   display: flex;

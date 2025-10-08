@@ -2,10 +2,8 @@
   <div class="allocation-container">
     <div class="header">
       <button class="nav-button" @click="goToPreviousStep">上一步</button>
-      <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="step" :class="['step-box', { active: index === 0 }]">
-          {{ step }}
-        </div>
+      <div class="header-content">
+        <!-- 空着，不显示标题 -->
       </div>
       <button class="nav-button" @click="goToNextStep">下一步</button>
     </div>
@@ -13,10 +11,6 @@
     <div class="table-container">
       <div class="table-header">
         <span class="table-title">分配方法选择</span>
-        <div class="button-group">
-          <el-button @click="goToAllocationIndex">返回列表</el-button>
-          <el-button type="primary" :disabled="!isAllMethodsSelected" @click="handleConfirm"> 确认选择并继续 </el-button>
-        </div>
       </div>
 
       <div class="allocation-methods" :class="methodsLayoutClass">
@@ -98,6 +92,7 @@ import { ref, computed, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { OfficeBuilding, SetUp, Monitor } from "@element-plus/icons-vue";
 import { useTabsStore } from "@/stores/modules/tabs";
+import { ElMessage } from "element-plus";
 
 const tabStore = useTabsStore();
 const router = useRouter();
@@ -106,9 +101,6 @@ const projectId = route.params.projectId;
 
 // 获取选择的分配层次
 const selectedLevel = ref((route.query.level as string) || "组织层");
-
-// 定义步骤
-const steps = ["分配参数配置", "选择碳排放因子", "碳足迹计算结果"];
 
 // 分配方法选择状态
 const allocationMethods = ref({
@@ -173,36 +165,34 @@ const isAllMethodsSelected = computed(() => {
   return requiredMethods.every(method => method !== "");
 });
 
-// 确认选择
-const handleConfirm = () => {
-  localStorage.setItem(`directAllocationMethods_${projectId}`, JSON.stringify(allocationMethods.value));
-  console.log("保存到缓存。", allocationMethods.value);
-  if (route.meta.isAffix) return;
-  tabStore.removeTabs(route.fullPath);
-  // 传递选择的层次和工序ID到参数配置页面
-  const processId = route.query.processId;
-  router.push(`/dynamicAnalysis/directAllocationParams/${projectId}?level=${selectedLevel.value}&processId=${processId}`);
-};
+// 删除不再需要的 handleConfirm 函数
 
-// 上一步
+// 上一步 - 返回项目列表
 const goToPreviousStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
   router.push(`/project/index`);
 };
 
-// 返回分配方法选择
-const goToAllocationIndex = () => {
-  if (route.meta.isAffix) return;
-  tabStore.removeTabs(route.fullPath);
-  router.push(`/project/index`);
-};
+// 删除不再需要的 goToAllocationIndex 函数
 
-// 下一步
+// 下一步 - 确认选择并继续到参数配置页面
 const goToNextStep = () => {
+  // 检查是否所有需要的方法都已选择
+  if (!isAllMethodsSelected.value) {
+    ElMessage.warning("请完成所有分配方法的选择");
+    return;
+  }
+
+  // 保存选择的方法到缓存
+  localStorage.setItem(`directAllocationMethods_${projectId}`, JSON.stringify(allocationMethods.value));
+  console.log("保存到缓存。", allocationMethods.value);
+
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/dynamicAnalysis/${projectId}`);
+  // 传递选择的层次和工序ID到参数配置页面
+  const processId = route.query.processId;
+  router.push(`/dynamicAnalysis/directAllocationParams/${projectId}?level=${selectedLevel.value}&processId=${processId}`);
 };
 </script>
 
@@ -223,6 +213,10 @@ const goToNextStep = () => {
   border-bottom: 1px solid #dddddd;
   border-radius: 8px;
 }
+.header-content {
+  flex: 1;
+  text-align: center;
+}
 .nav-button {
   padding: 10px 20px;
   font-size: 16px;
@@ -236,43 +230,8 @@ const goToNextStep = () => {
 .nav-button:hover {
   background-color: #007d6a;
 }
-.steps-container {
-  display: flex;
-  justify-content: space-between;
-  width: 80%;
-  padding: 0 20px;
-}
-.step-box {
-  position: relative;
-  flex: 1;
-  padding: 15px 10px;
-  margin: 0 10px;
-  color: #777777;
-  text-align: center;
-  cursor: pointer;
-  background-color: #f9f9f9;
-  border: 1px solid #dcdcdc;
-  border-radius: 5px;
-  transition: all 0.3s;
-}
-.step-box.active {
-  font-weight: bold;
-  color: #009688;
-  background-color: #e6f5f3;
-  border-color: #009688;
-}
-.step-box::after {
-  position: absolute;
-  top: 50%;
-  right: -20px;
-  font-size: 20px;
-  color: #009688;
-  content: "→";
-  transform: translateY(-50%);
-}
-.step-box:last-child::after {
-  visibility: hidden;
-}
+
+/* 移除步骤导航相关样式 */
 .table-container {
   display: flex;
   flex: 1;
@@ -299,10 +258,8 @@ const goToNextStep = () => {
   color: #303133;
   border-left: 4px solid #009688;
 }
-.button-group {
-  display: flex;
-  gap: 12px;
-}
+
+/* 删除不再需要的 .button-group 样式 */
 .allocation-methods {
   display: grid;
   flex: 1;

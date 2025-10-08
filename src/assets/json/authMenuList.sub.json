@@ -321,7 +321,7 @@
         "icon": "DataAnalysis",
         "title": "碳排放动态性分析",
         "isLink": "",
-        "isHide": false,
+        "isHide": true,
         "isFull": false,
         "isAffix": false,
         "isKeepAlive": true

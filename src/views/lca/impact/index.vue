@@ -246,6 +246,133 @@ const router = useRouter();
 const steps = ref(["分配参数配置", "选择碳排放因子", "碳足迹计算结果"]);
 const baseUrl = import.meta.env.VITE_BASE_URL;
 
+// 字典查询
+const unitLabelMap = new Map(IOUnitType.map(i => [i.value, i.label]));
+const inputTypeLabelMap = new Map(inputType.map(i => [i.value, i.label]));
+const factorTypeLabelMap = new Map(factorType.map(i => [i.value, i.label]));
+const unitTypeLabelMap = new Map(unitType.map(i => [i.value, i.label]));
+const regionLabelMap = new Map(regionType.map(i => [i.value, i.label]));
+
+/** ===== 通用工具 ===== */
+type IO = "输入" | "输出";
+type BucketKeyIn = "energy" | "water" | "material";
+type BucketKeyOut = "air" | "liquid" | "solid";
+
+/** 输入/输出分组映射（保持你原来的字典） */
+const INPUT_CATEGORY_MAP: Record<number, { catKey: BucketKeyIn; catLabel: string }> = {
+  1: { catKey: "energy", catLabel: "能源输入" },
+  2: { catKey: "water", catLabel: "水资源输入" },
+  3: { catKey: "material", catLabel: "原辅材料输入" }
+};
+const OUTPUT_CATEGORY_MAP: Record<number, { catKey: BucketKeyOut; catLabel: string }> = {
+  1: { catKey: "air", catLabel: "空气排放（废气）" },
+  2: { catKey: "liquid", catLabel: "液体排放（废液）" },
+  3: { catKey: "solid", catLabel: "固体排放（废弃物）" }
+};
+
+/** 消耗量显示：0 或空 => ""（表格会显示"——"） */
+const toDisplay = (v: number | string | undefined | null) => (Number(v || 0) ? String(Number(v)) : "");
+
+/** 单位显示：传入单位ID，返回单位名；为 0/空则返回空串（表格会显示"——"） */
+const unitIdToLabel = (id?: number | string) => {
+  if (id === undefined || id === null || Number(id) === 0) return "";
+  return getUnitLabel(typeof id === "string" ? parseInt(id, 10) : id);
+};
+
+/** 统一构建一条明细 */
+const makeDetailItem = (
+  io: IO,
+  name: string,
+  consumption?: string,
+  unitLabel?: string,
+  equipmentId?: number,
+  sampling?: string,
+  source?: string
+): DetailRow => ({
+  rowType: "item",
+  io,
+  name,
+  consumption: consumption || "",
+  unit: unitLabel || "",
+  equipment: equipmentId ? equipmentNameMap.value[equipmentId] || "" : "",
+  sampling: sampling || "",
+  source: source || ""
+});
+
+/** 将 buckets 刷到 details */
+const flushBucketsToDetails = (
+  details: DetailRow[],
+  inBuckets: Record<BucketKeyIn, DetailRow[]>,
+  outBuckets: Record<BucketKeyOut, DetailRow[]>
+) => {
+  (
+    [
+      { key: "energy", label: "能源输入" },
+      { key: "water", label: "水资源输入" },
+      { key: "material", label: "原辅材料输入" }
+    ] as const
+  ).forEach(({ key, label }) => {
+    const items = inBuckets[key];
+    if (items.length) {
+      details.push({ rowType: "category", io: "输入", name: label }, ...items);
+    }
+  });
+
+  (
+    [
+      { key: "air", label: "空气排放（废气）" },
+      { key: "liquid", label: "液体排放（废液）" },
+      { key: "solid", label: "固体排放（废弃物）" }
+    ] as const
+  ).forEach(({ key, label }) => {
+    const items = outBuckets[key];
+    if (items.length) {
+      details.push({ rowType: "category", io: "输出", name: label }, ...items);
+    }
+  });
+};
+
+/** —— 输入项名称：能源/水资源走 inputType 字典，材料走 consumableName —— */
+const resolveInputName = (inp: any): string => {
+  if (inp.inputCategory === 1 || inp.inputCategory === 2) {
+    return getInputTypeName(inp.inputType) || "未知类型";
+  }
+  return inp.consumableName || "原辅材料";
+};
+
+/** —— 数据来源"分配获取"且有量时，追加标记 —— */
+// const decorateConsumption = (raw: any) => {
+//   const base = raw.inputConsumption ? String(raw.inputConsumption) : "";
+//   return raw.dataSource === "分配获取" && Number(raw.inputConsumption) > 0 ? `${base}（总消耗量）` : base;
+// };
+
+/** —— 间接单位映射：1=电能 2=水能 3=天然气 4=柴油；IOUnitType: 1=kWh,2=Nm³,3=kg,4=L,5=m³ —— */
+const indirectUnitIdMap: Record<number, number> = {
+  1: 1, // 电能 -> kWh
+  2: 5, // 水能 -> m³
+  3: 2, // 天然气 -> Nm³
+  4: 4 // 柴油 -> L
+};
+
+// 工具函数：localStorage key 管理
+const getProjectId = () => String(route.params.projectId || "");
+const calcParamsKey = (pid: string) => `calcParams_${pid}`;
+const pcfKey = (pid: string) => `pcfData_${pid}`;
+const needAllocationKey = (pid: string) => `needAllocation_${pid}`;
+
+// 间接数据在表格中的文案
+const INDIRECT_ACTIVITY_LABEL = "间接生产过程活动";
+const INDIRECT_PROCESS_LABEL = "间接生产过程";
+
+// 后端返回的数据结构
+type IndirectUsageResp = {
+  projectId: number | string;
+  indirectElectricity: string | number;
+  indirectGas: string | number;
+  indirectWater: string | number;
+  indirectdiesel: string | number;
+};
+
 const equipmentNameMap = ref<Record<number, string>>({});
 
 // 拉取所有设备并建立映射（id -> name）
@@ -266,30 +393,14 @@ const fetchEquipments = async () => {
   }
 };
 
-// 输入类型
-const INPUT_CATEGORY_MAP: Record<number, { catKey: string; catLabel: string }> = {
-  1: { catKey: "energy", catLabel: "能源输入" },
-  2: { catKey: "water", catLabel: "水资源输入" },
-  3: { catKey: "material", catLabel: "原辅材料输入" }
+const getUnitLabel = (unitValue: number) => unitLabelMap.get(unitValue) || "";
+const getInputTypeName = (val: number) => inputTypeLabelMap.get(val) || "未知类型";
+const getFactorTypeLabel = (type: number) => factorTypeLabelMap.get(type) || String(type);
+const getFactorUnitLabel = (unitValue: string | number) => {
+  const value = typeof unitValue === "string" ? parseInt(unitValue, 10) : unitValue;
+  return unitTypeLabelMap.get(value) || String(unitValue);
 };
-// 输出类型映射
-const OUTPUT_CATEGORY_MAP: Record<number, { catKey: string; catLabel: string }> = {
-  1: { catKey: "air", catLabel: "空气排放（废气）" },
-  2: { catKey: "liquid", catLabel: "液体排放（废液）" },
-  3: { catKey: "solid", catLabel: "固体排放（废弃物）" }
-};
-
-// 获取单位标签
-const getUnitLabel = (unitValue: number) => {
-  const unit = IOUnitType.find(u => u.value === unitValue);
-  return unit ? unit.label : "";
-};
-
-// 获取具体的输入类型名称
-const getInputTypeName = (inputTypeValue: number) => {
-  const inputTypeItem = inputType.find(item => item.value === inputTypeValue);
-  return inputTypeItem ? inputTypeItem.label : "未知类型";
-};
+const getRegionLabel = (region: number) => regionLabelMap.get(region) || String(region);
 
 /** —— 子表行类型 —— */
 type DetailRow = {
@@ -356,82 +467,103 @@ const fetchEmissionFactors = async () => {
   }
 };
 
-// 获取因子单位标签
-const getFactorUnitLabel = (unitValue: string | number) => {
-  // 处理后端返回的字符串类型或数字类型
-  const value = typeof unitValue === "string" ? parseInt(unitValue, 10) : unitValue;
-  const unit = unitType.find(u => u.value === value);
-  return unit ? unit.label : unitValue;
+// 还原/保存计算参数
+const restoreSavedCalcParams = (pid: string) => {
+  const raw = localStorage.getItem(calcParamsKey(pid));
+  if (!raw) return;
+  try {
+    const params = JSON.parse(raw) as Array<any>;
+    const ids = new Set(emissionFactorList.value.map(f => String(f.id)));
+    params.slice(1).forEach(({ factorType, factorId }) => {
+      const row = energyFactors.value.find(f => f.energyType === factorType);
+      if (row) row.selectedFactor = ids.has(String(factorId)) ? factorId : null;
+    });
+  } catch (e) {
+    console.error("加载计算参数失败:", e);
+  }
+};
+
+const saveCalcParams = () => {
+  const pid = getProjectId();
+  const payload = [
+    { projectId: pid },
+    ...energyFactors.value.map(f => ({ factorType: f.energyType, factorId: f.selectedFactor }))
+  ];
+  localStorage.setItem(calcParamsKey(pid), JSON.stringify(payload));
+  calcParamsVisible.value = false;
 };
 
 // 上一步
 const goToPreviousStep = () => {
-  const projectId = route.params.projectId;
-  const needAllocation = localStorage.getItem(`needAllocation_${projectId}`) === "true";
+  const pid = getProjectId();
+  const needAllocation = localStorage.getItem(needAllocationKey(pid)) === "true";
 
   if (needAllocation) {
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
-    router.push(`/lca/impact/allocationIndex/${projectId}`);
+    router.push(`/lca/impact/allocationIndex/${pid}`);
   } else {
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
-    router.push(`/lca/inventory/materialIndex/${projectId}`);
+    router.push(`/lca/inventory/materialIndex/${pid}`);
   }
 };
 
-// 下一步跳转
+// 下一步跳转 - 优化 async/await 模式
 const goToNextStep = async () => {
-  const projectId = route.params.projectId as string;
+  const pid = getProjectId();
 
-  // 2. 检查所有能源类型是否都选择了碳排因子
-  const unselectedFactors = energyFactors.value.filter(factor => !factor.selectedFactor);
-  if (unselectedFactors.length > 0) {
-    ElMessage.warning(`请为以下能源类型选择碳排因子：${unselectedFactors.map(f => f.label).join("、")}`);
+  const unselected = energyFactors.value.filter(f => !f.selectedFactor);
+  if (unselected.length) {
+    ElMessage.warning(`请为以下能源类型选择碳排因子：${unselected.map(f => f.label).join("、")}`);
     calcParamsVisible.value = true;
     return;
   }
 
+  // 组装计算请求
+  const calcReq = {
+    projectId: Number(pid),
+    factors: energyFactors.value.map(f => {
+      const fd = getSelectedFactorDetails(f.selectedFactor || "");
+      return { energyType: f.energyType, selectedFactor: f.selectedFactor, label: f.label, factorValue: fd?.factorValue || 0 };
+    })
+  };
+
   try {
-    // 准备请求参数
-    const requestData = {
-      projectId: Number(projectId),
-      factors: energyFactors.value.map(factor => {
-        const factorDetails = getSelectedFactorDetails(factor.selectedFactor || "");
-        return {
-          energyType: factor.energyType,
-          selectedFactor: factor.selectedFactor,
-          label: factor.label,
-          factorValue: factorDetails?.factorValue || 0
-        };
+    const calcResp = await axios.post(`${baseUrl}/api/carbon/calculateNodePCF`, calcReq);
+    if (calcResp.data.code !== 200) throw new Error(calcResp.data.msg || "计算失败");
+    ElMessage.success("直接PCF计算完成");
+  } catch (e: any) {
+    console.error("PCF计算失败:", e);
+    ElMessage.error(`PCF计算失败: ${e.message}`);
+    return;
+  }
+
+  // 计算间接PCF
+  try {
+    const indirectCalcReq = {
+      projectId: String(pid),
+      factors: energyFactors.value.map(f => {
+        const fd = getSelectedFactorDetails(f.selectedFactor || "");
+        return { energyType: f.energyType, factorValue: fd?.factorValue || 0 };
       })
     };
 
-    // 调用计算接口
-    const calcResponse = await axios.post(`${baseUrl}/api/carbon/calculateNodePCF`, requestData);
-
-    if (calcResponse.data.code !== 200) {
-      throw new Error(calcResponse.data.msg || "计算失败");
-    }
-
-    ElMessage.success("PCF计算完成");
-  } catch (error: any) {
-    console.error("PCF计算失败:", error);
-    ElMessage.error(`PCF计算失败: ${error.message}`);
+    const indirectResp = await axios.post(`${baseUrl}/api/carbon/calcIndirectPCF`, indirectCalcReq);
+    if (indirectResp.data.code !== 200) throw new Error(indirectResp.data.msg || "间接PCF计算失败");
+    ElMessage.success("间接PCF计算完成");
+  } catch (e: any) {
+    console.error("间接PCF计算失败:", e);
+    ElMessage.error(`间接PCF计算失败: ${e.message}`);
     return;
   }
-  console.log("energyFactors.value:", energyFactors.value);
 
-  const res = await axios.get(baseUrl + `/api/carbon/getCarbonEmissionsSubValueById?projectId=${projectId}`);
-  console.log("外购零部件碳排放值收集:", res.data.data);
-  let totalPCFvalue = 0;
-  if (res.data.data) {
-    const Pcf = res.data.data;
-    totalPCFvalue = Pcf.reduce((total: any, material: any) => {
-      //将 PCFvalue 转换为数字并累加
-      return total + parseFloat(material.PCFvalue);
-    }, 0);
-  }
+  // 外购件 PCF 求和
+  const listResp = await axios.get(`${baseUrl}/api/carbon/getCarbonEmissionsSubValueById`, { params: { projectId: pid } });
+  const subList = (listResp.data?.data || []) as Array<{ PCFvalue: string }>;
+  const totalPCFvalue = subList.reduce((sum, item) => sum + Number(item.PCFvalue || 0), 0);
+
+  // 计算总 PCF
   const paramsData = {
     dianValue: "0",
     shuiValue: "0",
@@ -441,21 +573,18 @@ const goToNextStep = async () => {
     shuiFactor: "0.5992",
     qiFactor: "2.146",
     youFactor: "2.86",
-    materPcf: totalPCFvalue.toString()
+    materPcf: String(totalPCFvalue)
   };
 
-  const resData = {
-    pcfTotal: ""
-  };
-  axios.post(baseUrl + "/api/carbon/calculatePcf", paramsData).then(res => {
-    console.log(res.data);
-    resData.pcfTotal = res.data.TotalPcf;
-    const pcfKey = `pcfData_${projectId}`;
-    localStorage.setItem(pcfKey, JSON.stringify(resData));
-  });
-  if (route.meta.isAffix) return;
-  tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/impact/dataResults/${projectId}`);
+  const totalResp = await axios.post(`${baseUrl}/api/carbon/calculatePcf`, paramsData);
+  const total = totalResp.data?.TotalPcf ?? "";
+
+  localStorage.setItem(pcfKey(pid), JSON.stringify({ pcfTotal: total }));
+
+  if (!route.meta.isAffix) {
+    tabStore.removeTabs(route.fullPath);
+    router.push(`/lca/impact/dataResults/${pid}`);
+  }
 };
 
 const fetchFlowChartList = async () => {
@@ -480,10 +609,26 @@ const fetchFlowChartList = async () => {
   }
 };
 
+// 根据项目查询"间接生产数据"
+const fetchIndirectUsage = async (projectId: string) => {
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/getProjectIndirectUsage`, {
+      params: { projectId }
+    });
+    console.log("间接生产数据.data", res.data);
+    if (res.data?.code === 200) return res.data.data as IndirectUsageResp;
+    return (res.data as IndirectUsageResp) ?? null;
+  } catch (e) {
+    console.error("获取间接生产数据失败:", e);
+    return null;
+  }
+};
+
 interface FlowChartItem {
   projectId: number;
   objectId: string;
   objectType: string;
+  objectName: string;
   nodes: Array<{
     nodeId: string;
     process: {
@@ -496,13 +641,13 @@ interface FlowChartItem {
       inputConsumption: number;
       inputUnit: number;
       dataSource: string;
-      equipmentId?: number; // Added equipmentId to inputNodes
+      equipmentId?: number;
     }>;
     outputNodes?: Array<{
       outputName: string;
       outputConsumption: number;
       outputUnit: number;
-      equipmentId?: number; // Added equipmentId to outputNodes
+      equipmentId?: number;
     }>;
   }>;
 }
@@ -539,148 +684,119 @@ function buildUnitRows(apiData: any[]) {
   unitRows.value = allRows;
 }
 
-/** —— 计算合并信息 —— */
+/** 算合并信息 - */
 function calculateMergeInfo(rows: Row[]) {
-  let currentActivity = "";
-  let currentProcess = "";
-  let activityStartIndex = 0;
-  let processStartIndex = 0;
+  let aStart = 0,
+    pStart = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const prev = rows[i - 1];
+    const cur = rows[i];
 
-  rows.forEach((row, index) => {
-    // 生产活动合并
-    if (row.activity !== currentActivity) {
-      // 结束上一个活动
-      if (currentActivity !== "") {
-        rows[activityStartIndex].activityStart = true;
-        rows[activityStartIndex].activitySpan = index - activityStartIndex;
+    if (!prev || prev.activity !== cur.activity) {
+      if (i > 0) {
+        rows[aStart].activityStart = true;
+        rows[aStart].activitySpan = i - aStart;
       }
-      // 开始新活动
-      currentActivity = row.activity;
-      activityStartIndex = index;
+      aStart = i;
     }
-
-    // 工序合并
-    if (row.processName !== currentProcess) {
-      // 结束上一个工序
-      if (currentProcess !== "") {
-        rows[processStartIndex].processStart = true;
-        rows[processStartIndex].processSpan = index - processStartIndex;
+    if (!prev || prev.processName !== cur.processName) {
+      if (i > 0) {
+        rows[pStart].processStart = true;
+        rows[pStart].processSpan = i - pStart;
       }
-      // 开始新工序
-      currentProcess = row.processName;
-      processStartIndex = index;
+      pStart = i;
     }
-  });
-
-  // 处理最后一组
-  if (currentActivity !== "") {
-    rows[activityStartIndex].activityStart = true;
-    rows[activityStartIndex].activitySpan = rows.length - activityStartIndex;
   }
-  if (currentProcess !== "") {
-    rows[processStartIndex].processStart = true;
-    rows[processStartIndex].processSpan = rows.length - processStartIndex;
+  if (rows.length) {
+    rows[aStart].activityStart = true;
+    rows[aStart].activitySpan = rows.length - aStart;
+    rows[pStart].processStart = true;
+    rows[pStart].processSpan = rows.length - pStart;
   }
 }
 
-/** —— 构建单个 node 的详细信息 —— */
 function buildDetailsForNode(node: any): DetailRow[] {
   const details: DetailRow[] = [];
 
-  // 1) 先按类型把输入分桶
-  const inputBucket: Record<string, DetailRow[]> = { energy: [], water: [], material: [] };
+  const inBuckets: Record<BucketKeyIn, DetailRow[]> = { energy: [], water: [], material: [] };
+  const outBuckets: Record<BucketKeyOut, DetailRow[]> = { air: [], liquid: [], solid: [] };
+
+  // 输入
   (node.inputNodes || []).forEach((inp: any) => {
-    const map = INPUT_CATEGORY_MAP[inp.inputCategory] || { catKey: "energy", catLabel: "能源输入" };
-    inputBucket[map.catKey] = inputBucket[map.catKey] || [];
-    // 根据不同的输入类型确定显示名称
-    let itemName = "";
-    if (inp.inputCategory === 1) {
-      // 能源输入
-      itemName = getInputTypeName(inp.inputType);
-    } else if (inp.inputCategory === 2) {
-      // 水资源输入：显示"水耗"待修改
-      itemName = "水能";
-    } else if (inp.inputCategory === 3 && inp.consumableName) {
-      // 原辅材料：使用 consumableName 作为名称
-      itemName = inp.consumableName;
-    }
-    inputBucket[map.catKey].push({
-      rowType: "item",
-      io: "输入",
-      name: itemName,
-      consumption: inp.inputConsumption ? inp.inputConsumption.toString() : "",
-      unit: getUnitLabel(inp.inputUnit) || "",
-      equipment: equipmentNameMap.value[inp.equipmentId] || "",
-      sampling: inp.samplingNote || "",
-      source: inp.dataSource || ""
-    });
+    const { catKey } = INPUT_CATEGORY_MAP[inp.inputCategory] || { catKey: "energy" };
+    const name = resolveInputName(inp);
+    const baseStr = toDisplay(inp.inputConsumption);
+    const consumption = baseStr && inp.dataSource === "分配获取" ? `${baseStr}（总消耗量）` : baseStr;
+    const unitLabel = unitIdToLabel(inp.inputUnit);
+
+    inBuckets[catKey].push(
+      makeDetailItem("输入", name, consumption, unitLabel, inp.equipmentId, inp.samplingNote, inp.dataSource)
+    );
   });
 
-  // 2) 输出分桶（气/液/固）
-  const outputBucket: Record<string, DetailRow[]> = { air: [], liquid: [], solid: [] };
+  // 输出
   (node.outputNodes || []).forEach((out: any) => {
-    const outputType = out.outputType;
-    const map = OUTPUT_CATEGORY_MAP[outputType] || { catKey: "air", catLabel: "空气排放（废气）" };
-    outputBucket[map.catKey] = outputBucket[map.catKey] || [];
-    outputBucket[map.catKey].push({
-      rowType: "item",
-      io: "输出",
-      name: out.outputName || map.catLabel,
-      consumption: out.outputConsumption ? out.outputConsumption.toString() : "",
-      unit: getUnitLabel(out.outputUnit) || "",
-      equipment: equipmentNameMap.value[out.equipmentId] || "",
-      sampling: out.samplingNote || "",
-      source: (out as any).dataSource || ""
-    });
+    const { catKey, catLabel } = OUTPUT_CATEGORY_MAP[out.outputType] || { catKey: "air", catLabel: "空气排放（废气）" };
+    const name = out.outputName || catLabel;
+    const consumption = toDisplay(out.outputConsumption);
+    const unitLabel = unitIdToLabel(out.outputUnit);
+
+    outBuckets[catKey].push(
+      makeDetailItem("输出", name, consumption, unitLabel, out.equipmentId, out.samplingNote, (out as any).dataSource)
+    );
   });
 
-  const inputOrder: Array<{ key: keyof typeof inputBucket; label: string }> = [
-    { key: "energy", label: "能源输入" },
-    { key: "water", label: "水资源输入" },
-    { key: "material", label: "原辅材料输入" }
-  ];
-
-  inputOrder.forEach(({ key, label }) => {
-    const items = inputBucket[key] || [];
-    if (items.length > 0) {
-      details.push({
-        rowType: "category",
-        io: "输入",
-        name: label
-      });
-
-      // 添加明细行
-      items.forEach(detail => details.push(detail));
-    }
-  });
-
-  const outputOrder: Array<{ key: keyof typeof outputBucket; label: string }> = [
-    { key: "air", label: "空气排放（废气）" },
-    { key: "liquid", label: "液体排放（废液）" },
-    { key: "solid", label: "固体排放（废弃物）" }
-  ];
-
-  outputOrder.forEach(({ key, label }) => {
-    const items = outputBucket[key] || [];
-    // 只有当该分类下有数据时才显示分类行
-    if (items.length > 0) {
-      details.push({
-        rowType: "category",
-        io: "输出",
-        name: label
-      });
-
-      // 添加明细行
-      items.forEach(detail => details.push(detail));
-    }
-  });
-
+  flushBucketsToDetails(details, inBuckets, outBuckets);
   return details;
 }
 
+const makeIndirectRow = (u: IndirectUsageResp): Row | null => {
+  // 1=电能 2=水能 3=天然气 4=柴油
+  const entries: Array<{ type: number; value: number | string }> = [
+    { type: 1, value: u.indirectElectricity },
+    { type: 2, value: u.indirectWater },
+    { type: 3, value: u.indirectGas },
+    { type: 4, value: u.indirectdiesel }
+  ];
+
+  const details: DetailRow[] = [];
+  const inBuckets: Record<BucketKeyIn, DetailRow[]> = { energy: [], water: [], material: [] };
+  const outBuckets: Record<BucketKeyOut, DetailRow[]> = { air: [], liquid: [], solid: [] }; // 间接行没有输出，但沿用统一接口
+
+  entries.forEach(({ type, value }) => {
+    const name = factorTypeLabelMap.get(type) || String(type);
+    const consumption = toDisplay(value);
+
+    // 如果 consumption 为0或空，则跳过这一行
+    if (!consumption || consumption === "0" || consumption === "") {
+      return;
+    }
+
+    const unitId = indirectUnitIdMap[type];
+    const unitLabel = unitIdToLabel(unitId);
+    const item = makeDetailItem("输入", name, consumption, unitLabel, undefined, "", "分配获取");
+
+    // 水能归到水资源输入，其它归能源输入
+    (type === 2 ? inBuckets.water : inBuckets.energy).push(item);
+  });
+
+  flushBucketsToDetails(details, inBuckets, outBuckets);
+
+  // 如果没有任何有效数据，返回null
+  if (details.length === 0) {
+    return null;
+  }
+
+  return {
+    activity: INDIRECT_ACTIVITY_LABEL,
+    processName: INDIRECT_PROCESS_LABEL,
+    details
+  };
+};
+
 /** —— 合并函数：按列返回 rowspan/colspan —— */
 function spanMethod({ row, columnIndex }: { row: Row; columnIndex: number }) {
-  // 0=生产活动, 1=单元过程名称, 2=单元过程表述（不合并）
+  // 0=生产活动, 1=单元过程名称, 2=单元过程表述
   if (columnIndex === 0) {
     if (row.activityStart) return { rowspan: row.activitySpan || 1, colspan: 1 };
     return { rowspan: 0, colspan: 0 };
@@ -691,96 +807,51 @@ function spanMethod({ row, columnIndex }: { row: Row; columnIndex: number }) {
   }
   return { rowspan: 1, colspan: 1 }; // 第3列不合并
 }
-function splitByIO(details: any[]) {
-  const inRows = details.filter(d => d.io === "输入");
-  const outRows = details.filter(d => d.io === "输出");
-  const blocks: Array<{ io: "输入" | "输出"; rows: any[] }> = [];
+
+const splitByIO = (details: DetailRow[]) => {
+  const inRows = [] as DetailRow[];
+  const outRows = [] as DetailRow[];
+  for (const d of details) (d.io === "输入" ? inRows : outRows).push(d);
+  const blocks: Array<{ io: "输入" | "输出"; rows: DetailRow[] }> = [];
   if (inRows.length) blocks.push({ io: "输入", rows: inRows });
   if (outRows.length) blocks.push({ io: "输出", rows: outRows });
   return blocks;
-}
-onMounted(async () => {
-  const projectId = route.params.projectId as string;
-  // 先拉取设备映射
-  await fetchEquipments();
-  // 获取流程图数据并直接用于表格显示
-  flowChartData.value = await fetchFlowChartList();
-  console.log("从后端读取flowChartData:", flowChartData.value);
+};
 
-  // 构建新的表格数据
+onMounted(async () => {
+  const pid = getProjectId();
+
+  // 拉取设备映射 &因子
+  await Promise.all([fetchEquipments(), fetchEmissionFactors()]);
+
+  // 获取流程图数据并构建主表
+  flowChartData.value = await fetchFlowChartList();
   buildUnitRows(flowChartData.value);
 
-  // 获取排放因子数据
-  await fetchEmissionFactors();
-
-  // 尝试从 localStorage 加载已保存的参数
-  const key = `calcParams_${projectId}`;
-  const savedParams = localStorage.getItem(key);
-  console.log("savedParams:", savedParams);
-  if (savedParams) {
-    try {
-      const params = JSON.parse(savedParams);
-      params.slice(1).forEach((param: { factorType: number; factorId: string }) => {
-        const factor = energyFactors.value.find(f => f.energyType === param.factorType);
-        if (factor) {
-          factor.selectedFactor = param.factorId;
-        }
-      });
-    } catch (error) {
-      console.error("加载已保存的计算参数失败:", error);
+  // 间接生产数据
+  const indirect = await fetchIndirectUsage(pid);
+  if (indirect) {
+    const indirectRow = makeIndirectRow(indirect);
+    if (indirectRow) {
+      // 只有当不是全0时才追加
+      unitRows.value.push(indirectRow); // 追加到最下方
+      calculateMergeInfo(unitRows.value);
     }
   }
+
+  // 恢复本地已选因子
+  restoreSavedCalcParams(pid);
 });
 
-// 保存计算参数
-const saveCalcParams = () => {
-  const projectId = route.params.projectId as string;
-  // 保存所有能源类型的选择
-  const params = [
-    { projectId },
-    ...energyFactors.value.map(factor => ({
-      factorType: factor.energyType,
-      factorId: factor.selectedFactor
-    }))
-  ];
-  localStorage.setItem(`calcParams_${projectId}`, JSON.stringify(params));
-  calcParamsVisible.value = false;
-};
-
-// 打开计算参数配置窗口
 const openCalcParamsWindow = () => {
-  const projectId = route.params.projectId as string;
   calcParamsVisible.value = true;
-  // 尝试从 localStorage 加载已保存的参数
-  const key = `calcParams_${projectId}`;
-  const savedParams = localStorage.getItem(key);
-  if (savedParams) {
-    try {
-      const params = JSON.parse(savedParams);
-      // 跳过第一个元素（projectId），遍历剩余的因子配置
-      params.slice(1).forEach((param: { factorType: number; factorId: string }) => {
-        const factor = energyFactors.value.find(f => f.energyType === param.factorType);
-        // 判断该因子id是否还在后端返回的因子列表中
-        const exists = emissionFactorList.value.some(f => String(f.id) === String(param.factorId));
-        if (factor) {
-          factor.selectedFactor = exists ? param.factorId : null;
-        }
-      });
-    } catch (error) {
-      console.error("加载已保存的计算参数失败:", error);
-    }
+  const pid = getProjectId();
+  const raw = localStorage.getItem(calcParamsKey(pid));
+  if (raw) {
+    restoreSavedCalcParams(pid);
   } else {
-    // 没有保存时全部置空
-    energyFactors.value.forEach(factor => {
-      factor.selectedFactor = null;
-    });
+    energyFactors.value.forEach(f => (f.selectedFactor = null));
   }
-};
-
-// 获取地区标签
-const getRegionLabel = (region: number) => {
-  const regionItem = regionType.find(r => r.value === region);
-  return regionItem ? regionItem.label : region;
 };
 
 // 根据能源类型获取对应的排放因子列表
@@ -792,14 +863,7 @@ const getFactorsByType = (energyType: number) => {
 const formatFactorLabel = (factor: any) => {
   if (!factor) return "";
   const value = typeof factor.factorUnit === "string" ? parseInt(factor.factorUnit, 10) : factor.factorUnit;
-  const unitItem = unitType.find(u => u.value === value);
-  return `${factor.factorValue} ${unitItem?.label || factor.factorUnit}`;
-};
-
-// 获取因子类型标签
-const getFactorTypeLabel = (type: number) => {
-  const factor = factorType.find(f => f.value === type);
-  return factor ? factor.label : type;
+  return `${factor.factorValue} ${getFactorUnitLabel(value)}`;
 };
 
 // 选择因子
@@ -873,11 +937,11 @@ const allFactorsSelected = computed(() => {
   /* 子表各列宽度（可按需调） */
   --io-col-io: 120px;
   --io-col-name: minmax(140px, 1fr);
-  --io-col-consumption: 120px;
+  --io-col-consumption: 190px;
   --io-col-unit: 100px;
   --io-col-equip: 140px;
   --io-col-sampling: 450px;
-  --io-col-source: 140px;
+  --io-col-source: minmax(200px, 1fr);
 
   /* Element Plus 表格基础属性 */
   --el-table-border-color: var(--tbl-border);
@@ -925,6 +989,7 @@ const allFactorsSelected = computed(() => {
 /* 第三列（单元过程表述）里内嵌内容取消额外内边距，继承字体 */
 :deep(.el-table .col-io-desc .cell) {
   display: block !important; /* 覆盖上面的居中样式，让内嵌表格正常显示 */
+  width: 100%;
   padding: 0 !important;
   overflow: visible !important;
   font-size: 14px;
@@ -945,8 +1010,7 @@ const allFactorsSelected = computed(() => {
 }
 
 /* 表格单元格内容样式 */
-.process-cell,
-.equipment-cell {
+.process-cell {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -1047,17 +1111,6 @@ const allFactorsSelected = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* 弹窗样式 */
-.calc-params-dialog :deep(.el-dialog) {
-  display: flex;
-  flex-direction: column;
-  max-height: 80vh;
-}
-.calc-params-dialog :deep(.el-dialog__body) {
-  flex: 1;
-  overflow-y: auto;
 }
 .dialog-footer {
   display: flex;
