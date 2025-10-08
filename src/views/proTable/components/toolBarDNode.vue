@@ -21,7 +21,7 @@ const props = defineProps({
 const actions = computed(() => {
   const baseActions = ["查看详情"];
   if (props.data.isEmission === 1 && props.data.isMulti !== 1) {
-    return [...baseActions, "添加输入", "添加输出"];
+    return [...baseActions, "添加输入", "添加输出", "数据库导入输入/输出"];
   }
   return baseActions;
 });
