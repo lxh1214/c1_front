@@ -12,6 +12,7 @@
     </div>
     <div style="position: relative; flex: 1; overflow: hidden">
       <allocation-window ref="allocationWindowRef" />
+      <DatabaseImportDialog ref="databaseImportDialogRef" @insert-success="onDbImportSuccess" />
       <!-- 选择输入类型对话框 -->
       <el-dialog v-model="inputTypeDialogVisible" title="选择输入类型" width="500px" append-to-body>
         <div class="input-type-options">
@@ -276,6 +277,7 @@ import { outputType } from "@/utils/serviceDict";
 import axios from "axios";
 import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
+import DatabaseImportDialog from "./components/DatabaseImportDialog.vue";
 import { useTabsStore } from "@/stores/modules/tabs";
 const tabStore = useTabsStore();
 
@@ -303,6 +305,7 @@ const projectId = route.params.projectId as string;
 const typeId = route.params.typeId as string;
 const id = route.params.id as string;
 const allocationWindowRef = ref<InstanceType<typeof AllocationWindow> | null>(null);
+const databaseImportDialogRef = ref<InstanceType<typeof DatabaseImportDialog> | null>(null);
 // 后端获取的流程图数据列表
 const flowChartList = ref<any[]>([]);
 // 后端基础地址
@@ -536,7 +539,6 @@ const initializeNodesAndEdges = async () => {
       flowChartList.value,
       { isProcessFlow: false }
     );
-
     nodes.value = updatedNodes;
     edges.value = updatedEdges;
   } catch (error) {
@@ -836,10 +838,14 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
         ElMessage.success("删除成功!");
       }
     });
+  } else if (action === "数据库导入输入/输出") {
+    if (databaseImportDialogRef.value) {
+      databaseImportDialogRef.value.openDialog(nodeId, id, projectId);
+    }
   }
 };
 
-const save = () => {
+const save = async () => {
   // 过滤出需要验证设备绑定的节点：default类型且非复合工序(isMulti !== 1)
   const unboundNodes = nodes.value.filter(
     n => n.type === "default" && n.data?.isMulti !== 1 && (!n.data.equipments || n.data.equipments.length === 0)
@@ -851,7 +857,7 @@ const save = () => {
   }
 
   try {
-    saveFlowChart(nodes.value, edges.value, Number(projectId), typeId, id, flowChartList.value, { isProcessFlow: false });
+    await saveFlowChart(nodes.value, edges.value, Number(projectId), typeId, id, flowChartList.value, { isProcessFlow: false });
     ElMessage.success("保存成功");
   } catch (error) {
     ElMessage.error("保存失败");
@@ -1040,6 +1046,130 @@ const updateInputNodeDetail = () => {
 
     inputNodeDetailDialogVisible.value = false;
     ElMessage.success("更新成功");
+  }
+};
+
+const onDbImportSuccess = async (payload: any) => {
+  try {
+    const targetNodeId = String(payload?.params?.nodeId ?? currentNodeId.value ?? "");
+    if (!targetNodeId) {
+      ElMessage.warning("未找到目标节点，无法插入节点");
+      return;
+    }
+    const targetNode = nodes.value.find(n => n.id === targetNodeId);
+    if (!targetNode) {
+      ElMessage.warning("目标节点不存在");
+      return;
+    }
+
+    // 提取后端数据
+    const data = payload?.data?.data || {};
+    const inList: any[] = Array.isArray(data.in) ? data.in : [];
+    const outList: any[] = Array.isArray(data.out) ? data.out : [];
+
+    if (inList.length === 0 && outList.length === 0) {
+      ElMessage.warning("没有可插入的数据");
+      return;
+    }
+
+    // 生成新节点ID
+    const nextId = () =>
+      (nodes.value.length
+        ? Math.max(...nodes.value.map(n => Number(n.id) || 0)) + 1
+        : 1
+      ).toString();
+
+    // 标签选择：中文优先，其次英文，最后 UUID
+    const pickLabel = (item: any) => {
+      const zh = String(item?.NameZH ?? "").trim();
+      const en = String(item?.NameEN ?? "").trim();
+      const uuid = String(item?.UUID ?? "").trim();
+      return zh || en || uuid || "未命名";
+    };
+
+    let inAdded = 0;
+    let outAdded = 0;
+
+    // 可选去重：避免同一目标节点下重复 UUID（输入/输出共用一套去重）
+    const existingUuidSet = new Set<string>();
+    const childrenIdsFromProcess = edges.value
+      .filter(e => e.source === targetNodeId)
+      .map(e => e.target);
+    const parentIdsToProcess = edges.value
+      .filter(e => e.target === targetNodeId)
+      .map(e => e.source);
+
+    [...childrenIdsFromProcess, ...parentIdsToProcess].forEach(cid => {
+      const n = nodes.value.find(nn => nn.id === cid);
+      if (n?.data?.lciUuid) existingUuidSet.add(String(n.data.lciUuid));
+    });
+
+    // 1) 处理输入 in -> 创建 输入节点（type: "output"），边：新节点 -> 工序节点
+    // inList.forEach(item => {
+    //   const uuid = String(item?.UUID ?? "").trim();
+    //   if (!uuid || existingUuidSet.has(uuid)) return;
+
+    //   const label = pickLabel(item);
+    //   const newNodeId = nextId();
+
+    //   const newNode = createNewNode(newNodeId, "output", {
+    //     // 与 addInputNode 保持一致的字段
+    //     label,
+    //     isEmission: 1,
+    //     output: label,          // 该字段在输入节点里用于显示
+    //     inputType: 0,           // 原辅材料类型固定为 0
+    //     inputCategory: 3,       // 3 = 原辅材料
+    //     consumableName: label,
+    //     materialId: null,       // 无本地物料ID，置空
+    //     equipmentId: "",        // 设备编号设为空
+    //     equipmentName: "",      // 设备名空
+    //     samplingNote: "",
+    //     // 溯源
+    //     lciUuid: uuid,
+    //     lciItem: item
+    //   });
+
+    //   const newEdge = createNewEdge(newNodeId, targetNodeId);
+    //   nodes.value.push(newNode);
+    //   edges.value.push(newEdge);
+    //   existingUuidSet.add(uuid);
+    //   inAdded++;
+    // });
+
+    // 2) 处理输出 out -> 创建 输出节点（type: "input"），边：工序节点 -> 新节点
+    outList.forEach(item => {
+      const uuid = String(item?.UUID ?? "").trim();
+      if (!uuid || existingUuidSet.has(uuid)) return;
+
+      const label = pickLabel(item);
+      const newNodeId = nextId();
+
+      const newNode = createNewNode(newNodeId, "input", {
+        label,
+        isEmission: 1,
+        output: 1,             // 若有具体类型可替换
+        outputLabel: label,
+        // 溯源
+        lciUuid: uuid,
+        lciItem: item
+      });
+
+      const newEdge = createNewEdge(targetNodeId, newNodeId);
+      nodes.value.push(newNode);
+      edges.value.push(newEdge);
+      existingUuidSet.add(uuid);
+      outAdded++;
+    });
+
+    if (inAdded + outAdded > 0) {
+      realignIONodes(nodes.value, edges.value, targetNodeId);
+      ElMessage.success(`已插入 输入${inAdded} 个，输出${outAdded} 个`);
+    } else {
+      ElMessage.warning("无新增可插入的节点");
+    }
+  } catch (e) {
+    console.error("处理导入结果失败:", e);
+    ElMessage.error("插入节点失败");
   }
 };
 
