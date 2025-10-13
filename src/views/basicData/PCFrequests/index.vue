@@ -7,6 +7,7 @@
       </template>
       <template #operation="scope">
         <el-button type="primary" link :icon="View" @click="viewPCFRequest(scope.row)">查看申请</el-button>
+        <el-button type="success" link :icon="Key" @click="generateKeyPair(scope.row)">生成密钥</el-button>
         <el-button type="primary" link :icon="Check" @click="showDialog(scope.row)">接受</el-button>
         <el-button type="primary" link :icon="Close" @click="deleteRequest(scope.row)">拒绝</el-button>
       </template>
@@ -22,7 +23,7 @@ import { ref, onMounted } from "vue";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance } from "@/components/ProTable/interface";
-import { Close, Check, View } from "@element-plus/icons-vue";
+import { Close, Check, View, Key } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import axios from "axios";
 import { useRouter } from "vue-router";
@@ -76,7 +77,7 @@ const columns = [
   { prop: "startFactoryName", label: "申请单位" },
   { prop: "contactEmail", label: "负责人邮箱" },
   { prop: "contactPhone", label: "负责人联系电话" },
-  { prop: "operation", label: "操作", fixed: "right", width: 200 } // 操作列
+  { prop: "operation", label: "操作", fixed: "right", width: 220 } // 操作列
 ];
 
 async function handleSubmit(data: number, row: any) {
@@ -144,6 +145,44 @@ const deleteRequest = (row: any) => {
       console.error("提交失败:", error);
     }
   });
+};
+
+/**生成密钥对 */
+const generateKeyPair = async (row: any) => {
+  try {
+    console.log("为用户生成密钥对:", row);
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+    
+    console.log("生成密钥对参数:", {
+      userId: userId
+    });
+    
+    const response = await axios.post(baseUrl + "/api/carbon/generateRSAKeyPair", {
+      userId: userId
+    });
+    
+    if (response.data && response.data.code === 200) {
+      ElMessage.success("密钥对生成成功！");
+      console.log("密钥对生成结果:", response.data.data);
+      // 显示公钥信息
+      if (response.data.data && response.data.data.publicKey) {
+        ElMessageBox.alert(
+          `公钥已生成：\n${response.data.data.publicKey.substring(0, 100)}...`,
+          "密钥对生成成功",
+          {
+            confirmButtonText: "确定",
+            type: "success"
+          }
+        );
+      }
+    } else {
+      ElMessage.error(response.data?.msg || "密钥对生成失败");
+    }
+  } catch (error) {
+    console.error("生成密钥对失败:", error);
+    ElMessage.error("生成密钥对失败，请稍后重试");
+  }
 };
 
 /**查看申请详情 */

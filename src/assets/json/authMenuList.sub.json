@@ -296,6 +296,20 @@
             "isAffix": false,
             "isKeepAlive": true
           }
+        },
+        {
+          "path": "/basicData/keyPair",
+          "name": "keyPair",
+          "component": "/basicData/keyPair/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "密钥对管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
         }
       ]
     },

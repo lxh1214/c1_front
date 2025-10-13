@@ -353,6 +353,34 @@
       ]
     },
     {
+      "path": "/auditor/index",
+      "name": "auditor",
+      "component": "/auditor/index",
+      "meta": {
+        "icon": "OfficeBuilding",
+        "title": "审计机构",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": true
+      }
+    },
+    {
+      "path": "/keyManagement/index",
+      "name": "keyManagement",
+      "component": "/keyManagement/index",
+      "meta": {
+        "icon": "Key",
+        "title": "密钥管理中心",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": true
+      }
+    },
+    {
       "path": "/personnalIndex/index",
       "name": "personnalIndex",
       "component": "/personnalIndex/index",
