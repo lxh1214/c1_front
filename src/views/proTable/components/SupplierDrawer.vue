@@ -30,6 +30,16 @@
       <el-form-item label="联系人电话" prop="contactPhone">
         <el-input v-model="drawerProps.row!.contactPhone" placeholder="请填写联系人电话" clearable />
       </el-form-item>
+      <el-form-item label="公钥信息" v-if="drawerProps.isView">
+        <el-input 
+          v-model="drawerProps.row!.publicKey" 
+          type="textarea" 
+          :rows="3" 
+          readonly 
+          placeholder="公钥信息将在此显示" 
+          clearable 
+        />
+      </el-form-item>
     </el-form>
     <template #footer>
       <el-button @click="drawerVisible = false">取消</el-button>

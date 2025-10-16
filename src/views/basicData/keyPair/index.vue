@@ -3,7 +3,7 @@
     <div class="page-header">
       <h2>密钥对管理</h2>
       <p class="page-description">
-        管理您的RSA密钥对，用于PCF数据的数字签名和身份验证
+        管理您的RSA密钥对，用于数据的数字签名和身份验证
       </p>
     </div>
 
@@ -103,7 +103,7 @@
           <el-steps :active="keyPairExists ? 3 : 1" finish-status="success">
             <el-step title="生成密钥对" description="点击生成按钮创建您的RSA密钥对" />
             <el-step title="保存公钥" description="系统自动保存您的公钥用于验证" />
-            <el-step title="开始使用" description="现在可以进行PCF数据的数字签名了" />
+            <el-step title="开始使用" description="现在可以进行数据的数字签名了" />
           </el-steps>
           
           <div class="help-tips">
@@ -114,7 +114,7 @@
               show-icon
             >
               <ul>
-                <li>密钥对用于确保PCF数据的安全性和可信度</li>
+                <li>密钥对用于确保数据的安全性和可信度</li>
                 <li>私钥由系统安全保管，公钥用于验证您的数字签名</li>
                 <li>每个用户只能拥有一个密钥对，重新生成将覆盖原有密钥</li>
                 <li>如有疑问，请联系系统管理员</li>

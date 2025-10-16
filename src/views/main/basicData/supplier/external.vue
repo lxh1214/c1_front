@@ -50,6 +50,7 @@
         <el-table-column prop="contactName" label="联系人姓名" align="center" width="120" />
         <el-table-column prop="contactEmail" label="联系人邮箱" align="center" width="180" show-overflow-tooltip />
         <el-table-column prop="contactPhone" label="联系人电话" align="center" width="140" />
+        <el-table-column prop="publicKey" label="公钥信息" align="center" width="300" show-overflow-tooltip />
         <el-table-column align="center" width="150">
           <template #header>
             <el-input v-model="supplierSearch" size="small" placeholder="请输入供应商名称" clearable :prefix-icon="Search" />
@@ -168,6 +169,12 @@ const columns: ColumnProps<Supplier.ResSupplier>[] = [
     width: 120
   },
   {
+    prop: "publicKey",
+    label: "公钥信息",
+    width: 300,
+    showOverflowTooltip: true
+  },
+  {
     prop: "createTime",
     label: "创建时间",
     width: 180,
@@ -258,19 +265,48 @@ onMounted(async () => {
 
 const initFormData = async () => {
   try {
-    //数据库
-    const response = await axios.get(baseUrl + "/api/carbonMain/getSuppliersByType", {
-      params: {
-        clientType: "external",
-        parentCompanyId: getParentCompanyId()
+    // 同时获取供应商数据和公钥数据
+    const [suppliersResponse, publicKeysResponse] = await Promise.all([
+      axios.get(baseUrl + "/api/carbonMain/getSuppliersByType", {
+        params: {
+          clientType: "external",
+          parentCompanyId: getParentCompanyId()
+        }
+      }),
+      axios.get(baseUrl + "/api/carbon/getAllPublicKeys", {
+        params: {
+          requestUserId: JSON.parse(localStorage.getItem("userInfo") || "{}").id || 0
+        }
+      })
+    ]);
+
+    console.log("响应数据_读取供应商列表:", suppliersResponse.data);
+    console.log("响应数据_读取公钥列表:", publicKeysResponse.data);
+
+    if (suppliersResponse.data && suppliersResponse.data.code === 200) {
+      let supplierData = suppliersResponse.data.data || [];
+      
+      // 如果公钥数据获取成功，进行匹配
+      if (publicKeysResponse.data && publicKeysResponse.data.code === 200) {
+        const publicKeys = publicKeysResponse.data.data || [];
+        
+        // 根据企业名称匹配供应商和公钥
+        supplierData = supplierData.map((supplier: any) => {
+          const matchedPublicKey = publicKeys.find((key: any) => 
+            key.companyName && supplier.supplierName && 
+            key.companyName.includes(supplier.supplierName)
+          );
+          
+          return {
+            ...supplier,
+            publicKey: matchedPublicKey ? matchedPublicKey.publicKey : "未生成公钥"
+          };
+        });
       }
-    });
-    console.log("响应数据_读取供应商列表:", response.data);
-    if (response.data && response.data.code === 200) {
-      supplierList.value = response.data.data || [];
+      
+      supplierList.value = supplierData;
     } else {
-      // 处理后端返回的错误信息
-      const errorMsg = response.data.msg || "获取供应商列表失败";
+      const errorMsg = suppliersResponse.data.msg || "获取供应商列表失败";
       console.error("获取供应商列表错误:", errorMsg);
       ElMessage.error(errorMsg);
     }
@@ -284,14 +320,44 @@ const initFormData = async () => {
 const openSupplierModal = async () => {
   isSupplierModalOpen.value = true;
   supplierSearch.value = "";
-  // 调用getAllSuppliers接口获取所有供应商
+  // 同时获取所有供应商和公钥数据
   try {
-    const response = await axios.get(baseUrl + "/api/carbon/getAllSuppliers");
-    console.log("获取所有供应商数据:", response.data);
-    if (response.data && response.data.code === 200) {
-      allSupplierList.value = response.data.data || [];
+    const [suppliersResponse, publicKeysResponse] = await Promise.all([
+      axios.get(baseUrl + "/api/carbon/getAllSuppliers"),
+      axios.get(baseUrl + "/api/carbon/getAllPublicKeys", {
+        params: {
+          requestUserId: JSON.parse(localStorage.getItem("userInfo") || "{}").id || 0
+        }
+      })
+    ]);
+
+    console.log("获取所有供应商数据:", suppliersResponse.data);
+    console.log("获取所有公钥数据:", publicKeysResponse.data);
+
+    if (suppliersResponse.data && suppliersResponse.data.code === 200) {
+      let supplierData = suppliersResponse.data.data || [];
+      
+      // 如果公钥数据获取成功，进行匹配
+      if (publicKeysResponse.data && publicKeysResponse.data.code === 200) {
+        const publicKeys = publicKeysResponse.data.data || [];
+        
+        // 根据企业名称匹配供应商和公钥
+        supplierData = supplierData.map((supplier: any) => {
+          const matchedPublicKey = publicKeys.find((key: any) => 
+            key.companyName && supplier.supplierName && 
+            key.companyName.includes(supplier.supplierName)
+          );
+          
+          return {
+            ...supplier,
+            publicKey: matchedPublicKey ? matchedPublicKey.publicKey : "未生成公钥"
+          };
+        });
+      }
+      
+      allSupplierList.value = supplierData;
     } else {
-      const errorMsg = response.data.msg || "获取所有供应商列表失败";
+      const errorMsg = suppliersResponse.data.msg || "获取所有供应商列表失败";
       console.error("获取所有供应商列表错误:", errorMsg);
       ElMessage.error(errorMsg);
     }

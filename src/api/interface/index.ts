@@ -108,6 +108,8 @@ export namespace Supplier {
     contactEmail: string; // 联系人邮箱
     contactPhone: string; // 联系人电话
     createTime?: string; // 创建时间
+    clientType?: string; // 客户端类型
+    publicKey?: string; // 公钥信息
   }
 }
 
