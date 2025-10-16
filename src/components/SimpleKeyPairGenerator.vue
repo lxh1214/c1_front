@@ -23,7 +23,7 @@
             @click="generateKeyPair"
             :loading="loading"
           >
-            {{ loading ? '正在生成...' : '生成RSA密钥对' }}
+            {{ loading ? '正在生成...' : '本地生成并上传公钥' }}
           </el-button>
         </el-empty>
       </div>
@@ -113,6 +113,42 @@ const createdAt = ref("");
 
 const baseUrl = import.meta.env.VITE_BASE_URL;
 
+// 本地生成 RSA-2048 并导出为PEM
+const generateLocalRSA = async () => {
+  const keyPair = await window.crypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([0x01, 0x00, 0x01]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"]
+  );
+  const spki = await window.crypto.subtle.exportKey("spki", keyPair.publicKey);
+  const pkcs8 = await window.crypto.subtle.exportKey("pkcs8", keyPair.privateKey);
+  const toPEM = (bin: ArrayBuffer, label: string) => {
+    const b64 = btoa(String.fromCharCode(...new Uint8Array(bin))).replace(/(.{64})/g, "$1\n");
+    return `-----BEGIN ${label}-----\n${b64}\n-----END ${label}-----\n`;
+  };
+  return { publicKeyPEM: toPEM(spki, "PUBLIC KEY"), privateKeyPEM: toPEM(pkcs8, "PRIVATE KEY") };
+};
+
+// 上传公钥（后端未上线时可能失败，做兼容处理）
+const uploadPublicKey = async (userId: number, publicKeyPEM: string) => {
+  return axios.post(`${baseUrl}/api/carbon/uploadPublicKey`, { userId, publicKey: publicKeyPEM });
+};
+
+// 下载私钥（不在页面显示明文）
+const downloadPrivateKey = (pem: string) => {
+  const blob = new Blob([pem], { type: "application/x-pem-file" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "private_key.pem";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
 // 获取用户ID
 const getUserId = (): number => {
   if (props.userId) {
@@ -130,31 +166,44 @@ const generateKeyPair = async () => {
     ElMessage.error("无法获取用户信息，请重新登录");
     return;
   }
-
   loading.value = true;
-  
   try {
-    const response = await axios.post(
-      `${baseUrl}/api/carbon/generateRSAKeyPair`,
-      { userId }
-    );
+    // 本地生成密钥对并导出为PEM
+    const { publicKeyPEM, privateKeyPEM } = await generateLocalRSA();
 
-    if (response.data && response.data.code === 200) {
-      const keyPairData = response.data.data;
-      publicKey.value = keyPairData.publicKey;
-      createdAt.value = keyPairData.createdAt;
-      keyPairExists.value = true;
-      
-      ElMessage.success("密钥对生成成功！");
-      emits("keyPairGenerated", true, keyPairData);
+    // 尝试上传公钥
+    let uploaded = false;
+    let respData: any = null;
+    try {
+      const resp = await uploadPublicKey(userId, publicKeyPEM);
+      if (resp.data && resp.data.code === 200) {
+        uploaded = true;
+        respData = resp.data.data;
+        publicKey.value = respData.publicKey;
+        createdAt.value = respData.createdAt;
+      }
+    } catch (e) {
+      // 后端未提供上传接口或失败时，前端仅本地生成与下载
+      uploaded = false;
+    }
+
+    // 无论上传是否成功，都下载私钥并更新UI为“已生成”
+    downloadPrivateKey(privateKeyPEM);
+    keyPairExists.value = true;
+
+    if (uploaded) {
+      ElMessage.success("密钥对本地生成成功，公钥已上传，私钥已下载");
+      emits("keyPairGenerated", true, respData);
     } else {
-      const errorMsg = response.data?.msg || "密钥对生成失败";
-      ElMessage.error(errorMsg);
-      emits("keyPairGenerated", false);
+      // 上传失败的兼容提示
+      publicKey.value = publicKeyPEM; // 本地生成的公钥用于展示
+      createdAt.value = new Date().toLocaleString();
+      ElMessage.success("密钥对本地生成成功，私钥已下载（公钥上传失败或未配置后端接口）");
+      emits("keyPairGenerated", true, { publicKey: publicKeyPEM, createdAt: createdAt.value });
     }
   } catch (error: any) {
-    console.error("生成密钥对失败:", error);
-    ElMessage.error("生成密钥对失败，请稍后重试");
+    console.error("本地生成或上传失败:", error);
+    ElMessage.error("生成或上传失败，请稍后重试");
     emits("keyPairGenerated", false);
   } finally {
     loading.value = false;
