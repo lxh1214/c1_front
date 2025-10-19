@@ -3,6 +3,7 @@ import { PORT1 } from "@/api/config/servicePort";
 import authMenuList_main from "@/assets/json/authMenuList.main.json";
 import authMenuList_sub from "@/assets/json/authMenuList.sub.json";
 import authButtonList from "@/assets/json/authButtonList.json";
+import zhuisu from "@/assets/json/authMenuList.zhuisu.json";
 import http from "@/api";
 
 /**
@@ -35,6 +36,8 @@ export const getAuthMenuListApi = () => {
   switch (clientType) {
     case "sub":
       return authMenuList_sub;
+    case "zhuisu":
+      return zhuisu;
     default:
       return authMenuList_main;
   }
