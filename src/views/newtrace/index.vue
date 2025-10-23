@@ -5,54 +5,11 @@
       <p class="subtitle">基于ABAC权限模型的六层数据追溯体系 - 通过本系统核算后的碳足迹数据，可在此进行全链条追溯验证</p>
     </div>
 
-    <!-- 查询区域 -->
-    <div class="query-card">
-      <div class="query-header">
-        <h3><i class="el-icon-search"></i> 产品追溯查询</h3>
-      </div>
-      <div class="query-body">
-        <el-form :inline="true">
-          <el-row :gutter="10" style="width: 100%; flex-wrap: nowrap;">
-            <el-col :span="3">
-              <el-form-item label="产品名称">
-                <el-input v-model="query.productName" placeholder="高压开关柜" style="width: 120px"></el-input>
-              </el-form-item>
-            </el-col>
-            <el-col :span="3">
-              <el-form-item label="产品编码">
-                <el-input v-model="query.productCode" placeholder="P014" style="width: 120px"></el-input>
-              </el-form-item>
-            </el-col>
-            <el-col :span="3">
-              <el-form-item label="批次信息">
-                <el-input v-model="query.batchInfo" placeholder="批次信息" style="width: 120px"></el-input>
-              </el-form-item>
-            </el-col>
-            <el-col :span="5">
-              <el-form-item label="身份类型">
-                <el-select v-model="query.role" placeholder="身份" style="width: 220px" popper-class="role-select-dropdown" @change="handleRoleChange">
-                  <el-option label="消费者" value="consumer"></el-option>
-                  <el-option label="供应商" value="supplier"></el-option>
-                  <el-option label="生产商" value="producer"></el-option>
-                  <el-option label="审计机构" value="auditor"></el-option>
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="3" v-if="query.role !== 'consumer'">
-              <el-form-item label="验证ID">
-                <el-input v-model="query.authId" placeholder="验证ID" style="width: 120px"></el-input>
-              </el-form-item>
-            </el-col>
-            <el-col :span="3">
-              <el-form-item>
-                <el-button type="primary" @click="handleSearch" size="default">查询</el-button>
-                <el-button @click="resetQuery" size="default">重置</el-button>
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </el-form>
-      </div>
-    </div>
+    <!-- 查询区域 - 引入拆分的表单组件 -->
+    <TraceSearchForm 
+      @search="handleSearch"
+      @reset="resetQuery"
+    />
 
     <!-- 结果展示 -->
     <div v-if="showResults" class="result-area">
@@ -64,68 +21,19 @@
       </div>
 
       <!-- 碳足迹总览 -->
-      <div class="result-card">
-        <div class="card-header">
-          <h3><i class="el-icon-data-line"></i> 碳足迹总览</h3>
-        </div>
-        <div class="card-body">
-          <el-row :gutter="20">
-            <el-col :span="6">
-              <div class="metric-card primary">
-                <div class="metric-title">总碳排放量</div>
-                <div class="metric-value">{{ formatNumber(carbonData.total) }}</div>
-                <div class="metric-unit">kg CO₂e</div>
-              </div>
-            </el-col>
-            <el-col :span="6" v-if="showLayer('L1')">
-              <div class="metric-card success">
-                <div class="metric-title">结构件数量</div>
-                <div class="metric-value">{{ carbonData.structureCount }}</div>
-                <div class="metric-unit">类</div>
-              </div>
-            </el-col>
-            <el-col :span="6" v-if="showLayer('L2')">
-              <div class="metric-card warning">
-                <div class="metric-title">供应商数量</div>
-                <div class="metric-value">{{ carbonData.supplierCount }}</div>
-                <div class="metric-unit">家</div>
-              </div>
-            </el-col>
-            <el-col :span="6" v-if="showLayer('L6')">
-              <div class="metric-card info">
-                <div class="metric-title">核算标准</div>
-                <div class="metric-value">ISO 14067</div>
-                <div class="metric-unit">2018</div>
-              </div>
-            </el-col>
-          </el-row>
-        </div>
-      </div>
+      <CarbonOverview 
+        :carbon-data="carbonData" 
+        :show-layer="showLayer"
+        :format-number="formatNumber"
+      />
 
       <!-- 供应链视角图 -->
-      <div v-if="showLayer('L1') && showLayer('L2')" class="result-card">
-        <div class="card-header">
-          <h3><i class="el-icon-connection"></i> 供应链视角</h3>
-        </div>
-        <div class="card-body">
-          <div class="supply-chain">
-            <div class="chain-item" v-for="(item, index) in supplyChain" :key="index">
-              <div class="chain-node" :class="getNodeClass(item.type)" @click="handleNodeClick(item)">
-                <div class="node-icon">
-                  <i :class="getNodeIcon(item.type)"></i>
-                </div>
-                <div class="node-content">
-                  <div class="node-title">{{ item.name }}</div>
-                  <div class="node-desc" v-if="item.desc">{{ item.desc }}</div>
-                </div>
-              </div>
-              <div v-if="index < supplyChain.length - 1" class="chain-arrow">
-                <i class="el-icon-arrow-right"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <SupplyChainView 
+        :layer-data="layerData"
+        :show-results="showResults"
+        :show-layer="showLayer"
+        @show-supplier-dialog="supplierDialogVisible = true"
+      />
 
       <!-- BOM产品结构与碳足迹分析 -->
       <div v-if="showLayer('L1') || showLayer('L6')" class="result-card">
@@ -416,8 +324,10 @@
 
 <script setup>
 import { ref, onMounted, nextTick, watch } from 'vue'
-import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
+import TraceSearchForm from './components/TraceSearchForm.vue'
+import CarbonOverview from './components/CarbonOverview.vue'
+import SupplyChainView from './components/SupplyChainView.vue'
 
 // 查询参数
 const query = ref({
@@ -442,12 +352,7 @@ const carbonData = ref({
   supplierCount: 4
 })
 
-// 供应链数据
-const supplyChain = ref([
-  { type: 'material', name: '原材料供应商', desc: '钢材、铜材、塑料等' },
-  { type: 'part', name: '零部件生产商', desc: '4家专业工厂' },
-  { type: 'assembly', name: '总厂组装', desc: '最终产品生产' }
-])
+// 供应链数据已移至SupplyChainView组件
 
 // BOM结构数据
 const bomData = ref([
@@ -951,26 +856,6 @@ const formatNumber = (num) => {
   return Number(num).toLocaleString()
 }
 
-const getNodeClass = (type) => {
-  const classes = {
-    material: 'material-node',
-    part: 'part-node',
-    assembly: 'assembly-node',
-    distribution: 'distribution-node'
-  }
-  return classes[type] || ''
-}
-
-const getNodeIcon = (type) => {
-  const icons = {
-    material: 'el-icon-box',
-    part: 'el-icon-cpu',
-    assembly: 'el-icon-s-operation',
-    distribution: 'el-icon-truck'
-  }
-  return icons[type] || 'el-icon-question'
-}
-
 // 获取供应商类型标签样式
 const getSupplierTypeTag = (type) => {
   return type === 'sub' ? 'success' : 'warning'
@@ -981,76 +866,16 @@ const getSupplierRowClass = ({ row }) => {
   return row.disabled ? 'disabled-row' : ''
 }
 
-// 表单校验
-const validateForm = () => {
-  // 产品名称和编码校验：只有当输入为"高压开关柜"和"P014"时才显示数据
-  if (query.value.productName !== '高压开关柜' || query.value.productCode !== 'P014') {
-    ElMessage.warning('请输入正确的产品名称和编码组合：产品名称"高压开关柜"，产品编码"P014"')
-    return false
-  }
-  
-  // 批次信息校验：只有当输入为"4"时才显示数据
-  if (query.value.batchInfo !== '4') {
-    ElMessage.warning('请输入正确的批次信息：4')
-    return false
-  }
-  
-  if (query.value.role !== 'consumer' && !query.value.authId) {
-    ElMessage.warning('请提供身份验证ID')
-    return false
-  }
-  
-  // 供应商特定验证：必须输入"jiegou"才能查看
-  if (query.value.role === 'supplier' && query.value.authId !== 'jiegou') {
-    ElMessage.warning('供应商身份验证失败，请输入正确的验证ID')
-    return false
-  }
-  
-  // 生产商特定验证：必须输入"zongchang"才能查看
-  if (query.value.role === 'producer' && query.value.authId !== 'zongchang') {
-    ElMessage.warning('生产商身份验证失败，请输入正确的验证ID')
-    return false
-  }
-  
-  // 审计机构特定验证：必须输入"shenji"才能查看
-  if (query.value.role === 'auditor' && query.value.authId !== 'shenji') {
-    ElMessage.warning('审计机构身份验证失败，请输入正确的验证ID')
-    return false
-  }
-  
-  return true
-}
-
-// 查询处理
-const handleSearch = () => {
-  if (!validateForm()) {
-    return
-  }
+// 查询处理 - 接收来自表单组件的查询参数
+const handleSearch = (searchParams) => {
+  // 使用子组件传递的查询参数
+  query.value = { ...searchParams }
   showResults.value = true
 }
 
-// 监听身份类型变化
-const handleRoleChange = () => {
-  // 当从消费者切换到其他身份时，清空结果并提示输入验证ID
-  if (query.value.role !== 'consumer') {
-    showResults.value = false
-    // 如果已经显示结果但缺少验证ID，提示用户
-    if (!query.value.authId) {
-      switch (query.value.role) {
-        case 'supplier':
-          ElMessage.info('供应商请提供身份验证ID（请输入"jiegou"）')
-          break
-        case 'producer':
-          ElMessage.info('生产商请提供身份验证ID（请输入"zongchang"）')
-          break
-        case 'auditor':
-          ElMessage.info('审计机构请提供身份验证ID（请输入"shenji"）')
-          break
-        default:
-          ElMessage.info('请提供身份验证ID以查看详细信息')
-      }
-    }
-  }
+// 重置查询
+const resetQuery = () => {
+  showResults.value = false
 }
 
 // 监听查询结果显示变化，初始化图表
@@ -1208,11 +1033,6 @@ const supplierList = ref([
 const supplierDialogVisible = ref(false)
 
 // 处理节点点击
-const handleNodeClick = (item) => {
-  if (item.type === 'part') {
-    supplierDialogVisible.value = true
-  }
-}
 
 // 获取当前用户可见的供应商列表（根据权限过滤）
 const getVisibleSuppliers = () => {
@@ -1248,16 +1068,7 @@ const getVisibleSuppliers = () => {
   }
 }
 
-const resetQuery = () => {
-  query.value = {
-    productName: '高压开关柜',
-    productCode: 'P014',
-    batchInfo: '',
-    role: 'consumer',
-    authId: ''
-  }
-  showResults.value = false
-}
+// 移除重复的resetQuery函数，因为已经在上面定义了
 
 // 初始化饼状图
 const initPieChart = () => {
@@ -1450,35 +1261,6 @@ onMounted(() => {
     .card-body {
       padding: 20px;
     }
-  }
-}
-
-.metric-card {
-  text-align: center;
-  padding: 20px;
-  border-radius: 4px;
-  color: #fff;
-  
-  &.primary { background: linear-gradient(135deg, #409EFF, #66B1FF); }
-  &.success { background: linear-gradient(135deg, #67C23A, #85CE61); }
-  &.warning { background: linear-gradient(135deg, #E6A23C, #E6C23C); }
-  &.info { background: linear-gradient(135deg, #909399, #A6A9AD); }
-  
-  .metric-title {
-    font-size: 14px;
-    margin-bottom: 10px;
-    opacity: 0.9;
-  }
-  
-  .metric-value {
-    font-size: 24px;
-    font-weight: bold;
-    margin-bottom: 5px;
-  }
-  
-  .metric-unit {
-    font-size: 12px;
-    opacity: 0.8;
   }
 }
 
