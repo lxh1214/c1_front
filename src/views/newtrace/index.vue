@@ -35,226 +35,22 @@
         @show-supplier-dialog="supplierDialogVisible = true"
       />
 
-      <!-- BOM产品结构与碳足迹分析 -->
-      <div v-if="showLayer('L1') || showLayer('L6')" class="result-card">
-        <div class="card-header">
-          <h3><i class="el-icon-set-up"></i> 产品结构与可视化分析</h3>
-        </div>
-        <div class="card-body">
-          <el-tabs v-model="bomActiveTab" type="card">
-            <!-- 产品结构 -->
-            <el-tab-pane label="产品结构" name="structure" v-if="showLayer('L1')">
-              <div class="bom-structure">
-                <div class="bom-level">
-                  <div class="bom-node main">
-                    <div class="bom-title">开关柜</div>
-                    <div class="bom-desc">总碳排放: {{ formatNumber(carbonData.total) }} kg CO₂e</div>
-                  </div>
-                </div>
-                <div class="bom-children">
-                  <div class="bom-level" v-for="(part, index) in bomData" :key="index">
-                    <div class="bom-node part">
-                      <div class="bom-title">{{ part.name }}</div>
-                      <div class="bom-desc">{{ part.material }} × {{ part.quantity }}</div>
-                      <div v-if="showLayer('L6')" class="bom-carbon">{{ part.carbon }} kg CO₂e</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </el-tab-pane>
-
-            <!-- 各零部件碳足迹贡献占比 -->
-            <el-tab-pane label="可视化分析" name="carbon" v-if="showLayer('L6')">
-              <div class="carbon-analysis">
-                <div class="chart-container">
-                  <div class="chart-title">各零部件碳足迹贡献占比</div>
-                  <div ref="pieChart" class="chart-content" style="height: 350px;"></div>
-                </div>
-              </div>
-            </el-tab-pane>
-          </el-tabs>
-        </div>
-      </div>
+      <!-- 产品结构与可视化分析 - 引入拆分的组件 -->
+      <ProductStructureAnalysis 
+        :carbon-data="carbonData"
+        :bom-data="bomData"
+        :show-layer="showLayer"
+        :format-number="formatNumber"
+        :show-results="showResults"
+      />
 
       <!-- 六层数据追溯 -->
-      <div class="result-card">
-        <div class="card-header">
-          <h3><i class="el-icon-tickets"></i> 六层数据追溯体系</h3>
-        </div>
-        <div class="card-body">
-          <el-tabs v-model="activeLayer" type="card">
-            <!-- L1 产品结构层 -->
-            <el-tab-pane label="L1 产品结构层" name="L1" v-if="showLayer('L1')">
-              <div class="layer-content">
-                <h4>产品物料清单 (BOM)</h4>
-                <el-table :data="layerData.L1.structure_parts" border style="width: 100%">
-                  <el-table-column prop="part_name" label="结构件名称" width="150"></el-table-column>
-                  <el-table-column prop="material" label="材料" width="120"></el-table-column>
-                  <el-table-column prop="quantity" label="数量" width="80"></el-table-column>
-                  <el-table-column prop="description" label="描述" v-if="showDetail('L1')"></el-table-column>
-                  <el-table-column prop="producer" label="生产方" v-if="showDetail('L1')" width="120"></el-table-column>
-                </el-table>
-              </div>
-            </el-tab-pane>
-
-            <!-- L2 供应链信息层 -->
-            <el-tab-pane label="L2 供应链信息层" name="L2" v-if="showLayer('L2')">
-              <div class="layer-content">
-                <h4>分层供应链信息</h4>
-                <div class="supply-chain-filter">
-                  <el-radio-group v-model="supplyChainLevel" @change="filterSupplyChain">
-                    <el-radio-button label="all">全部层级</el-radio-button>
-                    <el-radio-button label="product">产品层</el-radio-button>
-                    <el-radio-button label="component">零部件层</el-radio-button>
-                    <el-radio-button label="raw">原材料层</el-radio-button>
-                  </el-radio-group>
-                </div>
-                <el-table :data="filteredSupplyChain" border style="width: 100%">
-                  <el-table-column prop="level" label="层级" width="100">
-                    <template #default="{row}">
-                      <el-tag :type="getLevelTagType(row.level)">{{ getLevelName(row.level) }}</el-tag>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="item_name" label="项目名称" width="150"></el-table-column>
-                  <el-table-column prop="supplier" label="供应商" width="120"></el-table-column>
-                  <el-table-column prop="order_id" label="订单号" width="120"></el-table-column>
-                  <el-table-column prop="quantity" label="供应数量" width="100"></el-table-column>
-                  <el-table-column prop="delivery_time" label="交付时间" width="120" v-if="showDetail('L2')"></el-table-column>
-                  <el-table-column prop="quality_cert" label="质量认证" v-if="showDetail('L2')"></el-table-column>
-                  <el-table-column label="操作" width="100" v-if="showDetail('L2')">
-                    <template #default="{row}">
-                      <el-button v-if="row.level === '产品层'" type="primary" size="small" @click="drillDown(row.item_id)">查看零部件</el-button>
-                      <el-button v-else-if="row.level === '零部件层'" type="success" size="small" @click="drillDown(row.item_id)">查看原材料</el-button>
-                    </template>
-                  </el-table-column>
-                </el-table>
-              </div>
-            </el-tab-pane>
-
-            <!-- L3 组织生产层 -->
-            <el-tab-pane label="L3 组织生产层" name="L3" v-if="showLayer('L3')">
-              <div class="layer-content">
-                <h4>组织生产信息</h4>
-                <div class="production-info">
-                  <div class="production-item" v-for="(production, index) in layerData.L3.production_info" :key="index">
-                    <div class="production-header">
-                      <div class="factory-info">
-                        <span class="factory-name">{{ production.factory }}</span>
-                        <span class="data-source">数据来源: {{ production.data_source }}</span>
-                      </div>
-                      <div class="order-info">
-                        <span class="order-id">订单号: {{ production.order_id }}</span>
-                        <span class="production-line">产线: {{ production.line_name }} ({{ production.production_line }})</span>
-                      </div>
-                    </div>
-                    
-                    <div class="batch-info" v-if="showDetail('L3')">
-                      <div class="batch-details">
-                        <span class="batch-no">批次号: {{ production.batch_info.batch_no }}</span>
-                        <span class="planned-quantity">计划数量: {{ production.batch_info.planned_quantity }}</span>
-                        <span class="actual-quantity">实际数量: {{ production.batch_info.actual_quantity }}</span>
-                        <span class="production-period">生产周期: {{ production.batch_info.start_date }} 至 {{ production.batch_info.end_date }}</span>
-                        <span class="status" :class="getStatusClass(production.batch_info.status)">状态: {{ production.batch_info.status }}</span>
-                      </div>
-                    </div>
-                    
-                    <div class="process-details" v-if="showDetail('L3')">
-                      <h5>工序详情</h5>
-                      <el-table :data="production.processes" border style="width: 100%">
-                        <el-table-column prop="process_id" label="工序编号" width="100"></el-table-column>
-                        <el-table-column prop="process_name" label="工序名称" width="120"></el-table-column>
-                        <el-table-column prop="duration" label="工时" width="80"></el-table-column>
-                        <el-table-column prop="operator" label="操作员" width="100"></el-table-column>
-                        <el-table-column label="设备清单">
-                          <template #default="{row}">
-                            <div class="equipment-list">
-                              <el-tag v-for="(equip, i) in row.equipment" :key="i" size="small" type="info">{{ equip }}</el-tag>
-                            </div>
-                          </template>
-                        </el-table-column>
-                      </el-table>
-                    </div>
-                    
-                    <div class="order-details" v-if="showDetail('L3')">
-                      <div class="order-summary">
-                        <span class="order-detail">订单详情: {{ production.order_detail }}</span>
-                        <span class="production-plan">生产计划: {{ production.production_plan }}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </el-tab-pane>
-
-            <!-- L4 碳排放活动层 -->
-            <el-tab-pane label="L4 碳排放活动层" name="L4" v-if="showLayer('L4')">
-              <div class="layer-content">
-                <h4>碳排放活动明细</h4>
-                <el-table :data="layerData.L4.emission_activities" border style="width: 100%">
-                  <el-table-column prop="factory" label="工厂" width="120"></el-table-column>
-                  <el-table-column prop="part_id" label="结构件ID" width="100"></el-table-column>
-                  <el-table-column prop="process" label="工艺" width="150"></el-table-column>
-                  <el-table-column label="能源输入" v-if="showDetail('L4')">
-                    <template #default="{row}">
-                      <div v-for="(value, key) in row.energy_input" :key="key">
-                        {{ key }}: {{ value }}
-                      </div>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="emission_output" label="碳排放输出"></el-table-column>
-                </el-table>
-              </div>
-            </el-tab-pane>
-
-            <!-- L5 清单分析层 -->
-            <el-tab-pane label="L5 清单分析层" name="L5" v-if="showLayer('L5')">
-              <div class="layer-content">
-                <h4>清单分析数据</h4>
-                <el-table :data="layerData.L5.inventory_data" border style="width: 100%">
-                  <el-table-column prop="factory" label="工厂" width="120"></el-table-column>
-                  <el-table-column prop="part_id" label="结构件ID" width="100"></el-table-column>
-                  <el-table-column prop="data_source" label="数据来源" width="150"></el-table-column>
-                  <el-table-column label="能耗数据" v-if="showDetail('L5')">
-                    <template #default="{row}">
-                      <div v-for="(value, key) in row.energy_consumption" :key="key">
-                        {{ key }}: {{ value }}
-                      </div>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="emission_factor" label="排放因子" v-if="showDetail('L5')"></el-table-column>
-                </el-table>
-              </div>
-            </el-tab-pane>
-
-            <!-- L6 碳足迹层 -->
-            <el-tab-pane label="L6 碳足迹层" name="L6" v-if="showLayer('L6')">
-              <div class="layer-content">
-                <h4>碳足迹核算结果</h4>
-                <div class="carbon-summary">
-                  <div class="summary-item">
-                    <span class="label">总碳足迹:</span>
-                    <span class="value">{{ formatNumber(layerData.L6.total_carbon_footprint) }} kg CO₂e</span>
-                  </div>
-                  <div class="summary-item">
-                    <span class="label">核算标准:</span>
-                    <span class="value">{{ layerData.L6.standard }}</span>
-                  </div>
-                  <div class="summary-item">
-                    <span class="label">有效期:</span>
-                    <span class="value">{{ layerData.L6.validity }}</span>
-                  </div>
-                </div>
-                <h5>各零部件碳足迹贡献</h5>
-                <el-table :data="layerData.L6.breakdown" border style="width: 100%">
-                  <el-table-column prop="part_id" label="零部件ID" width="100"></el-table-column>
-                  <el-table-column prop="part_name" label="零部件名称" width="150"></el-table-column>
-                  <el-table-column prop="contribution" label="碳足迹贡献"></el-table-column>
-                </el-table>
-              </div>
-            </el-tab-pane>
-          </el-tabs>
-        </div>
-      </div>
+      <LayeredDataTrace
+        :layer-data="layerData"
+        :show-layer="showLayer"
+        :show-detail="showDetail"
+        :format-number="formatNumber"
+      />
     </div>
 
     <!-- 供应商详情浮窗 -->
@@ -323,11 +119,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick, watch } from 'vue'
-import * as echarts from 'echarts'
+import { ref, onMounted } from 'vue'
 import TraceSearchForm from './components/TraceSearchForm.vue'
 import CarbonOverview from './components/CarbonOverview.vue'
 import SupplyChainView from './components/SupplyChainView.vue'
+import ProductStructureAnalysis from './components/ProductStructureAnalysis.vue'
+import LayeredDataTrace from './components/LayeredDataTrace.vue'
 
 // 查询参数
 const query = ref({
@@ -339,11 +136,6 @@ const query = ref({
 })
 
 const showResults = ref(false)
-const activeLayer = ref('L1')
-const pieChart = ref(null)
-const bomActiveTab = ref('structure')
-const supplyChainLevel = ref('all')
-const filteredSupplyChain = ref([])
 
 // 模拟数据
 const carbonData = ref({
@@ -878,109 +670,6 @@ const resetQuery = () => {
   showResults.value = false
 }
 
-// 监听查询结果显示变化，初始化图表
-watch(showResults, (newVal) => {
-  if (newVal) {
-    nextTick(() => {
-      initPieChart()
-    })
-  } else {
-    // 重置时销毁图表
-    if (pieChart.value) {
-      const chart = echarts.getInstanceByDom(pieChart.value)
-      if (chart) {
-        chart.dispose()
-      }
-    }
-  }
-})
-
-// 监听BOM标签页切换，重新初始化图表
-watch(bomActiveTab, (newTab) => {
-  if (newTab === 'carbon' && showResults.value) {
-    nextTick(() => {
-      initPieChart()
-    })
-  }
-})
-
-// 监听查询结果显示变化，初始化供应链数据
-watch(showResults, (newVal) => {
-  if (newVal) {
-    nextTick(() => {
-      filterSupplyChain()
-    })
-  }
-})
-
-// 分层供应链相关函数
-const filterSupplyChain = () => {
-  const allData = layerData.value.L2.supply_chain
-  
-  switch (supplyChainLevel.value) {
-    case 'product':
-      filteredSupplyChain.value = allData.filter(item => item.level === '产品层')
-      break
-    case 'component':
-      filteredSupplyChain.value = allData.filter(item => item.level === '零部件层')
-      break
-    case 'raw':
-      filteredSupplyChain.value = allData.filter(item => item.level === '原材料层')
-      break
-    default:
-      filteredSupplyChain.value = allData
-  }
-}
-
-const getLevelTagType = (level) => {
-  const types = {
-    '产品层': 'primary',
-    '零部件层': 'success',
-    '原材料层': 'warning'
-  }
-  return types[level] || 'info'
-}
-
-const getLevelName = (level) => {
-  const names = {
-    '产品层': '产品',
-    '零部件层': '零部件',
-    '原材料层': '原材料'
-  }
-  return names[level] || level
-}
-
-const drillDown = (itemId) => {
-  // 根据itemId过滤显示相关层级的供应链信息
-  const allData = layerData.value.L2.supply_chain
-  
-  if (itemId === 'PROD001') {
-    // 查看产品下的零部件
-    filteredSupplyChain.value = allData.filter(item => 
-      item.level === '零部件层' && item.parentId === 'PROD001'
-    )
-    supplyChainLevel.value = 'component'
-  } else if (itemId.startsWith('COMP')) {
-    // 查看零部件下的原材料
-    filteredSupplyChain.value = allData.filter(item => 
-      item.level === '原材料层' && item.parentId === itemId
-    )
-    supplyChainLevel.value = 'raw'
-  }
-}
-
-// 获取生产状态样式
-const getStatusClass = (status) => {
-  const statusClasses = {
-    '已完成': 'status-completed',
-    '进行中': 'status-in-progress',
-    '待开始': 'status-pending',
-    '已暂停': 'status-paused',
-    '已取消': 'status-cancelled'
-  }
-  return statusClasses[status] || 'status-default'
-}
-
 // 供应商列表数据
 const supplierList = ref([
   {
@@ -1070,113 +759,9 @@ const getVisibleSuppliers = () => {
 
 // 移除重复的resetQuery函数，因为已经在上面定义了
 
-// 初始化饼状图
-const initPieChart = () => {
-  if (!pieChart.value) {
-    console.error('饼图容器未找到')
-    return
-  }
-  
-  try {
-    // 先销毁已存在的图表实例
-    const existingChart = echarts.getInstanceByDom(pieChart.value)
-    if (existingChart) {
-      existingChart.dispose()
-    }
-    
-    const chart = echarts.init(pieChart.value)
-    
-    const option = {
-      tooltip: {
-        trigger: 'item',
-        formatter: '{a} <br/>{b}: {c}kg ({d}%)'
-      },
-      legend: {
-        orient: 'vertical',
-        right: 10,
-        top: 'center',
-        textStyle: {
-          fontSize: 12
-        }
-      },
-      series: [
-        {
-          name: '碳足迹贡献',
-          type: 'pie',
-          radius: ['40%', '70%'],
-          center: ['40%', '50%'],
-          avoidLabelOverlap: false,
-          itemStyle: {
-            borderRadius: 10,
-            borderColor: '#fff',
-            borderWidth: 2
-          },
-          label: {
-            show: true,
-            formatter: '{b}: {d}%'
-          },
-          emphasis: {
-            label: {
-              show: true,
-              fontSize: 14,
-              fontWeight: 'bold'
-            }
-          },
-          labelLine: {
-            show: true
-          },
-          data: [
-            { value: 2.12, name: '外购开关柜结构件' },
-            { value: 3.22, name: '外购铜排组件' },
-            { value: 2.12, name: '外购行程开关' },
-            { value: 73.66, name: '外购密封条' },
-            { value: 2.12, name: '外购橡胶垫' },
-            { value: 3.21, name: '外购20目不锈钢网' }
-          ]
-        }
-      ]
-    }
-    
-    chart.setOption(option)
-    
-    // 响应式调整
-    const handleResize = () => {
-      chart.resize()
-    }
-    window.addEventListener('resize', handleResize)
-    
-    // 返回清理函数
-    return () => {
-      window.removeEventListener('resize', handleResize)
-      chart.dispose()
-    }
-  } catch (error) {
-    console.error('饼图初始化失败:', error)
-  }
-}
-
-// 组件挂载时监听图表初始化
+// 组件挂载时的处理
 onMounted(() => {
-  // 监听DOM变化，确保图表容器已渲染
-  const observer = new MutationObserver(() => {
-    if (showResults.value && bomActiveTab.value === 'carbon' && pieChart.value) {
-      nextTick(() => {
-        initPieChart()
-      })
-      observer.disconnect()
-    }
-  })
-  
-  if (pieChart.value) {
-    observer.observe(pieChart.value, { childList: true, subtree: true })
-  }
-  
-  // 设置定时器确保图表初始化
-  setTimeout(() => {
-    if (showResults.value && bomActiveTab.value === 'carbon' && pieChart.value) {
-      initPieChart()
-    }
-  }, 100)
+  // 初始化
 })
 </script>
 

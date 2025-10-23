@@ -103,19 +103,19 @@ const props = defineProps({
   }
 
   &.primary {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #7a89d6 0%, #8e76b8 100%);
   }
 
   &.success {
-    background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+    background: linear-gradient(135deg, #46bea1 0%, #a4c975 100%);
   }
 
   &.warning {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    background: linear-gradient(135deg, #e0ade7 0%, #ed899a 100%);
   }
 
   &.info {
-    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    background: linear-gradient(135deg, #78b5f5 0%, #76d8f3 100%);
   }
 }
 
