@@ -6,7 +6,7 @@
     <div class="query-body">
       <el-form :inline="true">
         <el-row :gutter="10" style="width: 100%; flex-wrap: nowrap;">
-          <el-col :span="3">
+          <el-col :span="4">
             <el-form-item label="产品名称">
               <el-input v-model="localQuery.productName" placeholder="高压开关柜" style="width: 120px"></el-input>
             </el-form-item>
