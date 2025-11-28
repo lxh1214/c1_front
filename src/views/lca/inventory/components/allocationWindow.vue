@@ -116,10 +116,12 @@
 
 <script lang="ts" setup>
 import { ref, computed } from "vue";
-import { allocationList } from "@/assets/mock/mockData";
 import AllocationInput from "./allocationInput.vue";
 import { ElMessageBox } from "element-plus";
 import type { Allocation } from "@/api/interface";
+
+// 初始化为空数组，不再使用 mockData
+const allocationList = ref<Allocation.AllocationList[]>([]);
 
 interface DialogParams {
   projectId: string;

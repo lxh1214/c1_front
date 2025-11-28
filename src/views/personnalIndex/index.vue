@@ -46,7 +46,9 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
-import { userList } from "@/assets/mock/mockData";
+
+// 不再使用 mockData
+const userList = ref([]);
 
 const activeTab = ref("edit-info");
 const data_photo = ref("src\assets\images\logo.svg");
@@ -95,39 +97,35 @@ onMounted(() => {
 <style scoped>
 .container {
   height: calc(86vh - 40px); /* 减去margin空间 */
-  background-color: #fff;
+  background-color: #ffffff;
   border-radius: 8px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
 }
-
 .info-left {
-  height: 100%;
-  border-right: 1px solid #e4e7ed;
-  padding: 20px;
-  background-color: #f6f8fa;
   display: flex;
   flex-direction: column;
   align-items: center;
+  height: 100%;
+  padding: 20px;
+  background-color: #f6f8fa;
+  border-right: 1px solid #e4e7ed;
 }
-
 .avatar {
-  margin-bottom: 20px;
-  border: 4px solid #fff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   width: 120px !important;
   height: 120px !important;
+  margin-bottom: 20px;
+  border: 4px solid #ffffff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
 }
-
 .info-details {
   width: 100%;
 }
-
 .info-details div {
-  margin-bottom: 15px;
   padding: 8px;
-  background-color: #fff;
+  margin-bottom: 15px;
+  background-color: #ffffff;
   border-radius: 4px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1); /* 阴影 */
+  box-shadow: 0 2px 6px rgb(0 0 0 / 10%); /* 阴影 */
 }
 
 /* 右侧内容区域滚动设置 */
@@ -145,20 +143,19 @@ onMounted(() => {
 /* 右侧内容区域的滚动设置 */
 :deep(.el-tabs__content) {
   flex: 1; /* 让内容区域填满剩余的空间 */
-  overflow-y: auto; /* 启用垂直滚动条 */
-  padding: 20px;
   max-height: calc(100% - 40px); /* 设置最大高度，减去顶部或底部的空间 */
+  padding: 20px;
   margin-bottom: 20px;
+  overflow-y: auto; /* 启用垂直滚动条 */
   border-radius: 4px;
 }
 .el-tabs {
   margin-left: 20px; /* 给el-tabs组件增加左边距 */
 }
 .el-tabs__header {
-  background-color: #f5f5f5;
   margin: 0;
+  background-color: #f5f5f5;
 }
-
 .el-tabs__item {
   font-weight: bold;
 }

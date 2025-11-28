@@ -9,6 +9,7 @@ import vueJsx from "@vitejs/plugin-vue-jsx";
 import eslintPlugin from "vite-plugin-eslint";
 import viteCompression from "vite-plugin-compression";
 import vueSetupExtend from "unplugin-vue-setup-extend-plus/vite";
+import { mockDevServerPlugin } from "vite-plugin-mock-dev-server";
 
 /**
  * 创建 vite 插件
@@ -20,6 +21,12 @@ export const createVitePlugins = (viteEnv: ViteEnv): (PluginOption | PluginOptio
     vue(),
     // vue 可以使用 jsx/tsx 语法
     vueJsx(),
+    // mock 数据插件
+    mockDevServerPlugin({
+      log: "info",
+      // 将reload设置为false，避免构建后仍保持监听
+      reload: false
+    }),
     // esLint 报错信息显示在浏览器界面上
     eslintPlugin({
       cache: false,

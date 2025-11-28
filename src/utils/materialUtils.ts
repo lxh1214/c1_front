@@ -1,6 +1,8 @@
 import { ref } from "vue";
 import { Material } from "@/api/interface";
-import { materialList } from "@/assets/mock/mockData";
+
+// 不再使用 mockData，初始化为空数组
+const materialList = ref<Partial<Material.ResMaterial>[]>([]);
 
 // 筛选出自制类型的物料
 export const getSelfMade = (materials: Partial<Material.ResMaterial>[]) => materials.filter(item => item.sourceType === 1);

@@ -153,28 +153,24 @@ const generateKeyPair = async (row: any) => {
     console.log("为用户生成密钥对:", row);
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0;
-    
+
     console.log("生成密钥对参数:", {
       userId: userId
     });
-    
+
     const response = await axios.post(baseUrl + "/api/carbon/generateRSAKeyPair", {
       userId: userId
     });
-    
+
     if (response.data && response.data.code === 200) {
       ElMessage.success("密钥对生成成功！");
       console.log("密钥对生成结果:", response.data.data);
       // 显示公钥信息
       if (response.data.data && response.data.data.publicKey) {
-        ElMessageBox.alert(
-          `公钥已生成：\n${response.data.data.publicKey.substring(0, 100)}...`,
-          "密钥对生成成功",
-          {
-            confirmButtonText: "确定",
-            type: "success"
-          }
-        );
+        ElMessageBox.alert(`公钥已生成：\n${response.data.data.publicKey.substring(0, 100)}...`, "密钥对生成成功", {
+          confirmButtonText: "确定",
+          type: "success"
+        });
       }
     } else {
       ElMessage.error(response.data?.msg || "密钥对生成失败");
@@ -188,7 +184,7 @@ const generateKeyPair = async (row: any) => {
 /**查看申请详情 */
 const viewPCFRequest = (row: any) => {
   console.log("查看申请:", row);
-  router.push(`/lca/pCFRequest/${row.projectId}`);
+  router.push(`/lca/pCFRequest/${row.projectId}?productId=${row.productId}`);
 };
 
 // 打开 drawer(新增、查看、编辑)

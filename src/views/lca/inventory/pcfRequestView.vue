@@ -138,6 +138,7 @@ const baseUrl = import.meta.env.VITE_BASE_URL;
 
 // 路由参数
 const projectId = ref("");
+const productId = ref("");
 
 // 数据
 const pcfRequestData = ref<any>({});
@@ -201,7 +202,9 @@ const resourceSpanMethod = ({ rowIndex, columnIndex }: { row: any; rowIndex: num
 // 获取PCF申请详情
 const fetchPCFRequestData = async () => {
   try {
-    const response = await axios.get(`${baseUrl}/api/carbon/getPCFRequestByProjectId?projectId=${projectId.value}`);
+    const url = `${baseUrl}/api/carbon/getPCFRequestByProjectId?projectId=${projectId.value}&productId=${productId.value}`;
+
+    const response = await axios.get(url);
 
     if (response.data?.code === 200) {
       const data = response.data.data;
@@ -236,6 +239,7 @@ function goBack() {
 // 页面初始化
 onMounted(async () => {
   projectId.value = route.params.projectId as string;
+  productId.value = (route.query.productId as string) || "";
   await fetchPCFRequestData();
 });
 </script>

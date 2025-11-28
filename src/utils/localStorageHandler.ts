@@ -1,13 +1,13 @@
-import {
-  productList,
-  projectList,
-  productTree,
-  PCFrequestList,
-  materialList,
-  selfMadeEmissionList,
-  purposeScopeList
-} from "@/assets/mock/mockData";
+import { ref } from "vue";
 import { Product, ProductTree, Project, PCFrequest, Material, SelfMadeEmission, PurposeScope } from "@/api/interface";
+
+const productList = ref<Partial<Product.ResProduct>[]>([]);
+const projectList = ref<Partial<Project.ResProject>[]>([]);
+const productTree = ref<Partial<ProductTree.ResProduct_Tree>[]>([]);
+const PCFrequestList = ref<Partial<PCFrequest.ResPCFrequest>[]>([]);
+const materialList = ref<Partial<Material.ResMaterial>[]>([]);
+const selfMadeEmissionList = ref<Partial<SelfMadeEmission.ResSelfMadeEmission>[]>([]);
+const purposeScopeList = ref<Partial<PurposeScope.PurposeScopeData>[]>([]);
 
 /**从缓存或mock中获取产品列表信息 */
 const getProductListData = (): Partial<Product.ResProduct>[] => {
@@ -210,18 +210,18 @@ const getSelfMadeEmissionData = (projectId: string): Partial<SelfMadeEmission.Re
 };
 
 /**将传入的自制物料碳排放源分析数据写入缓存 */
-// const setSelfMadeEmissionData = (projectId: string, data: Partial<SelfMadeEmission.ResSelfMadeEmission>[]): void => {
-//   const key = `selfMadeData_${projectId}`;
-//   try {
-//     localStorage.setItem(key, JSON.stringify(data));
-//     // 更新对应项目的数据
-//     const filteredList = selfMadeEmissionList.value.filter(item => item.projectId !== projectId);
-//     selfMadeEmissionList.value = [...filteredList, ...data];
-//     console.log("自制物料碳排放源分析数据已成功写入缓存:", data);
-//   } catch (error) {
-//     console.error("写入缓存时出错:", error);
-//   }
-// };
+const setSelfMadeEmissionData = (projectId: string, data: Partial<SelfMadeEmission.ResSelfMadeEmission>[]): void => {
+  const key = `selfMadeData_${projectId}`;
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    // 更新对应项目的数据
+    const filteredList = selfMadeEmissionList.value.filter(item => item.projectId !== projectId);
+    selfMadeEmissionList.value = [...filteredList, ...data];
+    console.log("自制物料碳排放源分析数据已成功写入缓存:", data);
+  } catch (error) {
+    console.error("写入缓存时出错:", error);
+  }
+};
 
 /**从缓存或mock中获取目标与范围数据 */
 const getPurposeScopeData = (projectId: string): Partial<PurposeScope.PurposeScopeData> | undefined => {

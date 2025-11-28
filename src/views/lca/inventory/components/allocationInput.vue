@@ -71,8 +71,8 @@
               <el-button
                 v-if="
                   tab.name !== 'equipment' &&
-                  tab.name !== 'process' &&
-                  (tab.name !== 'organization' || tableData[tab.name].length === 0)
+                    tab.name !== 'process' &&
+                    (tab.name !== 'organization' || tableData[tab.name].length === 0)
                 "
                 type="primary"
                 link
@@ -200,7 +200,9 @@ import type { TabConfig } from "./types";
 import { Edit, MessageBox, Box, Cpu, Tools, DeleteFilled, EditPen, CirclePlus } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import type { FormInstance } from "element-plus";
-import { processNodeList } from "@/assets/mock/mockData";
+
+// 不再使用 mockData
+const processNodeList = ref<any[]>([]);
 
 interface Props {
   // 当前对象的类型和ID

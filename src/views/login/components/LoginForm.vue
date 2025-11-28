@@ -1,30 +1,38 @@
 <template>
-  <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" size="large">
-    <el-form-item prop="username">
-      <el-input v-model="loginForm.username" placeholder="用户名：admin / user">
-        <template #prefix>
-          <el-icon class="el-input__icon"><user /></el-icon>
-        </template>
-      </el-input>
-    </el-form-item>
-    <el-form-item prop="password">
-      <el-input type="password" v-model="loginForm.password" placeholder="密码：123456" show-password autocomplete="new-password">
-        <template #prefix>
-          <el-icon class="el-input__icon"><lock /></el-icon>
-        </template>
-      </el-input>
-    </el-form-item>
-  </el-form>
-  <div class="login-btn">
-    <el-button :icon="CircleClose" round @click="resetForm(loginFormRef)" size="large">重置</el-button>
-    <el-button :icon="UserFilled" round @click="login(loginFormRef)" size="large" type="primary" :loading="loading">
-      登录
-    </el-button>
+  <div :class="['axure-form', themeClass]">
+    <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" size="large" class="axure-form__body">
+      <el-form-item prop="username" class="axure-form__item">
+        <el-input v-model="loginForm.username" placeholder="用户名：admin / user">
+          <template #prefix>
+            <el-icon class="el-input__icon"><user /></el-icon>
+          </template>
+        </el-input>
+      </el-form-item>
+      <el-form-item prop="password" class="axure-form__item">
+        <el-input
+          type="password"
+          v-model="loginForm.password"
+          placeholder="密码：123456"
+          show-password
+          autocomplete="new-password"
+        >
+          <template #prefix>
+            <el-icon class="el-input__icon"><lock /></el-icon>
+          </template>
+        </el-input>
+      </el-form-item>
+    </el-form>
+    <div class="login-btn">
+      <el-button :icon="CircleClose" round @click="resetForm(loginFormRef)" size="large">重置</el-button>
+      <el-button :icon="UserFilled" round @click="login(loginFormRef)" size="large" type="primary" :loading="loading">
+        登录
+      </el-button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { HOME_URL } from "@/config";
 import { getTimeState } from "@/utils";
@@ -43,6 +51,13 @@ const tabsStore = useTabsStore();
 const keepAliveStore = useKeepAliveStore();
 
 type FormInstance = InstanceType<typeof ElForm>;
+const props = defineProps<{
+  theme?: "light" | "dark";
+}>();
+
+const theme = computed(() => props.theme ?? "light");
+const themeClass = computed(() => `theme-${theme.value}`);
+
 const loginFormRef = ref<FormInstance>();
 const loginRules = reactive({
   username: [{ required: true, message: "请输入用户名", trigger: "blur" }],
@@ -115,5 +130,5 @@ userStore.loadUserFromLocalStorage();
 </script>
 
 <style scoped lang="scss">
-@import "../index.scss";
+@import "./login/login-form.scss";
 </style>

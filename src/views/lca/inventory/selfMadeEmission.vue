@@ -2,7 +2,7 @@
   <div style="display: flex; flex-direction: column; height: 100%" v-if="isComponentMounted">
     <div class="header">
       <button class="back-button" @click="handleBack">返回</button>
-      <span class="title">产品生产装配碳排放值收集 / {{ materialOrProductName }}</span>
+      <span class="title">生产制造碳排放源分析 / {{ materialOrProductName }}</span>
       <div class="header-buttons">
         <el-button type="primary" link :icon="CirclePlus" @click="openAllocationWindow" v-if="typeId === '2'"
         >设定分配数据</el-button
@@ -321,11 +321,12 @@ const inputForm = reactive({
   equipmentId: "" // 绑定设备
 });
 
-// 能耗类型选项（inputType: 1=电、2=水、3=气、4=油）
+// 能耗类型选项（inputType: 1=电、2=水、3=气、4=油、5=煤炭）
 const energyTypes = [
   { label: "电能", value: 1 },
   { label: "天然气", value: 3 },
-  { label: "柴油", value: 4 }
+  { label: "柴油", value: 4 },
+  { label: "煤炭", value: 5 }
 ];
 
 // 水资源类型选项
@@ -391,7 +392,7 @@ const inputTypes = computed(() => [
     label: "能耗输入",
     value: 1,
     icon: Lightning,
-    description: "电能、天然气、柴油等能源消耗"
+    description: "电能、天然气、柴油、煤炭等能源消耗"
   },
   {
     label: "水资源输入",
@@ -1073,11 +1074,7 @@ const onDbImportSuccess = async (payload: any) => {
     }
 
     // 生成新节点ID
-    const nextId = () =>
-      (nodes.value.length
-        ? Math.max(...nodes.value.map(n => Number(n.id) || 0)) + 1
-        : 1
-      ).toString();
+    const nextId = () => (nodes.value.length ? Math.max(...nodes.value.map(n => Number(n.id) || 0)) + 1 : 1).toString();
 
     // 标签选择：中文优先，其次英文，最后 UUID
     const pickLabel = (item: any) => {
@@ -1092,12 +1089,8 @@ const onDbImportSuccess = async (payload: any) => {
 
     // 可选去重：避免同一目标节点下重复 UUID（输入/输出共用一套去重）
     const existingUuidSet = new Set<string>();
-    const childrenIdsFromProcess = edges.value
-      .filter(e => e.source === targetNodeId)
-      .map(e => e.target);
-    const parentIdsToProcess = edges.value
-      .filter(e => e.target === targetNodeId)
-      .map(e => e.source);
+    const childrenIdsFromProcess = edges.value.filter(e => e.source === targetNodeId).map(e => e.target);
+    const parentIdsToProcess = edges.value.filter(e => e.target === targetNodeId).map(e => e.source);
 
     [...childrenIdsFromProcess, ...parentIdsToProcess].forEach(cid => {
       const n = nodes.value.find(nn => nn.id === cid);
@@ -1147,7 +1140,7 @@ const onDbImportSuccess = async (payload: any) => {
       const newNode = createNewNode(newNodeId, "input", {
         label,
         isEmission: 1,
-        output: 1,             // 若有具体类型可替换
+        output: 1, // 若有具体类型可替换
         outputLabel: label,
         // 溯源
         lciUuid: uuid,

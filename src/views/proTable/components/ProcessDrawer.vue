@@ -36,10 +36,7 @@
 import { ref, reactive, defineEmits } from "vue";
 import { ElMessage, FormInstance } from "element-plus";
 import { Process } from "@/api/interface";
-import axios from "axios";
-
-// 基础 URL
-const baseUrl = import.meta.env.VITE_BASE_URL;
+import { createProcessApi, updateProcessApi } from "@/api/modules/process";
 
 const rules = reactive({
   processId: [{ required: true, message: "请填写工序编号" }], // 工序编号
@@ -74,7 +71,7 @@ const acceptParams = (params: DrawerProps) => {
 
 function formatDate(date: Date): string {
   const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0"); // 月份从0开始，因此需要加1
+  const month = String(date.getMonth() + 1).padStart(2, "0"); 
   const day = String(date.getDate()).padStart(2, "0");
   const hours = String(date.getHours()).padStart(2, "0");
   const minutes = String(date.getMinutes()).padStart(2, "0");
@@ -89,65 +86,31 @@ const handleSubmit = () => {
     if (!valid) return;
     try {
       if (drawerProps.value.title === "新增") {
-        // 构造请求体
-        const payload: any = {
-          processId: drawerProps.value.row.processId,
-          processName: drawerProps.value.row.processName,
-          description: drawerProps.value.row.description,
+        await createProcessApi({
+          processId: drawerProps.value.row.processId!,
+          processName: drawerProps.value.row.processName!,
+          description: drawerProps.value.row.description!,
           isTransport: drawerProps.value.row.isTransport,
           createTime: formatDate(new Date())
-        };
-
-        try {
-          const resp = await axios.post(`${baseUrl}/api/carbon/createProcess`, payload);
-          if (resp.data && resp.data.code === 200) {
-            ElMessage.success("新增工序成功");
-            emit("refresh");
-            drawerVisible.value = false;
-          }
-        } catch (err: any) {
-          const respData = err?.response?.data;
-          if (respData && respData.msg) {
-            ElMessage.error(respData.msg);
-          } else {
-            ElMessage.error("新增工序失败，请稍后重试");
-          }
-        }
+        });
+        ElMessage.success("新增工序成功");
+        emit("refresh");
+        drawerVisible.value = false;
       } else if (drawerProps.value.title === "编辑") {
-        // 构造请求体
-        const payload: any = {
-          id: drawerProps.value.row.id, // 主键 ID 必填
-          processId: drawerProps.value.row.processId,
-          processName: drawerProps.value.row.processName,
-          description: drawerProps.value.row.description,
-          isTransport: drawerProps.value.row.isTransport
-        };
-
-        // 保留创建时间，如果后端需要
-        if (drawerProps.value.row.createTime) {
-          payload.createTime = drawerProps.value.row.createTime;
-        }
-
-        try {
-          console.log("修改工序请求体:", payload);
-          const resp = await axios.post(`${baseUrl}/api/carbon/updateProcess`, payload);
-          if (resp.data && resp.data.code === 200) {
-            ElMessage.success("修改工序成功");
-            emit("refresh"); // 通知父组件刷新
-            drawerVisible.value = false;
-          }
-        } catch (err: any) {
-          const respData = err?.response?.data;
-          if (respData && respData.msg) {
-            ElMessage.error(respData.msg);
-          } else {
-            ElMessage.error("修改工序失败，请稍后重试");
-          }
-        }
+        await updateProcessApi({
+          id: drawerProps.value.row.id!,
+          processId: drawerProps.value.row.processId!,
+          processName: drawerProps.value.row.processName!,
+          description: drawerProps.value.row.description!,
+          isTransport: drawerProps.value.row.isTransport,
+          createTime: drawerProps.value.row.createTime
+        });
+        ElMessage.success("修改工序成功");
+        emit("refresh");
+        drawerVisible.value = false;
       }
     } catch (error) {
       console.log(error);
-      ElMessage.error("操作失败，请稍后重试");
     }
   });
 };

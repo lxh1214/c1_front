@@ -10,7 +10,7 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="Setting" @click="toDetail_structure(scope.row)">产品结构</el-button>
+        <el-button type="primary" link :icon="Setting" @click="todetailStructure(scope.row)">产品结构</el-button>
         <el-button type="primary" link :icon="EditPen" @click="handleProcessClick(scope.row)">工序流程</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic(userName, '编辑', scope.row)">编辑</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
@@ -40,9 +40,9 @@ const productList = ref();
 /**当前用户信息 */
 const userName = ref("");
 /**打开详细结构信息 */
-const toDetail_structure = (row: any) => {
+const todetailStructure = (row: any) => {
   router.push({
-    path: `/basicData/productConfig/product/detail_structure/${row.id}`
+    path: `/basicData/productConfig/product/detailStructure/${row.id}`
   });
 };
 

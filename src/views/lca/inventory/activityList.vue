@@ -1,15 +1,12 @@
 <template>
   <div class="app-container" style="display: flex; flex-direction: column; height: calc(80vh)">
     <!-- Header 区域 -->
-    <div class="header">
-      <button class="nav-button" @click="goToPreviousStep">上一步</button>
-      <div class="steps-container">
-        <div v-for="(step, index) in stepsToShow" :key="index" :class="['step-box', { active: index === currentStepIndex }]">
-          {{ step }}
-        </div>
-      </div>
-      <button class="nav-button" @click="goToNextStep">下一步</button>
-    </div>
+    <StepNavigation
+      :steps="stepsToShow"
+      :current-step-index="currentStepIndex"
+      @previous="goToPreviousStep"
+      @next="goToNextStep"
+    />
     <!-- 表格部分 -->
     <div class="table-container" v-if="projectRange !== '从大门到大门'">
       <div class="table-header">
@@ -45,19 +42,19 @@
 
     <div class="table-container" style="margin-top: 20px" v-if="projectRange !== '从大门到大门'">
       <div class="table-header">
-        <span class="table-title">委托工艺碳排放源分析</span>
+        <span class="table-title">外协工艺碳排放源分析</span>
       </div>
       <el-table :data="multiProcessInfo" style="width: 100%" border>
         <!-- 生产活动 -->
-        <el-table-column prop="multiProcessId" label="委托工艺id" fixed="left">
+        <el-table-column prop="multiProcessId" label="外协工艺id" fixed="left">
           <template #default="{ row }">
             <div class="process-cell">
               <span>{{ row.multiProcessId || "——" }}</span>
             </div>
           </template>
         </el-table-column>
-        <!-- 委托工艺 -->
-        <el-table-column prop="multiProcessName" label="委托工艺名称" fixed="left">
+        <!-- 外协工艺 -->
+        <el-table-column prop="multiProcessName" label="外协工艺名称" fixed="left">
           <template #default="{ row }">
             <div class="process-cell">
               <span>{{ row.multiProcessName || "——" }}</span>
@@ -111,29 +108,29 @@
   </div>
 </template>
 
-<script lang="tsx" setup name="useProtable">
-import { ref, onMounted, watch } from "vue";
+<script lang="tsx" setup>
+import { ref, onMounted, watch, defineOptions } from "vue";
+
+defineOptions({
+  name: "UseProtable"
+});
 import { useRouter, useRoute } from "vue-router";
 import { EditPen } from "@element-plus/icons-vue";
 import axios from "axios";
 import { ElMessage } from "element-plus";
 import { useTabsStore } from "@/stores/modules/tabs";
 import { computed } from "vue";
+import { getProductByProjectByIdApi } from "@/api/modules/product";
+import type { Product } from "@/api/interface";
+import StepNavigation from "@/components/StepNavigation/index.vue";
 const tabStore = useTabsStore();
 // import { ElMessage } from "element-plus";
 // import { FlowChart } from "@/api/interface";
 // import { ElMessage, ElMessageBox } from "element-plus";
-const steps = ref([
-  "产品碳排放源分析",
-  "外购零部件碳排放值收集",
-  "委托工艺碳排放值收集",
-  "产品生产装配碳排放值收集"
-]);
+const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "外协工艺碳排放值收集", "产品生产装配碳排放值收集"]);
 
 const stepsToShow = computed(() =>
-  projectRange.value === "从大门到大门"
-    ? ["产品碳排放源分析", "产品生产装配碳排放值收集"]
-    : steps.value
+  projectRange.value === "从大门到大门" ? ["产品碳排放源分析", "产品生产装配碳排放值收集"] : steps.value
 );
 const router = useRouter();
 const route = useRoute();
@@ -191,6 +188,8 @@ interface AssemblyEmissionRow {
 const assemblyEmission = ref<AssemblyEmissionRow | null>(null);
 const multiProcessInfo = ref<any[]>([]);
 const projectRange = ref("");
+// 产品信息
+const productInfo = ref<Product.ResProduct | null>(null);
 
 // 合并后的最终展示数据
 interface CombinedRow {
@@ -202,6 +201,19 @@ const finalList = ref<CombinedRow[]>([]);
 
 // 构建合并后的表格数据
 const buildTableData = () => {
+  if (productInfo.value && productInfo.value.productType === 2) {
+    finalList.value = [
+      {
+        materialId: 0,
+        materialName: productInfo.value.productName,
+        emissions: "暂未定义"
+      }
+    ];
+    tableKey.value += 1;
+    return;
+  }
+
+  // 装配产品的逻辑
   const base: CombinedRow[] = selfEmissionList.value.map(item => ({
     materialId: item.materialId,
     materialName: item.materialName,
@@ -235,7 +247,7 @@ const getSelfEmissionList = async () => {
     buildTableData();
   } catch (error) {
     console.error(error);
-    ElMessage.warning("获取自制物料失败");
+    // ElMessage.warning("获取自制物料失败");
   }
 };
 
@@ -246,7 +258,7 @@ const getAssemblyEmission = async () => {
     buildTableData();
   } catch (error) {
     console.error(error);
-    ElMessage.warning("获取产品装配碳排放源失败");
+    // ElMessage.warning("获取产品装配碳排放源失败");
   }
 };
 
@@ -254,25 +266,45 @@ const getMultiProcessList = async () => {
   try {
     const res = await axios.get(`${baseUrl}/api/carbon/getProjectMultiProcessDetails?projectId=${currentProjectId}`);
     multiProcessInfo.value = res.data.data;
-    buildTableData();
   } catch (error) {
     console.error(error);
-    ElMessage.warning("获取复合工序信息失败");
+    // ElMessage.warning("获取复合工序信息失败");
   }
+};
+
+// 获取产品信息
+const getProductInfo = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+    const res = await getProductByProjectByIdApi({
+      projectId: currentProjectId,
+      userId
+    });
+    productInfo.value = res.data || null;
+  } catch (error) {}
 };
 
 onMounted(async () => {
   await fetchActivityList();
   await getProposeScope();
-  await getSelfEmissionList();
-  await getAssemblyEmission();
+  await getProductInfo();
   await getMultiProcessList();
+
+  if (productInfo.value && productInfo.value.productType === 2) {
+    buildTableData();
+  } else {
+    // 装配产品，正常调用接口
+    await getSelfEmissionList();
+    await getAssemblyEmission();
+  }
 });
 
 const getProposeScope = async () => {
   try {
     const res = await axios.get(baseUrl + `/api/carbon/getProjectRange?projectId=${currentProjectId}`);
     projectRange.value = res.data.data.systemBoundary;
+    console.log("projectRange!:", projectRange.value);
   } catch (error) {
     console.error("Error:", error);
     ElMessage.warning("获取范围信息失败");
@@ -295,8 +327,14 @@ const fetchActivityList = async () => {
 watch(
   () => route.path,
   async () => {
-    await getSelfEmissionList();
-    await getAssemblyEmission();
+    await getProductInfo(); // 重新获取产品信息
+    // 如果是原子产品，不调用自制物料和装配产品接口
+    if (productInfo.value && productInfo.value.productType === 2) {
+      buildTableData(); // 直接构建表格数据
+    } else {
+      await getSelfEmissionList();
+      await getAssemblyEmission();
+    }
   }
 );
 
@@ -317,7 +355,14 @@ const goToNextStep = () => {
 };
 const goToModal = (row: any) => {
   // 跳转到工艺流程图页面
-  if (row.materialName === "产品装配") {
+  // 如果是原子产品，走产品装配的跳转（typeId=0）
+  if (productInfo.value && productInfo.value.productType === 2) {
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
+    router.push({
+      path: `/lca/inventory/selfMadeEmission/${currentProjectId}/0/${row.materialId}`
+    });
+  } else if (row.materialName === "产品装配") {
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
     router.push({
@@ -334,68 +379,6 @@ const goToModal = (row: any) => {
 };
 </script>
 <style>
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 20px;
-  margin-bottom: 16px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #dddddd;
-  border-radius: 8px;
-}
-.nav-button {
-  padding: 10px 20px;
-  font-size: 16px;
-  color: white;
-  cursor: pointer;
-  background-color: #009688;
-  border: none;
-  border-radius: 5px;
-  transition: background-color 0.3s;
-}
-.nav-button:hover {
-  background-color: #007d6a;
-}
-.steps-container {
-  display: flex;
-  justify-content: space-between;
-  width: 80%;
-  padding: 0 20px;
-}
-.step-box {
-  position: relative;
-  flex: 1;
-  padding: 15px 10px;
-  margin: 0 10px;
-  color: #777777;
-  text-align: center;
-  cursor: pointer;
-  background-color: #f9f9f9;
-  border: 1px solid #dcdcdc;
-  border-radius: 5px;
-  transition: all 0.3s;
-}
-.step-box.active {
-  font-weight: bold;
-  color: #009688;
-  background-color: #e6f5f3 !important;
-  border-color: #009688;
-}
-
-/* 每个步骤框的箭头 */
-.step-box::after {
-  position: absolute;
-  top: 50%;
-  right: -20px;
-  font-size: 20px;
-  color: #009688;
-  content: "→";
-  transform: translateY(-50%);
-}
-.step-box:last-child::after {
-  visibility: hidden;
-}
 .impact-container {
   height: 100vh;
   padding: 16px;

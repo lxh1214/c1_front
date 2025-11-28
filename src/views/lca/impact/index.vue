@@ -1,14 +1,6 @@
 <template>
   <div class="impact-container">
-    <div class="header">
-      <button class="nav-button" @click="goToPreviousStep">上一步</button>
-      <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="step" :class="['step-box', { active: index === 1 }]">
-          {{ step }}
-        </div>
-      </div>
-      <button class="nav-button" @click="goToNextStep">下一步</button>
-    </div>
+    <StepNavigation :steps="steps" :current-step-index="1" @previous="goToPreviousStep" @next="goToNextStep" />
 
     <div class="table-container">
       <div class="table-header">
@@ -101,15 +93,20 @@
     <!-- 计算参数配置弹窗 -->
     <el-dialog
       v-model="calcParamsVisible"
-      title="选择"
-      width="1000px"
+      title="选择碳排放因子"
+      width="1200px"
       destroy-on-close
       :close-on-click-modal="false"
       :close-on-press-escape="false"
       class="custom-dialog"
     >
+      <!-- Filter 选择器 -->
+      <div style="margin-bottom: 20px">
+        <SelectFilter :data="factorTypeFilterData" :default-values="factorTypeFilterResult" @change="changeFactorTypeFilter" />
+      </div>
+
       <el-table
-        :data="energyFactors"
+        :data="flowFactors"
         style="width: 100%"
         max-height="400px"
         border
@@ -124,27 +121,29 @@
         }"
       >
         <el-table-column label="序号" type="index" width="60" align="center" />
-        <el-table-column label="能源类型" width="200" align="center">
+        <el-table-column label="流名称" min-width="200" align="center">
           <template #default="{ row }">
-            {{ row.label }}
+            {{ row.flowName }}
           </template>
         </el-table-column>
         <el-table-column label="碳排放因子" min-width="200" align="center">
           <template #default="{ row }">
-            <div v-if="row.selectedFactor" class="selected-factor-info">
-              <span class="factor-value">{{ formatFactorLabel(getSelectedFactorDetails(row.selectedFactor)) }}</span>
+            <div v-if="getCurrentFactorId(row)" class="selected-factor-info">
+              <span class="factor-value">{{ formatFactorLabel(getSelectedFactorDetails(getCurrentFactorId(row))) }}</span>
             </div>
             <div v-else class="no-factor">
               <span>未选择因子</span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column align="center" width="200">
+        <el-table-column label="操作" align="center" width="200">
           <template #default="{ row }">
             <el-button type="primary" link :icon="Edit" @click="openFactorDialog(row)">
-              {{ row.selectedFactor ? "修改" : "选择" }}
+              {{ getCurrentFactorId(row) ? "修改" : "选择" }}
             </el-button>
-            <el-button v-if="row.selectedFactor" type="danger" link :icon="Delete" @click="clearFactor(row)"> 清除 </el-button>
+            <el-button v-if="getCurrentFactorId(row)" type="danger" link :icon="Delete" @click="clearFactor(row)">
+              清除
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -152,106 +151,46 @@
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="calcParamsVisible = false">取消</el-button>
-          <el-button type="primary" @click="saveCalcParams" :disabled="!allFactorsSelected">确定</el-button>
+          <el-button type="primary" @click="saveCalcParams">确定</el-button>
         </span>
       </template>
     </el-dialog>
 
     <!-- 因子选择弹窗 -->
-    <el-dialog
-      v-model="factorDialogVisible"
-      :title="`选择${currentEnergyType?.label || ''}的碳排放因子`"
-      width="1600px"
-      destroy-on-close
-      :close-on-click-modal="false"
-      :close-on-press-escape="false"
-      class="custom-dialog"
-      @close="handleFactorDialogClose"
-    >
-      <el-table
-        :data="filteredFactors"
-        style="width: 100%"
-        max-height="400px"
-        border
-        :header-cell-style="{
-          background: '#f5f7fa',
-          color: '#606266',
-          height: '50px',
-          fontWeight: 600
-        }"
-        :cell-style="{
-          height: '45px'
-        }"
-      >
-        <el-table-column prop="factorId" label="因子编号" width="120" align="center" />
-        <el-table-column prop="factorLabel" label="因子名称" min-width="200" align="center" show-overflow-tooltip />
-        <el-table-column label="因子类型" width="120" align="center">
-          <template #default="{ row: factor }">
-            {{ getFactorTypeLabel(factor.factorName) }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="factorValue" label="因子数值" width="120" align="center" />
-        <el-table-column label="因子单位" width="150" align="center">
-          <template #default="{ row: factor }">
-            {{ getFactorUnitLabel(factor.factorUnit) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="地域代表性" width="140" align="center">
-          <template #default="{ row: factor }">
-            {{ getRegionLabel(factor.region) }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="source" label="数值来源" min-width="200" align="center" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="创建时间" width="180" align="center" />
-        <el-table-column align="center" width="150">
-          <template #header>
-            <el-input v-model="searchFactor" size="small" placeholder="请输入因子名称" clearable :prefix-icon="Search" />
-          </template>
-          <template #default="{ row: factor }">
-            <el-button
-              type="primary"
-              link
-              :icon="CirclePlus"
-              @click="selectFactor(factor)"
-              :disabled="currentRow?.selectedFactor === factor.id"
-            >
-              {{ currentRow?.selectedFactor === factor.id ? "已选择" : "选择" }}
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="factorDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="confirmFactorSelection" :disabled="!currentRow?.selectedFactor"> 确认选择 </el-button>
-        </span>
-      </template>
-    </el-dialog>
+    <FactorSelectDialog
+      v-model:visible="factorDialogVisible"
+      v-model="selectedFactorId"
+      :energy-label="currentRow?.flowName || ''"
+      :emission-stage="factorTypeFilterResult.factorType === 'upstream' ? 1 : 2"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import { ElMessage } from "element-plus";
-import { Box, Operation, Setting, Search, CirclePlus, Delete, Edit } from "@element-plus/icons-vue";
-import { factorType, unitType, regionType, IOUnitType, inputType } from "@/utils/serviceDict";
+import { Box, Operation, Setting, Delete, Edit } from "@element-plus/icons-vue";
+import { unitType, IOUnitType, inputType } from "@/utils/serviceDict";
 import { useRoute, useRouter } from "vue-router";
-import axios from "axios";
 import { useTabsStore } from "@/stores/modules/tabs";
+import FactorSelectDialog from "./components/FactorSelectDialog.vue";
+import SelectFilter from "@/components/SelectFilter/index.vue";
+import StepNavigation from "@/components/StepNavigation/index.vue";
+import { getAllEquipmentsApi } from "@/api/modules/equipment";
+import { getAllFlowchartsApi } from "@/api/modules/flowchart";
+import { calculateNodePCFApi, getCarbonEmissionsSubValueByIdApi } from "@/api/modules/PCFCalculate";
+import { getAllFactorsApi } from "@/api/modules/emissionFactor";
+import { getProductByProjectByIdApi } from "@/api/modules/product";
+import type { Product } from "@/api/interface";
 const tabStore = useTabsStore();
-
 const route = useRoute();
 const router = useRouter();
 const steps = ref(["分配参数配置", "选择碳排放因子", "碳足迹计算结果"]);
-const baseUrl = import.meta.env.VITE_BASE_URL;
 
 // 字典查询
 const unitLabelMap = new Map(IOUnitType.map(i => [i.value, i.label]));
 const inputTypeLabelMap = new Map(inputType.map(i => [i.value, i.label]));
-const factorTypeLabelMap = new Map(factorType.map(i => [i.value, i.label]));
 const unitTypeLabelMap = new Map(unitType.map(i => [i.value, i.label]));
-const regionLabelMap = new Map(regionType.map(i => [i.value, i.label]));
 
 /** ===== 通用工具 ===== */
 type IO = "输入" | "输出";
@@ -346,34 +285,15 @@ const resolveInputName = (inp: any): string => {
 //   return raw.dataSource === "分配获取" && Number(raw.inputConsumption) > 0 ? `${base}（总消耗量）` : base;
 // };
 
-/** —— 间接单位映射：1=电能 2=水能 3=天然气 4=柴油；IOUnitType: 1=kWh,2=Nm³,3=kg,4=L,5=m³ —— */
-const indirectUnitIdMap: Record<number, number> = {
-  1: 1, // 电能 -> kWh
-  2: 5, // 水能 -> m³
-  3: 2, // 天然气 -> Nm³
-  4: 4 // 柴油 -> L
-};
-
 // 工具函数：localStorage key 管理
 const getProjectId = () => String(route.params.projectId || "");
 const calcParamsKey = (pid: string) => `calcParams_${pid}`;
 const pcfKey = (pid: string) => `pcfData_${pid}`;
 const needAllocationKey = (pid: string) => `needAllocation_${pid}`;
 
-// 间接数据在表格中的文案
-const INDIRECT_ACTIVITY_LABEL = "间接生产过程活动";
-const INDIRECT_PROCESS_LABEL = "间接生产过程";
-
-// 后端返回的数据结构
-type IndirectUsageResp = {
-  projectId: number | string;
-  indirectElectricity: string | number;
-  indirectGas: string | number;
-  indirectWater: string | number;
-  indirectdiesel: string | number;
-};
-
 const equipmentNameMap = ref<Record<number, string>>({});
+// 产品信息
+const productInfo = ref<Product.ResProduct | null>(null);
 
 // 拉取所有设备并建立映射（id -> name）
 const fetchEquipments = async () => {
@@ -381,13 +301,11 @@ const fetchEquipments = async () => {
   const userId = Number(userInfo.id) || 0;
 
   try {
-    const res = await axios.post(`${baseUrl}/api/carbon/getAllEquipments`, { userId });
-    if (res.data?.code === 200) {
-      const list = res.data.data || [];
-      list.forEach((item: any) => {
-        equipmentNameMap.value[item.id] = item.equipmentName;
-      });
-    }
+    const res = await getAllEquipmentsApi({ userId });
+    const list = res.data || [];
+    list.forEach((item: any) => {
+      equipmentNameMap.value[item.id] = item.equipmentName;
+    });
   } catch (err) {
     console.error("获取设备列表失败", err);
   }
@@ -395,12 +313,25 @@ const fetchEquipments = async () => {
 
 const getUnitLabel = (unitValue: number) => unitLabelMap.get(unitValue) || "";
 const getInputTypeName = (val: number) => inputTypeLabelMap.get(val) || "未知类型";
-const getFactorTypeLabel = (type: number) => factorTypeLabelMap.get(type) || String(type);
 const getFactorUnitLabel = (unitValue: string | number) => {
   const value = typeof unitValue === "string" ? parseInt(unitValue, 10) : unitValue;
   return unitTypeLabelMap.get(value) || String(unitValue);
 };
-const getRegionLabel = (region: number) => regionLabelMap.get(region) || String(region);
+
+// 获取产品信息
+const getProductInfo = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+    const res = await getProductByProjectByIdApi({
+      projectId: getProjectId(),
+      userId
+    });
+    productInfo.value = res.data || null;
+  } catch (error) {
+    console.error("获取产品信息失败:", error);
+  }
+};
 
 /** —— 子表行类型 —— */
 type DetailRow = {
@@ -432,39 +363,87 @@ const unitRows = ref<Row[]>([]);
 // 计算参数配置相关
 const calcParamsVisible = ref(false);
 
-// 能源类型和对应的因子
-const energyFactors = ref([
-  ...factorType.map(factor => ({
-    energyType: factor.value,
-    selectedFactor: null as string | null,
-    label: factor.label
-  }))
-]);
+// Filter 选择器配置
+const factorTypeFilterResult = ref({ factorType: "upstream" });
+const factorTypeFilterData = [
+  {
+    title: "因子类型",
+    key: "factorType",
+    options: [
+      { label: "上游碳排因子", value: "upstream" },
+      { label: "使用阶段碳排因子", value: "usePhase" }
+    ]
+  }
+];
 
-interface EmissionFactor {
-  id: string;
-  factorName: number;
-  factorLabel: string;
-  factorValue: number;
-  factorUnit: number | string;
-  region: number;
-  [key: string]: any;
-}
-const emissionFactorList = ref<EmissionFactor[]>([]);
+// 使用接口定义的类型
+import type { FactorSelect, EmissionFactor as EmissionFactorType } from "@/api/interface";
+type FlowFactor = FactorSelect.FlowFactor;
+
+const flowFactors = ref<FlowFactor[]>([]);
+
+// 提取所有流名称（去重）
+const extractFlowNames = (): string[] => {
+  const flowNameSet = new Set<string>();
+
+  flowChartData.value.forEach((obj: any) => {
+    (obj.nodes || []).forEach((node: any) => {
+      // 提取输入流名称
+      (node.inputNodes || []).forEach((inp: any) => {
+        const name = resolveInputName(inp);
+        if (name) flowNameSet.add(name);
+      });
+
+      // 提取输出流名称
+      (node.outputNodes || []).forEach((out: any) => {
+        const name = out.outputName || "";
+        if (name) flowNameSet.add(name);
+      });
+    });
+  });
+
+  return Array.from(flowNameSet).sort();
+};
+
+// Filter 切换
+const changeFactorTypeFilter = (val: any) => {
+  factorTypeFilterResult.value = val;
+};
+
+// 获取当前选择的因子ID（根据 filter 类型）
+const getCurrentFactorId = (row: FlowFactor): string | null => {
+  return factorTypeFilterResult.value.factorType === "upstream" ? row.upstreamFactor : row.usePhaseFactor;
+};
+
+// 设置当前选择的因子ID
+const setCurrentFactorId = (row: FlowFactor, factorId: string | null) => {
+  if (factorTypeFilterResult.value.factorType === "upstream") {
+    row.upstreamFactor = factorId;
+  } else {
+    row.usePhaseFactor = factorId;
+  }
+};
+
+const emissionFactorList = ref<EmissionFactorType.ResEmissionFactor[]>([]);
 
 // 获取排放因子数据
 const fetchEmissionFactors = async () => {
   try {
-    const res = await axios.get(`${baseUrl}/api/carbon/getAllFactors`);
-    if (res.data?.code === 200) {
-      emissionFactorList.value = res.data.data || [];
-    } else {
-      ElMessage.error(res.data.msg || "获取排放因子数据失败");
-    }
+    const res = await getAllFactorsApi();
+    emissionFactorList.value = res.data || [];
   } catch (error) {
     console.error("获取排放因子数据出错:", error);
-    ElMessage.error("获取排放因子数据失败");
   }
+};
+
+// 初始化流因子列表
+const initFlowFactors = () => {
+  const flowNames = extractFlowNames();
+  flowFactors.value = flowNames.map(name => ({
+    flowName: name,
+    upstreamFactor: null,
+    usePhaseFactor: null
+  }));
 };
 
 // 还原/保存计算参数
@@ -472,12 +451,23 @@ const restoreSavedCalcParams = (pid: string) => {
   const raw = localStorage.getItem(calcParamsKey(pid));
   if (!raw) return;
   try {
-    const params = JSON.parse(raw) as Array<any>;
-    const ids = new Set(emissionFactorList.value.map(f => String(f.id)));
-    params.slice(1).forEach(({ factorType, factorId }) => {
-      const row = energyFactors.value.find(f => f.energyType === factorType);
-      if (row) row.selectedFactor = ids.has(String(factorId)) ? factorId : null;
-    });
+    const params: FactorSelect.FlowFactorSelection = JSON.parse(raw);
+    // 如果新格式（包含 flows）
+    if (params.flows && Array.isArray(params.flows)) {
+      params.flows.forEach((flow: FactorSelect.FlowFactorSelection["flows"][0]) => {
+        const row = flowFactors.value.find(f => f.flowName === flow.flowName);
+        if (row) {
+          // 直接使用 factorCode 恢复
+          row.upstreamFactor = flow.upstreamFactor?.factorCode || null;
+          row.usePhaseFactor = flow.usePhaseFactor?.factorCode || null;
+        }
+      });
+    }
+    // 兼容旧格式（如果存在）
+    else if (Array.isArray(params)) {
+      // 旧格式暂不处理，需要手动迁移到新格式
+      console.warn("检测到旧格式的计算参数，请重新选择因子");
+    }
   } catch (e) {
     console.error("加载计算参数失败:", e);
   }
@@ -485,12 +475,36 @@ const restoreSavedCalcParams = (pid: string) => {
 
 const saveCalcParams = () => {
   const pid = getProjectId();
-  const payload = [
-    { projectId: pid },
-    ...energyFactors.value.map(f => ({ factorType: f.energyType, factorId: f.selectedFactor }))
-  ];
+
+  // 构建符合后端要求的数据结构
+  const payload: FactorSelect.FlowFactorSelection = {
+    projectCode: pid,
+    flows: flowFactors.value.map(flow => {
+      const upstreamFactor = flow.upstreamFactor ? getFactorForBackend(flow.upstreamFactor) : null;
+      const usePhaseFactor = flow.usePhaseFactor ? getFactorForBackend(flow.usePhaseFactor) : null;
+
+      return {
+        flowName: flow.flowName,
+        upstreamFactor,
+        usePhaseFactor
+      };
+    })
+  };
+
   localStorage.setItem(calcParamsKey(pid), JSON.stringify(payload));
   calcParamsVisible.value = false;
+};
+
+// 获取因子信息用于后端（factorCode, factorValue, factorUnitCode）
+const getFactorForBackend = (factorCode: string): FactorSelect.FactorInfo | null => {
+  const factor = getSelectedFactorDetails(factorCode);
+  if (!factor) return null;
+
+  return {
+    factorCode: factor.factorCode,
+    factorValue: factor.factorValue,
+    factorUnitCode: typeof factor.factorUnit === "string" ? parseInt(factor.factorUnit, 10) : factor.factorUnit
+  };
 };
 
 // 上一步
@@ -501,7 +515,7 @@ const goToPreviousStep = () => {
   if (needAllocation) {
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
-    router.push(`/lca/impact/allocationIndex/${pid}`);
+    router.push(`/lca/inventory/allocationIndex/${pid}`);
   } else {
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
@@ -513,73 +527,37 @@ const goToPreviousStep = () => {
 const goToNextStep = async () => {
   const pid = getProjectId();
 
-  const unselected = energyFactors.value.filter(f => !f.selectedFactor);
-  if (unselected.length) {
-    ElMessage.warning(`请为以下能源类型选择碳排因子：${unselected.map(f => f.label).join("、")}`);
-    calcParamsVisible.value = true;
-    return;
-  }
-
-  // 组装计算请求
-  const calcReq = {
-    projectId: Number(pid),
-    factors: energyFactors.value.map(f => {
-      const fd = getSelectedFactorDetails(f.selectedFactor || "");
-      return { energyType: f.energyType, selectedFactor: f.selectedFactor, label: f.label, factorValue: fd?.factorValue || 0 };
+  // 组装计算请求（使用 FlowFactorSelection 格式）
+  const calcReq: FactorSelect.FlowFactorSelection = {
+    projectCode: pid,
+    flows: flowFactors.value.map(flow => {
+      const upstreamFactor = flow.upstreamFactor ? getFactorForBackend(flow.upstreamFactor) : null;
+      const usePhaseFactor = flow.usePhaseFactor ? getFactorForBackend(flow.usePhaseFactor) : null;
+      return {
+        flowName: flow.flowName,
+        upstreamFactor,
+        usePhaseFactor
+      };
     })
   };
-
+  console.log("calcReq!!!", calcReq);
   try {
-    const calcResp = await axios.post(`${baseUrl}/api/carbon/calculateNodePCF`, calcReq);
-    if (calcResp.data.code !== 200) throw new Error(calcResp.data.msg || "计算失败");
+    await calculateNodePCFApi(calcReq);
     ElMessage.success("直接PCF计算完成");
   } catch (e: any) {
     console.error("PCF计算失败:", e);
-    ElMessage.error(`PCF计算失败: ${e.message}`);
     return;
   }
 
-  // 计算间接PCF
-  try {
-    const indirectCalcReq = {
-      projectId: String(pid),
-      factors: energyFactors.value.map(f => {
-        const fd = getSelectedFactorDetails(f.selectedFactor || "");
-        return { energyType: f.energyType, factorValue: fd?.factorValue || 0 };
-      })
-    };
-
-    const indirectResp = await axios.post(`${baseUrl}/api/carbon/calcIndirectPCF`, indirectCalcReq);
-    if (indirectResp.data.code !== 200) throw new Error(indirectResp.data.msg || "间接PCF计算失败");
-    ElMessage.success("间接PCF计算完成");
-  } catch (e: any) {
-    console.error("间接PCF计算失败:", e);
-    ElMessage.error(`间接PCF计算失败: ${e.message}`);
-    return;
-  }
+  // 暂时不考虑间接PCF计算
 
   // 外购件 PCF 求和
-  const listResp = await axios.get(`${baseUrl}/api/carbon/getCarbonEmissionsSubValueById`, { params: { projectId: pid } });
-  const subList = (listResp.data?.data || []) as Array<{ PCFvalue: string }>;
+  const listResp = await getCarbonEmissionsSubValueByIdApi({ projectId: pid });
+  const subList = listResp.data || [];
   const totalPCFvalue = subList.reduce((sum, item) => sum + Number(item.PCFvalue || 0), 0);
 
-  // 计算总 PCF
-  const paramsData = {
-    dianValue: "0",
-    shuiValue: "0",
-    qiValue: "0",
-    youValue: "0",
-    dianFactor: "0.5568",
-    shuiFactor: "0.5992",
-    qiFactor: "2.146",
-    youFactor: "2.86",
-    materPcf: String(totalPCFvalue)
-  };
-
-  const totalResp = await axios.post(`${baseUrl}/api/carbon/calculatePcf`, paramsData);
-  const total = totalResp.data?.TotalPcf ?? "";
-
-  localStorage.setItem(pcfKey(pid), JSON.stringify({ pcfTotal: total }));
+  // 保存外购件PCF值
+  localStorage.setItem(pcfKey(pid), JSON.stringify({ pcfTotal: String(totalPCFvalue) }));
 
   if (!route.meta.isAffix) {
     tabStore.removeTabs(route.fullPath);
@@ -590,37 +568,24 @@ const goToNextStep = async () => {
 const fetchFlowChartList = async () => {
   try {
     const projectId = route.params.projectId;
-    const res = await axios.get(`${baseUrl}/api/carbon/getAllFlowcharts`, {
-      params: { projectId }
-    });
-    if (res.data?.code === 200) {
-      const allData = res.data.data || [];
-      const manufacturingData = allData.filter((item: { objectType: string }) => item.objectType !== "0");
+    const res = await getAllFlowchartsApi({ projectId });
+    const allData = res.data || [];
+
+    // 如果是原子产品（productType === 2），只读取装配表（objectType === "0"）
+    if (productInfo.value && productInfo.value.productType === 2) {
       const assemblyData = allData.filter((item: { objectType: string }) => item.objectType === "0");
-      return [...manufacturingData, ...assemblyData];
-    } else {
-      ElMessage.error(res.data.msg || "获取流程图失败");
-      return [];
+      return assemblyData;
     }
+
+    // 装配产品，按原来的逻辑
+    const manufacturingData = allData.filter((item: { objectType: string }) => item.objectType !== "0");
+    const assemblyData = allData.filter((item: { objectType: string }) => item.objectType === "0");
+    const result = [...manufacturingData, ...assemblyData];
+
+    return result;
   } catch (error) {
     console.error("获取流程图出错:", error);
-    ElMessage.error("获取流程图失败");
     return [];
-  }
-};
-
-// 根据项目查询"间接生产数据"
-const fetchIndirectUsage = async (projectId: string) => {
-  try {
-    const res = await axios.get(`${baseUrl}/api/carbon/getProjectIndirectUsage`, {
-      params: { projectId }
-    });
-    console.log("间接生产数据.data", res.data);
-    if (res.data?.code === 200) return res.data.data as IndirectUsageResp;
-    return (res.data as IndirectUsageResp) ?? null;
-  } catch (e) {
-    console.error("获取间接生产数据失败:", e);
-    return null;
   }
 };
 
@@ -728,7 +693,6 @@ function buildDetailsForNode(node: any): DetailRow[] {
     const baseStr = toDisplay(inp.inputConsumption);
     const consumption = baseStr && inp.dataSource === "分配获取" ? `${baseStr}（总消耗量）` : baseStr;
     const unitLabel = unitIdToLabel(inp.inputUnit);
-
     inBuckets[catKey].push(
       makeDetailItem("输入", name, consumption, unitLabel, inp.equipmentId, inp.samplingNote, inp.dataSource)
     );
@@ -740,7 +704,6 @@ function buildDetailsForNode(node: any): DetailRow[] {
     const name = out.outputName || catLabel;
     const consumption = toDisplay(out.outputConsumption);
     const unitLabel = unitIdToLabel(out.outputUnit);
-
     outBuckets[catKey].push(
       makeDetailItem("输出", name, consumption, unitLabel, out.equipmentId, out.samplingNote, (out as any).dataSource)
     );
@@ -749,50 +712,6 @@ function buildDetailsForNode(node: any): DetailRow[] {
   flushBucketsToDetails(details, inBuckets, outBuckets);
   return details;
 }
-
-const makeIndirectRow = (u: IndirectUsageResp): Row | null => {
-  // 1=电能 2=水能 3=天然气 4=柴油
-  const entries: Array<{ type: number; value: number | string }> = [
-    { type: 1, value: u.indirectElectricity },
-    { type: 2, value: u.indirectWater },
-    { type: 3, value: u.indirectGas },
-    { type: 4, value: u.indirectdiesel }
-  ];
-
-  const details: DetailRow[] = [];
-  const inBuckets: Record<BucketKeyIn, DetailRow[]> = { energy: [], water: [], material: [] };
-  const outBuckets: Record<BucketKeyOut, DetailRow[]> = { air: [], liquid: [], solid: [] }; // 间接行没有输出，但沿用统一接口
-
-  entries.forEach(({ type, value }) => {
-    const name = factorTypeLabelMap.get(type) || String(type);
-    const consumption = toDisplay(value);
-
-    // 如果 consumption 为0或空，则跳过这一行
-    if (!consumption || consumption === "0" || consumption === "") {
-      return;
-    }
-
-    const unitId = indirectUnitIdMap[type];
-    const unitLabel = unitIdToLabel(unitId);
-    const item = makeDetailItem("输入", name, consumption, unitLabel, undefined, "", "分配获取");
-
-    // 水能归到水资源输入，其它归能源输入
-    (type === 2 ? inBuckets.water : inBuckets.energy).push(item);
-  });
-
-  flushBucketsToDetails(details, inBuckets, outBuckets);
-
-  // 如果没有任何有效数据，返回null
-  if (details.length === 0) {
-    return null;
-  }
-
-  return {
-    activity: INDIRECT_ACTIVITY_LABEL,
-    processName: INDIRECT_PROCESS_LABEL,
-    details
-  };
-};
 
 /** —— 合并函数：按列返回 rowspan/colspan —— */
 function spanMethod({ row, columnIndex }: { row: Row; columnIndex: number }) {
@@ -821,23 +740,18 @@ const splitByIO = (details: DetailRow[]) => {
 onMounted(async () => {
   const pid = getProjectId();
 
+  // 先获取产品信息
+  await getProductInfo();
+
   // 拉取设备映射 &因子
   await Promise.all([fetchEquipments(), fetchEmissionFactors()]);
 
-  // 获取流程图数据并构建主表
+  // 获取流程图数据并构建主表（现在会根据产品类型过滤）
   flowChartData.value = await fetchFlowChartList();
   buildUnitRows(flowChartData.value);
 
-  // 间接生产数据
-  const indirect = await fetchIndirectUsage(pid);
-  if (indirect) {
-    const indirectRow = makeIndirectRow(indirect);
-    if (indirectRow) {
-      // 只有当不是全0时才追加
-      unitRows.value.push(indirectRow); // 追加到最下方
-      calculateMergeInfo(unitRows.value);
-    }
-  }
+  // 初始化流因子列表
+  initFlowFactors();
 
   // 恢复本地已选因子
   restoreSavedCalcParams(pid);
@@ -850,13 +764,11 @@ const openCalcParamsWindow = () => {
   if (raw) {
     restoreSavedCalcParams(pid);
   } else {
-    energyFactors.value.forEach(f => (f.selectedFactor = null));
+    // 初始化流因子列表（如果还没有初始化）
+    if (flowFactors.value.length === 0) {
+      initFlowFactors();
+    }
   }
-};
-
-// 根据能源类型获取对应的排放因子列表
-const getFactorsByType = (energyType: number) => {
-  return emissionFactorList.value.filter(factor => factor.factorName === energyType);
 };
 
 // 格式化因子显示标签
@@ -866,65 +778,50 @@ const formatFactorLabel = (factor: any) => {
   return `${factor.factorValue} ${getFactorUnitLabel(value)}`;
 };
 
-// 选择因子
-const selectFactor = (factor: any) => {
-  if (currentRow.value) {
-    currentRow.value.selectedFactor = factor.id;
-    // 不立即关闭弹窗，让用户确认后再关闭
-  }
-};
-
 // 打开因子选择弹窗
-const openFactorDialog = (row: any) => {
+const openFactorDialog = (row: FlowFactor) => {
   currentRow.value = row;
-  currentEnergyType.value = factorType.find(f => f.value === row.energyType);
-  currentFactors.value = getFactorsByType(row.energyType);
+  // 不再需要 energyType，因为现在是根据流名称选择因子
+  // 需要根据流名称匹配对应的因子类型，或者显示所有因子让用户选择
+  currentFactors.value = emissionFactorList.value; // 显示所有因子
   factorDialogVisible.value = true;
 };
 
-// 获取选中因子的详细信息
-const getSelectedFactorDetails = (factorId: string) => {
-  return emissionFactorList.value.find(f => f.id === factorId);
+// 获取选中因子的详细信息（根据 factorCode 查找）
+const getSelectedFactorDetails = (factorCode: string) => {
+  return emissionFactorList.value.find(f => f.factorCode === factorCode);
 };
 
 // 清除因子
-const clearFactor = (row: any) => {
-  row.selectedFactor = null;
-  ElMessage.success(`已清除 ${row.label} 的碳排放因子`);
+const clearFactor = (row: FlowFactor) => {
+  setCurrentFactorId(row, null);
+  const factorTypeLabel = factorTypeFilterResult.value.factorType === "upstream" ? "上游" : "使用阶段";
+  ElMessage.success(`已清除 ${row.flowName} 的${factorTypeLabel}碳排因子`);
 };
 
 const factorDialogVisible = ref(false);
-const currentRow = ref<any>(null);
-const currentEnergyType = ref<any>(null);
-const currentFactors = ref<any[]>([]);
+const currentRow = ref<FlowFactor | null>(null);
+const currentFactors = ref<EmissionFactorType.ResEmissionFactor[]>([]);
 
-const searchFactor = ref("");
-const filteredFactors = computed(() => {
-  if (!currentFactors.value) return [];
-  return currentFactors.value.filter(factor => factor.factorLabel.toLowerCase().includes(searchFactor.value.toLowerCase()));
-});
-
-const handleFactorDialogClose = () => {
-  searchFactor.value = ""; // 清空搜索框
-};
-
-// 确认因子选择
-const confirmFactorSelection = () => {
-  if (currentRow.value && currentRow.value.selectedFactor) {
-    factorDialogVisible.value = false;
-    ElMessage.success(`已为 ${currentEnergyType.value?.label} 选择碳排放因子`);
+// 因子选择弹窗的选中值（通过计算属性与 currentRow 同步）
+const selectedFactorId = computed({
+  get: () => (currentRow.value ? getCurrentFactorId(currentRow.value) : null),
+  set: (val: string | null) => {
+    if (currentRow.value) {
+      setCurrentFactorId(currentRow.value, val);
+    }
   }
-};
+});
 
 // 获取生产活动名称
 const getActivityName = (objectName: string, objectType: string) => {
+  // 如果是原子产品，显示"产品名+制造"
+  if (productInfo.value && productInfo.value.productType === 2) {
+    return `${productInfo.value.productName}制造`;
+  }
+  // 装配产品：装配显示原名称，其他显示"名称+制造"
   return objectType === "0" ? objectName : `${objectName}制造`;
 };
-
-// 计算所有因子是否已选择
-const allFactorsSelected = computed(() => {
-  return energyFactors.value.every(factor => factor.selectedFactor);
-});
 </script>
 <style scoped>
 /* ===== Table theme tokens ===== */
@@ -1116,73 +1013,6 @@ const allFactorsSelected = computed(() => {
   display: flex;
   gap: 10px;
   justify-content: flex-end;
-}
-
-/* 基础布局样式 */
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 20px;
-  margin-bottom: 16px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #dddddd;
-  border-radius: 8px;
-}
-.nav-button {
-  padding: 10px 20px;
-  font-size: 16px;
-  color: white;
-  cursor: pointer;
-  background-color: #009688;
-  border: none;
-  border-radius: 5px;
-  transition: background-color 0.3s;
-}
-.nav-button:hover {
-  background-color: #007d6a;
-}
-.steps-container {
-  display: flex;
-  justify-content: space-between;
-  width: 80%;
-  padding: 0 20px;
-}
-.step-box {
-  position: relative;
-  flex: 1;
-  padding: 15px 10px;
-  margin: 0 10px;
-  color: #777777;
-  text-align: center;
-  cursor: pointer;
-  background-color: #f9f9f9;
-  border: 1px solid #dcdcdc;
-  border-radius: 5px;
-  transition: all 0.3s;
-}
-.step-box.active {
-  font-weight: bold;
-  color: #009688;
-  background-color: #e6f5f3;
-  border-color: #009688;
-}
-.step-box:not(.active) {
-  color: #777777;
-  background-color: #f9f9f9;
-  border-color: #dcdcdc;
-}
-.step-box::after {
-  position: absolute;
-  top: 50%;
-  right: -20px;
-  font-size: 20px;
-  color: #009688;
-  content: "→";
-  transform: translateY(-50%);
-}
-.step-box:last-child::after {
-  visibility: hidden;
 }
 :deep(.el-table__row > td) {
   padding-top: 0 !important;

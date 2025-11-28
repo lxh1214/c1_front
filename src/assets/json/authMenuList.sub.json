@@ -30,9 +30,9 @@
       },
       "children": [
         {
-          "path": "/basicData/supplier",
+          "path": "/subCompany/basicData/supplier",
           "name": "supplier",
-          "component": "/basicData/supplier/index",
+          "component": "/subCompany/basicData/supplier/index",
           "meta": {
             "icon": "Menu",
             "title": "供应商管理",
@@ -44,13 +44,13 @@
           },
           "children": [
             {
-              "path": "/basicData/supplier",
+              "path": "/subCompany/basicData/supplier",
               "name": "supplierInternal",
-              "component": "/basicData/supplier/index",
+              "component": "/subCompany/basicData/supplier/index",
               "meta": {
                 "icon": "Menu",
                 "title": "内部供应商管理",
-                "activeMenu": "/basicData/supplier",
+                "activeMenu": "/subCompany/basicData/supplier",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -59,13 +59,13 @@
               }
             },
             {
-              "path": "/basicData/supplier/external",
+              "path": "/subCompany/basicData/supplier/external",
               "name": "supplierExternal",
-              "component": "/basicData/supplier/external",
+              "component": "/subCompany/basicData/supplier/external",
               "meta": {
                 "icon": "Menu",
                 "title": "外部供应商管理",
-                "activeMenu": "/basicData/supplier",
+                "activeMenu": "/subCompany/basicData/supplier",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -76,9 +76,9 @@
           ]
         },
         {
-          "path": "/basicData/productConfig/material",
+          "path": "/subCompany/basicData/material",
           "name": "material",
-          "component": "/basicData/productConfig/material/indexS",
+          "component": "/subCompany/basicData/material/indexS",
           "meta": {
             "icon": "Menu",
             "title": "物料管理",
@@ -90,13 +90,13 @@
           },
           "children": [
             {
-              "path": "/basicData/productConfig/material/detail/:id",
+              "path": "/subCompany/basicData/material/detail/:id",
               "name": "materialProcess",
-              "component": "/basicData/productConfig/material/detail",
+              "component": "/subCompany/basicData/material/detail",
               "meta": {
                 "icon": "Menu",
                 "title": "工序流程建模",
-                "activeMenu": "/basicData/productConfig/material",
+                "activeMenu": "/subCompany/basicData/material",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -105,9 +105,9 @@
               }
             },
             {
-              "path": "/basicData/productConfig/material/indexP",
+              "path": "/subCompany/basicData/material/indexP",
               "name": "materialP",
-              "component": "/basicData/productConfig/material/indexP",
+              "component": "/subCompany/basicData/material/indexP",
               "meta": {
                 "icon": "Menu",
                 "title": "外购物料",
@@ -119,13 +119,13 @@
               }
             },
             {
-              "path": "/basicData/productConfig/material/detail_structure/:id",
+              "path": "/subCompany/basicData/material/detailStructure/:id",
               "name": "materialStructure",
-              "component": "/basicData/productConfig/material/detail_structure",
+              "component": "/subCompany/basicData/material/detailStructure",
               "meta": {
                 "icon": "Menu",
                 "title": "材料结构建模",
-                "activeMenu": "/basicData/productConfig/material",
+                "activeMenu": "/subCompany/basicData/material",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -136,9 +136,9 @@
           ]
         },
         {
-          "path": "/basicData/productConfig/product",
+          "path": "/subCompany/basicData/product",
           "name": "product",
-          "component": "/basicData/productConfig/product/index",
+          "component": "/subCompany/basicData/product/index",
           "meta": {
             "icon": "Menu",
             "title": "产品管理",
@@ -150,13 +150,13 @@
           },
           "children": [
             {
-              "path": "/basicData/productConfig/product/detailProcess/:id",
+              "path": "/subCompany/basicData/product/detailProcess/:id",
               "name": "productProcess",
-              "component": "/basicData/productConfig/product/detailProcess",
+              "component": "/common/basicData/product/detailProcess",
               "meta": {
                 "icon": "Menu",
                 "title": "工序流程建模",
-                "activeMenu": "/basicData/productConfig/product",
+                "activeMenu": "/subCompany/basicData/product",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -165,13 +165,13 @@
               }
             },
             {
-              "path": "/basicData/productConfig/product/assembleProcess/:id",
+              "path": "/subCompany/basicData/product/assembleProcess/:id",
               "name": "assembleProcess",
-              "component": "/basicData/productConfig/product/assembleProcess",
+              "component": "/common/basicData/product/assembleProcess",
               "meta": {
                 "icon": "Menu",
                 "title": "装配流程",
-                "activeMenu": "/basicData/productConfig/product",
+                "activeMenu": "/subCompany/basicData/product",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -180,13 +180,13 @@
               }
             },
             {
-              "path": "/basicData/productConfig/product/detail_structure/:id",
+              "path": "/subCompany/basicData/product/detailStructure/:id",
               "name": "productStructure",
-              "component": "/basicData/productConfig/product/detail_structure",
+              "component": "/common/basicData/product/detailStructure",
               "meta": {
                 "icon": "Menu",
                 "title": "产品结构建模",
-                "activeMenu": "/basicData/productConfig/product",
+                "activeMenu": "/subCompany/basicData/product",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -316,7 +316,7 @@
     {
       "path": "/project/index",
       "name": "project",
-      "component": "/project/index",
+      "component": "/common/project/index",
       "meta": {
         "icon": "management",
         "title": "项目管理",
@@ -494,10 +494,10 @@
             {
               "path": "/lca/inventory/multiProcessRequest/:projectId",
               "name": "multiProcessRequest",
-              "component": "/lca/inventory/multiProcessRequest",
+              "component": "/common/lca/inventory/multiProcessRequest",
               "meta": {
                 "icon": "Menu",
-                "title": "委托工艺碳排放值收集",
+                "title": "外协工艺碳排放值收集",
                 "activeMenu": "/lca/inventory",
                 "isLink": "",
                 "isHide": true,
@@ -580,13 +580,88 @@
                 "isAffix": false,
                 "isKeepAlive": true
               }
+            },
+            {
+              "path": "/lca/inventory/allocationIndex/:projectId",
+              "name": "allocationIndex",
+              "component": "/lca/impact/allocationIndex",
+              "meta": {
+                "icon": "Menu",
+                "title": "分配方法选择",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/directAllocation/:projectId",
+              "name": "directAllocation",
+              "component": "/lca/impact/directAllocation",
+              "meta": {
+                "icon": "Menu",
+                "title": "分配方法选择",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/directAllocationParams/:projectId",
+              "name": "directAllocationParams",
+              "component": "/lca/impact/directAllocationParams",
+              "meta": {
+                "icon": "Menu",
+                "title": "分配参数配置",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/indirectAllocation/:projectId",
+              "name": "indirectAllocation",
+              "component": "/lca/impact/indirectAllocation",
+              "meta": {
+                "icon": "Menu",
+                "title": "间接碳数据分配方法选择",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/indirectAllocationParams/:projectId",
+              "name": "indirectAllocationParams",
+              "component": "/lca/impact/indirectAllocationParams",
+              "meta": {
+                "icon": "Menu",
+                "title": "间接碳数据分配参数配置",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
             }
           ]
         },
         {
           "path": "/lca/impact",
           "name": "impact",
-          "redirect": "/lca/impact/allocationIndex/:projectId",
+          "redirect": "/lca/impact/index/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "影响评价",
@@ -598,21 +673,6 @@
             "activeMenu": "/lca/impact"
           },
           "children": [
-            {
-              "path": "/lca/impact/allocationIndex/:projectId",
-              "name": "allocationIndex",
-              "component": "/lca/impact/allocationIndex",
-              "meta": {
-                "icon": "Menu",
-                "title": "分配方法选择",
-                "activeMenu": "/lca/impact",
-                "isLink": "",
-                "isHide": true,
-                "isFull": false,
-                "isAffix": false,
-                "isKeepAlive": true
-              }
-            },
             {
               "path": "/lca/impact/index/:projectId",
               "name": "impactIndex",
@@ -635,66 +695,6 @@
               "meta": {
                 "icon": "Menu",
                 "title": "数据结果",
-                "activeMenu": "/lca/impact",
-                "isLink": "",
-                "isHide": true,
-                "isFull": false,
-                "isAffix": false,
-                "isKeepAlive": true
-              }
-            },
-            {
-              "path": "/lca/impact/directAllocation/:projectId",
-              "name": "directAllocation",
-              "component": "/lca/impact/directAllocation",
-              "meta": {
-                "icon": "Menu",
-                "title": "分配方法选择",
-                "activeMenu": "/lca/impact",
-                "isLink": "",
-                "isHide": true,
-                "isFull": false,
-                "isAffix": false,
-                "isKeepAlive": true
-              }
-            },
-            {
-              "path": "/lca/impact/directAllocationParams/:projectId",
-              "name": "directAllocationParams",
-              "component": "/lca/impact/directAllocationParams",
-              "meta": {
-                "icon": "Menu",
-                "title": "分配参数配置",
-                "activeMenu": "/lca/impact",
-                "isLink": "",
-                "isHide": true,
-                "isFull": false,
-                "isAffix": false,
-                "isKeepAlive": true
-              }
-            },
-            {
-              "path": "/lca/impact/indirectAllocation/:projectId",
-              "name": "indirectAllocation",
-              "component": "/lca/impact/indirectAllocation",
-              "meta": {
-                "icon": "Menu",
-                "title": "间接碳数据分配方法选择",
-                "activeMenu": "/lca/impact",
-                "isLink": "",
-                "isHide": true,
-                "isFull": false,
-                "isAffix": false,
-                "isKeepAlive": true
-              }
-            },
-            {
-              "path": "/lca/impact/indirectAllocationParams/:projectId",
-              "name": "indirectAllocationParams",
-              "component": "/lca/impact/indirectAllocationParams",
-              "meta": {
-                "icon": "Menu",
-                "title": "间接碳数据分配参数配置",
                 "activeMenu": "/lca/impact",
                 "isLink": "",
                 "isHide": true,

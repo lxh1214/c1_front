@@ -1,0 +1,154 @@
+.axure-login {
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(1200px, 100%);
+  height: 100%;
+  padding: clamp(16px, 4vw, 48px);
+  &__content {
+    position: relative;
+    display: flex;
+    gap: 60px;
+    align-items: stretch;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 1180px;
+    padding: 48px;
+    background: rgb(255 255 255 / 88%);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgb(12 179 125 / 15%);
+    border-radius: 32px;
+    box-shadow: 0 20px 60px rgb(8 75 36 / 15%);
+  }
+  &__intro {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    justify-content: center;
+    color: #0d2a1e;
+    text-shadow: none;
+    .intro__welcome {
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+    .intro__subtitle {
+      font-size: 18px;
+      line-height: 1.5;
+      color: #4b695b;
+    }
+    .intro__divider {
+      display: inline-block;
+      width: 200px;
+      height: 2px;
+      background: linear-gradient(90deg, rgb(12 179 125 / 8%), rgb(12 179 125 / 90%));
+      border-radius: 999px;
+    }
+    .intro__highlights {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+      li {
+        padding: 6px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #0cb37d;
+        background: rgb(12 179 125 / 12%);
+        border-radius: 999px;
+      }
+    }
+  }
+  &__card {
+    width: 420px;
+    padding: 40px 36px 48px;
+    color: #1f2a37;
+    background: #ffffff;
+    border: 1px solid rgb(12 179 125 / 12%);
+    border-radius: 28px;
+    box-shadow: 0 20px 40px rgb(7 58 34 / 12%);
+    .card__header {
+      margin-bottom: 32px;
+      text-align: left;
+      .card__title {
+        font-size: 28px;
+        font-weight: 600;
+        color: #0d2a1e;
+      }
+    }
+  }
+  &.theme-dark {
+    .axure-login__content {
+      background: rgb(6 15 18 / 48%);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgb(12 179 125 / 40%);
+      box-shadow: 0 35px 80px rgb(0 0 0 / 65%);
+    }
+    .axure-login__intro {
+      color: #e0f5eb;
+      .intro__subtitle {
+        color: rgb(224 245 235 / 75%);
+      }
+      .intro__divider {
+        background: linear-gradient(90deg, rgb(12 179 125 / 25%), rgb(12 179 125 / 95%));
+      }
+      .intro__highlights {
+        li {
+          color: #9af4ca;
+          background: rgb(12 179 125 / 18%);
+        }
+      }
+    }
+    .axure-login__card {
+      color: #f4fffa;
+      background: rgb(7 17 20 / 95%);
+      border: 1px solid rgb(12 179 125 / 35%);
+      box-shadow: 0 30px 60px rgb(0 0 0 / 55%);
+      .card__header .card__title {
+        color: #f4fffa;
+      }
+    }
+  }
+}
+
+@media screen and (width <= 1100px) {
+  .axure-login {
+    &__content {
+      flex-direction: column;
+      padding: 40px 32px;
+    }
+    &__card {
+      width: 100%;
+    }
+  }
+}
+
+@media screen and (width <= 600px) {
+  .axure-login {
+    min-height: auto;
+    &__content {
+      gap: 32px;
+      padding: 28px 20px;
+    }
+    &__intro {
+      .intro__welcome {
+        font-size: 40px;
+        letter-spacing: 2px;
+      }
+      .intro__title {
+        font-size: 26px;
+      }
+    }
+    &__card {
+      padding: 32px 20px;
+      border-radius: 20px;
+    }
+  }
+}
+

@@ -45,8 +45,7 @@
 import { ref, reactive } from "vue";
 import { ElMessage, FormInstance } from "element-plus";
 import { Equipment } from "@/api/interface";
-import axios from "axios";
-const baseUrl = import.meta.env.VITE_BASE_URL;
+import { createEquipmentApi, updateEquipmentApi } from "@/api/modules/equipment";
 const emit = defineEmits(["refresh"]);
 
 const rules = reactive({
@@ -78,7 +77,7 @@ const acceptParams = async (params: DrawerProps) => {
 
 function formatDate(date: Date): string {
   const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0"); // 月份从0开始，因此需要加1
+  const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   const hours = String(date.getHours()).padStart(2, "0");
   const minutes = String(date.getMinutes()).padStart(2, "0");
@@ -90,47 +89,34 @@ function formatDate(date: Date): string {
 const ruleFormRef = ref<FormInstance>();
 const handleSubmit = () => {
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-  const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+  const userId = Number(userInfo.id) || 0;
   ruleFormRef.value!.validate(async valid => {
     if (!valid) return;
     try {
-      //后端启用调用新增或编辑方法
-      // await drawerProps.value.api!(drawerProps.value.row);
-      //静态数组新增数据
       if (drawerProps.value.title === "新增") {
         drawerProps.value.row.createTime = formatDate(new Date());
-        const response = await axios.post(baseUrl + "/api/carbon/createEquipment", {
-          userId: Number(userId),
-          equipmentName: drawerProps.value.row.equipmentName,
-          functionDescription: drawerProps.value.row.functionDescription,
+        await createEquipmentApi({
+          userId: userId,
+          equipmentName: drawerProps.value.row.equipmentName!,
           ratedPower: Number(drawerProps.value.row.ratedPower),
-          safetyInstructions: drawerProps.value.row.safetyInstructions
+          functionDescription: drawerProps.value.row.functionDescription!,
+          safetyInstructions: drawerProps.value.row.safetyInstructions!
         });
-        if (response.data && response.data.code === 200) {
-          ElMessage.success("新增设备成功！");
-          emit("refresh"); // 通知父组件刷新
-        } else {
-          ElMessage.error(response.data.msg || "新增设备失败");
-        }
-      }
-      //静态数组编辑数据
-      else if (drawerProps.value.title === "编辑") {
-        console.log("编辑设备信息:", drawerProps.value.row);
-        const response = await axios.post(baseUrl + "/api/carbon/updateEquipment", {
-          id: drawerProps.value.row.id,
-          equipmentName: drawerProps.value.row.equipmentName,
-          functionDescription: drawerProps.value.row.functionDescription,
+        ElMessage.success("新增设备成功！");
+        emit("refresh");
+        drawerVisible.value = false;
+      } else if (drawerProps.value.title === "编辑") {
+        await updateEquipmentApi({
+          id: drawerProps.value.row.id!,
+          equipmentName: drawerProps.value.row.equipmentName!,
           ratedPower: Number(drawerProps.value.row.ratedPower),
-          safetyInstructions: drawerProps.value.row.safetyInstructions
+          functionDescription: drawerProps.value.row.functionDescription!,
+          safetyInstructions: drawerProps.value.row.safetyInstructions!
         });
-        if (response.data && response.data.code === 200) {
-          ElMessage.success("修改设备信息成功！");
-          emit("refresh"); // 通知父组件刷新
-        } else {
-          ElMessage.error(response.data.msg || "修改设备信息失败");
-        }
+        ElMessage.success("修改设备信息成功！");
+        emit("refresh");
+        drawerVisible.value = false;
       }
-      drawerVisible.value = false;
     } catch (error) {
       console.log(error);
     }

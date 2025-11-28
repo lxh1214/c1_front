@@ -57,6 +57,7 @@ const getLabel = (value: number) => {
       <img v-if="data.inputType === 4" style="width: 20px; margin-right: 6px" src="@/assets/images/oil.svg" />
       <!-- 原辅材料图标（inputType === 0） -->
       <img v-if="data.inputType === 0" style="width: 20px; margin-right: 6px" src="@/assets/images/consumable.svg" />
+      <img v-if="data.inputType === 5" style="width: 20px; margin-right: 6px" src="@/assets/images/coal.svg" />
       <!-- 显示标签 -->
       <span v-if="data.inputCategory === 3">{{ data.consumableName || data.label }}</span>
       <span v-else>{{ getLabel(data.inputType || data.label) }}</span>

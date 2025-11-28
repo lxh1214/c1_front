@@ -1,14 +1,6 @@
 <template>
   <div class="data-results">
-    <div class="header">
-      <button class="nav-button" @click="goToPreviousStep">上一步</button>
-      <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === 2 }]">
-          {{ step }}
-        </div>
-      </div>
-      <button class="nav-button" @click="goToNextStep">下一步</button>
-    </div>
+    <StepNavigation :steps="steps" :current-step-index="2" @previous="goToPreviousStep" @next="goToNextStep" />
 
     <!-- 添加产品信息和碳足迹容器 -->
     <div class="info-card">
@@ -256,6 +248,7 @@ import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { useTabsStore } from "@/stores/modules/tabs";
 import { Box, Operation } from "@element-plus/icons-vue";
+import StepNavigation from "@/components/StepNavigation/index.vue";
 const tabStore = useTabsStore();
 const materialList = ref();
 const route = useRoute();
@@ -1631,75 +1624,6 @@ const formatNumber = (num: string | number) => {
 </script>
 
 <style scoped>
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 20px;
-  margin-bottom: 16px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #dddddd;
-  border-radius: 8px;
-}
-.nav-button {
-  padding: 10px 20px;
-  font-size: 16px;
-  color: white;
-  cursor: pointer;
-  background-color: #009688;
-  border: none;
-  border-radius: 5px;
-  transition: background-color 0.3s;
-}
-.nav-button:hover {
-  background-color: #007d6a;
-}
-.steps-container {
-  display: flex;
-  justify-content: space-between;
-  width: 80%;
-  padding: 0 20px;
-}
-.step-box {
-  position: relative;
-  flex: 1;
-  padding: 15px 10px;
-  margin: 0 10px;
-  color: #777777;
-  text-align: center;
-  cursor: pointer;
-  background-color: #f9f9f9;
-  border: 1px solid #dcdcdc;
-  border-radius: 5px;
-  transition: all 0.3s;
-}
-.step-box.active {
-  font-weight: bold;
-  color: #009688;
-  background-color: #e6f5f3;
-  border-color: #009688;
-}
-
-/* 确保非活动状态的步骤显示为默认样式 */
-.step-box:not(.active) {
-  color: #777777;
-  background-color: #f9f9f9;
-  border-color: #dcdcdc;
-}
-
-/* 每个步骤框的箭头 */
-.step-box::after {
-  position: absolute;
-  top: 50%;
-  right: -20px;
-  font-size: 20px;
-  color: #009688;
-  content: "→";
-  transform: translateY(-50%);
-}
-.step-box:last-child::after {
-  visibility: hidden;
-}
 .table-container {
   padding: 20px;
   margin-top: 20px;

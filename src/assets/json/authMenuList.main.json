@@ -18,7 +18,7 @@
     {
       "path": "/basicData",
       "name": "basicData",
-      "redirect": "/main/basicData/supplier",
+      "redirect": "/mainCompany/basicData/supplier",
       "meta": {
         "icon": "MessageBox",
         "title": "基础数据管理",
@@ -30,9 +30,9 @@
       },
       "children": [
         {
-          "path": "/basicData/supplier",
+          "path": "/mainCompany/basicData/supplier",
           "name": "supplier",
-          "component": "/main/basicData/supplier/internal",
+          "component": "/mainCompany/basicData/supplier/internal",
           "meta": {
             "icon": "Menu",
             "title": "供应商管理",
@@ -44,13 +44,13 @@
           },
           "children": [
             {
-              "path": "/basicData/supplier",
+              "path": "/mainCompany/basicData/supplier",
               "name": "supplierInternal",
-              "component": "/main/basicData/supplier/internal",
+              "component": "/mainCompany/basicData/supplier/internal",
               "meta": {
                 "icon": "Menu",
                 "title": "内部供应商管理",
-                "activeMenu": "/basicData/supplier",
+                "activeMenu": "/mainCompany/basicData/supplier",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -59,13 +59,13 @@
               }
             },
             {
-              "path": "/basicData/supplier/external",
+              "path": "/mainCompany/basicData/supplier/external",
               "name": "supplierExternal",
-              "component": "/main/basicData/supplier/external",
+              "component": "/mainCompany/basicData/supplier/external",
               "meta": {
                 "icon": "Menu",
                 "title": "外部供应商管理",
-                "activeMenu": "/basicData/supplier",
+                "activeMenu": "/mainCompany/basicData/supplier",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -76,9 +76,9 @@
           ]
         },
         {
-          "path": "/basicData/productConfig/material",
+          "path": "/mainCompany/basicData/material",
           "name": "material",
-          "component": "/main/basicData/material/indexS",
+          "component": "/mainCompany/basicData/material/indexS",
           "meta": {
             "icon": "Menu",
             "title": "物料管理",
@@ -90,13 +90,13 @@
           },
           "children": [
             {
-              "path": "/basicData/productConfig/material/indexS",
+              "path": "/mainCompany/basicData/material/indexS",
               "name": "materialS",
-              "component": "/main/basicData/material/indexS",
+              "component": "/mainCompany/basicData/material/indexS",
               "meta": {
                 "icon": "Menu",
                 "title": "自制物料管理",
-                "activeMenu": "/basicData/productConfig/material",
+                "activeMenu": "/mainCompany/basicData/material",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -105,13 +105,13 @@
               }
             },
             {
-              "path": "/basicData/productConfig/material/indexP",
+              "path": "/mainCompany/basicData/material/indexP",
               "name": "materialP",
-              "component": "/main/basicData/material/indexP",
+              "component": "/mainCompany/basicData/material/indexP",
               "meta": {
                 "icon": "Menu",
                 "title": "外购物料管理",
-                "activeMenu": "/basicData/productConfig/material",
+                "activeMenu": "/mainCompany/basicData/material",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -122,9 +122,9 @@
           ]
         },
         {
-          "path": "/basicData/productConfig/product",
+          "path": "/mainCompany/basicData/product",
           "name": "product",
-          "component": "/main/basicData/product/index",
+          "component": "/mainCompany/basicData/product/index",
           "meta": {
             "icon": "Menu",
             "title": "产品管理",
@@ -136,13 +136,13 @@
           },
           "children": [
             {
-              "path": "/basicData/productConfig/product/detail_structure/:id",
+              "path": "/mainCompany/basicData/product/detailStructure/:id",
               "name": "productStructure",
-              "component": "/main/basicData/product/detail_structure",
+              "component": "/common/basicData/product/detailStructure",
               "meta": {
                 "icon": "Menu",
                 "title": "产品结构建模",
-                "activeMenu": "/basicData/productConfig/product",
+                "activeMenu": "/mainCompany/basicData/product",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -157,7 +157,7 @@
     {
       "path": "/project/index",
       "name": "project",
-      "component": "/main/project/index",
+      "component": "/common/project/index",
       "meta": {
         "icon": "management",
         "title": "项目管理",
@@ -169,9 +169,9 @@
       }
     },
     {
-      "path": "/lca",
+      "path": "/mainCompany/lca",
       "name": "lca",
-      "redirect": "/main/lca/purposeScope/:projectId",
+      "redirect": "/mainCompany/lca/purposeScope/:projectId",
       "meta": {
         "icon": "Odometer",
         "title": "生命周期评价",
@@ -183,10 +183,10 @@
       },
       "children": [
         {
-          "path": "/lca/purposeScope",
+          "path": "/mainCompany/lca/purposeScope",
           "name": "purposeScope",
-          "component": "/main/lca/purposeScope/index",
-          "redirect": "/main/lca/purposeScope/:projectId",
+          "component": "/mainCompany/lca/purposeScope/index",
+          "redirect": "/mainCompany/lca/purposeScope/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "目的与范围",
@@ -198,9 +198,9 @@
           },
           "children": [
             {
-              "path": "/lca/purposeScope/:projectId",
+              "path": "/mainCompany/lca/purposeScope/:projectId",
               "name": "purposeScopeDetail",
-              "component": "/main/lca/purposeScope/index",
+              "component": "/mainCompany/lca/purposeScope/index",
               "meta": {
                 "icon": "Menu",
                 "title": "目的与范围",
@@ -209,15 +209,15 @@
                 "isFull": false,
                 "isAffix": false,
                 "isKeepAlive": true,
-                "activeMenu": "/lca/purposeScope"
+                "activeMenu": "/mainCompany/lca/purposeScope"
               }
             }
           ]
         },
         {
-          "path": "/lca/inventory",
+          "path": "/mainCompany/lca/inventory",
           "name": "inventory",
-          "redirect": "/main/lca/inventory/activityList/:projectId",
+          "redirect": "/mainCompany/lca/inventory/activityList/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "清单分析",
@@ -226,17 +226,17 @@
             "isFull": false,
             "isAffix": false,
             "isKeepAlive": true,
-            "activeMenu": "/lca/inventory"
+            "activeMenu": "/mainCompany/lca/inventory"
           },
           "children": [
             {
-              "path": "/lca/inventory/structureTree/:projectId",
+              "path": "/mainCompany/lca/inventory/structureTree/:projectId",
               "name": "structureTree",
-              "component": "/main/lca/inventory/structureTree",
+              "component": "/mainCompany/lca/inventory/structureTree",
               "meta": {
                 "icon": "Menu",
                 "title": "外购零部件碳排放值收集",
-                "activeMenu": "/lca/inventory",
+                "activeMenu": "/mainCompany/lca/inventory",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -245,13 +245,13 @@
               }
             },
             {
-              "path": "/lca/inventory/multiProcessRequest/:projectId",
+              "path": "/mainCompany/lca/inventory/multiProcessRequest/:projectId",
               "name": "multiProcessRequest",
-              "component": "/main/lca/inventory/multiProcessRequest",
+              "component": "/common/lca/inventory/multiProcessRequest",
               "meta": {
                 "icon": "Menu",
-                "title": "委托工艺碳排放值收集",
-                "activeMenu": "/lca/inventory",
+                "title": "外协工艺碳排放值收集",
+                "activeMenu": "/mainCompany/lca/inventory",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -260,13 +260,13 @@
               }
             },
             {
-              "path": "/lca/inventory/pcfRequest/:projectId/:materialId",
+              "path": "/mainCompany/lca/inventory/pcfRequest/:projectId/:materialId",
               "name": "pcfRequest",
               "component": "/lca/inventory/pcfRequest",
               "meta": {
                 "icon": "Menu",
                 "title": "PCF申请",
-                "activeMenu": "/lca/inventory",
+                "activeMenu": "/mainCompany/lca/inventory",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -277,9 +277,9 @@
           ]
         },
         {
-          "path": "/lca/impact",
+          "path": "/mainCompany/lca/impact",
           "name": "impact",
-          "redirect": "/lca/impact/dataResults/:projectId",
+          "redirect": "/mainCompany/lca/impact/dataResults/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "影响评价",
@@ -288,17 +288,17 @@
             "isFull": false,
             "isAffix": false,
             "isKeepAlive": true,
-            "activeMenu": "/lca/impact"
+            "activeMenu": "/mainCompany/lca/impact"
           },
           "children": [
             {
-              "path": "/lca/impact/dataResults/:projectId",
+              "path": "/mainCompany/lca/impact/dataResults/:projectId",
               "name": "dataResults",
-              "component": "/main/lca/impact/dataResults",
+              "component": "/mainCompany/lca/impact/dataResults",
               "meta": {
                 "icon": "Menu",
                 "title": "数据结果",
-                "activeMenu": "/lca/impact",
+                "activeMenu": "/mainCompany/lca/impact",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,

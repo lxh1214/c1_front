@@ -7,6 +7,7 @@ import { ResultEnum } from "@/enums/httpEnum";
 import { checkStatus } from "./helper/checkStatus";
 import { useUserStore } from "@/stores/modules/user";
 import router from "@/routers";
+import { setupProductTypeMock } from "../../mock/product.mock";
 
 export interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
   noLoading?: boolean;
@@ -46,6 +47,9 @@ class RequestHttp {
         return Promise.reject(error);
       }
     );
+
+    // 挂载产品类型补丁 mock 拦截器
+    setupProductTypeMock(this.service);
 
     /**
      * @description 响应拦截器

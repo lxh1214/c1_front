@@ -1,14 +1,6 @@
 <template>
   <div class="table-box">
-    <div class="header">
-      <button class="nav-button" @click="goToPreviousStep">上一步</button>
-      <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="step" :class="['step-box', { active: index === 0 }]">
-          {{ step }}
-        </div>
-      </div>
-      <button class="nav-button" @click="goToNextStep">下一步</button>
-    </div>
+    <StepNavigation :steps="steps" :current-step-index="0" @previous="goToPreviousStep" @next="goToNextStep" />
 
     <!-- 间接碳数据分配表格 -->
     <div class="indirect-carbon-section">
@@ -73,6 +65,7 @@ import { Setting, Document, Connection, Platform } from "@element-plus/icons-vue
 import { ElMessage } from "element-plus";
 import { useTabsStore } from "@/stores/modules/tabs";
 import axios from "axios";
+import StepNavigation from "@/components/StepNavigation/index.vue";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const tabStore = useTabsStore();
 
@@ -317,7 +310,7 @@ const startIndirectAllocation = (row: IndirectCarbonData) => {
   // 跳转到间接碳数据分配页面
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/impact/indirectAllocation/${projectId}`);
+  router.push(`/lca/inventory/indirectAllocation/${projectId}`);
 };
 
 // 开始分配
@@ -335,7 +328,7 @@ const handleAllocationLevelSelect = (level: string) => {
   // 跳转到分配页面并传递选择的层次和工序ID
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/impact/directAllocation/${projectId}?level=${level}&processId=${selectedProcess.value.dbProcessId}`);
+  router.push(`/lca/inventory/directAllocation/${projectId}?level=${level}&processId=${selectedProcess.value.dbProcessId}`);
 };
 
 // 刷新工序列表
@@ -344,66 +337,6 @@ const handleAllocationLevelSelect = (level: string) => {
 // };
 </script>
 <style scoped>
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 20px;
-  margin-bottom: 16px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #dddddd;
-  border-radius: 8px;
-}
-.nav-button {
-  padding: 10px 20px;
-  font-size: 16px;
-  color: white;
-  cursor: pointer;
-  background-color: #009688;
-  border: none;
-  border-radius: 5px;
-  transition: background-color 0.3s;
-}
-.nav-button:hover {
-  background-color: #007d6a;
-}
-.steps-container {
-  display: flex;
-  justify-content: space-between;
-  width: 80%;
-  padding: 0 20px;
-}
-.step-box {
-  position: relative;
-  flex: 1;
-  padding: 15px 10px;
-  margin: 0 10px;
-  color: #777777;
-  text-align: center;
-  cursor: pointer;
-  background-color: #f9f9f9;
-  border: 1px solid #dcdcdc;
-  border-radius: 5px;
-  transition: all 0.3s;
-}
-.step-box.active {
-  font-weight: bold;
-  color: #009688;
-  background-color: #e6f5f3;
-  border-color: #009688;
-}
-.step-box::after {
-  position: absolute;
-  top: 50%;
-  right: -20px;
-  font-size: 20px;
-  color: #009688;
-  content: "→";
-  transform: translateY(-50%);
-}
-.step-box:last-child::after {
-  visibility: hidden;
-}
 .table-title {
   padding-left: 12px;
   margin: 0;

@@ -2,7 +2,7 @@
   <div>
     <el-dialog
       v-model="dialogVisible"
-      title="委托工艺信息"
+      title="外协工艺信息"
       :width="'70%'"
       class="allocation-dialog"
       :close-on-click-modal="false"

@@ -280,25 +280,36 @@ const fetchEnterpriseName = async () => {
   }
 };
 
-// 获取第一层子物料
+// 获取当前物料的所有直接连接的子节点
 async function getFirstLevelChildMaterials() {
   try {
-    const response = await axios.get(`${baseUrl}/api/carbon/getFirstLevelChildMaterials?materialId=${materialId.value}`);
-    console.log("子物料数据:", response.data);
-
+    const response = await axios.get(
+      `${baseUrl}/api/carbon/getFirstLevelChildMaterials?materialId=${materialId.value}&projectId=${projectId.value}`
+    );
+    console.log("子物料原始数据:", response.data);
     if (response.data?.code === 200) {
       const materials = response.data.data || [];
       childMaterials.value = materials.map((material: any) => ({
         id: material.id,
-        materialName: material.materialName,
+        materialName: material.materialName || "",
         detail: "" // 初始化为空，用户可以输入
       }));
 
       console.log("处理后的子物料:", childMaterials.value);
+      console.log("子物料数量:", childMaterials.value.length);
+
+      if (childMaterials.value.length === 0) {
+        console.warn("当前物料没有子节点");
+      }
+    } else {
+      console.warn("获取子物料失败，响应码:", response.data?.code, "消息:", response.data?.msg);
+      ElMessage.warning(response.data?.msg || "获取子物料失败");
+      childMaterials.value = [];
     }
-  } catch (error) {
+  } catch (error: any) {
     console.error("获取子物料失败:", error);
-    ElMessage.error("获取子物料信息失败");
+    ElMessage.error("获取子物料信息失败: " + (error.message || "未知错误"));
+    childMaterials.value = [];
   }
 }
 
@@ -348,7 +359,9 @@ async function saveDraft() {
       // 返回到structureTree界面
       if (route.meta?.isAffix) return;
       tabStore.removeTabs(route.fullPath);
-      router.push(`/lca/inventory/structureTree/${currentProjectId.value}`);
+      router.push({
+        path: `/lca/inventory/structureTree/${currentProjectId.value}`
+      });
     } else {
       ElMessage.error(response.data?.message || "保存失败");
     }

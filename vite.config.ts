@@ -1,7 +1,6 @@
 import { defineConfig, loadEnv, ConfigEnv, UserConfig } from "vite";
 import { resolve } from "path";
 import { wrapperEnv } from "./build/getEnv";
-import { createProxy } from "./build/proxy";
 import { createVitePlugins } from "./build/plugins";
 import pkg from "./package.json";
 import dayjs from "dayjs";
@@ -33,7 +32,8 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
     css: {
       preprocessorOptions: {
         scss: {
-          additionalData: `@import "@/styles/var.scss";`
+          additionalData: `@import "@/styles/var.scss";`,
+          silenceDeprecations: ["legacy-js-api", "import"]
         }
       }
     },
@@ -43,7 +43,19 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
       open: viteEnv.VITE_OPEN,
       cors: true,
       // Load proxy configuration from .env.development
-      proxy: createProxy(viteEnv.VITE_PROXY)
+      // 配置 proxy 是为了让 mock 插件能够拦截请求
+      // 如果有 mock 配置，会返回 mock 数据；否则走真实后端
+      proxy: {
+        "/api": {
+          target: "http://localhost:8888", // 后端服务器地址
+          changeOrigin: true
+          // 不设置 rewrite，保持完整路径 /api/carbon/xxx 传给后端
+          // Mock 插件会在这个 proxy 之前拦截匹配的请求
+        }
+      }
+      // 如果需要使用环境变量配置，可以取消下面的注释
+      // 但需要修改 createProxy 函数，去掉 rewrite 中的路径替换
+      // proxy: createProxy(viteEnv.VITE_PROXY)
     },
     plugins: createVitePlugins(viteEnv),
     esbuild: {

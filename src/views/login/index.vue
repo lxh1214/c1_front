@@ -1,24 +1,17 @@
 <template>
-  <div class="login-container flx-center">
-    <div class="login-box">
-      <SwitchDark class="dark" />
-      <div class="login-left">
-        <img class="login-left-img" src="@/assets/images/login_left.png" alt="login" />
-      </div>
-      <div class="login-form">
-        <div class="login-logo">
-          <img class="login-icon" src="@/assets/images/logo.svg" alt="" />
-          <h2 class="logo-text">产品碳足迹评价系统</h2>
-        </div>
-        <LoginForm />
-      </div>
-    </div>
+  <div :class="['login-container', themeClass]">
+    <AxureLogin :theme="theme" />
   </div>
 </template>
 
 <script setup lang="ts" name="login">
-import LoginForm from "./components/LoginForm.vue";
-import SwitchDark from "@/components/SwitchDark/index.vue";
+import { computed } from "vue";
+import { useRoute } from "vue-router";
+import AxureLogin from "./components/login/AxureLogin.vue";
+
+const route = useRoute();
+const theme = computed<"light" | "dark">(() => (route.path === "/login/dark" || route.query.theme === "dark" ? "dark" : "light"));
+const themeClass = computed(() => `theme-${theme.value}`);
 </script>
 
 <style scoped lang="scss">

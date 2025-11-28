@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import { VueFlow, useVueFlow, Position, MarkerType } from "@vue-flow/core";
-import { processNodeList, equipmentList } from "@/assets/mock/mockData";
 import type { ProcessNode } from "@/api/interface/index";
 import type { Node, Edge } from "@vue-flow/core";
 import { useRoute } from "vue-router";
 import "@vue-flow/core/dist/style.css";
 import FlowProcessNode from "@/components/ProcessNode/index.vue";
 import { Operation, Connection, Document, Search, CirclePlus } from "@element-plus/icons-vue";
+
+const processNodeList = ref<any[]>([]);
+const equipmentList = ref<any[]>([]);
 import { ElMessage } from "element-plus";
 import useDragAndDrop from "@/hooks/useDragAndDrop";
 

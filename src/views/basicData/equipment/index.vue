@@ -29,8 +29,10 @@ import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
 import EquipmentDrawer from "@/views/proTable/components/EquipmentDrawer.vue";
-import axios from "axios";
 import { ElMessageBox, ElMessage } from "element-plus";
+import { getAllEquipmentsApi, deleteEquipmentApi } from "@/api/modules/equipment";
+
+const equipmentList = ref<Equipment.ResEquipment[]>();
 
 // 获取 ProTable 元素，调用其获取刷新数据方法（还能获取到当前查询参数，方便导出携带参数）
 const proTable = ref<ProTableInstance>();
@@ -75,40 +77,29 @@ const columns: ColumnProps<Equipment.ResEquipment>[] = [
 // 打开 drawer(新增、查看、编辑)
 const drawerRef = ref<InstanceType<typeof EquipmentDrawer> | null>(null);
 
-// 静态方法（操作静态数组）
 const openDrawerStatic = (title: string, row: Partial<Equipment.ResEquipment> = {}) => {
-  // 定义静态操作
   const params = {
     title,
     isView: title === "查看",
-    row: { ...row } // 静态模式下仅操作此行数据
+    row: { ...row }
   };
   drawerRef.value?.acceptParams(params);
 };
-const equipmentList = ref();
-const baseUrl = import.meta.env.VITE_BASE_URL;
 
 const initFormData = async () => {
   try {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
-    //数据库
-    const response = await axios.post(baseUrl + "/api/carbon/getAllEquipments", {
-      userId: userId
+    const userId = Number(userInfo.id) || 0;
+    const response = await getAllEquipmentsApi({ userId });
+    equipmentList.value = response.data || [];
+    // 将所有的 ratedPower 转为 Number 类型（后端可能返回字符串）
+    equipmentList.value.forEach(item => {
+      if (item?.ratedPower !== undefined && typeof item.ratedPower !== "number") {
+        item.ratedPower = Number(item.ratedPower);
+      }
     });
-    console.log("响应数据_读取设备列表:", response.data);
-    if (response.data && response.data.code === 200) {
-      equipmentList.value = response.data.data;
-      console.log("设备列表:", equipmentList.value);
-    } else {
-      // 处理后端返回的错误信息
-      const errorMsg = response.data.msg || "获取设备列表失败";
-      console.error("获取设备列表错误:", errorMsg);
-      ElMessage.error(errorMsg);
-    }
   } catch (error) {
-    console.error("获取设备列表出错:", error);
-    ElMessage.error("获取设备列表失败，可能是因为参数错误或网络问题");
+    equipmentList.value = [];
   }
 };
 
@@ -116,30 +107,20 @@ const deleteAccount = async (params: Equipment.ResEquipment) => {
   ElMessageBox.confirm("是否删除该项?", "温馨提示", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
-    type: "warning", // 使用字符串形式的类型
+    type: "warning",
     draggable: true
   })
     .then(async () => {
       try {
-        const response = await axios.post(baseUrl + "/api/carbon/deleteEquipment", {
-          id: params.id
-        });
-        if (response.data && response.data.code === 200) {
-          ElMessage({
-            type: "success",
-            message: "删除设备成功!"
-          });
-          await initFormData(); // 删除成功后刷新列表
-        } else {
-          ElMessage.error(response.data.msg || "删除失败");
-        }
+        await deleteEquipmentApi({ id: params.id });
+        ElMessage.success("删除设备成功!");
+        await initFormData();
       } catch (error) {
-        console.error("删除设备出错:", error);
-        ElMessage.error("删除设备失败，可能是因为参数错误或网络问题");
+        console.log(error);
       }
     })
     .catch(() => {
-      // 如果用户取消了操作，则不做任何处理
+      // 用户取消了操作
     });
 };
 

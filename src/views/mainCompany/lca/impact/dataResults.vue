@@ -1,0 +1,997 @@
+<template>
+  <div class="data-results">
+    <StepNavigation :steps="steps" :current-step-index="0" @previous="goToPreviousStep" @next="goToNextStep" />
+
+    <!-- 添加产品信息和碳足迹容器 -->
+    <div class="info-card">
+      <div class="info-content-row">
+        <div class="product-name">
+          <span class="info-label">产品名称：</span>
+          <span class="info-value">{{ productName }}</span>
+        </div>
+        <div class="carbon-footprint">
+          <span class="info-label">总碳足迹：</span>
+          <span class="footprint-value">{{ formatNumber(totalCarbonFootprint) }}</span>
+          <span class="unit">kgCO₂eq </span>
+        </div>
+      </div>
+    </div>
+    <div class="table-container">
+      <div class="table-header">
+        <span class="table-title">碳排放信息清单</span>
+      </div>
+      <el-table :data="chartOut" style="width: 100%" border :span-method="objectSpanMethod">
+        <!-- 生产阶段 -->
+        <el-table-column prop="rowName" label="生产阶段" width="220" fixed="left">
+          <template #default="{ row }">
+            <div class="process-cell">
+              <el-icon><Operation /></el-icon>
+              <span>{{ row.rowName || "-" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 生产活动 -->
+        <el-table-column label="生产活动" prop="activity" min-width="220" align="center">
+          <template #default="{ row }">
+            <div class="emission-sources">
+              <div class="source-wrapper">
+                <span class="source-type">{{ row.activity }}</span>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 供应商名称 -->
+        <el-table-column prop="supplierName" label="供应商名称" min-width="220" align="center">
+          <template #default="{ row }">
+            <div class="emission-sources">
+              <div class="source-wrapper">
+                <span class="source-type">{{ row.supplierName || "——" }}</span>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 供应商类型 -->
+        <el-table-column prop="supplierType" label="供应商类型" min-width="220" align="center">
+          <template #default="{ row }">
+            <div class="emission-sources">
+              <div class="source-wrapper">
+                <span class="source-type">{{ row.supplierType || "——" }}</span>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <!-- 碳足迹 -->
+        <el-table-column label="碳足迹" min-width="220" align="center">
+          <template #default="{ row }">
+            <div class="consumption-wrapper">
+              <div class="consumption-item">
+                <span class="amount">
+                  {{ row.PCF || "——" }}
+                </span>
+                <span class="unit">kgCO2eq</span>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+
+    <div class="table-container" style="margin-top: 20px">
+      <!-- 内部外部供应商PCF对比 -->
+      <div class="table-header">
+        <span class="table-title">内部外部供应商PCF对比分析</span>
+      </div>
+      <div ref="echartsRef_InandOut" class="echarts" />
+      <!-- 外购材料碳排放值对比 -->
+      <div class="table-header">
+        <span class="table-title">外购碳排放值对比</span>
+      </div>
+      <div ref="echartsRef_outMaterial" class="echarts" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts" name="DataResults">
+import { ref, onMounted, computed, watch, onBeforeUnmount } from "vue";
+import * as echarts from "echarts";
+import axios from "axios";
+import { useRoute, useRouter } from "vue-router";
+import { ElMessage } from "element-plus";
+import { useTabsStore } from "@/stores/modules/tabs";
+import StepNavigation from "@/components/StepNavigation/index.vue";
+const tabStore = useTabsStore();
+const materialList = ref();
+const route = useRoute();
+const router = useRouter();
+const steps = ref(["碳足迹计算结果"]);
+
+/**用于内外比例饼状图 */
+const echartsRef_InandOut = ref<HTMLElement>();
+/**用于外购材料比较饼状图 */
+const echartsRef_outMaterial = ref<HTMLElement>();
+
+let myChart_InandOut: echarts.ECharts | null = null;
+let myChart_outMaterial: echarts.ECharts | null = null;
+// const isCreateLCARequestInProgress = ref(false);
+// const isLCAResultCreated = ref(false);
+// const blockchainInfo = ref<any>(null);
+interface Project {
+  id: number;
+  productId: string;
+  productName: string;
+  projectEnd: string;
+  projectId: string;
+  projectStart: string;
+  userId: number;
+  companyName: string;
+}
+
+interface OutProcessPCF {
+  PCF: number;
+  name: string;
+  processName: string;
+}
+
+const project = ref<Project>();
+
+const productName = ref<string>("未知产品");
+
+/**
+ * 外购材料碳排放总览数据
+ * outMaterialTotal      —— 外购材料阶段碳排放总和
+ */
+// const outMaterialTotal = ref<number>(0);
+/**外购材料PCF值 */
+const PCFs_outMaterial = ref();
+
+// 页面上展示的总碳足迹（按照需求，这里展示内部工艺阶段总和）
+const totalCarbonFootprint = ref<number>(0);
+
+// 装配工艺PCF
+const outProcessPCF = ref<OutProcessPCF | null>(null);
+
+const baseUrl = import.meta.env.VITE_BASE_URL;
+
+// 上一步跳转
+const goToPreviousStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
+  router.push(`/mainCompany/lca/inventory/multiProcessRequest/${route.params.projectId}`);
+};
+
+// 下一步
+const goToNextStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
+  router.push(`/mainCompany/lca/interpretation/${route.params.projectId}`);
+};
+
+// 组件挂载时初始化一次
+onMounted(async () => {
+  const projectId = route.params.projectId?.toString();
+  if (projectId) {
+    await initFormData(projectId); // 获取外购材料PCF
+    await getProductInfo(); // 获取产品信息
+    await fetchAssemblyProcessPCF();
+    await fetchTotalPCF(); // 获取汇总PCF
+  }
+});
+
+const initFormData = async (projectId: string) => {
+  try {
+    // 获取已申请的外购材料PCF（status !== 0）
+    const response = await axios.get(baseUrl + "/api/carbon/getAppliedOutMaterialPCF?projectId=" + projectId);
+    if (response.data && response.data.code === 200) {
+      PCFs_outMaterial.value = response.data.data;
+      console.log("PCFs_outMaterial.value", PCFs_outMaterial.value);
+    } else {
+      // 处理后端返回的错误信息
+      const errorMsg = response.data.msg || "获取外购材料PCF失败";
+      console.error("获取外购材料PCF错误:", errorMsg);
+      ElMessage.error(errorMsg);
+    }
+  } catch (error) {
+    console.error("获取外购材料PCF出错:", error);
+    ElMessage.error("获取外购材料PCF失败，可能是因为参数错误或网络问题");
+  }
+};
+
+// 从后端获取项目信息
+const fetchProjectDetails = async (projectId: string) => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+
+    const res = await axios.post(`${baseUrl}/api/carbon/getProjectById?projectId=${projectId}`, {
+      userId: userId
+    });
+    console.log("从后端获取项目信息:", res.data);
+    if (res.data?.code === 200) {
+      return res.data.data;
+    }
+    ElMessage.warning(res.data?.msg || "获取项目信息失败");
+    return null;
+  } catch (error) {
+    console.error("获取项目信息失败:", error);
+    ElMessage.error("获取项目信息失败");
+    return null;
+  }
+};
+
+// 获取产品信息
+const getProductInfo = async () => {
+  const projectId = route.params.projectId?.toString() || "";
+
+  // 直接从后端获取项目信息，更新产品名称
+  await fetchProjectDetails(projectId).then(async details => {
+    if (details) {
+      project.value = details;
+      productName.value = details.productName || "未知产品";
+      // 获取物料清单
+      try {
+        const res = await axios.post(baseUrl + "/api/carbon/getMaterialsByProductId?productId=" + details.productId, {
+          userId: details.userId
+        });
+        if (res.data && res.data.code === 200) {
+          console.log("获取物料清单成功:", res.data.data);
+          materialList.value = res.data.data;
+        } else {
+          materialList.value = [];
+        }
+      } catch (e) {
+        materialList.value = [];
+      }
+    } else {
+      productName.value = "未知产品";
+      materialList.value = [];
+    }
+  });
+};
+
+/**获取汇总 PCF 数据 */
+const fetchAssemblyProcessPCF = async () => {
+  const projectId = route.params.projectId?.toString();
+  if (!projectId) return;
+
+  try {
+    const response = await axios.get(`${baseUrl}/api/carbonMain/getProductAssemblyMultiProcess?projectId=${projectId}`);
+    console.log("获取外部数据:", response.data.data);
+    if (response.data.code !== 200) {
+      throw new Error(response.data.msg || "获取外部数据失败");
+    }
+    // 使用新接口返回的数据结构
+    outProcessPCF.value = response.data.data;
+
+    // 获取到数据后重新渲染图表
+    window.requestAnimationFrame(() => {
+      initChart_InandOut();
+      initChart_outMaterial();
+    });
+  } catch (error) {
+    console.error("获取装配工艺PCF失败:", error);
+    ElMessage.error("获取装配工艺PCF失败");
+  }
+};
+
+/**获取汇总 PCF 数据 */
+const fetchTotalPCF = async () => {
+  const projectId = route.params.projectId?.toString();
+  if (!projectId) return;
+
+  try {
+    const response = await axios.get(`${baseUrl}/api/carbon/calculateProjectTotalPCF?projectId=${projectId}`);
+
+    console.log("计算结果:", response.data);
+    if (response.data.code !== 200) {
+      throw new Error(response.data.msg || "获取总碳足迹失败");
+    }
+
+    const data = response.data.data;
+    // 使用新接口返回的数据结构
+    totalCarbonFootprint.value = data.totalPcf || 0;
+
+    // 获取到数据后重新渲染图表
+    window.requestAnimationFrame(() => {
+      initChart_InandOut();
+      initChart_outMaterial();
+    });
+  } catch (error) {
+    console.error("获取总碳足迹失败:", error);
+    ElMessage.error("获取总碳足迹失败");
+  }
+};
+
+/**展示在表格上的内容 */
+const chartOut = computed(() => {
+  const result: any[] = [];
+
+  if (Array.isArray(PCFs_outMaterial.value)) {
+    PCFs_outMaterial.value.forEach((item: any) => {
+      result.push({
+        rowName: "原材料获取",
+        activity: "外购" + item.materialName,
+        PCF: item.PCF || "0",
+        supplierName: item.supplierName || "——",
+        supplierType: item.supplierType || "——"
+      });
+    });
+  }
+  if (outProcessPCF.value) {
+    result.push({
+      rowName: "产品总装配",
+      activity: outProcessPCF.value.processName,
+      PCF: outProcessPCF.value.PCF || "0",
+      supplierName: outProcessPCF.value.name || "缺失数据",
+      supplierType: "内部供应商"
+    });
+  }
+
+  return result;
+});
+
+// 修改单元格合并方法
+const objectSpanMethod = ({ row, rowIndex, columnIndex }: { row: any; rowIndex: number; columnIndex: number }) => {
+  if (columnIndex > 1) return { rowspan: 1, colspan: 1 };
+
+  const prevRow = chartOut.value[rowIndex - 1];
+  const getSpanCount = (condition: boolean) => {
+    if (!condition) return { rowspan: 0, colspan: 0 };
+    let count = 0;
+    for (let i = rowIndex; i < chartOut.value.length; i++) {
+      const currentRow = chartOut.value[i];
+      if (columnIndex === 0 ? currentRow.rowName !== row.rowName : currentRow.activity !== row.activity) break;
+      count++;
+    }
+    return { rowspan: count, colspan: 1 };
+  };
+
+  return getSpanCount(!prevRow || (columnIndex === 0 ? prevRow.rowName !== row.rowName : prevRow.activity !== row.activity));
+};
+
+/**初始化内部外部供应商PCF对比图 */
+const initChart_InandOut = () => {
+  // 确保容器和数据都存在
+  if (!echartsRef_InandOut.value || !PCFs_outMaterial.value) {
+    console.warn("容器或数据未就绪");
+    return;
+  }
+  if (echartsRef_InandOut.value.clientWidth === 0 || echartsRef_InandOut.value.clientHeight === 0) {
+    setTimeout(initChart_InandOut, 100);
+    return;
+  }
+
+  if (myChart_InandOut) {
+    myChart_InandOut.dispose();
+    myChart_InandOut = null;
+  }
+  // 创建新实例
+  myChart_InandOut = echarts.init(echartsRef_InandOut.value);
+
+  // 计算内部和外部供应商的PCF总和
+  let externalSupplierPCF = 0;
+
+  if (Array.isArray(PCFs_outMaterial.value)) {
+    PCFs_outMaterial.value.forEach((item: any) => {
+      if (item.supplierType === "外部供应商") {
+        externalSupplierPCF += parseFloat(item.PCF || 0);
+      }
+    });
+  }
+
+  // 数据来源
+  const pieData = [
+    { name: "内部供应商", value: outProcessPCF.value?.PCF || 0 },
+    { name: "外部供应商", value: externalSupplierPCF }
+  ];
+
+  const option = {
+    tooltip: {
+      trigger: "item",
+      formatter: "{b}: {c} kgCO₂eq ({d}%)"
+    },
+    legend: {
+      orient: "horizontal",
+      bottom: "5%"
+    },
+    series: [
+      {
+        type: "pie",
+        radius: ["40%", "70%"], // 形成环形饼图
+        label: {
+          show: true,
+          position: "outside",
+          formatter: "{b}: {c} kgCO₂eq ({d}%)"
+        },
+        data: pieData,
+        emphasis: {
+          itemStyle: {
+            color: "#6B9DFE"
+          }
+        }
+      }
+    ]
+  };
+
+  myChart_InandOut.setOption(option);
+
+  // 监听窗口大小变化
+  const handleResize = () => {
+    if (myChart_InandOut) {
+      myChart_InandOut.resize();
+    }
+  };
+
+  window.addEventListener("resize", handleResize);
+
+  // 返回清理函数，供 onBeforeUnmount 使用
+  return () => {
+    window.removeEventListener("resize", handleResize);
+    if (myChart_InandOut) {
+      myChart_InandOut.dispose();
+      myChart_InandOut = null;
+    }
+  };
+};
+
+/**初始化外购材料比较图 */
+const initChart_outMaterial = () => {
+  // 确保容器和数据都存在
+  if (!echartsRef_outMaterial.value || !PCFs_outMaterial.value) {
+    console.warn("容器或数据未就绪");
+    return;
+  }
+
+  if (echartsRef_outMaterial.value.clientWidth === 0 || echartsRef_outMaterial.value.clientHeight === 0) {
+    setTimeout(initChart_outMaterial, 100);
+    return;
+  }
+
+  if (myChart_outMaterial) {
+    myChart_outMaterial.dispose();
+    myChart_outMaterial = null;
+  }
+  // 创建新实例
+  myChart_outMaterial = echarts.init(echartsRef_outMaterial.value);
+
+  const option = {
+    tooltip: {
+      trigger: "axis",
+      axisPointer: {
+        type: "shadow"
+      }
+    },
+    grid: {
+      left: "3%",
+      right: "10%",
+      bottom: "15%",
+      containLabel: true
+    },
+    xAxis: {
+      type: "category",
+      data: PCFs_outMaterial.value.map((item: any) => item.materialName),
+      axisLabel: {
+        interval: 0,
+        rotate: 45,
+        fontSize: 12
+      }
+    },
+    yAxis: {
+      type: "value",
+      name: "kgCO2eq",
+      nameLocation: "middle",
+      nameGap: 40
+    },
+    series: [
+      {
+        type: "bar",
+        barWidth: "45px",
+        data: PCFs_outMaterial.value.map((item: any) => item.PCF),
+        itemStyle: {
+          color: "#C5D8FF",
+          borderRadius: [12, 12, 0, 0]
+        },
+        emphasis: {
+          itemStyle: {
+            color: "#6B9DFE"
+          }
+        },
+        label: {
+          show: true,
+          position: "top",
+          formatter: "{c} kgCO2eq"
+        }
+      }
+    ]
+  };
+
+  myChart_outMaterial.setOption(option);
+
+  // 监听窗口大小变化
+  const handleResize = () => {
+    if (myChart_outMaterial) {
+      myChart_outMaterial.resize();
+    }
+  };
+
+  window.addEventListener("resize", handleResize);
+
+  // 返回清理函数，供 onBeforeUnmount 使用
+  return () => {
+    window.removeEventListener("resize", handleResize);
+    if (myChart_InandOut) {
+      myChart_InandOut.dispose();
+      myChart_InandOut = null;
+    }
+  };
+};
+
+// const ensureBlockchainInfo = async () => {
+//   const projectId = route.params.projectId?.toString();
+//   if (!projectId) {
+//     console.error("项目ID不存在，无法获取区块链信息");
+//     return null;
+//   }
+//   let savedTxId = "";
+//   try {
+//     const response = await axios.get(`${baseUrl}/api/carbon/getTxId?projectId=${projectId}`);
+//     if (response.data && response.data.code === 200) {
+//       savedTxId = response.data.data.txId;
+//       console.log("获取到的txId:", savedTxId);
+//     } else {
+//       console.warn("获取txId失败：", response.data?.msg || "未知错误");
+//     }
+//   } catch (error) {
+//     console.error("请求txId出错：", error);
+//   }
+//   // 如果有保存的交易ID，尝试查询区块链信息
+//   if (savedTxId !== "") {
+//     console.log("找到已保存的交易ID，尝试查询区块链信息");
+//     const blockchainData = await queryBlockchainInfo(savedTxId);
+//     if (blockchainData) {
+//       isLCAResultCreated.value = true; // 标记为已创建
+//       console.log("成功获取区块链信息");
+//       return blockchainData;
+//     }
+//     console.log("使用已保存的交易ID查询失败，将尝试创建新的LCA项目结果");
+//   }
+//   let newTxId = "";
+//   // 没有保存的交易ID或查询失败，创建新的LCA项目结果
+//   if (!isLCAResultCreated.value && !isCreateLCARequestInProgress.value) {
+//     console.log("正在创建新的LCA项目结果...");
+//     newTxId = await createLCAProjectResult();
+//   } else {
+//     console.log("LCA项目结果创建已在进行中，等待完成...");
+//     // 等待创建完成的简单方式（可选）
+//     while (isCreateLCARequestInProgress.value) {
+//       await new Promise(resolve => setTimeout(resolve, 100));
+//     }
+//   }
+
+//   if (!newTxId) {
+//     console.error("创建LCA项目结果后未能获取交易ID");
+//     return null;
+//   }
+
+//   // 使用新的交易ID查询区块链信息
+//   console.log("使用新创建的交易ID再次查询区块链信息");
+//   const blockchainData = await queryBlockchainInfo(newTxId);
+//   console.log("查询区块链信息结果:", blockchainData);
+//   if (!blockchainData) {
+//     console.error("创建LCA项目结果后查询区块链信息失败");
+//     return null;
+//   }
+
+//   console.log("成功创建并获取区块链信息");
+//   return blockchainData;
+// };
+
+// /**根据txId查询区块链信息 */
+// const queryBlockchainInfo = async (txId: string) => {
+//   if (!txId) {
+//     console.error("交易ID为空，无法查询区块链信息");
+//     return null;
+//   }
+
+//   try {
+//     console.log("正在查询区块链信息，交易ID:", txId);
+//     const response = await axios.get(baseUrl + `/api/carbon/queryBlockchainDocument?txId=${txId}`);
+//     console.log("区块链查询结果:", response.data);
+//     if (response.data.data === null) {
+//       console.warn("区块链查询结果为空，可能是交易ID无效或数据未上链");
+//       return null;
+//     }
+//     if (response.data && response.data.code === 200) {
+//       // 更新区块链信息变量
+//       blockchainInfo.value = response.data.data;
+//       return response.data.data;
+//     } else {
+//       console.warn("区块链查询失败:", response.data?.message || "未知错误");
+//       return null;
+//     }
+//   } catch (error) {
+//     console.error("查询区块链信息时发生错误:", error);
+//     return null;
+//   }
+// };
+
+// // 创建LCA项目结果的接口函数
+// const createLCAProjectResult = async () => {
+//   if (!project.value) {
+//     console.error("项目ID未找到，无法创建LCA项目结果");
+//     return;
+//   }
+//   await fetchTotalPCF();
+//   // 如果已经创建或正在创建，则直接返回
+//   if (isLCAResultCreated.value || isCreateLCARequestInProgress.value) {
+//     console.log("LCA项目结果已创建或正在创建中，跳过重复调用");
+//     return;
+//   }
+//   try {
+//     isCreateLCARequestInProgress.value = true;
+//     const result: any[] = [];
+
+//     // 构建请求参数
+//     const requestData = {
+//       projectId: String(project.value.id),
+//       owner: project.value.companyName,
+//       productName: productName.value,
+//       projectStart: project.value.projectStart,
+//       projectEnd: project.value.projectEnd,
+//       aggregatedPCF: totalCarbonFootprint.value.toString(),
+//       aggregatedPCFUnit: "kgCO2eq",
+//       outMaterialData: Array.isArray(PCFs_outMaterial.value)
+//         ? PCFs_outMaterial.value.map((item: any) => ({
+//             materialName: item.materialName,
+//             PCF: item.PCF
+//           }))
+//         : [],
+//       processData: result
+//     };
+//     const stringifyData = JSON.stringify(requestData);
+//     // 调用接口
+//     const response = await axios.post(baseUrl + "/api/carbon/saveBlockchainDocument", {
+//       type: "LCA",
+//       docData: stringifyData,
+//       Sender: project.value.companyName,
+//       Recipient: project.value.companyName,
+//       docID: "",
+//       inDocs: ""
+//     });
+
+//     if (response.data.code === 200) {
+//       // 获取返回的 id 并存储到
+//       isLCAResultCreated.value = true; // 标记已成功创建
+//       const txId = response.data.data.txId;
+//       if (txId) {
+//         try {
+//           await axios.post(`${baseUrl}/api/carbon/saveTxId?projectId=${project.value.id}`, { TxId: txId });
+//           console.log(`已保存交易ID: ${txId} 到后端，projectId: ${project.value.id}`);
+//           return txId; // 返回交易ID
+//         } catch (e) {
+//           console.warn("保存txId到后端失败", e);
+//         }
+//       } else {
+//         console.warn("Response data does not contain an ID");
+//       }
+//     } else {
+//       console.error("创建LCA项目结果失败:", response.data.message);
+//     }
+//   } catch (error) {
+//     console.error("调用创建LCA项目结果接口出错:", error);
+//   } finally {
+//     isCreateLCARequestInProgress.value = false; // 无论成功失败都标记为已完成
+//   }
+// };
+
+// 监听路由参数变化，仅在 projectId 变化时更新数据
+watch(
+  () => route.params.projectId,
+  (newId, oldId) => {
+    if (newId && newId !== oldId) {
+      getProductInfo();
+      fetchTotalPCF();
+    }
+  }
+);
+
+// 监听 project 数据变化，初始化图表和区块链信息
+watch(
+  () => project.value,
+  async newProject => {
+    if (newProject) {
+      window.requestAnimationFrame(async () => {
+        initChart_outMaterial();
+        // 当项目数据准备好后，调用创建LCA项目结果的接口
+        // const blockchainData = await ensureBlockchainInfo();
+        // if (blockchainData) {
+        //   blockchainInfo.value = blockchainData;
+        // }
+      });
+    }
+  },
+  { deep: true }
+);
+
+// 监视 PCFs_outMaterial，变化时初始化内部外部供应商PCF对比饼状图
+watch(
+  () => PCFs_outMaterial.value,
+  newPCFs => {
+    if (newPCFs && Array.isArray(newPCFs) && newPCFs.length > 0) {
+      window.requestAnimationFrame(() => {
+        initChart_InandOut();
+      });
+    }
+  }
+);
+
+// 组件卸载时清理
+onBeforeUnmount(() => {
+  if (myChart_InandOut) {
+    myChart_InandOut.dispose();
+    myChart_InandOut = null;
+  }
+  if (myChart_outMaterial) {
+    myChart_outMaterial.dispose();
+    myChart_outMaterial = null;
+  }
+});
+
+// 格式化数字，保留两位小数，整数不显示小数点
+const formatNumber = (num: string | number) => {
+  const parsed = typeof num === "string" ? parseFloat(num) : num;
+  return Number.isInteger(parsed) ? parsed.toString() : parsed.toFixed(2);
+};
+</script>
+
+<style scoped>
+.impact-container {
+  height: 100vh;
+  padding: 16px;
+  background-color: var(--el-bg-color-page);
+}
+.table-container {
+  padding: 20px;
+  margin-top: 20px;
+  background-color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
+}
+.table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--el-border-color-light);
+}
+.table-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+.process-cell,
+.equipment-cell {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.emission-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.source-item {
+  padding: 4px 8px;
+  font-size: 13px;
+  border-radius: 4px;
+}
+.source-item.input {
+  color: var(--el-color-primary);
+  background-color: var(--el-color-primary-light-9);
+  border: 1px solid var(--el-color-primary-light-5);
+}
+.source-item.output {
+  color: var(--el-color-success);
+  background-color: var(--el-color-success-light-9);
+  border: 1px solid var(--el-color-success-light-5);
+}
+.consumption-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.consumption-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.amount {
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+.unit {
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+}
+.divider {
+  height: 1px;
+  margin: 8px 0;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+.source-type {
+  padding: 8px;
+  color: var(--el-text-color-regular);
+}
+:deep(.el-table) {
+  --el-table-border-color: var(--el-border-color-lighter);
+  --el-table-header-bg-color: var(--el-color-primary-light-9);
+  --el-table-row-hover-bg-color: var(--el-color-primary-light-9);
+  --el-table-row-height: auto;
+  --el-table-padding: 12px;
+}
+:deep(.el-table__cell) {
+  padding: 12px !important;
+}
+:deep(.el-table th) {
+  font-weight: 600;
+  color: var(--el-color-primary);
+  background-color: var(--el-color-primary-light-9);
+}
+:deep(.el-table--striped .el-table__body tr.el-table__row--striped td) {
+  background-color: var(--el-color-primary-light-9);
+}
+.io-type {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.io-item {
+  padding: 4px 8px;
+  font-size: 13px;
+  text-align: center;
+  border-radius: 4px;
+}
+.io-item.input {
+  color: var(--el-color-primary);
+  background-color: var(--el-color-primary-light-9);
+  border: 1px solid var(--el-color-primary-light-5);
+}
+.io-item.output {
+  color: var(--el-color-success);
+  background-color: var(--el-color-success-light-9);
+  border: 1px solid var(--el-color-success-light-5);
+}
+.header-buttons {
+  display: flex;
+  gap: 10px;
+}
+.calc-params-dialog :deep(.el-dialog) {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+.calc-params-dialog :deep(.el-dialog__body) {
+  flex: 1;
+  overflow-y: auto;
+}
+.method-select {
+  padding: 20px;
+}
+.dialog-footer {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.el-descriptions {
+  margin: 0;
+}
+:deep(.el-descriptions__cell) {
+  padding: 8px 12px;
+}
+.factor-details {
+  padding: 8px;
+}
+.factor-title {
+  margin-bottom: 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+.factor-select {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.selected-factor {
+  font-weight: 600;
+  color: var(--el-color-primary);
+}
+.no-factor {
+  color: var(--el-text-color-secondary);
+}
+.factor-dialog :deep(.el-dialog) {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+.factor-dialog :deep(.el-dialog__body) {
+  flex: 1;
+  overflow-y: auto;
+}
+.echarts {
+  width: 100%;
+  height: 400px;
+  min-height: 400px;
+}
+.product-info-container {
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+  margin: 20px;
+  background-color: #f4f6f8;
+  border-radius: 8px;
+}
+.info-card {
+  padding: 16px 24px;
+  margin: 20px 0;
+  background-color: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 5%);
+}
+.info-content-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.product-name {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.info-label {
+  font-size: 15px;
+  color: #606266;
+}
+.info-value {
+  font-size: 16px;
+  font-weight: bold;
+  color: #303133;
+}
+.carbon-footprint {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.footprint-value {
+  font-size: 20px;
+  font-weight: bold;
+  color: #009688;
+}
+
+/* 添加区块链表格背景 */
+.blockchain-table {
+  position: relative;
+  background-color: transparent;
+}
+.blockchain-table::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 400px;
+  height: 400px;
+  pointer-events: none;
+  content: "";
+  background-image: url("@/assets/icons/区块链图标.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0.1;
+  transform: translate(-50%, -50%);
+}
+</style>

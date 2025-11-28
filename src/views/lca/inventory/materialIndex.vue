@@ -1,18 +1,11 @@
 <template>
   <div class="table-box">
-    <div class="header">
-      <button class="nav-button" @click="goToPreviousStep">上一步</button>
-      <div class="steps-container">
-        <div
-          v-for="(step, index) in stepsToShow"
-          :key="index"
-          :class="['step-box', { active: index === (projectRange === '从大门到大门' ? 1 : 3) }]"
-        >
-          {{ step }}
-        </div>
-      </div>
-      <button class="nav-button" @click="handleNext">下一步</button>
-    </div>
+    <StepNavigation
+      :steps="stepsToShow"
+      :current-step-index="projectRange === '从大门到大门' ? 1 : 3"
+      @previous="goToPreviousStep"
+      @next="handleNext"
+    />
     <ProTable ref="proTable" title="生产活动列表" :columns="columns" :data="projectActivities">
       <!-- 表格 header 按钮 -->
       <!-- <template #tableHeader>
@@ -43,6 +36,9 @@ import axios from "axios";
 import { ElMessage } from "element-plus";
 import { useTabsStore } from "@/stores/modules/tabs";
 import { computed } from "vue";
+import { getProductByProjectByIdApi } from "@/api/modules/product";
+import type { Product } from "@/api/interface";
+import StepNavigation from "@/components/StepNavigation/index.vue";
 const tabStore = useTabsStore();
 
 const router = useRouter();
@@ -61,7 +57,7 @@ const projectId = route.params.projectId;
 //   }
 // };
 
-const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "委托工艺碳排放值收集", "产品生产装配碳排放值收集"]);
+const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "外协工艺碳排放值收集", "产品生产装配碳排放值收集"]);
 
 const projectRange = ref("");
 
@@ -79,17 +75,17 @@ const goToPreviousStep = async () => {
   }
   try {
     const res = await axios.get(baseUrl + "/api/carbon/getMultiProcessPCF?projectId=" + projectId);
-    if (res.data && res.data.code === 200 && res.data.msg === "该项目无委托工艺") {
+    if (res.data && res.data.code === 200 && res.data.msg === "该项目无外协工艺") {
       // 跳转到物料页面
       tabStore.removeTabs(route.fullPath);
       router.push(`/lca/inventory/structureTree/${projectId}`);
     } else {
-      // 跳转到委托工艺页面
+      // 跳转到外协工艺页面
       tabStore.removeTabs(route.fullPath);
       router.push(`/lca/inventory/multiProcessRequest/${projectId}`);
     }
   } catch (error) {
-    ElMessage.error("获取委托工艺信息失败");
+    ElMessage.error("获取外协工艺信息失败");
     // 也可以选择跳转到物料页面
     tabStore.removeTabs(route.fullPath);
     router.push(`/lca/inventory/structureTree/${projectId}`);
@@ -139,7 +135,7 @@ const handleNext = async () => {
   if (hasAllocationDataSource) {
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
-    router.push(`/lca/impact/allocationIndex/${projectId}`);
+    router.push(`/lca/inventory/allocationIndex/${projectId}`);
   } else {
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
@@ -147,12 +143,19 @@ const handleNext = async () => {
   }
 };
 
-// 获取 ProTable 元素，调用其获取刷新数据方法（还能获取到当前查询参数，方便导出携带参数）
+// 获取 ProTable 元素
 const proTable = ref<ProTableInstance>();
 
 const goToModal = (row: any) => {
-  // 如果是产品装配（materialId为0），使用特殊的路由参数
-  if (row.materialId === "0") {
+  // 如果是原子产品，走产品装配的跳转
+  if (productInfo.value && productInfo.value.productType === 2) {
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
+    router.push({
+      path: `/lca/inventory/processFlow/${projectId}/0/0`
+    });
+  } else if (row.materialId === "0") {
+    // 如果是产品装配（materialId为0），使用特殊的路由参数
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
     router.push({
@@ -179,6 +182,8 @@ const projectActivities = ref<MaterialEmission[]>([]);
 const selfEmissionList = ref<any[]>([]);
 const assemblyEmission = ref<any>(null);
 const baseUrl = import.meta.env.VITE_BASE_URL;
+// 产品信息
+const productInfo = ref<Product.ResProduct | null>(null);
 
 // 获取自制物料碳排放源列表
 const getSelfEmissionList = async () => {
@@ -194,7 +199,7 @@ const getSelfEmissionList = async () => {
     }
   } catch (error) {
     console.error("获取自制物料失败:", error);
-    ElMessage.warning("获取自制物料失败");
+    // ElMessage.warning("获取自制物料失败");
   }
 };
 
@@ -212,12 +217,26 @@ const getAssemblyEmission = async () => {
     }
   } catch (error) {
     console.error("获取产品装配碳排放源失败:", error);
-    ElMessage.warning("获取产品装配碳排放源失败");
+    // ElMessage.warning("获取产品装配碳排放源失败");
   }
 };
 
 // 构建表格数据
 const buildTableData = () => {
+  // 如果是原子产品（productType === 2），直接显示产品名称+制造
+  if (productInfo.value && productInfo.value.productType === 2) {
+    projectActivities.value = [
+      {
+        projectId: projectId as string,
+        materialId: "0",
+        materialName: productInfo.value.productName + "制造",
+        emissions: "暂未定义"
+      }
+    ];
+    return;
+  }
+
+  // 装配产品的逻辑
   const base = selfEmissionList.value.map(item => ({
     projectId: projectId as string,
     materialId: item.materialId,
@@ -237,10 +256,29 @@ const buildTableData = () => {
   projectActivities.value = base;
 };
 
+// 获取产品信息
+const getProductInfo = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+    const res = await getProductByProjectByIdApi({
+      projectId: projectId as string,
+      userId
+    });
+    productInfo.value = res.data || null;
+  } catch (error) {}
+};
+
 onMounted(async () => {
-  // 获取自制物料和装配碳排放源数据
   await getProposeScope();
-  await Promise.all([getSelfEmissionList(), getAssemblyEmission()]);
+  await getProductInfo();
+
+  if (productInfo.value && productInfo.value.productType === 2) {
+    buildTableData();
+  } else {
+    // 装配产品，正常调用接口
+    await Promise.all([getSelfEmissionList(), getAssemblyEmission()]);
+  }
 });
 
 const getProposeScope = async () => {
@@ -270,66 +308,6 @@ const columns: ColumnProps<MaterialEmission>[] = [
 
 <style>
 /* 确保 ElMessage 显示在最上层 */
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 20px;
-  margin-bottom: 20px; /* 添加底部间距 */
-  background-color: #ffffff;
-  border-bottom: 1px solid #dddddd;
-  border-radius: 8px;
-}
-.nav-button {
-  padding: 10px 20px;
-  font-size: 16px;
-  color: white;
-  cursor: pointer;
-  background-color: #009688;
-  border: none;
-  border-radius: 5px;
-  transition: background-color 0.3s;
-}
-.nav-button:hover {
-  background-color: #007d6a;
-}
-.steps-container {
-  display: flex;
-  justify-content: space-between;
-  width: 80%;
-  padding: 0 20px;
-}
-.step-box {
-  position: relative;
-  flex: 1;
-  padding: 15px 10px;
-  margin: 0 10px;
-  color: #777777;
-  text-align: center;
-  cursor: pointer;
-  background-color: #f9f9f9;
-  border: 1px solid #dcdcdc;
-  border-radius: 5px;
-  transition: all 0.3s;
-}
-.step-box.active {
-  font-weight: bold;
-  color: #009688;
-  background-color: #e6f5f3;
-  border-color: #009688;
-}
-.step-box::after {
-  position: absolute;
-  top: 50%;
-  right: -20px;
-  font-size: 20px;
-  color: #009688;
-  content: "→";
-  transform: translateY(-50%);
-}
-.step-box:last-child::after {
-  visibility: hidden;
-}
 
 /* 添加新的样式 */
 .header-container {

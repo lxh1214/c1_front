@@ -9,55 +9,7 @@
       </div>
     </div>
     <!-- 弹出窗口 -->
-    <el-dialog
-      v-model="isModalOpen"
-      title="添加工序流程节点"
-      width="852px"
-      destroy-on-close
-      :close-on-click-modal="false"
-      :close-on-press-escape="false"
-      class="custom-dialog"
-      @close="search = ''"
-    >
-      <el-table
-        :data="filterTableData"
-        style="width: 100%"
-        max-height="400px"
-        border
-        :header-cell-style="{
-          background: '#f5f7fa',
-          color: '#606266',
-          height: '50px',
-          fontWeight: 600
-        }"
-        :cell-style="{
-          height: '45px'
-        }"
-      >
-        <el-table-column prop="processId" label="工序ID" align="center" width="120" />
-        <el-table-column prop="processName" label="工序名称" align="center" width="150" />
-        <el-table-column prop="description" label="描述" align="center" width="400" show-overflow-tooltip>
-          <template #default="scope">
-            {{ scope.row.description?.slice(0, 50) }}{{ scope.row.description?.length > 50 ? "..." : "" }}
-          </template>
-        </el-table-column>
-        <el-table-column align="center" width="150">
-          <template #header>
-            <el-input v-model="search" size="small" placeholder="请输入工序名称" clearable :prefix-icon="Search" />
-          </template>
-          <template #default="scope">
-            <el-button type="primary" link :icon="CirclePlus" @click="handleAddNode(scope.row.processName)"> 添加 </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <template #footer>
-        <div class="dialog-footer" style="padding-top: 10px">
-          <el-button @click="closeModal">取消</el-button>
-          <el-button type="primary" @click="closeModal">确定</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <ProcessSelectDialog v-model:visible="isModalOpen" :data="processList" @add="handleAddNode" @close="closeModal" />
 
     <VueFlow
       v-model:nodes="nodes"
@@ -100,7 +52,8 @@ import { useRoute } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
 import toolBarNode from "@/views/proTable/components/toolBarNode.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { CirclePlus, Document, Search } from "@element-plus/icons-vue";
+import { CirclePlus, Document } from "@element-plus/icons-vue";
+import ProcessSelectDialog from "@/views/common/basicData/components/ProcessSelectDialog.vue";
 import axios from "axios";
 import { ref as vueRef } from "vue";
 
@@ -119,18 +72,11 @@ const multiProcessId = route.params.id as string;
 const currentNodeId = ref<string | null>(null);
 const nodes = ref<Node[]>([]);
 const edges = ref<Edge[]>([]);
-const search = ref("");
 const multiName = ref(""); // 新增变量
 const showInitialNodeButton = computed(() => nodes.value.length === 0);
 
 // 全部工序列表（后端获取）
 const processList = vueRef<Process[]>([]);
-
-const filterTableData = computed(() =>
-  processList.value.filter(
-    d => !search.value || (d.processName && d.processName.toLowerCase().includes(search.value.toLowerCase()))
-  )
-);
 
 const back = () => {
   // 判断该标签页是否固定
@@ -403,7 +349,8 @@ const addInitialNode = (nowNodeLabel: string) => {
       processId: (processList.value.find(item => item.processName === nowNodeLabel) as any)?.id || "",
       toolbarPosition: Position.Right
     },
-    style: (processList.value.find(item => item.processName === nowNodeLabel) as any)?.isMulti === 1 ? { background: "#ffe6ea" } : {}, // 浅红色
+    style:
+      (processList.value.find(item => item.processName === nowNodeLabel) as any)?.isMulti === 1 ? { background: "#ffe6ea" } : {}, // 浅红色
     position: { x: 250, y: 50 } // 初始节点固定位置
   };
   // 添加初始节点到节点列表
@@ -441,7 +388,8 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
       processId: (processList.value.find(item => item.processName === newNodeLabel) as any)?.id || "",
       toolbarPosition: Position.Right
     },
-    style: (processList.value.find(item => item.processName === newNodeLabel) as any)?.isMulti === 1 ? { background: "#ffe6ea" } : {},
+    style:
+      (processList.value.find(item => item.processName === newNodeLabel) as any)?.isMulti === 1 ? { background: "#ffe6ea" } : {},
     position: newNodePosition
   };
 

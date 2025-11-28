@@ -1,15 +1,7 @@
 <template>
   <div class="allocation-container">
     <!-- 步骤导航 -->
-    <div class="header">
-      <button class="nav-button" @click="goToPreviousStep">上一步</button>
-      <div class="steps-container">
-        <div v-for="step in steps" :key="step" class="step-box">
-          {{ step }}
-        </div>
-      </div>
-      <button class="nav-button" @click="goToNextStep">下一步</button>
-    </div>
+    <StepNavigation :steps="steps" :current-step-index="0" @previous="goToPreviousStep" @next="goToNextStep" />
 
     <!-- 主表单 -->
     <div class="table-container">
@@ -243,10 +235,13 @@
 import { ElMessage } from "element-plus";
 import { ref, computed, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { energyAllocationResponse } from "@/assets/mock/mockData";
 import type { Allocation } from "@/api/interface";
 import axios from "axios";
 import { useTabsStore } from "@/stores/modules/tabs";
+import StepNavigation from "@/components/StepNavigation/index.vue";
+
+// 不再使用 mockData
+const energyAllocationResponse = ref<any[]>([]);
 
 // ==================== 基础设置 ====================
 const router = useRouter();
@@ -612,7 +607,7 @@ const handleSave = async () => {
 const goToPreviousStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/impact/directAllocation/${projectId}?level=${selectedLevel.value}&processId=${processId}`);
+  router.push(`/lca/inventory/directAllocation/${projectId}?level=${selectedLevel.value}&processId=${processId}`);
 };
 
 const goToNextStep = () => {
@@ -634,16 +629,6 @@ onMounted(() => {
 .allocation-container {
   min-height: 100vh;
 }
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 20px;
-  margin-bottom: 16px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #dddddd;
-  border-radius: 8px;
-}
 .table-container {
   --content-max-width: 1100px;
 
@@ -651,55 +636,6 @@ onMounted(() => {
   background-color: #ffffff;
   border-radius: 8px;
   box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
-}
-.steps-container {
-  display: flex;
-  justify-content: space-between;
-  width: 80%;
-}
-.step-box {
-  position: relative;
-  flex: 1;
-  padding: 15px 10px;
-  margin: 0 10px;
-  color: #777777;
-  text-align: center;
-  cursor: pointer;
-  background-color: #f9f9f9;
-  border: 1px solid #dcdcdc;
-  border-radius: 5px;
-  transition: all 0.3s;
-}
-.step-box:first-child {
-  font-weight: bold;
-  color: #009688;
-  background-color: #e6f5f3;
-  border-color: #009688;
-}
-.step-box::after {
-  position: absolute;
-  top: 50%;
-  right: -20px;
-  font-size: 20px;
-  color: #009688;
-  content: "→";
-  transform: translateY(-50%);
-}
-.step-box:last-child::after {
-  visibility: hidden;
-}
-.nav-button {
-  padding: 10px 20px;
-  font-size: 16px;
-  color: white;
-  cursor: pointer;
-  background-color: #009688;
-  border: none;
-  border-radius: 5px;
-  transition: background-color 0.3s;
-}
-.nav-button:hover {
-  background-color: #007d6a;
 }
 .button-group {
   display: flex;

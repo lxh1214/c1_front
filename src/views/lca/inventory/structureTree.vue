@@ -1,15 +1,7 @@
 <template>
   <div class="app-container" style="display: flex; flex-direction: column; height: calc(80vh)">
     <!-- Header 区域 -->
-    <div class="header">
-      <button class="nav-button" @click="goToPreviousStep">上一步</button>
-      <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === 1 }]">
-          {{ step }}
-        </div>
-      </div>
-      <button class="nav-button" @click="goToNextStep">下一步</button>
-    </div>
+    <StepNavigation :steps="steps" :current-step-index="1" @previous="goToPreviousStep" @next="goToNextStep" />
     <!-- 主内容区域，分为左侧的侧边栏和右侧的主工作区 -->
     <div class="content" style="display: flex; flex: 1; overflow: hidden">
       <!-- 左侧侧边栏，占约1/5宽度 -->
@@ -28,8 +20,8 @@
 
       <!-- 右侧主工作区 -->
       <div class="flow-container" style="position: relative; flex: 1; overflow: hidden">
-        <!-- 可根据需求调整 Structure_Information 的位置 -->
-        <Structure_Information ref="InformationWindowRef" />
+        <!-- 可根据需求调整 structureInformation 的位置 -->
+        <structureInformation ref="InformationWindowRef" />
         <!-- 删除模态框 -->
         <div v-if="isModalDelOpen" class="modal">
           <div class="modal-content">
@@ -69,7 +61,7 @@
 </template>
 
 <script lang="tsx" setup name="useProtable">
-import { onMounted, ref } from "vue";
+import { onMounted, onActivated, ref } from "vue";
 import { VueFlow, type Node, type Edge, MarkerType } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
 import { ProductTree, Material } from "@/api/interface";
@@ -78,12 +70,13 @@ import { useRouter, useRoute } from "vue-router";
 import productNode_homeMade from "./components/productNode_homeMade.vue";
 import productNode_outBuy from "./components/productNode_outBuy.vue";
 import productNode_outBuy1 from "./components/productNode_outbuy1.vue";
-import Structure_Information from "./components/structure_Information.vue";
+import structureInformation from "./components/structure_Information.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import OutMaterial_Information from "./components/outMaterial_Information.vue";
 import { calculateNodeCoordinates, assignNodeIndices } from "@/utils/nodePositionHandler";
 import axios from "axios";
 import { useTabsStore } from "@/stores/modules/tabs";
+import StepNavigation from "@/components/StepNavigation/index.vue";
 const tabStore = useTabsStore();
 interface Memo {
   name: string;
@@ -93,7 +86,7 @@ interface Memo {
 }
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const materialList = ref<Partial<Material.ResMaterial>[]>([]);
-const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "委托工艺碳排放值收集", "产品生产装配碳排放值收集"]);
+const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "外协工艺碳排放值收集", "产品生产装配碳排放值收集"]);
 const router = useRouter();
 const route = useRoute();
 /**当前指定的project编号 */
@@ -115,20 +108,12 @@ const nodeCoordinates = ref<ProductTree.NodeLocation[]>([]);
 // 动态添加新节点的函数
 const isModalDelOpen = ref(false); // 删除框显示
 const selectedNodeType = ref(""); // 存储选择的节点类型
-const InformationWindowRef = ref<InstanceType<typeof Structure_Information> | null>(null);
+const InformationWindowRef = ref<InstanceType<typeof structureInformation> | null>(null);
 const OutMaterialWindowRef = ref<InstanceType<typeof OutMaterial_Information> | null>(null);
 /**节点序号与materialId的映射关系 */
 const indexToNodeMap = ref<Map<number, number>>(new Map());
 /**以节点序号的边描述 */
 const indexedEdges = ref<{ source: number; target: number }[]>([]);
-
-// 页面加载时初始化节点和连线
-onMounted(async () => {
-  currentProjectId.value = route.params.projectId as string;
-  await initFormData();
-  initializeNodesAndEdges();
-  initializeLeft();
-});
 
 /**初始化产品数据，产品结构树数据 */
 const initFormData = async () => {
@@ -179,6 +164,7 @@ const initFormData = async () => {
 
           if (treeResponse.data && treeResponse.data.code === 200) {
             // 获取产品结构树成功，将数据保存到fetchedProductTree或对应变量
+            console.log("treeResponse.data.data:", treeResponse.data.data);
             tree.value = treeResponse.data.data;
           } else {
             // 处理错误情况
@@ -202,6 +188,21 @@ const initFormData = async () => {
     ElMessage.error("获取产品信息失败，可能是因为参数错误或网络问题");
   }
 };
+
+// 页面加载时初始化节点和连线
+onMounted(async () => {
+  currentProjectId.value = route.params.projectId as string;
+  await initFormData();
+  initializeNodesAndEdges();
+  initializeLeft();
+});
+
+// 页面激活时重新获取数据（从PCF申请页面返回时触发）
+onActivated(async () => {
+  await initFormData();
+  initializeNodesAndEdges();
+  initializeLeft();
+});
 
 /**初始化节点和连线 */
 const initializeNodesAndEdges = () => {
@@ -329,37 +330,42 @@ function handleMemoClick(memo: Memo) {
 /**初始化左边的外购物料信息 */
 function initializeLeft() {
   memos.value = []; // 先清空
-  materialList.value?.map(material => {
+  // 按照原来能正常工作的版本逻辑：直接遍历materialList中所有外购物料
+  materialList.value?.forEach(material => {
     // 判断是否是外购件
     if (material.sourceType === 2) {
-      if (material.status === 0)
+      // 确保status有默认值，如果是undefined或null，默认为0（未申请）
+      const status = material.status ?? 0;
+
+      if (status === 0) {
         memos.value.push({
           name: material.materialName || "",
           status: "🧐未申请",
           button: "申请PCF",
           materialId: material.id || -1
         });
-      else if (material.status === 1)
+      } else if (status === 1) {
         memos.value.push({
           name: material.materialName || "",
           status: "⏳正在审核",
           button: "取消申请",
           materialId: material.id || -1
         });
-      else if (material.status === 2)
+      } else if (status === 2) {
         memos.value.push({
           name: material.materialName || "",
           status: "✅申请通过",
           button: "查看详情",
           materialId: material.id || -1
         });
-      else
+      } else {
         memos.value.push({
           name: material.materialName || "",
           status: "❌申请失败",
           button: "重新申请",
           materialId: material.id || -1
         });
+      }
     }
   });
 }
@@ -376,17 +382,17 @@ const goToNextStep = async () => {
   // 请求后端接口
   try {
     const res = await axios.get(baseUrl + "/api/carbon/getMultiProcessPCF?projectId=" + currentProjectId.value);
-    if (res.data && res.data.code === 200 && res.data.msg === "该项目无委托工艺") {
+    if (res.data && res.data.code === 200 && res.data.msg === "该项目无外协工艺") {
       // 跳转到物料页面
       tabStore.removeTabs(route.fullPath);
       router.push(`/lca/inventory/materialIndex/${currentProjectId.value}`);
     } else {
-      // 跳转到委托工艺页面
+      // 跳转到外协工艺页面
       tabStore.removeTabs(route.fullPath);
       router.push(`/lca/inventory/multiProcessRequest/${currentProjectId.value}`);
     }
   } catch (error) {
-    ElMessage.error("获取委托工艺信息失败");
+    ElMessage.error("获取外协工艺信息失败");
     tabStore.removeTabs(route.fullPath);
     router.push(`/lca/inventory/materialIndex/${currentProjectId.value}`);
   }
@@ -614,68 +620,6 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
   position: relative;
   flex: 1;
   overflow: hidden;
-}
-.steps-container {
-  display: flex;
-  justify-content: space-between;
-  width: 80%;
-  padding: 0 20px;
-}
-.step-box {
-  position: relative;
-  flex: 1;
-  padding: 15px 10px;
-  margin: 0 10px;
-  text-align: center;
-  cursor: pointer;
-  background-color: #f9f9f9;
-  border: 1px solid #dcdcdc;
-  border-radius: 5px;
-  transition: all 0.3s;
-}
-
-// 激活状态
-.step-box.active {
-  font-weight: bold;
-  color: #009688;
-  background-color: #e6f5f3;
-  border-color: #009688;
-}
-
-// 步骤框之间的箭头
-.step-box::after {
-  position: absolute;
-  top: 50%;
-  right: -20px;
-  font-size: 20px;
-  color: #009688;
-  content: "→";
-  transform: translateY(-50%);
-}
-.step-box:last-child::after {
-  visibility: hidden;
-}
-.nav-button {
-  padding: 10px 20px;
-  font-size: 16px;
-  color: white;
-  cursor: pointer;
-  background-color: #009688;
-  border: none;
-  border-radius: 5px;
-  transition: background-color 0.3s;
-  &:hover {
-    background-color: #007d6a;
-  }
-}
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between; /* 左右分布 */
-  padding: 10px 20px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #dddddd;
-  border-radius: 8px;
 }
 .header-buttons {
   display: flex;

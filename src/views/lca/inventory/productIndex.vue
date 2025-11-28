@@ -1,14 +1,6 @@
 <template>
   <div class="table-box">
-    <div class="header">
-      <button class="nav-button" @click="goToPreviousStep">上一步</button>
-      <div class="steps-container">
-        <div v-for="(step, index) in steps" :key="index" :class="['step-box', { active: index === 2 }]">
-          {{ step }}
-        </div>
-      </div>
-      <button class="nav-button" @click="goToNextStep">下一步</button>
-    </div>
+    <StepNavigation :steps="steps" :current-step-index="2" @previous="goToPreviousStep" @next="goToNextStep" />
     <ProTable ref="proTable" title="物料列表" :columns="columns" :data="productList">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
@@ -56,7 +48,10 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { EditPen, Histogram, Box } from "@element-plus/icons-vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import { useRouter, useRoute } from "vue-router";
-import { flowChartList, processCarbonEmissions } from "@/assets/mock/mockData";
+import StepNavigation from "@/components/StepNavigation/index.vue";
+
+const flowChartList = ref<any[]>([]);
+const processCarbonEmissions = ref<any[]>([]);
 
 const router = useRouter();
 const route = useRoute();
@@ -303,67 +298,6 @@ const columns: ColumnProps<Product.ResProduct>[] = [
 ];
 </script>
 <style>
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 20px;
-  margin-bottom: 20px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #dddddd;
-  border-radius: 8px;
-}
-.nav-button {
-  padding: 10px 20px;
-  font-size: 16px;
-  color: white;
-  cursor: pointer;
-  background-color: #009688;
-  border: none;
-  border-radius: 5px;
-  transition: background-color 0.3s;
-}
-.nav-button:hover {
-  background-color: #007d6a;
-}
-.steps-container {
-  display: flex;
-  justify-content: space-between;
-  width: 80%;
-  padding: 0 20px;
-}
-.step-box {
-  position: relative;
-  flex: 1;
-  padding: 15px 10px;
-  margin: 0 10px;
-  color: #777777;
-  text-align: center;
-  cursor: pointer;
-  background-color: #f9f9f9;
-  border: 1px solid #dcdcdc;
-  border-radius: 5px;
-  transition: all 0.3s;
-}
-.step-box.active {
-  font-weight: bold;
-  color: #009688;
-  background-color: #e6f5f3;
-  border-color: #009688;
-}
-.step-box::after {
-  position: absolute;
-  top: 50%;
-  right: -20px;
-  font-size: 20px;
-  color: #009688;
-  content: "→";
-  transform: translateY(-50%);
-}
-.step-box:last-child::after {
-  visibility: hidden;
-}
-
 /* 数据来源选择对话框样式 */
 .data-source-options {
   display: flex;

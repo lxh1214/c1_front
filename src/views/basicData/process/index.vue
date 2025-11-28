@@ -29,10 +29,12 @@ import { Process } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import axios from "axios";
 import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
 import ProcessDrawer from "@/views/proTable/components/ProcessDrawer.vue";
 import { ElMessageBox, ElMessage } from "element-plus";
+import { getAllProcessesApi, deleteProcessApi, batchDeleteProcessesApi } from "@/api/modules/process";
+
+const processList = ref<Process.ResProcess[]>([]);
 
 // 获取 ProTable 元素，调用其获取刷新数据方法（还能获取到当前查询参数，方便导出携带参数）
 const proTable = ref<ProTableInstance>();
@@ -68,27 +70,13 @@ const columns: ColumnProps<Process.ResProcess>[] = [
   { prop: "operation", label: "操作", fixed: "right", width: 330 }
 ];
 
-// 基础 URL
-const baseUrl = import.meta.env.VITE_BASE_URL;
-
-// 工序列表数据
-const processList = ref<Process.ResProcess[]>([]);
-
 // 获取全部工序数据（包含设备信息）
 const fetchProcessList = async () => {
   try {
-    const res = await axios.get(`${baseUrl}/api/carbon/getAllProcesses`);
-    if (res.data.code === 200) {
-      // 后端统一返回结构为 { data: any }
-      processList.value = res.data.data ?? [];
-      console.log("从后端获取工序列表 ", processList.value);
-    } else {
-      ElMessage.error(res.data.msg || "获取工序列表失败");
-      return [];
-    }
+    const response = await getAllProcessesApi();
+    processList.value = response.data || [];
   } catch (error) {
-    console.error(error);
-    ElMessage.warning("获取工序列表失败");
+    processList.value = [];
   }
 };
 
@@ -107,16 +95,11 @@ const deleteAccount = async (row: Process.ResProcess) => {
   })
     .then(async () => {
       try {
-        const resp = await axios.post(`${baseUrl}/api/carbon/deleteProcess`, { id: row.id });
-        if (resp.data && resp.data.code === 200) {
-          ElMessage.success("删除工序成功!");
-          fetchProcessList(); // 重新获取列表
-        } else {
-          ElMessage.error(resp.data.msg || "删除工序失败");
-        }
-      } catch (error: any) {
-        const msg = error?.response?.data?.msg || "删除工序失败，请稍后重试";
-        ElMessage.error(msg);
+        await deleteProcessApi({ id: row.id });
+        ElMessage.success("删除工序成功!");
+        fetchProcessList();
+      } catch (error) {
+        // 错误已由 Axios 拦截器处理
       }
     })
     .catch(() => {});
@@ -131,20 +114,12 @@ const batchDelete = async (ids: string[]) => {
   })
     .then(async () => {
       try {
-        // 调用后端批量删除接口
-        const resp = await axios.post(`${baseUrl}/api/carbon/batchDeleteProcesses`, { ids });
-        if (resp.data && resp.data.code === 200) {
-          ElMessage.success("批量删除工序成功!");
-          // 刷新表格数据
-          fetchProcessList();
-          // 清空选择
-          proTable.value?.clearSelection();
-        } else {
-          ElMessage.error(resp.data.msg || "批量删除工序失败");
-        }
-      } catch (error: any) {
-        const msg = error?.response?.data?.msg || "批量删除工序失败，请稍后重试";
-        ElMessage.error(msg);
+        await batchDeleteProcessesApi({ ids });
+        ElMessage.success("批量删除工序成功!");
+        fetchProcessList();
+        proTable.value?.clearSelection();
+      } catch (error) {
+        // 错误已由 Axios 拦截器处理
       }
     })
     .catch(() => {});

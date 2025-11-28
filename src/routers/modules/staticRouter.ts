@@ -18,6 +18,14 @@ export const staticRouter: RouteRecordRaw[] = [
     }
   },
   {
+    path: "/login/dark",
+    name: "login-dark",
+    component: () => import("@/views/login/index.vue"),
+    meta: {
+      title: "登录（暗色）"
+    }
+  },
+  {
     path: "/layout",
     name: "layout",
     component: () => import("@/layouts/index.vue"),

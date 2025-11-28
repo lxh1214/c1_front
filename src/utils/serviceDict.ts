@@ -1,13 +1,22 @@
 // ? 系统全局字典
 
 /**
- * @description：排放因子类型
+ * @description：排放因子类型（已废弃，请使用 emissionStageType）
+ * @deprecated
  */
 export const factorType = [
   { label: "电能", value: 1 },
   { label: "水能", value: 2 },
   { label: "天然气", value: 3 },
   { label: "柴油", value: 4 }
+];
+
+/**
+ * @description：排放阶段
+ */
+export const emissionStageType = [
+  { label: "上游排放", value: 1 },
+  { label: "使用阶段排放", value: 2 }
 ];
 
 /**
@@ -94,7 +103,8 @@ export const inputType = [
   { label: "电能", value: 1 },
   { label: "水能", value: 2 },
   { label: "天然气", value: 3 },
-  { label: "柴油", value: 4 }
+  { label: "柴油", value: 4 },
+  { label: "煤炭", value: 5 }
 ];
 
 /**
@@ -122,4 +132,12 @@ export const genderType = [
 export const userStatus = [
   { label: "启用", value: 1, tagType: "success" },
   { label: "禁用", value: 0, tagType: "danger" }
+];
+
+/**
+ * @description：产品类型
+ */
+export const productType = [
+  { label: "装配产品", value: 1 },
+  { label: "原子产品", value: 2 }
 ];

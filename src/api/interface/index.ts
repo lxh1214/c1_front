@@ -64,14 +64,44 @@ export namespace Process {
     processName: string; // 工序名称
     equipmentId?: string; // 设备名称
     description: string; // 描述
+    isTransport?: number; // 工序类型 0=非运输 1=运输
     createTime: string; // 创建时间
+  }
+
+  // 新增工序请求参数
+  export interface ReqCreateProcess {
+    processId: string; // 工序编号
+    processName: string; // 工序名称
+    description: string; // 描述
+    isTransport?: number; // 工序类型 0=非运输 1=运输
+    createTime?: string; // 创建时间
+  }
+
+  // 编辑工序请求参数
+  export interface ReqUpdateProcess {
+    id: string; // 唯一标识
+    processId: string; // 工序编号
+    processName: string; // 工序名称
+    description: string; // 描述
+    isTransport?: number; // 工序类型 0=非运输 1=运输
+    createTime?: string; // 创建时间
+  }
+
+  // 删除工序请求参数
+  export interface ReqDeleteProcess {
+    id: string; // 唯一标识
+  }
+
+  // 批量删除工序请求参数
+  export interface ReqBatchDeleteProcesses {
+    ids: string[]; // 唯一标识数组
   }
 }
 
 //设备管理模块
 export namespace Equipment {
   export interface ResEquipment {
-    id: string;
+    id: string; // 唯一标识
     equipmentId: string; // 设备编号
     equipmentName: string; // 设备名称
     ratedPower: number; // 额定功率
@@ -80,21 +110,110 @@ export namespace Equipment {
     createTime?: string; // 创建时间
     owner?: string;
   }
+
+  // 获取所有设备列表请求参数
+  export interface ReqGetAllEquipments {
+    userId: number; // 用户ID
+  }
+
+  // 新增设备请求参数
+  export interface ReqCreateEquipment {
+    userId: number; // 用户ID
+    equipmentName: string; // 设备名称
+    ratedPower: number; // 额定功率
+    functionDescription: string; // 功能描述
+    safetyInstructions: string; // 操作文本
+  }
+
+  // 编辑设备请求参数
+  export interface ReqUpdateEquipment {
+    id: string; // 唯一标识
+    equipmentName: string; // 设备名称
+    ratedPower: number; // 额定功率
+    functionDescription: string; // 功能描述
+    safetyInstructions: string; // 操作文本
+  }
+
+  // 删除设备请求参数
+  export interface ReqDeleteEquipment {
+    id: string; // 唯一标识
+  }
 }
 
 //碳排因子管理模块
 export namespace EmissionFactor {
   export interface ResEmissionFactor {
-    id: string; // 唯一标识
-    factorId: string; // 因子编号
+    // id: string; // 唯一标识
+    factorCode: string; // 因子编号
     factorLabel: string; // 因子名称
-    factorName: number; // 排放因子类型
+    emissionStage: number; // 排放阶段
     factorValue: number; // 因子数值
     factorUnit: number; // 因子单位
     region: number; // 地区
     source: string; // 数据来源
     dataYear: string; // 数据时间(年份)
     createTime?: string; // 创建时间
+  }
+
+  // 新增碳排因子请求参数
+  export interface ReqCreateFactor {
+
+    factorLabel: string; // 因子名称
+    emissionStage: number; // 排放阶段
+    factorValue: number; // 因子数值
+    region: number; // 地区
+    factorUnit: number; // 因子单位
+    source: string; // 数据来源
+    createTime?: string; // 创建时间
+  }
+
+  // 编辑碳排因子请求参数
+  export interface ReqUpdateFactor {
+    // id: string; // 唯一标识
+    factorCode: string; // 因子编号
+    factorLabel: string; // 因子名称
+    emissionStage: number; // 排放阶段
+    factorValue: number; // 因子数值
+    region: number; // 地区
+    factorUnit: number; // 因子单位
+    source: string; // 数据来源
+  }
+
+  // 删除碳排因子请求参数
+  export interface ReqDeleteFactor {
+    factorCode: string; // 因子编号
+  }
+}
+
+//碳排因子选择模块
+export namespace FactorSelect {
+  // 流因子数据结构
+  export interface FlowFactor {
+    flowName: string; // 流名称
+    upstreamFactor: string | null; // 上游因子 factorCode
+    usePhaseFactor: string | null; // 使用阶段因子 factorCode
+  }
+
+  // 因子信息（用于后端）
+  export interface FactorInfo {
+    factorCode: string; // 因子编号
+    factorValue: number; // 因子数值
+    factorUnitCode: number; // 因子单位代码
+  }
+
+  // 流因子选择数据（保存到本地存储）
+  export interface FlowFactorSelection {
+    projectCode: string; // 项目编号
+    flows: Array<{
+      flowName: string; // 流名称
+      upstreamFactor: FactorInfo | null; // 上游因子信息
+      usePhaseFactor: FactorInfo | null; // 使用阶段因子信息
+    }>;
+  }
+
+  // 外购件PCF值
+  export interface CarbonEmissionsSubValue {
+    PCFvalue: string;
   }
 }
 
@@ -118,11 +237,27 @@ export namespace Product {
   export interface ResProduct {
     id: string; // 产品唯一标识
     productId: string; // 产品编号
+    productType:number; //产品类型
     productName: string; // 产品名称
     description: string; // 产品描述
     createTime?: string; // 创建时间
     treeId: string; //对应的产品结构树id
     owner?: string;
+  }
+
+  // 获取产品列表请求参数
+  export interface ReqGetAllProducts {
+    userId: number;
+  }
+
+  // 删除产品请求参数
+  export interface ReqDeleteProduct {
+    id: string | number;
+  }
+
+  // 根据项目ID获取产品信息请求参数
+  export interface ReqGetProductByProjectId {
+    userId: number;
   }
 }
 

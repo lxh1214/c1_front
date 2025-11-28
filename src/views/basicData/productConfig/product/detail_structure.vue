@@ -57,7 +57,7 @@
       <!-- 右侧主工作区 -->
       <div class="flow-container">
         <Structure_Input ref="InputWindowRef" @node_add="handleNodeAdd"></Structure_Input>
-        <Structure_Information ref="InformationWindowRef"></Structure_Information>
+        <structureInformation ref="InformationWindowRef"></structureInformation>
         <!-- 删除窗口 -->
         <div v-if="isModalDelOpen" class="modal">
           <div class="modal-content">
@@ -122,7 +122,7 @@ import productNode_homeMade from "@/views/proTable/components/productNode_homeMa
 import productNode_outBuy from "@/views/proTable/components/productNode_outBuy.vue";
 import productNode_outBuy1 from "@/views/proTable/components/productNode_outbuy1.vue";
 import Structure_Input from "./components/structure_Input.vue";
-import Structure_Information from "./components/structure_Information.vue";
+import structureInformation from "./components/structureInformation.vue";
 import { ElMessage, ElMessageBox, ElLoading } from "element-plus";
 import { Document } from "@element-plus/icons-vue";
 import { calculateNodeCoordinates, assignNodeIndices } from "@/utils/nodePositionHandler";
@@ -147,7 +147,7 @@ const isModalDelOpen = ref(false); // 删除框显示
 const selectedNodeType = ref(""); // 存储选择的节点类型
 
 const InputWindowRef = ref<InstanceType<typeof Structure_Input> | null>(null);
-const InformationWindowRef = ref<InstanceType<typeof Structure_Information> | null>(null);
+const InformationWindowRef = ref<InstanceType<typeof structureInformation> | null>(null);
 const tabStore = useTabsStore();
 /**节点和其坐标 */
 const nodeCoordinates = ref<ProductTree.NodeLocation[]>([]);
@@ -746,7 +746,7 @@ const handleToolbarAction = (action: string, materialId: string, source: number)
   }
 };
 /**
- * 处理structure_Input传过来的值
+ * 处理structureInput传过来的值
  */
 const handleNodeAdd = (selectedItems1: any[], selectedItems2: any[]) => {
   if (selectedItems1.length === 1) addNode(selectedItems1[0].id);
@@ -922,7 +922,6 @@ const Node_deleteCheck = (newNodes: number[]) => {
   height: 100%;
   overflow: hidden;
 }
-
 .sidebar {
   box-sizing: border-box;
   display: flex;
@@ -938,7 +937,6 @@ const Node_deleteCheck = (newNodes: number[]) => {
   border-radius: 8px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
 }
-
 .sidebar .memo-item {
   padding: 12px 16px;
   margin-bottom: 3px;
@@ -949,29 +947,24 @@ const Node_deleteCheck = (newNodes: number[]) => {
   box-shadow: 0 2px 5px rgb(0 0 0 / 10%);
   transition: background-color 0.3s;
 }
-
 .sidebar .memo-item:hover {
   background-color: #e6f5f3;
 }
-
 .sidebar .memo-name {
   margin-bottom: 10px;
   font-size: 16px;
   font-weight: bold;
 }
-
 .sidebar .memo-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-
 .sidebar .memo-status {
   flex: 1;
   padding-right: 10px;
   font-size: 14px;
 }
-
 .sidebar .memo-button {
   padding: 6px 12px;
   color: white;
@@ -981,15 +974,16 @@ const Node_deleteCheck = (newNodes: number[]) => {
   border-radius: 5px;
   transition: background-color 0.3s;
 }
-
 .sidebar .memo-button:hover {
   background-color: #007d6a;
 }
+
 /* 选中材料项的样式 */
 .memo-item-selected {
   background-color: #b2dfdb !important; /* 改为更浅的绿色 */
   border-left: 4px solid #009688; /* 保持深绿色边框作为高亮指示 */
   transform: translateX(15px);
+
   /* 移除文字颜色修改，保持原来的黑色文字以提高可读性 */
 }
 
@@ -997,19 +991,17 @@ const Node_deleteCheck = (newNodes: number[]) => {
 .sidebar .memo-item-selected:hover {
   background-color: #b2dfdb !important; /* 鼠标悬停时保持相同的浅色 */
 }
-
 .sidebar-tabs {
   display: flex;
   margin-bottom: 15px;
   border-bottom: 1px solid #e0e0e0;
 }
-
 .sidebar-tab {
   flex: 1;
   padding: 8px 0;
   margin: 0;
   font-size: 14px;
-  color: #555;
+  color: #555555;
   cursor: pointer;
   background-color: transparent;
   border: none;
@@ -1017,26 +1009,22 @@ const Node_deleteCheck = (newNodes: number[]) => {
   border-radius: 0;
   transition: all 0.3s ease;
 }
-
 .sidebar-tab:hover {
   color: #009688;
   background-color: transparent;
 }
-
 .sidebar-tab.active {
-  color: #009688;
   font-weight: bold;
+  color: #009688;
   background-color: transparent;
   border-bottom: 2px solid #009688;
 }
-
 .sidebar-content {
   display: flex;
   flex-direction: column;
   gap: 15px;
   overflow-y: auto;
 }
-
 .flow-container {
   position: relative;
   flex: 1;
