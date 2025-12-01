@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container" style="display: flex; flex-direction: column; height: calc(80vh)">
+  <div class="app-container" style="display: flex; flex-direction: column">
     <!-- Header 区域 -->
     <StepNavigation
       :steps="stepsToShow"
@@ -10,7 +10,7 @@
     <!-- 表格部分 -->
     <div class="table-container" v-if="projectRange !== '从大门到大门'">
       <div class="table-header">
-        <span class="table-title">外购产品碳排放源分析</span>
+        <span class="table-title">外购原材料碳排放源分析</span>
       </div>
       <el-table :data="activityList" style="width: 100%" border>
         <!-- 单元过程 -->
@@ -123,15 +123,45 @@ import { computed } from "vue";
 import { getProductByProjectByIdApi } from "@/api/modules/product";
 import type { Product } from "@/api/interface";
 import StepNavigation from "@/components/StepNavigation/index.vue";
+import { calculateSteps, checkHasAllocation, fetchNavigationConfig, getStepNavigation, ALL_STEPS } from "@/utils/stepNavigation";
 const tabStore = useTabsStore();
-// import { ElMessage } from "element-plus";
-// import { FlowChart } from "@/api/interface";
-// import { ElMessage, ElMessageBox } from "element-plus";
-const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "外协工艺碳排放值收集", "产品生产装配碳排放值收集"]);
 
-const stepsToShow = computed(() =>
-  projectRange.value === "从大门到大门" ? ["产品碳排放源分析", "产品生产装配碳排放值收集"] : steps.value
-);
+// 判断是否有外协工艺
+const hasMultiProcess = computed(() => {
+  return multiProcessInfo.value && multiProcessInfo.value.length > 0;
+});
+
+// 判断是否有分配节点（需要从流程图数据中获取）
+const hasAllocation = ref(false);
+
+// 导航配置
+const navigationConfig = ref({
+  projectRange: "",
+  hasMultiProcess: false,
+  hasAllocation: false
+});
+
+// 动态计算显示的步骤
+const stepsToShow = computed(() => {
+  return calculateSteps({
+    projectRange: navigationConfig.value.projectRange,
+    hasMultiProcess: hasMultiProcess.value,
+    hasAllocation: hasAllocation.value
+  });
+});
+
+// 计算导航信息
+const navigation = computed(() => {
+  return getStepNavigation(
+    ALL_STEPS.ACTIVITY_ANALYSIS,
+    {
+      projectRange: navigationConfig.value.projectRange,
+      hasMultiProcess: hasMultiProcess.value,
+      hasAllocation: hasAllocation.value
+    },
+    currentProjectId
+  );
+});
 const router = useRouter();
 const route = useRoute();
 const baseUrl = import.meta.env.VITE_BASE_URL;
@@ -285,11 +315,35 @@ const getProductInfo = async () => {
   } catch (error) {}
 };
 
+// 获取流程图数据并检查分配节点
+const fetchFlowChartList = async () => {
+  try {
+    const res = await axios.get(`${baseUrl}/api/carbon/getAllFlowcharts`, {
+      params: { projectId: currentProjectId }
+    });
+    if (res.data?.code === 200) {
+      const flowChartData = res.data.data || [];
+      hasAllocation.value = checkHasAllocation(flowChartData, currentProjectId);
+    }
+  } catch (error) {
+    console.error("获取流程图数据失败:", error);
+  }
+};
+
+// 加载导航配置
+const loadNavigationConfig = async () => {
+  const config = await fetchNavigationConfig(currentProjectId);
+  navigationConfig.value = config;
+  projectRange.value = config.projectRange;
+  hasAllocation.value = config.hasAllocation;
+};
+
 onMounted(async () => {
   await fetchActivityList();
-  await getProposeScope();
+  await loadNavigationConfig(); // 加载导航配置
   await getProductInfo();
   await getMultiProcessList();
+  await fetchFlowChartList(); // 检查分配节点（更新 hasAllocation）
 
   if (productInfo.value && productInfo.value.productType === 2) {
     buildTableData();
@@ -299,18 +353,6 @@ onMounted(async () => {
     await getAssemblyEmission();
   }
 });
-
-const getProposeScope = async () => {
-  try {
-    const res = await axios.get(baseUrl + `/api/carbon/getProjectRange?projectId=${currentProjectId}`);
-    projectRange.value = res.data.data.systemBoundary;
-    console.log("projectRange!:", projectRange.value);
-  } catch (error) {
-    console.error("Error:", error);
-    ElMessage.warning("获取范围信息失败");
-    return;
-  }
-};
 
 const fetchActivityList = async () => {
   try {
@@ -347,10 +389,8 @@ const goToPreviousStep = () => {
 const goToNextStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  if (projectRange.value === "从大门到大门") {
-    router.push(`/lca/inventory/materialIndex/${currentProjectId}`);
-  } else {
-    router.push(`/lca/inventory/structureTree/${currentProjectId}`);
+  if (navigation.value.nextPath) {
+    router.push(navigation.value.nextPath);
   }
 };
 const goToModal = (row: any) => {
@@ -379,13 +419,14 @@ const goToModal = (row: any) => {
 };
 </script>
 <style>
-.impact-container {
-  height: 100vh;
-  padding: 16px;
-  background-color: var(--el-bg-color-page);
+.app-container {
+  display: flex;
+  flex-direction: column;
 }
 .table-container {
+  min-height: 600px;
   padding: 20px;
+  margin-top: 0 !important;
   background-color: #ffffff;
   border-radius: 8px;
   box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
@@ -399,9 +440,13 @@ const goToModal = (row: any) => {
   border-bottom: 1px solid var(--el-border-color-light);
 }
 .table-title {
-  font-size: 18px;
+  padding-left: 12px;
+  margin: 0;
+  font-size: 16px;
   font-weight: 600;
-  color: var(--el-text-color-primary);
+  line-height: 1.5;
+  color: #303133;
+  border-left: 4px solid #009688;
 }
 .process-cell,
 .equipment-cell {

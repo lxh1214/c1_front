@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container" style="display: flex; flex-direction: column; height: calc(80vh)">
+  <div class="app-container" style="display: flex; flex-direction: column">
     <!-- Header 区域 -->
     <StepNavigation :steps="steps" :current-step-index="currentStepIndex" @previous="goToPreviousStep" @next="goToNextStep" />
     <OutProcess_Information ref="OutProcessWindowRef" />
@@ -52,8 +52,29 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { useTabsStore } from "@/stores/modules/tabs";
 import OutProcess_Information from "@/views/common/lca/components/outProcess_Information.vue";
 import StepNavigation from "@/components/StepNavigation/index.vue";
+import { calculateSteps, fetchNavigationConfig, getStepNavigation, ALL_STEPS } from "@/utils/stepNavigation";
 const tabStore = useTabsStore();
-const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "外协工艺碳排放值收集", "产品生产装配碳排放值收集"]);
+
+// 导航配置
+const navigationConfig = ref({
+  projectRange: "",
+  hasMultiProcess: true, // 这个页面本身就在外协工艺页面，所以为 true
+  hasAllocation: false
+});
+
+// 动态计算显示的步骤
+const steps = computed(() => {
+  return calculateSteps({
+    projectRange: navigationConfig.value.projectRange,
+    hasMultiProcess: navigationConfig.value.hasMultiProcess,
+    hasAllocation: navigationConfig.value.hasAllocation
+  });
+});
+
+// 计算导航信息
+const navigation = computed(() => {
+  return getStepNavigation(ALL_STEPS.MULTI_PROCESS_COLLECTION, navigationConfig.value, currentProjectId, lcaPathPrefix.value);
+});
 const router = useRouter();
 const route = useRoute();
 const baseUrl = import.meta.env.VITE_BASE_URL;
@@ -84,7 +105,17 @@ const operationDict: Record<number, string> = {
   3: "重新申请PCF"
 };
 
+// 加载导航配置
+const loadNavigationConfig = async () => {
+  const config = await fetchNavigationConfig(currentProjectId);
+  navigationConfig.value = {
+    ...config,
+    hasMultiProcess: true // 这个页面本身就在外协工艺页面，所以为 true
+  };
+};
+
 onMounted(async () => {
+  await loadNavigationConfig(); // 加载导航配置
   await fetchMultiProcessList();
 });
 
@@ -126,17 +157,20 @@ watch(
 const goToPreviousStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`${lcaPathPrefix.value}/inventory/structureTree/${currentProjectId}`);
+  if (navigation.value.previousPath) {
+    router.push(navigation.value.previousPath);
+  }
 };
+
 /**下一步跳转 */
 const goToNextStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  // 如果是main厂，跳转到dataResults界面；否则跳转到materialIndex
+  // 如果是main厂，跳转到dataResults界面
   if (route.path.includes("/mainCompany/")) {
     router.push(`${lcaPathPrefix.value}/impact/dataResults/${currentProjectId}`);
-  } else {
-    router.push(`${lcaPathPrefix.value}/inventory/materialIndex/${currentProjectId}`);
+  } else if (navigation.value.nextPath) {
+    router.push(navigation.value.nextPath);
   }
 };
 
@@ -218,10 +252,9 @@ const openOutProcessWindow = (PCF: any, multiProcessName: string) => {
 };
 </script>
 <style>
-.impact-container {
-  height: 100vh;
-  padding: 16px;
-  background-color: var(--el-bg-color-page);
+.app-container {
+  display: flex;
+  flex-direction: column;
 }
 .table-container {
   padding: 20px;

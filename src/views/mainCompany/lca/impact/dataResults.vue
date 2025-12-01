@@ -748,10 +748,11 @@ const formatNumber = (num: string | number) => {
 </script>
 
 <style scoped>
-.impact-container {
-  height: 100vh;
-  padding: 16px;
-  background-color: var(--el-bg-color-page);
+.data-results {
+  display: flex;
+  flex-direction: column;
+  padding: 0 !important;
+  margin: 0;
 }
 .table-container {
   padding: 20px;

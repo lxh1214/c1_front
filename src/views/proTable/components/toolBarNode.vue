@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Position } from "@vue-flow/core"; // 导入 Position 类型
+import { Position, Handle } from "@vue-flow/core";
 import { NodeToolbar } from "@vue-flow/node-toolbar";
 
 // props 类型定义
@@ -32,6 +32,18 @@ const actions = ["添加", "删除"];
       {{ data.label }}
     </span>
   </div>
+  <Handle
+    type="target"
+    :position="Position.Left"
+    id="left"
+    style="width: 7px; height: 23px; background-color: #009688; border-radius: 4px"
+  />
+  <Handle
+    type="source"
+    :position="Position.Right"
+    id="right"
+    style="width: 7px; height: 23px; background-color: #009688; border-radius: 4px"
+  />
 </template>
 
 <style scoped>

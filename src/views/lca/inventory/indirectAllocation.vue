@@ -1,6 +1,6 @@
 <template>
   <div class="allocation-container">
-    <StepNavigation :steps="steps" :current-step-index="0" @previous="goToPreviousStep" @next="goToNextStep" />
+    <StepNavigation :steps="steps" :current-step-index="currentStepIndex" @previous="goToPreviousStep" @next="goToNextStep" />
 
     <div class="table-container">
       <div class="table-header">
@@ -54,6 +54,7 @@ import { useRouter, useRoute } from "vue-router";
 import { OfficeBuilding } from "@element-plus/icons-vue";
 import { useTabsStore } from "@/stores/modules/tabs";
 import StepNavigation from "@/components/StepNavigation/index.vue";
+import { calculateSteps, fetchNavigationConfig, getStepNavigation, getStepIndex, ALL_STEPS } from "@/utils/stepNavigation";
 
 const tabStore = useTabsStore();
 const router = useRouter();
@@ -63,8 +64,31 @@ const projectId = route.params.projectId;
 // 获取选择的分配层次
 // const selectedLevel = ref((route.query.level as string) || "组织层");
 
-// 定义步骤
-const steps = ["分配参数配置", "选择碳排放因子", "碳足迹计算结果"];
+// 导航配置
+const navigationConfig = ref({
+  projectRange: "",
+  hasMultiProcess: false,
+  hasAllocation: true // 这个页面本身就在分配页面，所以为 true
+});
+
+// 动态计算显示的步骤
+const steps = computed(() => {
+  return calculateSteps({
+    projectRange: navigationConfig.value.projectRange,
+    hasMultiProcess: navigationConfig.value.hasMultiProcess,
+    hasAllocation: navigationConfig.value.hasAllocation
+  });
+});
+
+// 计算导航信息
+const navigation = computed(() => {
+  return getStepNavigation(ALL_STEPS.ALLOCATION_CONFIG, navigationConfig.value, projectId);
+});
+
+// 计算当前步骤索引
+const currentStepIndex = computed(() => {
+  return getStepIndex(steps.value, ALL_STEPS.ALLOCATION_CONFIG);
+});
 
 // 分配方法选择状态
 const allocationMethods = ref({
@@ -72,8 +96,18 @@ const allocationMethods = ref({
   organizationToProduct: "" as string // 组织层-分配到产品层
 });
 
+// 加载导航配置
+const loadNavigationConfig = async () => {
+  const config = await fetchNavigationConfig(projectId);
+  navigationConfig.value = {
+    ...config,
+    hasAllocation: true // 这个页面本身就在分配页面，所以为 true
+  };
+};
+
 // 初始化选择的分配方法
-onMounted(() => {
+onMounted(async () => {
+  await loadNavigationConfig(); // 加载导航配置
   const savedMethods = localStorage.getItem(`allocationMethods_${projectId}`);
   if (savedMethods) {
     const methods = JSON.parse(savedMethods);
@@ -108,7 +142,9 @@ const handleConfirm = () => {
 const goToPreviousStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/inventory/materialIndex/${projectId}`);
+  if (navigation.value.previousPath) {
+    router.push(navigation.value.previousPath);
+  }
 };
 
 // 返回分配方法选择
@@ -122,7 +158,9 @@ const goToAllocationIndex = () => {
 const goToNextStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/impact/index/${projectId}`);
+  if (navigation.value.nextPath) {
+    router.push(navigation.value.nextPath);
+  }
 };
 </script>
 

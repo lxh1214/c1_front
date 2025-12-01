@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Position, Handle } from "@vue-flow/core"; // 导入 Position 类型
 import { NodeToolbar } from "@vue-flow/node-toolbar";
-import { IOUnitType } from "@/utils/serviceDict";
 import { computed } from "vue"; // 添加 computed 导入
 
 // props 类型定义
@@ -21,16 +20,8 @@ const props = defineProps({
   }
 });
 
-// 根据 isEmission 计算显示的按钮
 const actions = computed(() => {
-  if (props.data.isEmission === 0) {
-    return ["添加输出量", "添加取样程序", "查看详情"];
-  }
   return ["删除"];
-});
-
-const unitLabel = computed(() => {
-  return IOUnitType.find(unit => unit.value === props.data.unit)?.label || "";
 });
 
 // 发射事件
@@ -51,16 +42,28 @@ const handleType = "output";
       {{ data.label }}
     </div>
 
-    <div style="display: flex; align-items: center">
-      <span v-if="data.isEmission === 0 && data.consumption !== 0">{{ data.consumption }}</span>
-      <span v-if="data.isEmission === 0" style="margin-left: 4px">{{ unitLabel }}</span>
-    </div>
+    <div style="display: flex; align-items: center"></div>
   </div>
 
   <Handle
     type="target"
-    :position="Position.Left"
-    id="left"
-    style="width: 7px; height: 23px; background-color: #d4237a; border-radius: 4px"
+    :position="Position.Top"
+    id="top"
+    style="width: 40px; height: 7px; background-color: #d4237a; border-radius: 4px"
   />
 </template>
+
+<style>
+.vue-flow__node-input {
+  width: 150px;
+  padding: 8px;
+  color: #d4237a;
+  background: #fff6fc;
+  border: 1px solid #d4237a;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgb(0 0 0 / 20%);
+}
+.vue-flow__node-input.selected {
+  box-shadow: 0 0 0 0.1px #d4237a;
+}
+</style>

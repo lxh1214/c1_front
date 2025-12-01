@@ -1,59 +1,42 @@
 <template>
-  <div class="table-box">
-    <StepNavigation :steps="steps" :current-step-index="0" @previous="goToPreviousStep" @next="goToNextStep" />
+  <div class="allocation-container">
+    <StepNavigation :steps="steps" :current-step-index="currentStepIndex" @previous="goToPreviousStep" @next="goToNextStep" />
 
-    <!-- 间接碳数据分配表格 -->
-    <div class="indirect-carbon-section">
-      <ProTable ref="indirectCarbonTable" :columns="indirectCarbonColumns" :data="indirectCarbonList" :pagination="false">
-        <template #tableHeader>
-          <h3 class="table-title">间接碳数据分配</h3>
-        </template>
-        <template #operation="scope">
-          <el-button type="primary" link :icon="Setting" @click="startIndirectAllocation(scope.row)">开始分配</el-button>
-        </template>
-      </ProTable>
-    </div>
+    <div class="tables-wrapper">
+      <!-- 间接碳数据分配表格 -->
+      <div class="table-section">
+        <ProTable ref="indirectCarbonTable" :columns="indirectCarbonColumns" :data="indirectCarbonList" :pagination="false">
+          <template #tableHeader>
+            <h3 class="table-title">间接碳数据分配</h3>
+          </template>
+          <template #operation="scope">
+            <el-button type="primary" link :icon="Setting" @click="startIndirectAllocation(scope.row)">开始分配</el-button>
+          </template>
+        </ProTable>
+      </div>
 
-    <!-- 选择分配工序表格 -->
-    <div class="allocation-process-section">
-      <ProTable ref="proTable" :columns="columns" :data="allocationProcessList" :pagination="false">
-        <template #tableHeader>
-          <h3 class="table-title">直接碳数据分配</h3>
-        </template>
-        <!-- 表格 header 按钮 -->
-        <!-- <template #tableHeader>
-          <el-button type="success" :icon="Refresh" @click="refreshProcessList">刷新工序列表</el-button>
-        </template> -->
-        <!-- Expand -->
-        <template #expand="scope">
-          {{ scope.row }}
-        </template>
-        <template #operation="scope">
-          <el-button type="primary" link :icon="Setting" @click="startAllocation(scope.row)">开始分配</el-button>
-        </template>
-      </ProTable>
-    </div>
-  </div>
-  <el-dialog v-model="allocationLevelDialogVisible" title="选择分配层次" width="500px" append-to-body>
-    <div class="allocation-level-options">
-      <div
-        v-for="level in allocationLevels"
-        :key="level.value"
-        class="allocation-level-option"
-        @click="handleAllocationLevelSelect(level.value)"
-      >
-        <div class="level-icon">
-          <el-icon :size="24">
-            <component :is="level.icon" />
-          </el-icon>
-        </div>
-        <div class="level-info">
-          <h4>{{ level.label }}</h4>
-          <p>{{ level.description }}</p>
-        </div>
+      <!-- 选择分配工序表格 -->
+      <div class="table-section">
+        <ProTable ref="proTable" :columns="columns" :data="allocationProcessList" :pagination="false">
+          <template #tableHeader>
+            <h3 class="table-title">直接碳数据分配</h3>
+          </template>
+          <!-- 表格 header 按钮 -->
+          <!-- <template #tableHeader>
+            <el-button type="success" :icon="Refresh" @click="refreshProcessList">刷新工序列表</el-button>
+          </template> -->
+          <!-- Expand -->
+          <template #expand="scope">
+            {{ scope.row }}
+          </template>
+          <template #operation="scope">
+            <el-button type="primary" link :icon="Setting" @click="startAllocation(scope.row)">开始分配</el-button>
+          </template>
+        </ProTable>
       </div>
     </div>
-  </el-dialog>
+  </div>
+  <AllocationLevelDialog ref="allocationLevelDialogRef" @select="handleAllocationLevelSelect" />
 </template>
 
 <script setup lang="tsx" name="AllocationIndex">
@@ -61,17 +44,45 @@ import { ref, onMounted, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import ProTable from "@/components/ProTable/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import { Setting, Document, Connection, Platform } from "@element-plus/icons-vue";
+import { Setting } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { useTabsStore } from "@/stores/modules/tabs";
 import axios from "axios";
 import StepNavigation from "@/components/StepNavigation/index.vue";
+import AllocationLevelDialog from "./components/AllocationLevelDialog.vue";
+import { calculateSteps, fetchNavigationConfig, getStepNavigation, getStepIndex, ALL_STEPS } from "@/utils/stepNavigation";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const tabStore = useTabsStore();
 
 const route = useRoute();
 const router = useRouter();
 const projectId = route.params.projectId as string;
+
+// 导航配置
+const navigationConfig = ref({
+  projectRange: "",
+  hasMultiProcess: false,
+  hasAllocation: true // 这个页面本身就在分配页面，所以为 true
+});
+
+// 动态计算显示的步骤
+const steps = computed(() => {
+  return calculateSteps({
+    projectRange: navigationConfig.value.projectRange,
+    hasMultiProcess: navigationConfig.value.hasMultiProcess,
+    hasAllocation: navigationConfig.value.hasAllocation
+  });
+});
+
+// 计算导航信息
+const navigation = computed(() => {
+  return getStepNavigation(ALL_STEPS.ALLOCATION_CONFIG, navigationConfig.value, projectId);
+});
+
+// 计算当前步骤索引
+const currentStepIndex = computed(() => {
+  return getStepIndex(steps.value, ALL_STEPS.ALLOCATION_CONFIG);
+});
 
 // 分配工序数据列表
 const allocationProcessList = ref<any[]>([]);
@@ -84,12 +95,10 @@ const proTable = ref<ProTableInstance>();
 const indirectCarbonTable = ref<ProTableInstance>();
 
 // 分配层次对话框
-const allocationLevelDialogVisible = ref(false);
+const allocationLevelDialogRef = ref<InstanceType<typeof AllocationLevelDialog>>();
 const selectedAllocationLevel = ref("");
 const selectedProcess = ref<AllocationProcess | null>(null);
 
-// 定义步骤
-const steps = ["分配参数配置", "选择碳排放因子", "碳足迹计算结果"];
 // 定义分配工序数据类型
 interface AllocationProcess {
   processId: string;
@@ -136,30 +145,20 @@ const columns: ColumnProps<AllocationProcess>[] = [
   { prop: "operation", label: "操作", fixed: "right", width: 500 }
 ];
 
-const allocationLevels = computed(() => [
-  {
-    label: "组织层",
-    value: "组织层",
-    icon: Document,
-    description: "从组织进行分配"
-  },
-  {
-    label: "产线层",
-    value: "产线层",
-    icon: Connection,
-    description: "按产线进行分配"
-  },
-  {
-    label: "设备层",
-    value: "设备层",
-    icon: Platform,
-    description: "按设备进行分配"
-  }
-]);
 // 设备名称映射
 const equipmentNameMap = ref<Record<number, string>>({});
 
-onMounted(() => {
+// 加载导航配置
+const loadNavigationConfig = async () => {
+  const config = await fetchNavigationConfig(projectId);
+  navigationConfig.value = {
+    ...config,
+    hasAllocation: true // 这个页面本身就在分配页面，所以为 true
+  };
+};
+
+onMounted(async () => {
+  await loadNavigationConfig(); // 加载导航配置
   fetchIndirectCarbonData();
   fetchAllocationProcesses();
 });
@@ -293,14 +292,18 @@ const extractAllocationProcesses = (flowchartData: any[]): AllocationProcess[] =
 const goToPreviousStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/inventory/materialIndex/${projectId}`);
+  if (navigation.value.previousPath) {
+    router.push(navigation.value.previousPath);
+  }
 };
 
 // 下一步
 const goToNextStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/impact/index/${projectId}`);
+  if (navigation.value.nextPath) {
+    router.push(navigation.value.nextPath);
+  }
 };
 
 // 开始间接碳数据分配
@@ -318,13 +321,12 @@ const startAllocation = (row: AllocationProcess) => {
   // 存储选中的工序信息
   selectedProcess.value = row;
   // 打开分配层次选择对话框
-  allocationLevelDialogVisible.value = true;
+  allocationLevelDialogRef.value?.openDialog();
 };
 
 // 处理分配层次选择
 const handleAllocationLevelSelect = (level: string) => {
   selectedAllocationLevel.value = level;
-  allocationLevelDialogVisible.value = false;
   // 跳转到分配页面并传递选择的层次和工序ID
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
@@ -337,6 +339,21 @@ const handleAllocationLevelSelect = (level: string) => {
 // };
 </script>
 <style scoped>
+.allocation-container {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 160px);
+}
+.tables-wrapper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  padding: 0;
+}
+.table-section {
+  width: 100%;
+}
 .table-title {
   padding-left: 12px;
   margin: 0;
@@ -346,54 +363,14 @@ const handleAllocationLevelSelect = (level: string) => {
   color: #303133;
   border-left: 4px solid #009688;
 }
-.allocation-process-section {
-  margin-top: 20px;
-}
 
-/* 分配层次对话框样式 - 复用processFlow.vue的样式 */
-.allocation-level-options {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px;
+/* 为 ProTable 的 card 容器设置固定高度 */
+.table-section :deep(.card.table-main) {
+  height: 320px;
+  min-height: 320px;
+  overflow-y: auto;
 }
-.allocation-level-option {
-  display: flex;
-  align-items: center;
-  padding: 16px;
-  cursor: pointer;
-  background: #ffffff;
-  border: 1px solid #e6f5f3;
-  border-radius: 8px;
-  transition: all 0.3s;
-}
-.allocation-level-option:hover {
-  border-color: #009688;
-  box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
-  transform: translateY(-2px);
-}
-.level-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-right: 16px;
-  color: #009688;
-  background: #e6f5f3;
-  border-radius: 8px;
-}
-.level-info {
-  flex: 1;
-}
-.level-info h4 {
-  margin: 0 0 4px;
-  font-size: 16px;
-  color: #303133;
-}
-.level-info p {
-  margin: 0;
-  font-size: 13px;
-  color: #909399;
+.table-section :deep(.el-table) {
+  max-height: calc(400px - 100px);
 }
 </style>
