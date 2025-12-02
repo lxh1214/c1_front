@@ -1,3 +1,17 @@
+// 用户响应参数
+export namespace User {
+  // 接收后端来的用户信息
+  export interface ResUser {
+    id: string;
+    userName: string;
+    password: string;
+    /**所属企业编号 */
+    companyID: string;
+    /**用户端类型 main(总厂)/sub(分厂)/admin/guest 等 */
+    clientType: string;
+  }
+}
+
 // 请求响应参数（不包含data）
 export interface Result {
   code: string;
@@ -41,18 +55,6 @@ export namespace Login {
   }
   export interface ResAuthButtons {
     [key: string]: string[];
-  }
-}
-
-export namespace User {
-  export interface ResUser {
-    id: string;
-    userName: string;
-    password: string;
-    /**所属企业编号 */
-    companyID: string;
-    /**用户端类型 main(总厂)/sub(分厂)/admin/guest 等 */
-    clientType: string;
   }
 }
 
@@ -219,6 +221,7 @@ export namespace FactorSelect {
 
 // 供应商管理模块
 export namespace Supplier {
+  // 后端供应商完整参数
   export interface ResSupplier {
     id: string; // 唯一标识
     supplierLicense: string; // 供应商营业执照编号
@@ -229,6 +232,16 @@ export namespace Supplier {
     createTime?: string; // 创建时间
     clientType?: string; // 客户端类型
     publicKey?: string; // 公钥信息
+  }
+  // 删除供应商链接请求参数
+  export interface ReqDeleteSupplierRelation {
+    parentCompanyID: number;
+    companyID: number;
+  }
+  // 获取除自身外所有供应商请求参数
+  export interface ReqGetAllSuppliersExceptUserId {
+    userId: number;
+    ifSubCompany: boolean;
   }
 }
 

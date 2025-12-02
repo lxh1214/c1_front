@@ -2,7 +2,7 @@
   <div :class="['axure-form', themeClass]">
     <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" size="large" class="axure-form__body">
       <el-form-item prop="username" class="axure-form__item">
-        <el-input v-model="loginForm.username" placeholder="用户名：admin / user">
+        <el-input v-model="loginForm.username" placeholder="用户名：zongchang / kaiguan / jiegou / pentu / ziyuan">
           <template #prefix>
             <el-icon class="el-input__icon"><user /></el-icon>
           </template>
@@ -82,13 +82,12 @@ const login = (formEl: FormInstance | undefined) => {
       if (success) {
         // 2.添加动态路由
         await initDynamicRouter();
-
         // 3.清空 tabs、keepAlive 数据
         tabsStore.closeMultipleTab();
         keepAliveStore.setKeepAliveName();
 
-        // 4.跳转到首页
-        router.push(HOME_URL);
+        // 4.等待路由注册完成后跳转首页，避免偶发 404
+        await router.replace({ path: HOME_URL });
         ElNotification({
           title: getTimeState(),
           message: "欢迎登录产品碳足迹评价系统",

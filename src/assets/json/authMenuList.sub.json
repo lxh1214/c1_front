@@ -110,7 +110,7 @@
               "component": "/subCompany/basicData/material/indexP",
               "meta": {
                 "icon": "Menu",
-                "title": "外购物料",
+                "title": "外购物料管理",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,

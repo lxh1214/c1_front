@@ -121,35 +121,25 @@ const proTable = ref<ProTableInstance>();
 
 // 表格配置项
 const columns: ColumnProps<Material.ResMaterial>[] = [
-  { type: "selection", fixed: "left", width: 80 }, // 多选列
   {
     prop: "id",
-    label: "物料编号",
-    search: { el: "input" } // 搜索框
+    label: "物料编号"
   },
   {
     prop: "materialName",
-    label: "物料名称",
-    search: { el: "input" } // 搜索框
+    label: "物料名称"
   },
   {
     prop: "materialType",
     label: "物料类型",
     width: 200,
     enum: materialType, // 使用字典映射物料类型
-    search: { el: "select", props: { filterable: true } },
     fieldNames: { label: "label", value: "value" }
   },
   {
     prop: "createTime",
     label: "创建时间",
-    width: 180,
-    search: {
-      el: "date-picker", // 日期选择器
-      span: 2,
-      props: { type: "datetimerange", valueFormat: "YYYY-MM-DD HH:mm:ss" }, // 配置为时间区间
-      defaultValue: ["2023-01-01 00:00:00", "2023-12-31 23:59:59"]
-    }
+    width: 180
   },
   { prop: "operation", label: "操作", fixed: "right", width: 500 } // 操作列
 ];

@@ -15,12 +15,12 @@
       <el-form-item label="供应商名称" prop="supplierName">
         <el-input v-model="drawerProps.row!.supplierName" placeholder="请填写供应商名称" clearable />
       </el-form-item>
-      <el-form-item label="供应商类型" prop="clientType">
+      <!-- <el-form-item label="供应商类型" prop="clientType">
         <el-select v-model="drawerProps.row!.clientType" placeholder="请选择供应商类型" clearable>
           <el-option label="外部供应商" value="external" />
           <el-option label="内部供应商" value="sub" />
         </el-select>
-      </el-form-item>
+      </el-form-item> -->
       <el-form-item label="联系人姓名" prop="contactName">
         <el-input v-model="drawerProps.row!.contactName" placeholder="请填写联系人姓名" clearable />
       </el-form-item>
@@ -30,7 +30,7 @@
       <el-form-item label="联系人电话" prop="contactPhone">
         <el-input v-model="drawerProps.row!.contactPhone" placeholder="请填写联系人电话" clearable />
       </el-form-item>
-      <el-form-item label="公钥信息" v-if="drawerProps.isView">
+      <!-- <el-form-item label="公钥信息" v-if="drawerProps.isView">
         <el-input 
           v-model="drawerProps.row!.publicKey" 
           type="textarea" 
@@ -39,7 +39,7 @@
           placeholder="公钥信息将在此显示" 
           clearable 
         />
-      </el-form-item>
+      </el-form-item> -->
     </el-form>
     <template #footer>
       <el-button @click="drawerVisible = false">取消</el-button>
@@ -128,7 +128,7 @@ const handleSubmit = () => {
           contactEmail: drawerProps.value.row.contactEmail,
           contactPhone: drawerProps.value.row.contactPhone,
           createTime: drawerProps.value.row.createTime,
-          parentCompanyID: parentCompanyID // 新增：传入父公司ID
+          parentCompanyID: parentCompanyID
         });
         if (response.data && response.data.code === 200) {
           ElMessage.success("新增供应商成功！");

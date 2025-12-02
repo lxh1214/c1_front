@@ -131,7 +131,6 @@ const deleteAccount = async (params: Product.ResProduct) => {
             type: "success",
             message: "删除产品成功!"
           });
-          await initFormData(); // 删除成功后刷新列表
         } catch (error: any) {
           console.error("删除产品出错:", error);
           if (error?.response?.status === 409) {
@@ -143,6 +142,7 @@ const deleteAccount = async (params: Product.ResProduct) => {
             ElMessage.error(error?.msg || "删除产品失败，可能是因为参数错误或网络问题");
           }
         }
+        await initFormData(); // 删除成功后刷新列表
       }
     })
     .catch(() => {

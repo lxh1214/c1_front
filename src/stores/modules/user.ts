@@ -9,21 +9,24 @@ export const useUserStore = defineStore("user", {
   state: () => ({
     token: "",
     userInfo: {} as User.ResUser,
-    userList: [] as any[], // 新增 userList
+    userList: [] as any[],
     clientType: "" as string
   }),
   actions: {
     async fetchUserList() {
       const response = await axios.get(baseUrl + "/api/carbon/getAllUsers");
       if (response.data && response.data.code === 200) {
-        console.log("User list fetched successfully:", response.data.data);
         this.userList = response.data.data || [];
+        console.log("获取用户列表成功:", this.userList);
+        if (this.userList.length === 0) {
+          console.warn("用户列表为空");
+        }
       } else {
         this.userList = [];
+        console.error("获取用户列表失败:", response.data?.msg || "未知错误");
       }
     },
     async login(username: string, password: string) {
-      // 确保 userList 已经有数据
       await this.fetchUserList();
       const user = this.userList.find(user => user.userName === username && user.password === password);
       if (user) {

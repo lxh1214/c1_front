@@ -31,11 +31,14 @@ import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialP from "@/views/subCompany/basicData/material/components/MaterialP.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import { materialType } from "@/utils/serviceDict";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
+import { useTabsStore } from "@/stores/modules/tabs";
 import axios from "axios";
 
 // 添加材料列表引用
 const router = useRouter();
+const route = useRoute();
+const tabStore = useTabsStore();
 const filterResult = ref({ state: "2" });
 const purchasedList = ref<Partial<Material.ResMaterial>[]>([]);
 const baseUrl = import.meta.env.VITE_BASE_URL;
@@ -80,8 +83,8 @@ const initFormData = async () => {
 const changeFilter = (val: typeof filterResult.value) => {
   filterResult.value = val;
   if (val.state === "1") {
-    // if (route.meta.isAffix) return;
-    // tabStore.removeTabs(route.fullPath);
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     router.push({
       path: "/subCompany/basicData/material"
     });
@@ -112,42 +115,31 @@ const proTable = ref<ProTableInstance>();
 
 // 表格配置项
 const columns: ColumnProps<Material.ResMaterial>[] = [
-  { type: "selection", fixed: "left", width: 80 }, // 多选列
   {
     prop: "id",
-    label: "物料编号",
-    search: { el: "input" } // 搜索框
+    label: "物料编号"
   },
   {
     prop: "materialName",
-    label: "物料名称",
-    search: { el: "input" } // 搜索框
+    label: "物料名称"
   },
   {
     prop: "materialType",
     label: "物料类型",
     width: 200,
-    enum: materialType, // 使用字典映射物料类型
-    search: { el: "select", props: { filterable: true } },
+    enum: materialType,
     fieldNames: { label: "label", value: "value" }
   },
   {
     prop: "supplierName",
     label: "供应商",
     width: 200,
-    search: { el: "select", props: { filterable: true } },
     fieldNames: { label: "supplierName", value: "id" }
   },
   {
     prop: "createTime",
     label: "创建时间",
-    width: 180,
-    search: {
-      el: "date-picker", // 日期选择器
-      span: 2,
-      props: { type: "datetimerange", valueFormat: "YYYY-MM-DD HH:mm:ss" }, // 配置为时间区间
-      defaultValue: ["2023-01-01 00:00:00", "2023-12-31 23:59:59"]
-    }
+    width: 180
   },
   { prop: "operation", label: "操作", fixed: "right", width: 400 } // 操作列
 ];

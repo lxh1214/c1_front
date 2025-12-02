@@ -49,7 +49,7 @@ export function setupProductTypeMock(axiosInstance: AxiosInstance) {
           const isCasting = typeof res.data.productName === "string" && res.data.productName.includes("铸造件");
           res.data = {
             ...res.data,
-            productType: isCasting ? 2 : 1 // 2=原子产品，1=装配产品
+            productType: isCasting ? 2 : 1
           };
         }
 
