@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Position, Handle } from "@vue-flow/core"; // 导入 Position 类型
 import { NodeToolbar } from "@vue-flow/node-toolbar";
-import { IOUnitType, inputType } from "@/utils/serviceDict";
+import { inputType } from "@/utils/serviceDict";
 import { computed } from "vue";
 
 // props 类型定义
@@ -20,21 +20,12 @@ const props = defineProps({
   }
 });
 
-// 根据传入的 data.isEmission 计算显示的按钮
 const actions = computed(() => {
-  if (props.data.isEmission === 0) {
-    return ["添加消耗量", "添加取样程序", "查看详情"];
-  }
   return ["详情", "删除"];
 });
 
 const handleType = "input";
 defineEmits(["toolbar-action"]);
-// 单位值为标签的方法
-const getUnitLabel = (value: number) => {
-  const unit = IOUnitType.find(item => item.value === value);
-  return unit ? unit.label : "";
-};
 
 // 添加值转换为标签的方法
 const getLabel = (value: number) => {
@@ -63,16 +54,28 @@ const getLabel = (value: number) => {
       <span v-else>{{ getLabel(data.inputType || data.label) }}</span>
     </div>
 
-    <div style="display: flex; align-items: center">
-      <span v-if="data.isEmission === 0 && data.consumption !== 0">{{ data.consumption }}</span>
-      <span v-if="data.isEmission === 0" style="margin-left: 4px">{{ getUnitLabel(data.unit) }}</span>
-    </div>
+    <div style="display: flex; align-items: center"></div>
   </div>
 
   <Handle
     type="source"
-    :position="Position.Right"
-    id="right"
-    style="width: 7px; height: 23px; background-color: rgb(0 120 212); border-radius: 4px"
+    :position="Position.Bottom"
+    id="bottom"
+    style="width: 40px; height: 7px; background-color: rgb(0 120 212); border-radius: 4px"
   />
 </template>
+
+<style>
+.vue-flow__node-output {
+  width: 150px;
+  padding: 8px;
+  color: #0078d4;
+  background: #dff5fd;
+  border: 1px solid #0078d4;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgb(0 0 0 / 20%);
+}
+.vue-flow__node-output.selected {
+  box-shadow: 0 0 0 0.1px #0078d4;
+}
+</style>

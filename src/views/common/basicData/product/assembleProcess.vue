@@ -19,18 +19,6 @@
       :default-zoom="1.5"
       :min-zoom="0.2"
       :max-zoom="4"
-      :default-edge-options="{
-        type: 'smoothstep',
-        animated: true,
-        style: {
-          stroke: '#999999',
-          strokeWidth: 2
-        },
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          color: '#999999'
-        }
-      }"
       :nodes-draggable="false"
     >
       <Background color="#3eaea4" />
@@ -49,7 +37,7 @@ import { Background } from "@vue-flow/background";
 // import { Controls } from "@vue-flow/controls";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import toolBarNode from "@/views/proTable/components/toolBarNode.vue";
+import toolBarNode from "@/views/common/basicData/components/toolBarNode.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { CirclePlus, Document } from "@element-plus/icons-vue";
 import ProcessSelectDialog from "@/views/common/basicData/components/ProcessSelectDialog.vue";
@@ -137,24 +125,27 @@ const initializeNodesAndEdges = () => {
     data: {
       label: proc.processName,
       processId: proc.id,
-      toolbarPosition: Position.Right
+      toolbarPosition: Position.Bottom
     },
-    position: { x: 250, y: index * 100 }
+    position: { x: index * 250, y: 250 },
+    sourcePosition: Position.Right,
+    targetPosition: Position.Left
   }));
 
   const newEdges: Edge[] = processes.value.slice(0, -1).map((_, index) => ({
     id: `e${index + 1}-${index + 2}`,
     source: (index + 1).toString(),
     target: (index + 2).toString(),
-    type: "smoothstep",
-    animated: true,
+    type: "",
+    sourceHandle: "right",
+    targetHandle: "left",
     markerEnd: {
       type: MarkerType.ArrowClosed,
       color: "#999999"
     },
     style: {
       stroke: "#999999",
-      strokeWidth: 2
+      strokeWidth: 1
     }
   }));
 
@@ -292,24 +283,25 @@ const deleteNode = (nodeId: string) => {
       id: `e${sourceEdge.source}-${targetEdge.target}`,
       source: sourceEdge.source,
       target: targetEdge.target,
-      type: "smoothstep",
-      animated: true,
+      type: "",
+      sourceHandle: "right",
+      targetHandle: "left",
       markerEnd: {
         type: MarkerType.ArrowClosed,
         color: "#999999"
       },
       style: {
         stroke: "#999999",
-        strokeWidth: 2
+        strokeWidth: 1
       }
     });
   }
 
-  // 调整所有在当前节点以下的节点位置
-  const deletedNodeY = currentNode.position.y; // 被删除节点的 Y 坐标
+  // 调整所有在当前节点右侧的节点位置
+  const deletedNodeX = currentNode.position.x; // 被删除节点的 X 坐标
   nodes.value.forEach(node => {
-    if (node.position.y > deletedNodeY) {
-      node.position.y -= 100; // 上移 100
+    if (node.position.x > deletedNodeX) {
+      node.position.x -= 250; // 左移 250
     }
   });
 };
@@ -344,9 +336,11 @@ const addInitialNode = (nowNodeLabel: string) => {
     data: {
       label: nowNodeLabel,
       processId: (processList.value.find(item => item.processName === nowNodeLabel) as any)?.id || "",
-      toolbarPosition: Position.Right
+      toolbarPosition: Position.Bottom
     },
-    position: { x: 250, y: 50 } // 初始节点固定位置
+    position: { x: 50, y: 250 }, // 初始节点固定位置
+    sourcePosition: Position.Right,
+    targetPosition: Position.Left
   };
   // 添加初始节点到节点列表
   nodes.value.push(initialNode);
@@ -365,10 +359,10 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
     return;
   }
 
-  // 计算新节点的位置（在当前节点的正下方）
+  // 计算新节点的位置（在当前节点的右侧）
   const newNodePosition = {
-    x: currentNode.position.x,
-    y: currentNode.position.y + 100
+    x: currentNode.position.x + 250,
+    y: currentNode.position.y
   };
 
   // 找到新节点的 ID
@@ -381,15 +375,17 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
     data: {
       label: newNodeLabel,
       processId: (processList.value.find(item => item.processName === newNodeLabel) as any)?.id || "",
-      toolbarPosition: Position.Right
+      toolbarPosition: Position.Bottom
     },
-    position: newNodePosition
+    position: newNodePosition,
+    sourcePosition: Position.Right,
+    targetPosition: Position.Left
   };
 
-  // 顺移当前节点以下的节点
+  // 顺移当前节点右侧的节点
   nodes.value.forEach(node => {
-    if (node.position.y > currentNode.position.y) {
-      node.position.y += 100; // 每个节点向下移动 100
+    if (node.position.x > currentNode.position.x) {
+      node.position.x += 250; // 每个节点向右移动 250
     }
   });
 
@@ -408,15 +404,16 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
     id: `e${currentNode.id}-${newNodeId}`,
     source: currentNode.id,
     target: newNodeId,
-    type: "smoothstep",
-    animated: true,
+    type: "",
+    sourceHandle: "right",
+    targetHandle: "left",
     markerEnd: {
       type: MarkerType.ArrowClosed,
       color: "#999999"
     },
     style: {
       stroke: "#999999",
-      strokeWidth: 2
+      strokeWidth: 1
     }
   });
 
@@ -426,15 +423,16 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
       id: `e${newNodeId}-${targetId}`,
       source: newNodeId,
       target: targetId,
-      type: "smoothstep",
-      animated: true,
+      type: "",
+      sourceHandle: "right",
+      targetHandle: "left",
       markerEnd: {
         type: MarkerType.ArrowClosed,
         color: "#999999"
       },
       style: {
         stroke: "#999999",
-        strokeWidth: 2
+        strokeWidth: 1
       }
     });
   });

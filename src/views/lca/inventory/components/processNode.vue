@@ -26,6 +26,15 @@ const actions = computed(() => {
   return baseActions;
 });
 
+// 截断单元过程名称
+const displayLabel = computed(() => {
+  const label = props.data?.label || "";
+  if (label.length > 6) {
+    return label.substring(0, 5) + "...";
+  }
+  return label;
+});
+
 const handleType = "default"; // 添加节点类型标识
 
 // 发射事件
@@ -40,10 +49,8 @@ defineEmits(["toolbar-action"]);
   </NodeToolbar>
   <div style="display: flex; align-items: center">
     <span class="index">{{ id }}</span>
-    {{ data.label }}
+    {{ displayLabel }}
   </div>
-  <Handle type="target" :position="Position.Top" id="top" style="opacity: 0" />
-  <Handle type="source" :position="Position.Bottom" id="bottom" style="opacity: 0" />
   <Handle
     type="target"
     :position="Position.Left"
@@ -73,5 +80,19 @@ defineEmits(["toolbar-action"]);
   text-align: center;
   background-color: #009688; /* 圆圈的背景颜色 */
   border-radius: 50%; /* 使其变为圆形 */
+}
+</style>
+
+<style>
+.vue-flow__node-default {
+  padding: 20px;
+  color: #009688;
+  background: #e6f5f3;
+  border: 1px solid #009688;
+  border-radius: 4px;
+  box-shadow: 0 0 10px rgb(0 0 0 / 20%);
+}
+.vue-flow__node-default.selected {
+  box-shadow: 0 0 0 0.1px #009688;
 }
 </style>

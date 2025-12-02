@@ -282,6 +282,14 @@ export namespace MultiProcess {
     description: string; // 复合工艺描述
     owner?: number;
   }
+
+  // 外协工艺PCF请求项
+  export interface MultiProcessItem {
+    multiProcessId: string;
+    multiProcessName: string;
+    status: number;
+    PCF?: number;
+  }
 }
 
 //产品结构树
@@ -512,8 +520,6 @@ export namespace FlowChart {
     inputCategory?: number; // 输入大类（1=能耗、2=水耗、3=原辅材料消耗）
     consumableName?: string; // 原辅材料名称
     dataSource: string; // 数据来源
-    XLocation: number;
-    YLocation: number;
     inputPCF?: number;
   }
 
@@ -523,8 +529,6 @@ export namespace FlowChart {
     outputType: number; // 输出类型（固液气）
     outputConsumption?: number; // 输出消耗量
     outputUnit?: number; // 输出单位
-    XLocation: number;
-    YLocation: number;
     outputPCF?: number;
   }
 }
@@ -646,42 +650,66 @@ export namespace User {
 // 工艺碳排放清单模块
 export namespace ProcessCarbonEmission {
   // 输入节点的碳排放数据
-  export interface FlowChartNode {
-    nodeId: string; // 流程图节点ID
-    process: Process.ResProcess; // 工艺流程数据
-    equipmentName: string; // 设备名称
-    inputNodes: InputNode[]; // 输入类型的节点信息
-    outputNodes: OutputNode[]; // 输出类型的节点信息
-  }
+  // export interface FlowChartNode {
+  //   nodeId: string; // 流程图节点ID
+  //   process: Process.ResProcess; // 工艺流程数据
+  //   equipmentName: string; // 设备名称
+  //   inputNodes: InputNode[]; // 输入类型的节点信息
+  //   outputNodes: OutputNode[]; // 输出类型的节点信息
+  // }
 
-  // 输入类型的节点
-  export interface InputNode {
-    inputConsumption: number; // 输入消耗量
-    inputUnit: number; // 输入单位
-    inputType: number; // 输入类型（水电气油）
-    inputCategory?: number; // 输入大类（1=能耗、2=水耗、3=原辅材料消耗）
-    consumableName?: string; // 原辅材料名称
-    dataSource: string; // 数据来源
-    XLocation: number;
-    YLocation: number;
-    inputPCF?: number;
-  }
+  // // 输入类型的节点
+  // export interface InputNode {
+  //   inputConsumption: number; // 输入消耗量
+  //   inputUnit: number; // 输入单位
+  //   inputType: number; // 输入类型（水电气油）
+  //   inputCategory?: number; // 输入大类（1=能耗、2=水耗、3=原辅材料消耗）
+  //   consumableName?: string; // 原辅材料名称
+  //   dataSource: string; // 数据来源
+  //   inputPCF?: number;
+  // }
 
-  // 输出类型的节点
-  export interface OutputNode {
-    outputName: string; // 输出名称
-    outputType: number; // 输出类型（固液气）
-    outputConsumption: number; // 输出消耗量
-    outputUnit: number; // 输出单位
-    XLocation: number;
-    YLocation: number;
-    outputPCF?: number;
-  }
-  // 工艺碳排放清单主结构
-  export interface ProcessCarbonEmission {
-    projectId: string; // 项目ID
-    objectId: string; // 对象ID
-    nodes: FlowChartNode[]; // 节点列表
+  // // 输出类型的节点
+  // export interface OutputNode {
+  //   outputName: string; // 输出名称
+  //   outputType: number; // 输出类型（固液气）
+  //   outputConsumption: number; // 输出消耗量
+  //   outputUnit: number; // 输出单位
+  //   outputPCF?: number;
+  // }
+  // // 工艺碳排放清单主结构
+  // export interface ProcessCarbonEmission {
+  //   projectId: string; // 项目ID
+  //   objectId: string; // 对象ID
+  //   nodes: FlowChartNode[]; // 节点列表
+  // }
+  // 流程图列表项（new）
+  export interface FlowChartListItem {
+    projectId: number;
+    objectId: string;
+    objectType: string;
+    objectName: string;
+    nodes: Array<{
+      nodeId: string;
+      process: {
+        processName: string;
+      };
+      equipments?: Array<{ equipmentId: number; ratio?: number }>;
+      equipmentName: string;
+      inputNodes?: Array<{
+        inputType: number;
+        inputConsumption: number;
+        inputUnit: number;
+        dataSource: string;
+        equipmentId?: number;
+      }>;
+      outputNodes?: Array<{
+        outputName: string;
+        outputConsumption: number;
+        outputUnit: number;
+        equipmentId?: number;
+      }>;
+    }>;
   }
 }
 

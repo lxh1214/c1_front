@@ -77,6 +77,7 @@ import { calculateNodeCoordinates, assignNodeIndices } from "@/utils/nodePositio
 import axios from "axios";
 import { useTabsStore } from "@/stores/modules/tabs";
 import StepNavigation from "@/components/StepNavigation/index.vue";
+import { calculateSteps, checkHasAllocation, fetchNavigationConfig, getStepNavigation, ALL_STEPS } from "@/utils/stepNavigation";
 const tabStore = useTabsStore();
 interface Memo {
   name: string;
@@ -86,7 +87,27 @@ interface Memo {
 }
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const materialList = ref<Partial<Material.ResMaterial>[]>([]);
-const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "外协工艺碳排放值收集", "产品生产装配碳排放值收集"]);
+
+// 导航配置
+const navigationConfig = ref({
+  projectRange: "",
+  hasMultiProcess: false,
+  hasAllocation: false
+});
+
+// 动态计算显示的步骤
+const steps = computed(() => {
+  return calculateSteps({
+    projectRange: navigationConfig.value.projectRange,
+    hasMultiProcess: navigationConfig.value.hasMultiProcess,
+    hasAllocation: navigationConfig.value.hasAllocation
+  });
+});
+
+// 计算导航信息
+const navigation = computed(() => {
+  return getStepNavigation(ALL_STEPS.MATERIAL_COLLECTION, navigationConfig.value, currentProjectId.value);
+});
 const router = useRouter();
 const route = useRoute();
 /**当前指定的project编号 */
@@ -189,9 +210,17 @@ const initFormData = async () => {
   }
 };
 
+// 加载导航配置
+const loadNavigationConfig = async () => {
+  const config = await fetchNavigationConfig(currentProjectId.value);
+  navigationConfig.value = config;
+};
+
 // 页面加载时初始化节点和连线
 onMounted(async () => {
   currentProjectId.value = route.params.projectId as string;
+  await loadNavigationConfig(); // 加载导航配置
+  await fetchFlowChartList(); // 检查分配节点（更新 navigationConfig）
   await initFormData();
   initializeNodesAndEdges();
   initializeLeft();
@@ -199,6 +228,8 @@ onMounted(async () => {
 
 // 页面激活时重新获取数据（从PCF申请页面返回时触发）
 onActivated(async () => {
+  await loadNavigationConfig(); // 加载导航配置
+  await fetchFlowChartList(); // 检查分配节点（更新 navigationConfig）
   await initFormData();
   initializeNodesAndEdges();
   initializeLeft();
@@ -373,28 +404,37 @@ function initializeLeft() {
 const goToPreviousStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/inventory/activityList/${currentProjectId.value}`);
+  if (navigation.value.previousPath) {
+    router.push(navigation.value.previousPath);
+  }
 };
-/**下一步跳转 */
-const goToNextStep = async () => {
-  if (route.meta.isAffix) return;
-
-  // 请求后端接口
+// 获取流程图数据并检查分配节点
+const fetchFlowChartList = async () => {
   try {
-    const res = await axios.get(baseUrl + "/api/carbon/getMultiProcessPCF?projectId=" + currentProjectId.value);
-    if (res.data && res.data.code === 200 && res.data.msg === "该项目无外协工艺") {
-      // 跳转到物料页面
-      tabStore.removeTabs(route.fullPath);
-      router.push(`/lca/inventory/materialIndex/${currentProjectId.value}`);
+    const res = await axios.get(`${baseUrl}/api/carbon/getAllFlowcharts`, {
+      params: { projectId: currentProjectId.value }
+    });
+    if (res.data?.code === 200) {
+      const flowChartData = res.data.data || [];
+      navigationConfig.value.hasAllocation = checkHasAllocation(flowChartData, currentProjectId.value);
+      return flowChartData;
     } else {
-      // 跳转到外协工艺页面
-      tabStore.removeTabs(route.fullPath);
-      router.push(`/lca/inventory/multiProcessRequest/${currentProjectId.value}`);
+      ElMessage.error(res.data.msg || "获取流程图失败");
+      return [];
     }
   } catch (error) {
-    ElMessage.error("获取外协工艺信息失败");
-    tabStore.removeTabs(route.fullPath);
-    router.push(`/lca/inventory/materialIndex/${currentProjectId.value}`);
+    console.error("获取流程图出错:", error);
+    ElMessage.error("获取流程图失败");
+    return [];
+  }
+};
+
+/**下一步跳转 */
+const goToNextStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
+  if (navigation.value.nextPath) {
+    router.push(navigation.value.nextPath);
   }
 };
 

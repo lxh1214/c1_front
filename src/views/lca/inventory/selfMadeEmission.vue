@@ -10,25 +10,23 @@
         <el-button type="primary" link :icon="Document" @click="save">保存</el-button>
       </div>
     </div>
-    <div style="position: relative; flex: 1; overflow: hidden">
+    <div style="position: relative; flex: 1; overflow: auto">
       <allocation-window ref="allocationWindowRef" />
       <DatabaseImportDialog ref="databaseImportDialogRef" @insert-success="onDbImportSuccess" />
+      <DataSourceSelectDialog v-model:visible="dataSourceDialogVisible" @select="handleDataSourceSelect" />
+
+      <!-- 数量编辑对话框（用于编辑输入和输出节点的数量和单位） -->
+      <ConsumptionInputDialog
+        ref="consumptionInputDialogRef"
+        @submit="handleConsumptionSubmit"
+        @cancel="handleConsumptionCancel"
+      />
+
+      <!-- 选择分配层次对话框 -->
+      <AllocationLevelDialog ref="allocationLevelDialogRef" @select="handleAllocationLevelSelect" />
+
       <!-- 选择输入类型对话框 -->
-      <el-dialog v-model="inputTypeDialogVisible" title="选择输入类型" width="500px" append-to-body>
-        <div class="input-type-options">
-          <div v-for="type in inputTypes" :key="type.value" class="input-type-option" @click="handleInputTypeSelect(type.value)">
-            <div class="type-icon">
-              <el-icon :size="24">
-                <component :is="type.icon" />
-              </el-icon>
-            </div>
-            <div class="type-info">
-              <h4>{{ type.label }}</h4>
-              <p>{{ type.description }}</p>
-            </div>
-          </div>
-        </div>
-      </el-dialog>
+      <InputTypeSelectDialog ref="inputTypeSelectDialogRef" @select="handleInputTypeSelect" />
 
       <!-- 输入弹出窗口 -->
       <el-dialog v-model="isInputModalOpen" title="输入" width="400px">
@@ -236,64 +234,473 @@
         </template>
       </el-dialog>
 
-      <div class="process-flow-container">
-        <VueFlow
-          v-model:nodes="nodes"
-          v-model:edges="edges"
-          :default-viewport="{ x: 0, y: 0, zoom: 1 }"
-          fit-view-on-init
-          class="confirm-flow"
-          :min-zoom="0.2"
-          :max-zoom="4"
-          :nodes-draggable="false"
-          :fit-view-options="{ padding: 0.2 }"
-        >
-          <Background color="#3eaea4" />
-          <template #node-default="props">
-            <toolBarDefault :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+      <div class="table-container" style="margin-top: 20px">
+        <div class="process-flow-container">
+          <VueFlow
+            v-model:nodes="nodes"
+            v-model:edges="edges"
+            :default-viewport="{ x: 0, y: 0, zoom: 1 }"
+            fit-view-on-init
+            class="confirm-flow"
+            :min-zoom="0.2"
+            :max-zoom="4"
+            :nodes-draggable="false"
+            :fit-view-options="{ padding: 0.2 }"
+          >
+            <Background color="#3eaea4" />
+            <template #node-default="props">
+              <ProcessNode :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+            </template>
+            <template #node-output="props">
+              <InputNode :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+            </template>
+            <template #node-input="props">
+              <OutputNode :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
+            </template>
+          </VueFlow>
+        </div>
+      </div>
+
+      <!-- 单元过程数据收集表 -->
+      <div style="margin-top: 20px">
+        <UnitProcessTable :table-data="unitRows" title="单元过程数据收集表" :show-operation="true">
+          <template #detail-operation="{ detail, row, block, detailIndex }">
+            <el-button
+              v-if="detail.rowType === 'item'"
+              type="primary"
+              link
+              :icon="EditPen"
+              @click="handleEditDetail(detail, row, block, detailIndex)"
+            >
+              编辑
+            </el-button>
+            <span v-else>操作</span>
           </template>
-          <template #node-output="props">
-            <toolBarInput :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
-          </template>
-          <template #node-input="props">
-            <toolBarOutput :id="props.id" :data="props.data" @toolbar-action="handleToolbarAction" />
-          </template>
-        </VueFlow>
+        </UnitProcessTable>
       </div>
     </div>
   </div>
 </template>
 
 <script lang="tsx" setup>
-import { onMounted, onBeforeUnmount, reactive, ref, watch, computed } from "vue";
+import { onMounted, onBeforeUnmount, reactive, ref, watch, computed, nextTick } from "vue";
 import { VueFlow, type Node, type Edge } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
-import toolBarDefault from "@/views/proTable/components/toolBarDNode.vue";
-import toolBarInput from "@/views/proTable/components/toolBarINode.vue";
-import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
+import ProcessNode from "@/views/lca/inventory/components/processNode.vue";
+import InputNode from "@/views/lca/inventory/components/inputNode.vue";
+import OutputNode from "@/views/lca/inventory/components/outputNode.vue";
 import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
-import { Document, CirclePlus, Lightning, Pear, Box } from "@element-plus/icons-vue";
-import { outputType } from "@/utils/serviceDict";
+import { CirclePlus, EditPen } from "@element-plus/icons-vue";
+import { outputType, inputType } from "@/utils/serviceDict";
 import axios from "axios";
 import { useRoute, useRouter } from "vue-router";
 import AllocationWindow from "./components/allocationWindow.vue";
 import DatabaseImportDialog from "./components/DatabaseImportDialog.vue";
+import DataSourceSelectDialog from "./components/DataSourceSelectDialog.vue";
+import ConsumptionInputDialog from "./components/consumptionInputDialog.vue";
+import AllocationLevelDialog from "./components/AllocationLevelDialog.vue";
+import InputTypeSelectDialog from "./components/InputTypeSelectDialog.vue";
+import UnitProcessTable from "@/components/UnitProcessTable/index.vue";
+import type { DetailRow, TableRow } from "@/utils/tableUtils";
+import {
+  buildDetailsForNode,
+  buildUnitRows,
+  getUnitLabelMap,
+  getInputTypeLabelMap,
+  getActivityName as getActivityNameUtil
+} from "@/utils/tableUtils";
+import { cloneFlowChartData, findNodeByIoNodeId, convertIntermediateToBackend } from "@/utils/intermediateDataHandler";
 import { useTabsStore } from "@/stores/modules/tabs";
+import { getProductByProjectByIdApi } from "@/api/modules/product";
+import type { Product } from "@/api/interface";
 const tabStore = useTabsStore();
 
 import {
+  initializeFlowChartHorizontal,
+  realignInputNodes,
+  createInputNodeEdge,
+  realignOutputNodes,
+  createOutputNodeEdge,
   createNewNode,
-  createNewEdge,
-  initializeFlowChart,
-  realignIONodes,
   initializeIONodes,
-  saveFlowChart
-} from "@/utils/flowPositionHandler";
+  buildFlowChartData,
+  updateEmissionList
+} from "@/utils/horizontalPositionHandler";
 
 import { ElTable } from "element-plus";
 const equipTable = ref<InstanceType<typeof ElTable> | null>(null);
 // 设备映射：id -> name
 const equipmentNameMap = ref<Record<number, string>>({});
+
+const unitLabelMap = getUnitLabelMap();
+const inputTypeLabelMap = getInputTypeLabelMap();
+
+type Row = TableRow;
+
+const unitRows = ref<Row[]>([]);
+const productInfo = ref<Product.ResProduct | null>(null);
+// 保存 API 返回的完整流程图数据（包含 objectName）
+const apiFlowChartData = ref<any>(null);
+const intermediateData = ref<any | null>(null);
+
+const getProductInfo = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+    const res = await getProductByProjectByIdApi({
+      projectId,
+      userId
+    });
+    productInfo.value = res.data || null;
+  } catch (error) {
+    console.error("获取产品信息失败:", error);
+  }
+};
+
+// 拉取所有设备并建立映射（id -> name）
+const fetchEquipments = async () => {
+  await queryEquipments("");
+};
+
+// 将当前的 nodes 和 edges 转换为表格需要的格式
+const convertNodesToTableData = () => {
+  const processNodes = nodes.value.filter(node => node.type === "default");
+
+  if (processNodes.length === 0) {
+    return [];
+  }
+  const flowChartData = buildFlowChartData(processNodes, nodes.value, edges.value, Number(projectId), typeId, id);
+  const nodeIdMap = new Map(processNodes.map(node => [node.id, node]));
+  return [
+    {
+      ...flowChartData,
+      // 优先使用 API 返回的 objectName，如果没有再使用 materialOrProductName
+      objectName: apiFlowChartData.value?.objectName || materialOrProductName.value || "—",
+      nodes: flowChartData.nodes.map(node => {
+        const processNode = nodeIdMap.get(node.nodeId);
+        return {
+          ...node,
+          equipmentName: processNode?.data?.equipmentName || "" // 添加 equipmentName
+        };
+      })
+    }
+  ];
+};
+
+/** 用中间格式构建表格 */
+function buildUnitRowsFromIntermediate() {
+  if (!intermediateData.value) {
+    unitRows.value = [];
+    return;
+  }
+  const result = buildUnitRows(
+    [intermediateData.value],
+    getActivityName,
+    (node: any) =>
+      buildDetailsForNode(node, equipmentNameMap.value, unitLabelMap, inputTypeLabelMap, {
+        caseInsensitive: true
+      }),
+    {
+      checkEmpty: true,
+      objectNameField: "objectName"
+    }
+  );
+
+  unitRows.value = result;
+}
+
+const initializeIntermediateData = (flowChartResponse: any) => {
+  if (!flowChartResponse) {
+    intermediateData.value = null;
+    unitRows.value = [];
+    return;
+  }
+  // 从后端数据初始化时，需要建立 ioNodeId 映射
+  // 但由于后端数据没有 nodeId，需要在 initializeIONodes 之后再同步
+  const cloned = cloneFlowChartData(flowChartResponse);
+  intermediateData.value = cloned;
+  // 注意：此时 ioNodeId 为空，需要在节点初始化后再同步
+};
+
+function syncNodesToIntermediate() {
+  if (!intermediateData.value) {
+    const tableData = convertNodesToTableData();
+    if (tableData.length > 0) {
+      intermediateData.value = cloneFlowChartData(tableData[0]);
+    } else {
+      intermediateData.value = null;
+    }
+    buildUnitRowsFromIntermediate();
+    return;
+  }
+  const existingIOMap = new Map<string, { node: any; type: "input" | "output"; index: number }>();
+  intermediateData.value.nodes.forEach((node: any) => {
+    node.inputNodes?.forEach((input: any, idx: number) => {
+      if (input.ioNodeId) existingIOMap.set(input.ioNodeId, { node, type: "input", index: idx });
+    });
+    node.outputNodes?.forEach((output: any, idx: number) => {
+      if (output.ioNodeId) existingIOMap.set(output.ioNodeId, { node, type: "output", index: idx });
+    });
+  });
+  const tableData = convertNodesToTableData();
+  if (tableData.length === 0) {
+    intermediateData.value = null;
+    buildUnitRowsFromIntermediate();
+    return;
+  }
+
+  const newData = tableData[0];
+  const existingNodeMap = new Map(intermediateData.value.nodes.map((n: any) => [n.nodeId, n]));
+
+  const mergeIONodes = (newIONodes: any[], existingIONodes: any[], type: "input" | "output") => {
+    return newIONodes.map((newIO: any, index: number) => {
+      const structureFields = {
+        ioNodeId: newIO.ioNodeId,
+        inputType: newIO.inputType,
+        inputCategory: newIO.inputCategory,
+        consumableName: newIO.consumableName,
+        materialId: newIO.materialId,
+        equipmentId: newIO.equipmentId,
+        samplingNote: newIO.samplingNote,
+        outputType: newIO.outputType,
+        outputName: newIO.outputName
+      };
+
+      const existingIO = newIO.ioNodeId ? existingIOMap.get(newIO.ioNodeId) : null;
+      if (existingIO && existingIO.type === type) {
+        const existing = existingIONodes[existingIO.index];
+        return {
+          ...structureFields,
+          inputConsumption: existing.inputConsumption,
+          inputUnit: existing.inputUnit,
+          outputConsumption: existing.outputConsumption,
+          outputUnit: existing.outputUnit,
+          dataSource: existing.dataSource || newIO.dataSource
+        };
+      }
+      if (index < existingIONodes.length && !existingIONodes[index].ioNodeId) {
+        const existing = existingIONodes[index];
+        return {
+          ...structureFields,
+          inputConsumption: existing.inputConsumption,
+          inputUnit: existing.inputUnit,
+          outputConsumption: existing.outputConsumption,
+          outputUnit: existing.outputUnit,
+          dataSource: existing.dataSource || newIO.dataSource
+        };
+      }
+      return {
+        ...structureFields,
+        inputConsumption: null,
+        inputUnit: null,
+        outputConsumption: null,
+        outputUnit: null,
+        dataSource: newIO.dataSource || ""
+      };
+    });
+  };
+
+  const updatedNodes = newData.nodes.map((newNode: any) => {
+    const existingNode = existingNodeMap.get(newNode.nodeId);
+    if (existingNode) {
+      return {
+        ...existingNode,
+        ...newNode,
+        inputNodes: mergeIONodes(newNode.inputNodes, existingNode.inputNodes, "input"),
+        outputNodes: mergeIONodes(newNode.outputNodes, existingNode.outputNodes, "output")
+      };
+    }
+    return newNode;
+  });
+
+  intermediateData.value = {
+    ...intermediateData.value,
+    ...newData,
+    nodes: updatedNodes
+  };
+
+  buildUnitRowsFromIntermediate();
+}
+
+// 获取生产活动名称
+const getActivityName = (objectName: string, objectType: string) => {
+  return getActivityNameUtil(objectName, objectType, {
+    productInfo: productInfo.value,
+    defaultName: materialOrProductName.value || "—"
+  });
+};
+
+// 数据来源选择相关
+const dataSourceDialogVisible = ref(false);
+const currentEditDetail = ref<DetailRow | null>(null);
+const currentEditRow = ref<TableRow | null>(null);
+const currentEditBlock = ref<any>(null);
+const currentEditDetailIndex = ref<number>(-1);
+const currentEditNodeId = ref<string | null>(null); // 当前编辑的节点ID
+
+// 分配层次相关
+const selectedAllocationLevel = ref("");
+
+// 打开数据来源选择对话框
+const openDataSourceDialog = () => {
+  dataSourceDialogVisible.value = true;
+};
+
+// 从 detail 中获取对应的节点ID（直接使用 ioNodeId）
+const findNodeIdFromDetail = (detail: DetailRow): string | null => {
+  // 直接使用 ioNodeId
+  return detail.ioNodeId || null;
+};
+
+const handleDataSourceSelect = (sourceType: string) => {
+  if (!currentEditDetail.value || !currentEditRow.value) {
+    ElMessage.warning("未找到编辑项信息");
+    return;
+  }
+
+  const nodeId = findNodeIdFromDetail(currentEditDetail.value);
+  if (!nodeId) {
+    ElMessage.warning("未找到对应的节点");
+    return;
+  }
+
+  currentEditNodeId.value = nodeId;
+  currentNodeId.value = nodeId;
+
+  switch (sourceType) {
+    case "manual":
+      let consumption = "";
+      let unit = "";
+      let samplingNote = "";
+      if (nodeId && intermediateData.value) {
+        const mapping = findNodeByIoNodeId(intermediateData.value, nodeId);
+        if (mapping) {
+          const target =
+            mapping.type === "input" ? mapping.node.inputNodes?.[mapping.index] : mapping.node.outputNodes?.[mapping.index];
+          if (target) {
+            const targetConsumption = mapping.type === "input" ? target.inputConsumption : target.outputConsumption;
+            const targetUnit = mapping.type === "input" ? target.inputUnit : target.outputUnit;
+            consumption = targetConsumption != null && targetConsumption !== 0 ? String(targetConsumption) : "";
+            unit = targetUnit != null && targetUnit !== 0 ? targetUnit : "";
+            samplingNote = target.samplingNote || "";
+          }
+        }
+      }
+
+      consumptionInputDialogRef.value?.openDialog(consumption, unit, samplingNote);
+      break;
+    case "database":
+      databaseImportDialogRef.value?.openDialog(nodeId, id, projectId);
+      break;
+    case "iot":
+      ElMessage.info("物联网设备获取功能开发中");
+      break;
+    case "allocation":
+      allocationLevelDialogRef.value?.openDialog();
+      break;
+    case "enterpriseSystem":
+      ElMessage.info("企业信息系统获取功能开发中");
+      break;
+  }
+};
+
+// 表格行操作：编辑子明细
+const handleEditDetail = (detail: DetailRow, row: TableRow, block: any, detailIndex: number) => {
+  console.log("edit detail", detail, row, block, detailIndex);
+  // 保存当前编辑的详情信息
+  currentEditDetail.value = detail;
+  currentEditRow.value = row;
+  currentEditBlock.value = block;
+  currentEditDetailIndex.value = detailIndex;
+  // 打开数据来源选择对话框
+  openDataSourceDialog();
+};
+
+// 处理数量编辑对话框提交
+const handleConsumptionSubmit = (data: { consumption: string; unit: string | number; samplingNote: string }) => {
+  let ioNodeId: string | null = null;
+
+  // 优先从表格编辑获取 ioNodeId
+  if (currentEditDetail.value?.ioNodeId) {
+    ioNodeId = currentEditDetail.value.ioNodeId;
+  } else if (currentNodeId.value) {
+    // 从工具栏操作获取 nodeId
+    ioNodeId = currentNodeId.value;
+  }
+
+  if (!ioNodeId || !intermediateData.value) {
+    ElMessage.error("未找到对应的编辑项");
+    return;
+  }
+
+  const mapping = findNodeByIoNodeId(intermediateData.value, ioNodeId);
+  if (mapping?.type === "input") {
+    const targetInput = mapping.node.inputNodes?.[mapping.index];
+    if (targetInput) {
+      targetInput.inputConsumption = data.consumption && data.consumption !== "" ? Number(data.consumption) : null;
+      targetInput.inputUnit = data.unit !== "" && data.unit !== null && data.unit !== undefined ? Number(data.unit) : null;
+      targetInput.samplingNote = data.samplingNote || "";
+      targetInput.dataSource = "手工输入";
+      buildUnitRowsFromIntermediate();
+      ElMessage.success("数据更新成功！");
+    } else {
+      ElMessage.error("未找到对应的输入项");
+    }
+  } else if (mapping?.type === "output") {
+    const targetOutput = mapping.node.outputNodes?.[mapping.index];
+    if (targetOutput) {
+      targetOutput.outputConsumption = data.consumption && data.consumption !== "" ? Number(data.consumption) : null;
+      targetOutput.outputUnit = data.unit !== "" && data.unit !== null && data.unit !== undefined ? Number(data.unit) : null;
+      targetOutput.samplingNote = data.samplingNote || "";
+      buildUnitRowsFromIntermediate();
+      ElMessage.success("数据更新成功！");
+    } else {
+      ElMessage.error("未找到对应的输出项");
+    }
+  } else {
+    ElMessage.error("未找到对应的编辑项");
+  }
+};
+
+// 处理数量编辑对话框取消
+const handleConsumptionCancel = () => {};
+
+// 处理分配层次选择
+const handleAllocationLevelSelect = (level: string) => {
+  selectedAllocationLevel.value = level;
+  confirmAllocationLevel();
+};
+
+// 确认选择的分配层次 - 仅更新表格数据，不更新流程图
+const confirmAllocationLevel = () => {
+  const ioNodeId = currentEditDetail.value?.ioNodeId;
+  if (!ioNodeId || !intermediateData.value) {
+    ElMessage.error("未找到对应的编辑项");
+    return;
+  }
+
+  // 只更新中间格式数据，不更新流程图 nodes
+  const mapping = findNodeByIoNodeId(intermediateData.value, ioNodeId);
+  if (mapping?.type === "input") {
+    const targetInput = mapping.node.inputNodes?.[mapping.index];
+    if (targetInput) {
+      targetInput.dataSource = "分配获取";
+      targetInput.allocationLevel = selectedAllocationLevel.value;
+      targetInput.inputConsumption = null; // 清空消耗量
+      targetInput.inputUnit = null; // 清空单位
+
+      // 重新构建表格
+      buildUnitRowsFromIntermediate();
+
+      ElMessage.success("分配层次选择成功！");
+    } else {
+      ElMessage.error("未找到对应的输入项");
+    }
+  } else {
+    ElMessage.error("只能编辑输入项");
+  }
+};
+// ===== 表格相关代码结束 =====
 
 const formLabelWidth = "80px";
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
@@ -306,6 +713,9 @@ const typeId = route.params.typeId as string;
 const id = route.params.id as string;
 const allocationWindowRef = ref<InstanceType<typeof AllocationWindow> | null>(null);
 const databaseImportDialogRef = ref<InstanceType<typeof DatabaseImportDialog> | null>(null);
+const consumptionInputDialogRef = ref<InstanceType<typeof ConsumptionInputDialog> | null>(null);
+const allocationLevelDialogRef = ref<InstanceType<typeof AllocationLevelDialog> | null>(null);
+const inputTypeSelectDialogRef = ref<InstanceType<typeof InputTypeSelectDialog> | null>(null);
 // 后端获取的流程图数据列表
 const flowChartList = ref<any[]>([]);
 // 后端基础地址
@@ -376,8 +786,6 @@ const isOutputModalOpen = ref(false);
 const isDetailOpen = ref(false);
 // 添加输入节点详情对话框控制
 const inputNodeDetailDialogVisible = ref(false);
-// 添加选择输入类型对话框控制
-const inputTypeDialogVisible = ref(false);
 const inputNodeForm = reactive({
   source: "",
   inputCategory: null as number | null,
@@ -386,27 +794,12 @@ const inputNodeForm = reactive({
   equipmentId: ""
 });
 
-// 输入类型选项
-const inputTypes = computed(() => [
-  {
-    label: "能耗输入",
-    value: 1,
-    icon: Lightning,
-    description: "电能、天然气、柴油、煤炭等能源消耗"
-  },
-  {
-    label: "水资源输入",
-    value: 2,
-    icon: Pear,
-    description: "自来水、工业用水等水资源消耗"
-  },
-  {
-    label: "原辅材料输入",
-    value: 3,
-    icon: Box,
-    description: "原材料、辅料等物质消耗"
-  }
-]);
+// 生成新节点ID的工具函数
+const generateNextNodeId = (): string => {
+  if (nodes.value.length === 0) return "1";
+  const maxId = Math.max(...nodes.value.map(node => Number(node.id) || 0));
+  return (maxId + 1).toString();
+};
 
 const addInputNode = () => {
   // 根据输入分类动态设置验证规则
@@ -431,7 +824,7 @@ const addInputNode = () => {
       return;
     }
 
-    const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
+    const newNodeId = generateNextNodeId();
 
     const equipId = Number(inputForm.equipmentId);
     const equipName = equipmentNameMap.value[equipId] || `设备${equipId}`;
@@ -454,7 +847,6 @@ const addInputNode = () => {
 
     const newNode = createNewNode(newNodeId, "output", {
       label: label,
-      isEmission: 1,
       output: label,
       inputType: inputForm.inputCategory === 3 ? 0 : inputForm.source, // 原辅材料设为0，其他使用具体类型
       inputCategory: inputForm.inputCategory, // 存储输入分类（1=能耗、2=水耗、3=原辅材料消耗）
@@ -465,14 +857,14 @@ const addInputNode = () => {
       samplingNote: "" // 初始化取样程序表述字段
     });
 
-    // 使用 handler 创建新边
-    const newEdge = createNewEdge(newNodeId, currentNodeId.value || "");
+    // 使用 handler 创建新边：从输入节点的 bottom 连接到 default 节点的 top
+    const newEdge = createInputNodeEdge(newNodeId, currentNodeId.value || "");
 
     nodes.value.push(newNode);
     edges.value.push(newEdge);
 
-    // 重新计算所有节点位置
-    realignIONodes(nodes.value, edges.value, currentNodeId.value || "");
+    // 重新计算输入节点位置（放在上方，向上排列）
+    realignInputNodes(nodes.value, edges.value, currentNodeId.value || "");
 
     inputForm.source = "";
     inputForm.inputCategory = null;
@@ -483,6 +875,9 @@ const addInputNode = () => {
 
     // 恢复原始验证规则
     inputRuleFormRef.value!.rules = originalRules;
+
+    // 同步到中间格式并更新表格
+    syncNodesToIntermediate();
   });
 };
 
@@ -495,28 +890,30 @@ const addOutputNode = () => {
       return;
     }
 
-    const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
+    const newNodeId = generateNextNodeId();
 
     // 使用 handler 创建新节点
     const newNode = createNewNode(newNodeId, "input", {
       label: outputForm.label,
-      isEmission: 1,
       output: outputForm.output,
       outputLabel: outputForm.label
     });
 
-    // 使用 handler 创建新边
-    const newEdge = createNewEdge(currentNodeId.value || "", newNodeId);
+    // 使用 handler 创建新边：从 default 节点的 bottom 连接到输出节点的 top
+    const newEdge = createOutputNodeEdge(currentNodeId.value || "", newNodeId);
 
     nodes.value.push(newNode);
     edges.value.push(newEdge);
 
-    // 重新计算所有节点位置
-    realignIONodes(nodes.value, edges.value, currentNodeId.value || "");
+    // 重新计算输出节点位置（放在下方，向下排列）
+    realignOutputNodes(nodes.value, edges.value, currentNodeId.value || "");
 
     outputForm.output = "";
     outputForm.label = "";
     isOutputModalOpen.value = false;
+
+    // 同步到中间格式并更新表格
+    syncNodesToIntermediate();
   });
 };
 
@@ -542,6 +939,14 @@ const initializeNodesAndEdges = async () => {
     );
     nodes.value = updatedNodes;
     edges.value = updatedEdges;
+
+    // 重新排列所有输入节点（放在上方）和输出节点（放在下方）
+    nodes.value
+      .filter(node => node.type === "default")
+      .forEach(processNode => {
+        realignInputNodes(nodes.value, edges.value, processNode.id);
+        realignOutputNodes(nodes.value, edges.value, processNode.id);
+      });
   } catch (error) {
     console.error("初始化节点和边时出错:", error);
     ElMessage.error("初始化失败");
@@ -571,40 +976,8 @@ const fetchAssemblyProcesses = async (projId: number) => {
   }
 };
 
-// 从后端获取项目信息
-// const fetchProjectDetails = async (projectId: string) => {
-//   try {
-//     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-//     const userId = Number(userInfo.id) || 0;
-
-//     const res = await axios.post(`${baseUrl}/api/carbon/getProjectById?projectId=${projectId}`, {
-//       userId: userId
-//     });
-//     console.log("从后端获取项目信息:", res.data);
-//     if (res.data?.code === 200) {
-//       return res.data.data;
-//     }
-//     ElMessage.warning(res.data?.msg || "获取项目信息失败");
-//     return null;
-//   } catch (error) {
-//     console.error("获取项目信息失败:", error);
-//     ElMessage.error("获取项目信息失败");
-//     return null;
-//   }
-// };
-
 // 初始化装配流程
 const initializeAssemblyProcess = async () => {
-  // 获取项目信息
-  // const projectInfo = await fetchProjectDetails(projectId);
-  // if (!projectInfo) {
-  //   return;
-  // }
-  // const productId = projectInfo.productId;
-  // if (!productId) {
-  //   ElMessage.warning("项目未关联产品");
-  //   return;
-  // }
   const processData = await fetchAssemblyProcesses(Number(projectId));
   if (processData.length === 0) {
     nodes.value = [];
@@ -612,10 +985,7 @@ const initializeAssemblyProcess = async () => {
     return;
   }
 
-  const { nodes: newNodes, edges: newEdges } = initializeFlowChart(processData, {
-    spacing: 170,
-    isEmission: 1
-  });
+  const { nodes: newNodes, edges: newEdges } = initializeFlowChartHorizontal(processData);
   nodes.value = newNodes;
   edges.value = newEdges;
 };
@@ -638,11 +1008,7 @@ const initializeMaterialProcess = async () => {
   }
 
   // 初始化节点和边
-  const { nodes: newNodes, edges: newEdges } = initializeFlowChart(processes, {
-    spacing: 170,
-    isEmission: 1
-  });
-
+  const { nodes: newNodes, edges: newEdges } = initializeFlowChartHorizontal(processes);
   nodes.value = newNodes;
   edges.value = newEdges;
 };
@@ -681,11 +1047,10 @@ const fetchMaterialProcesses = async (materialId: number) => {
 };
 
 const openInputTypeDialog = () => {
-  inputTypeDialogVisible.value = true;
+  inputTypeSelectDialogRef.value?.openDialog();
 };
 
 const handleInputTypeSelect = (inputCategory: number) => {
-  inputTypeDialogVisible.value = false;
   // 设置输入分类
   inputForm.inputCategory = inputCategory;
   // 打开输入详情对话框
@@ -754,11 +1119,28 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
   } else if (action === "详情") {
     const currentNode = nodes.value.find(node => node.id === nodeId);
     if (!currentNode) return;
-
-    // 生成绑定设备下拉选项
-    // 保证设备映射最新
+    if (type === "output") {
+      let consumption = "";
+      let unit = "";
+      let samplingNote = "";
+      if (nodeId && intermediateData.value) {
+        const mapping = findNodeByIoNodeId(intermediateData.value, nodeId);
+        if (mapping?.type === "output") {
+          const targetOutput = mapping.node.outputNodes?.[mapping.index];
+          if (targetOutput) {
+            consumption =
+              targetOutput.outputConsumption != null && targetOutput.outputConsumption !== 0
+                ? String(targetOutput.outputConsumption)
+                : "";
+            unit = targetOutput.outputUnit != null && targetOutput.outputUnit !== 0 ? targetOutput.outputUnit : "";
+            samplingNote = targetOutput.samplingNote || "";
+          }
+        }
+      }
+      consumptionInputDialogRef.value?.openDialog(consumption, unit, samplingNote);
+      return;
+    }
     await queryEquipments("");
-
     // 查找当前输入节点所连接的默认（工序）节点
     const edge = edges.value.find(e => e.source === nodeId || e.target === nodeId);
     let defaultNode: Node | undefined;
@@ -847,28 +1229,69 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
 };
 
 const save = async () => {
-  // 过滤出需要验证设备绑定的节点：default类型且非复合工序(isMulti !== 1)
-  const unboundNodes = nodes.value.filter(
-    n => n.type === "default" && n.data?.isMulti !== 1 && (!n.data.equipments || n.data.equipments.length === 0)
-  );
+  // const unboundNodes = nodes.value.filter(
+  //   n => n.type === "default" && n.data?.isMulti !== 1 && (!n.data.equipments || n.data.equipments.length === 0)
+  // );
 
-  if (unboundNodes.length > 0) {
-    ElMessage.warning("存在未绑定设备的工序节点，请先选择设备后再保存！");
-    return;
-  }
+  // if (unboundNodes.length > 0) {
+  //   ElMessage.warning("存在未绑定设备的工序节点，请先选择设备后再保存！");
+  //   return;
+  // }
 
   try {
-    await saveFlowChart(nodes.value, edges.value, Number(projectId), typeId, id, flowChartList.value, { isProcessFlow: false });
+    if (!intermediateData.value) {
+      throw new Error("没有可保存的数据");
+    }
+
+    // 收集所有节点标签
+    const allNodeLabels: string[] = [];
+    intermediateData.value.nodes.forEach((node: any) => {
+      node.inputNodes?.forEach((input: any) => {
+        if (input.consumableName) {
+          allNodeLabels.push(input.consumableName);
+        } else if (input.inputType) {
+          const typeItem = inputType.find((type: any) => type.value === input.inputType);
+          if (typeItem) {
+            allNodeLabels.push(typeItem.label);
+          }
+        }
+      });
+      node.outputNodes?.forEach((output: any) => {
+        if (output.outputName) {
+          allNodeLabels.push(output.outputName);
+        }
+      });
+    });
+    const uniqueLabels = allNodeLabels.filter((label, index, self) => self.indexOf(label) === index && label);
+
+    // 使用工具函数更新排放清单
+    await updateEmissionList(Number(projectId), id, uniqueLabels);
+
+    const backendData = convertIntermediateToBackend(intermediateData.value);
+    const res = await axios.post(`${baseUrl}/api/carbon/saveFlowchart`, backendData);
+
+    if (res.status !== 200 || res.data?.code !== 200) {
+      throw new Error(res.data?.msg || "保存失败");
+    }
+
     ElMessage.success("保存成功");
   } catch (error) {
     ElMessage.error("保存失败");
   }
 };
 
-const deleteInputNode = (nodeId: string) => {
+// 统一的删除节点函数（输入和输出节点共用）
+const deleteIONode = (nodeId: string) => {
   // 找到要删除节点的父节点
   const edge = edges.value.find(e => e.source === nodeId || e.target === nodeId);
-  const parentNodeId = edge?.target === nodeId ? edge.source : edge?.target;
+  if (!edge) return;
+
+  // 确定父节点ID：输入节点（type="output"）的父节点是 target，输出节点（type="input"）的父节点是 source
+  const parentNodeId = edge.target === nodeId ? edge.source : edge.target;
+
+  // 保存要删除的节点类型
+  const deletedNode = nodes.value.find(n => n.id === nodeId);
+  const isInputNode = deletedNode?.type === "output"; // 输入节点的 type 是 "output"
 
   // 删除节点和相关的边
   nodes.value = nodes.value.filter(node => node.id !== nodeId);
@@ -876,23 +1299,25 @@ const deleteInputNode = (nodeId: string) => {
 
   // 重新计算剩余节点的位置
   if (parentNodeId) {
-    realignIONodes(nodes.value, edges.value, parentNodeId);
+    if (isInputNode) {
+      // 输入节点使用新的排列函数（放在上方）
+      realignInputNodes(nodes.value, edges.value, parentNodeId);
+    } else {
+      // 输出节点使用新的排列函数（放在下方）
+      realignOutputNodes(nodes.value, edges.value, parentNodeId);
+    }
   }
+
+  // 同步到中间格式并更新表格（会自动移除已删除的节点）
+  syncNodesToIntermediate();
+};
+
+const deleteInputNode = (nodeId: string) => {
+  deleteIONode(nodeId);
 };
 
 const deleteOutputNode = (nodeId: string) => {
-  // 找到要删除节点的父节点
-  const edge = edges.value.find(e => e.source === nodeId || e.target === nodeId);
-  const parentNodeId = edge?.source === nodeId ? edge.target : edge?.source;
-
-  // 删除节点和相关的边
-  nodes.value = nodes.value.filter(node => node.id !== nodeId);
-  edges.value = edges.value.filter(edge => edge.source !== nodeId && edge.target !== nodeId);
-
-  // 重新计算剩余节点的位置
-  if (parentNodeId) {
-    realignIONodes(nodes.value, edges.value, parentNodeId);
-  }
+  deleteIONode(nodeId);
 };
 
 // 返回按钮处理函数
@@ -906,6 +1331,7 @@ const handleBack = () => {
 };
 
 // ====================== 获取流程图数据 ======================
+// 统一获取流程图数据的函数，避免重复调用接口
 const fetchFlowChartList = async () => {
   try {
     const res = await axios.get(`${baseUrl}/api/carbon/getFlowchart`, {
@@ -913,20 +1339,27 @@ const fetchFlowChartList = async () => {
     });
     console.log("获取流程图数据:", res.data);
     if (res.data && res.data.code === 200) {
-      flowChartList.value = res.data.data?.nodes || [];
+      const flowChartData = res.data.data;
+      apiFlowChartData.value = flowChartData;
+      // 保存节点列表用于初始化
+      flowChartList.value = flowChartData?.nodes || [];
+      initializeIntermediateData(flowChartData);
       console.log("flowChartList:", flowChartList.value);
+      return flowChartData; // 返回完整数据，以便后续使用
     } else {
       ElMessage.error(res.data.msg || "获取流程图失败");
+      return null;
     }
   } catch (error) {
     console.error("获取流程图出错:", error);
     ElMessage.error("获取流程图失败");
+    return null;
   }
 };
 
-// 获取设备列表
+// 获取设备列表（统一设备获取函数）
 const equipmentOptions = ref<any[]>([]);
-const queryEquipments = async (keyword: string) => {
+const queryEquipments = async (keyword: string = "") => {
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
   const userId = Number(userInfo.id) || 0;
 
@@ -1007,6 +1440,9 @@ const confirmBindings = () => {
     };
   }
   isDetailOpen.value = false;
+
+  // 同步到中间格式并更新表格（设备绑定变化）
+  syncNodesToIntermediate();
 };
 
 // 更新输入节点详情
@@ -1046,6 +1482,10 @@ const updateInputNodeDetail = () => {
     };
 
     inputNodeDetailDialogVisible.value = false;
+
+    // 同步到中间格式并更新表格
+    syncNodesToIntermediate();
+
     ElMessage.success("更新成功");
   }
 };
@@ -1073,8 +1513,8 @@ const onDbImportSuccess = async (payload: any) => {
       return;
     }
 
-    // 生成新节点ID
-    const nextId = () => (nodes.value.length ? Math.max(...nodes.value.map(n => Number(n.id) || 0)) + 1 : 1).toString();
+    // 使用统一的节点ID生成函数
+    const nextId = generateNextNodeId;
 
     // 标签选择：中文优先，其次英文，最后 UUID
     const pickLabel = (item: any) => {
@@ -1097,38 +1537,6 @@ const onDbImportSuccess = async (payload: any) => {
       if (n?.data?.lciUuid) existingUuidSet.add(String(n.data.lciUuid));
     });
 
-    // 1) 处理输入 in -> 创建 输入节点（type: "output"），边：新节点 -> 工序节点
-    // inList.forEach(item => {
-    //   const uuid = String(item?.UUID ?? "").trim();
-    //   if (!uuid || existingUuidSet.has(uuid)) return;
-
-    //   const label = pickLabel(item);
-    //   const newNodeId = nextId();
-
-    //   const newNode = createNewNode(newNodeId, "output", {
-    //     // 与 addInputNode 保持一致的字段
-    //     label,
-    //     isEmission: 1,
-    //     output: label,          // 该字段在输入节点里用于显示
-    //     inputType: 0,           // 原辅材料类型固定为 0
-    //     inputCategory: 3,       // 3 = 原辅材料
-    //     consumableName: label,
-    //     materialId: null,       // 无本地物料ID，置空
-    //     equipmentId: "",        // 设备编号设为空
-    //     equipmentName: "",      // 设备名空
-    //     samplingNote: "",
-    //     // 溯源
-    //     lciUuid: uuid,
-    //     lciItem: item
-    //   });
-
-    //   const newEdge = createNewEdge(newNodeId, targetNodeId);
-    //   nodes.value.push(newNode);
-    //   edges.value.push(newEdge);
-    //   existingUuidSet.add(uuid);
-    //   inAdded++;
-    // });
-
     // 2) 处理输出 out -> 创建 输出节点（type: "input"），边：工序节点 -> 新节点
     outList.forEach(item => {
       const uuid = String(item?.UUID ?? "").trim();
@@ -1139,7 +1547,6 @@ const onDbImportSuccess = async (payload: any) => {
 
       const newNode = createNewNode(newNodeId, "input", {
         label,
-        isEmission: 1,
         output: 1, // 若有具体类型可替换
         outputLabel: label,
         // 溯源
@@ -1147,7 +1554,7 @@ const onDbImportSuccess = async (payload: any) => {
         lciItem: item
       });
 
-      const newEdge = createNewEdge(targetNodeId, newNodeId);
+      const newEdge = createOutputNodeEdge(targetNodeId, newNodeId);
       nodes.value.push(newNode);
       edges.value.push(newEdge);
       existingUuidSet.add(uuid);
@@ -1155,7 +1562,11 @@ const onDbImportSuccess = async (payload: any) => {
     });
 
     if (inAdded + outAdded > 0) {
-      realignIONodes(nodes.value, edges.value, targetNodeId);
+      // 重新排列输入和输出节点
+      realignInputNodes(nodes.value, edges.value, targetNodeId);
+      realignOutputNodes(nodes.value, edges.value, targetNodeId);
+      // 同步到中间格式并更新表格
+      syncNodesToIntermediate();
       ElMessage.success(`已插入 输入${inAdded} 个，输出${outAdded} 个`);
     } else {
       ElMessage.warning("无新增可插入的节点");
@@ -1168,10 +1579,25 @@ const onDbImportSuccess = async (payload: any) => {
 
 onMounted(async () => {
   isComponentMounted.value = true;
-  console.log("组件挂载，开始初始化...");
-  await fetchFlowChartList();
-  await fetchMaterials(); // 获取原辅材料列表
-  await initializeNodesAndEdges();
+
+  try {
+    // 获取产品信息
+    await getProductInfo();
+
+    // 拉取设备映射
+    await fetchEquipments();
+
+    // 原有的流程图和物料初始化
+    await fetchFlowChartList();
+    await fetchMaterials(); // 获取原辅材料列表
+    await initializeNodesAndEdges();
+
+    // 初始化完成后，同步到中间格式并构建表格
+    await nextTick();
+    syncNodesToIntermediate();
+  } catch (error) {
+    console.error("初始化过程中出错:", error);
+  }
 });
 
 onBeforeUnmount(async () => {
@@ -1196,8 +1622,15 @@ onBeforeUnmount(async () => {
 const init = async () => {
   console.log("重新初始化组件...");
   isComponentMounted.value = true;
+
+  await getProductInfo();
+  await fetchEquipments();
   await fetchFlowChartList();
   await initializeNodesAndEdges();
+
+  // 初始化完成后，同步到中间格式并构建表格
+  await nextTick();
+  syncNodesToIntermediate();
 };
 
 // 监听路由变化
@@ -1208,6 +1641,17 @@ watch(
       init();
     }
   }
+);
+
+// 监听 nodes 和 edges 的变化，自动同步更新表格
+watch(
+  [() => nodes.value, () => edges.value],
+  () => {
+    // 只有在组件已挂载且不在数据处理中时才更新
+    if (isComponentMounted.value && !isDataProcessing.value) {
+    }
+  },
+  { deep: true }
 );
 </script>
 
@@ -1302,90 +1746,10 @@ select {
 .vue-flow__node-toolbar button:hover {
   background: #009688;
 }
-.vue-flow__node-default {
-  padding: 20px;
-  color: #009688;
-  background: #e6f5f3;
-  border: 1px solid #009688;
-  border-radius: 4px;
-  box-shadow: 0 0 10px rgb(0 0 0 / 20%);
-}
-.vue-flow__node-default.selected {
-  box-shadow: 0 0 0 0.1px #009688;
-}
-.vue-flow__node-output {
-  width: 200px;
-  padding: 8px;
-  color: #0078d4;
-  background: #dff5fd;
-  border: 1px solid #0078d4;
-  border-radius: 8px;
-  box-shadow: 0 0 10px rgb(0 0 0 / 20%);
-}
-.vue-flow__node-output.selected {
-  box-shadow: 0 0 0 0.1px #0078d4;
-}
-.vue-flow__node-input {
-  width: 200px;
-  padding: 8px;
-  color: #d4237a;
-  background: #fff6fc;
-  border: 1px solid #d4237a;
-  border-radius: 8px;
-  box-shadow: 0 0 10px rgb(0 0 0 / 20%);
-}
-.vue-flow__node-input.selected {
-  box-shadow: 0 0 0 0.1px #d4237a;
-}
-.data-source-options {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-}
-.data-source-option {
-  display: flex;
-  align-items: center;
-  padding: 16px;
-  cursor: pointer;
-  background: #ffffff;
-  border: 1px solid #e6f5f3;
-  border-radius: 8px;
-  transition: all 0.3s;
-}
-.data-source-option:hover {
-  border-color: #009688;
-  box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
-  transform: translateY(-2px);
-}
-.source-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-right: 16px;
-  color: #009688;
-  background: #e6f5f3;
-  border-radius: 8px;
-}
-.source-info {
-  flex: 1;
-}
-.source-info h4 {
-  margin: 0 0 4px;
-  font-size: 16px;
-  color: #303133;
-}
-.source-info p {
-  margin: 0;
-  font-size: 13px;
-  color: #909399;
-}
 .process-flow-container {
   position: relative;
   width: 100%;
-  height: calc(100vh - 100px); /* 减去头部高度 */
+  height: calc(50vh - 80px);
 }
 .confirm-flow {
   width: 100%;
@@ -1403,58 +1767,11 @@ select {
   width: 100%;
   height: 100%;
 }
-
-/* 仅作用于弹窗内部的 descriptions 标签列 */
 .el-dialog .el-descriptions__label {
-  width: 80px; /* 想要多窄改这里 */
-  min-width: 80px; /* 防止被拉伸 */
-  padding-right: 8px; /* 适当留一点间距 */
+  width: 80px;
+  min-width: 80px;
+  padding-right: 8px;
 }
 
-/* 输入类型选择对话框样式 */
-.input-type-options {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-}
-.input-type-option {
-  display: flex;
-  align-items: center;
-  padding: 16px;
-  cursor: pointer;
-  background: #ffffff;
-  border: 1px solid #e6f5f3;
-  border-radius: 8px;
-  transition: all 0.3s;
-}
-.input-type-option:hover {
-  border-color: #009688;
-  box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
-  transform: translateY(-2px);
-}
-.type-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-right: 16px;
-  color: #009688;
-  background: #e6f5f3;
-  border-radius: 8px;
-}
-.type-info {
-  flex: 1;
-}
-.type-info h4 {
-  margin: 0 0 4px;
-  font-size: 16px;
-  color: #303133;
-}
-.type-info p {
-  margin: 0;
-  font-size: 13px;
-  color: #909399;
-}
+/* 表格相关样式已移至 UnitProcessTable 组件 */
 </style>

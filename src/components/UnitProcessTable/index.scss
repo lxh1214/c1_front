@@ -1,0 +1,282 @@
+.unit-process-table-container {
+  padding: 20px;
+  background-color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
+}
+.table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.table-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+.header-buttons {
+  display: flex;
+  gap: 10px;
+}
+:deep(.el-table) {
+  --tbl-border: var(--el-border-color-lighter);
+  --tbl-head-bg: var(--el-color-primary-light-9);
+  --tbl-head-fg: var(--el-color-primary);
+  --tbl-row-hover: transparent;
+  --io-col-io: 1fr;
+  --io-col-name: 1.5fr;
+  --io-col-consumption: 1.2fr;
+  --io-col-unit: 0.8fr;
+  --io-col-equip: 1.2fr;
+  --io-col-sampling: 2.5fr;
+  --io-col-source: 1.9fr;
+  --io-col-carbon: 1fr;
+  --io-col-operation: 1.3fr;
+  --el-table-border-color: var(--tbl-border);
+  --el-table-header-bg-color: var(--tbl-head-bg);
+  --el-table-row-hover-bg-color: var(--tbl-row-hover);
+  --el-table-current-row-bg-color: var(--tbl-row-hover);
+
+  width: 100% !important;
+  table-layout: auto;
+}
+:deep(.el-table__body-wrapper),
+:deep(.el-table__header-wrapper) {
+  overflow-x: hidden !important;
+}
+:deep(.el-table__body) {
+  overflow-x: hidden !important;
+}
+:deep(.el-table th) {
+  font-weight: 600;
+  color: var(--tbl-head-fg);
+  background-color: var(--tbl-head-bg);
+}
+:deep(.el-table th > .cell) {
+  display: flex;
+  justify-content: center;
+}
+:deep(.el-table td > .cell) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+:deep(.el-table__cell) {
+  padding: 10px !important;
+  font-size: 14px;
+  color: var(--el-text-color-regular);
+  vertical-align: middle;
+}
+:deep(.el-table__fixed) {
+  box-shadow: none !important;
+}
+:deep(.el-table .col-io-desc .cell) {
+  display: block !important;
+  width: 100%;
+  padding: 0 !important;
+  overflow: hidden !important;
+  font-size: 14px;
+  color: inherit;
+}
+:deep(.el-table__inner-wrapper) {
+  width: 100% !important;
+}
+:deep(.el-table__body-wrapper) {
+  width: 100% !important;
+}
+:deep(.el-table td:last-child),
+:deep(.el-table th:last-child) {
+  padding-right: 0 !important;
+}
+:deep(.el-table .col-io-desc) {
+  padding-right: 0 !important;
+}
+.activity-cell,
+.process-cell {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 44px;
+}
+.activity-cell {
+  padding: 4px 0;
+}
+.activity-cell .el-icon {
+  color: var(--el-color-warning);
+}
+.io-cell {
+  width: 100%;
+  min-width: 0;
+}
+.io-block {
+  display: grid;
+  grid-template-columns:
+    var(--io-col-io)
+    var(--io-col-name)
+    var(--io-col-consumption)
+    var(--io-col-unit)
+    var(--io-col-equip)
+    var(--io-col-sampling)
+    var(--io-col-source);
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  &.with-carbon {
+    grid-template-columns:
+      var(--io-col-io)
+      var(--io-col-name)
+      var(--io-col-consumption)
+      var(--io-col-unit)
+      var(--io-col-equip)
+      var(--io-col-sampling)
+      var(--io-col-source)
+      var(--io-col-carbon);
+  }
+  &.with-operation {
+    grid-template-columns:
+      var(--io-col-io)
+      var(--io-col-name)
+      var(--io-col-consumption)
+      var(--io-col-unit)
+      var(--io-col-equip)
+      var(--io-col-sampling)
+      var(--io-col-source)
+      var(--io-col-operation);
+  }
+  &.with-carbon.with-operation {
+    grid-template-columns:
+      var(--io-col-io)
+      var(--io-col-name)
+      var(--io-col-consumption)
+      var(--io-col-unit)
+      var(--io-col-equip)
+      var(--io-col-sampling)
+      var(--io-col-source)
+      var(--io-col-carbon)
+      var(--io-col-operation);
+  }
+}
+.io-merge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  font-weight: 400;
+  border-right: 1px solid var(--tbl-border);
+  border-bottom: 1px solid var(--tbl-border);
+}
+.io-block .grid-cell:last-child,
+.io-block .io-merge:last-child {
+  border-right: none;
+}
+.grid-cell {
+  display: block;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  border-right: 1px solid var(--tbl-border);
+  border-bottom: 1px solid var(--tbl-border);
+  &:last-child {
+    border-right: none;
+  }
+}
+.io-block:first-of-type .io-merge,
+.io-block:first-of-type .grid-cell {
+  border-top: 1px solid var(--tbl-border);
+}
+.io-block + .io-block .io-merge,
+.io-block + .io-block .grid-cell {
+  border-top: 1px solid var(--tbl-border);
+}
+.category-row {
+  font-weight: 500;
+  background: #f9f9f9;
+}
+.item-row {
+  background: #ffffff;
+}
+.name-cell {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-start;
+}
+.name-cell .dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  background: #999999;
+  border-radius: 50%;
+}
+.consumption-cell,
+.unit-cell,
+.equipment-cell,
+.source-cell,
+.sampling-cell,
+.carbon-cell {
+  text-align: left;
+}
+.ellipsis {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:deep(.el-table__row > td) {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+:deep(.el-table .cell),
+.grid-cell,
+.io-merge,
+.activity-cell span,
+.process-cell span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name-cell span:last-child,
+.name-cell.category-row .txt,
+.name-cell.item-row .txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name-cell.category-row,
+.name-cell.item-row {
+  justify-content: flex-start;
+}
+.carbon-footprint {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.carbon-footprint .amount {
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+.carbon-footprint .unit {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.empty-cell {
+  padding: 8px 12px;
+  color: #909399;
+  text-align: center;
+}
+.operation-cell {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 6px;
+}
+.operation-cell.category-row {
+  font-weight: normal;
+  color: var(--el-text-color-primary);
+}

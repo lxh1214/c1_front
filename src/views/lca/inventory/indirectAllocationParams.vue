@@ -1,7 +1,7 @@
 <template>
   <div class="allocation-container">
     <!-- 步骤导航 -->
-    <StepNavigation :steps="steps" :current-step-index="0" @previous="goToPreviousStep" @next="goToNextStep" />
+    <StepNavigation :steps="steps" :current-step-index="currentStepIndex" @previous="goToPreviousStep" @next="goToNextStep" />
 
     <!-- 主表单 -->
     <div class="table-container">
@@ -111,6 +111,7 @@ import { useRouter, useRoute } from "vue-router";
 import axios from "axios";
 import { useTabsStore } from "@/stores/modules/tabs";
 import StepNavigation from "@/components/StepNavigation/index.vue";
+import { calculateSteps, fetchNavigationConfig, getStepNavigation, getStepIndex, ALL_STEPS } from "@/utils/stepNavigation";
 
 // 不再使用 mockData
 const energyAllocationResponse = ref<any[]>([]);
@@ -126,8 +127,31 @@ const projectId = route.params.projectId as string;
 const selectedLevel = ref((route.query.level as string) || "组织层");
 const selectedMethods = ref(JSON.parse(localStorage.getItem(`allocationMethods_${projectId}`) || "{}"));
 
-// 步骤定义
-const steps = ["分配参数配置", "选择碳排放因子", "碳足迹计算结果"];
+// 导航配置
+const navigationConfig = ref({
+  projectRange: "",
+  hasMultiProcess: false,
+  hasAllocation: true
+});
+
+// 动态计算显示的步骤
+const steps = computed(() => {
+  return calculateSteps({
+    projectRange: navigationConfig.value.projectRange,
+    hasMultiProcess: navigationConfig.value.hasMultiProcess,
+    hasAllocation: navigationConfig.value.hasAllocation
+  });
+});
+
+// 计算导航信息
+const navigation = computed(() => {
+  return getStepNavigation(ALL_STEPS.ALLOCATION_CONFIG, navigationConfig.value, projectId);
+});
+
+// 计算当前步骤索引
+const currentStepIndex = computed(() => {
+  return getStepIndex(steps.value, ALL_STEPS.ALLOCATION_CONFIG);
+});
 
 // ==================== 默认参数结构 ====================
 const defaultParams = {
@@ -295,6 +319,15 @@ const handleSave = async () => {
   }
 };
 
+// 加载导航配置
+const loadNavigationConfig = async () => {
+  const config = await fetchNavigationConfig(projectId);
+  navigationConfig.value = {
+    ...config,
+    hasAllocation: true
+  };
+};
+
 // 导航函数
 const goToPreviousStep = () => {
   if (route.meta.isAffix) return;
@@ -305,11 +338,14 @@ const goToPreviousStep = () => {
 const goToNextStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/impact/index/${projectId}`);
+  if (navigation.value.nextPath) {
+    router.push(navigation.value.nextPath);
+  }
 };
 
 // ==================== 生命周期 ====================
-onMounted(() => {
+onMounted(async () => {
+  await loadNavigationConfig(); // 加载导航配置
   const savedParams = localStorage.getItem(`indirectAllocationParams_${projectId}`);
   if (savedParams) {
     params.value = mergeParams(JSON.parse(savedParams));

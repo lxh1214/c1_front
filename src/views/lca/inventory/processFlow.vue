@@ -8,52 +8,10 @@
       </div>
     </div>
     <!-- 输入弹出窗口 -->
-    <el-dialog v-model="isInputModalOpen" title="输入消耗量" width="400px">
-      <el-form :model="inputForm" :rules="inputRules" ref="inputRuleFormRef">
-        <el-form-item label="消耗量" prop="consumption" :label-width="formLabelWidth">
-          <el-input
-            v-model="inputForm.consumption"
-            placeholder="请输入消耗量"
-            @input="validateNumber('consumption', inputForm)"
-          />
-        </el-form-item>
-        <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
-          <el-select v-model="inputForm.unit" placeholder="请选择单位">
-            <el-option v-for="item in IOUnitType" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="isInputModalOpen = false">取消</el-button>
-          <el-button type="primary" @click="updateNodeConsumption">确定</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <ConsumptionInputDialog ref="consumptionInputDialogRef" @submit="handleConsumptionSubmit" @cancel="handleConsumptionCancel" />
 
     <!-- 输出弹出窗口 -->
-    <el-dialog v-model="isOutputModalOpen" title="输出" width="400px">
-      <el-form :model="outputForm" :rules="outputRules" ref="outputRuleFormRef">
-        <el-form-item label="数量" prop="consumption" :label-width="formLabelWidth">
-          <el-input
-            v-model="outputForm.consumption"
-            placeholder="请输入数量"
-            @input="validateNumber('consumption', outputForm)"
-          />
-        </el-form-item>
-        <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
-          <el-select v-model="outputForm.unit" placeholder="请选择单位">
-            <el-option v-for="item in IOUnitType" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="isOutputModalOpen = false">取消</el-button>
-          <el-button type="primary" @click="updateNodeOutput()"> 确定 </el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <OutputInputDialog ref="outputInputDialogRef" @submit="handleOutputSubmit" @cancel="handleOutputCancel" />
 
     <!-- 取样程序表述弹出窗口 -->
     <el-dialog v-model="isSamplingNoteModalOpen" title="取样程序表述" width="500px">
@@ -166,26 +124,7 @@
     </div>
 
     <!-- 数据来源选择对话框 -->
-    <el-dialog v-model="dataSourceDialogVisible" title="选择数据来源" width="500px" append-to-body>
-      <div class="data-source-options">
-        <div
-          v-for="source in dataSources"
-          :key="source.value"
-          class="data-source-option"
-          @click="handleDataSourceSelect(source.value)"
-        >
-          <div class="source-icon">
-            <el-icon :size="24">
-              <component :is="source.icon" />
-            </el-icon>
-          </div>
-          <div class="source-info">
-            <h4>{{ source.label }}</h4>
-            <p>{{ source.description }}</p>
-          </div>
-        </div>
-      </div>
-    </el-dialog>
+    <DataSourceSelectDialog v-model:visible="dataSourceDialogVisible" @select="handleDataSourceSelect" />
 
     <!-- 选择分配层次对话框 -->
     <el-dialog v-model="allocationLevelDialogVisible" title="选择分配层次" width="500px" append-to-body>
@@ -221,12 +160,15 @@ import toolBarDefault from "@/views/proTable/components/toolBarDNode.vue";
 import toolBarInput from "@/views/proTable/components/toolBarINode.vue";
 import toolBarOutput from "@/views/proTable/components/toolBarONode.vue";
 import { ElMessage, FormInstance } from "element-plus";
-import { Edit, Document, Connection, Share, Platform } from "@element-plus/icons-vue";
+import { Document, Connection, Platform } from "@element-plus/icons-vue";
 import { IOUnitType, factorType, outputType } from "@/utils/serviceDict";
 import axios from "axios";
 import { useRoute, useRouter } from "vue-router";
 import { initializeFlowChart, initializeIONodes, saveFlowChart } from "@/utils/flowPositionHandler";
 import { useTabsStore } from "@/stores/modules/tabs";
+import DataSourceSelectDialog from "./components/DataSourceSelectDialog.vue";
+import ConsumptionInputDialog from "./components/consumptionInputDialog.vue";
+import OutputInputDialog from "./components/outputInputDialog.vue";
 const tabStore = useTabsStore();
 const formLabelWidth = "80px";
 const currentNodeId = ref<string | null>(null); // 当前操作的节点 ID
@@ -238,17 +180,7 @@ const projectId = route.params.projectId as string;
 const typeId = route.params.typeId as string;
 const id = route.params.id as string;
 const materialOrProductName = ref<string>("");
-const inputRuleFormRef = ref<FormInstance>();
-const outputRuleFormRef = ref<FormInstance>();
 const samplingNoteRuleFormRef = ref<FormInstance>();
-const inputForm = reactive({
-  consumption: "",
-  unit: ""
-});
-const outputForm = reactive({
-  consumption: "",
-  unit: ""
-});
 
 const samplingNoteForm = reactive({
   samplingNote: ""
@@ -288,15 +220,6 @@ const isDataProcessing = ref(false); // 添加数据处理状态标志
 const flowChartList = ref<any[]>([]);
 //后端基础地址
 const baseUrl = import.meta.env.VITE_BASE_URL;
-
-const inputRules = reactive({
-  consumption: [{ required: true, message: "请输入能源消耗量", trigger: "blur" }],
-  unit: [{ required: true, message: "请选择单位", trigger: "blur" }]
-});
-const outputRules = reactive({
-  consumption: [{ required: true, message: "请输入数量", trigger: "blur" }], // 数量
-  unit: [{ required: true, message: "请选择单位", trigger: "blur" }] // 单位
-});
 
 const samplingNoteRules = reactive({
   samplingNote: [{ required: true, message: "请输入取样程序表述", trigger: "blur" }]
@@ -511,43 +434,6 @@ const openAllocationLevelModal = () => {
   allocationLevelDialogVisible.value = true; // 打开选择分配层次对话框
 };
 
-// 数据来源选项
-const dataSources = computed(() => {
-  const baseOptions = [
-    {
-      label: "手工录入",
-      value: "manual",
-      icon: Edit,
-      description: "手工录入数据"
-    },
-    {
-      label: "LCI数据库",
-      value: "database",
-      icon: Document,
-      description: "从LCI数据库中获取"
-    },
-    {
-      label: "物联网系统",
-      value: "iot",
-      icon: Connection,
-      description: "从物联网设备实时获取数据"
-    },
-    {
-      label: "企业信息系统",
-      value: "enterpriseSystem",
-      icon: Platform,
-      description: "从企业信息系统中获取"
-    },
-    {
-      label: "分配获取",
-      value: "allocation",
-      icon: Share,
-      description: "从分配数据中获取"
-    }
-  ];
-  return baseOptions;
-});
-
 const dataSourceDialogVisible = ref(false);
 const allocationLevelDialogVisible = ref(false);
 const selectedAllocationLevel = ref("");
@@ -582,7 +468,6 @@ const handleAllocationLevelSelect = (level: string) => {
 
 // 处理数据来源选择
 const handleDataSourceSelect = (sourceType: string) => {
-  dataSourceDialogVisible.value = false;
   switch (sourceType) {
     case "manual":
       openInputModal();
@@ -774,75 +659,6 @@ watch(
   }
 );
 
-// 添加数字验证方法
-const validateNumber = (field: string, formData: any) => {
-  if (isNaN(Number(formData[field]))) {
-    formData[field] = formData[field].replace(/[^0-9.]/g, "");
-  }
-  // 移除开头的零
-  formData[field] = formData[field].replace(/^0+(?=\d)/, "");
-};
-
-// 添加更新节点能耗数据的方法
-const updateNodeConsumption = () => {
-  inputRuleFormRef.value!.validate(async valid => {
-    if (!valid) return;
-
-    // 使用 map 创建新的数组，以触发响应式更新
-    nodes.value = nodes.value.map(node => {
-      if (node.id === currentNodeId.value) {
-        return {
-          ...node,
-          data: {
-            ...node.data,
-            consumption: inputForm.consumption,
-            unit: inputForm.unit,
-            dataSource: "手工输入" // 添加数据来源字段
-          }
-        };
-      }
-      return node;
-    });
-    // 清空表单
-    inputForm.consumption = "";
-    inputForm.unit = "";
-
-    // 关闭模态框
-    isInputModalOpen.value = false;
-    ElMessage.success("能耗数据更新成功！");
-  });
-};
-
-// 添加更新节点输出数据的方法
-const updateNodeOutput = () => {
-  outputRuleFormRef.value!.validate(async valid => {
-    if (!valid) return;
-
-    // 使用 map 创建新的数组，以触发响应式更新
-    nodes.value = nodes.value.map(node => {
-      if (node.id === currentNodeId.value) {
-        return {
-          ...node,
-          data: {
-            ...node.data,
-            consumption: outputForm.consumption,
-            unit: outputForm.unit
-          }
-        };
-      }
-      return node;
-    });
-    console.log("更新节点输出数据:", nodes.value);
-    // 清空表单
-    outputForm.consumption = "";
-    outputForm.unit = "";
-
-    // 关闭模态框
-    isOutputModalOpen.value = false;
-    ElMessage.success("输出数据更新成功！");
-  });
-};
-
 // 添加更新节点取样程序表述的方法
 const updateNodeSamplingNote = () => {
   samplingNoteRuleFormRef.value!.validate(async valid => {
@@ -997,51 +813,6 @@ select {
 }
 .vue-flow__node-input.selected {
   box-shadow: 0 0 0 0.1px #d4237a;
-}
-.data-source-options {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-}
-.data-source-option {
-  display: flex;
-  align-items: center;
-  padding: 16px;
-  cursor: pointer;
-  background: #ffffff;
-  border: 1px solid #e6f5f3;
-  border-radius: 8px;
-  transition: all 0.3s;
-}
-.data-source-options > .data-source-option:hover {
-  border-color: #009688;
-  box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
-  transform: translateY(-2px);
-}
-.source-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-right: 16px;
-  color: #009688;
-  background: #e6f5f3;
-  border-radius: 8px;
-}
-.source-info {
-  flex: 1;
-}
-.source-info h4 {
-  margin: 0 0 4px;
-  font-size: 16px;
-  color: #303133;
-}
-.source-info p {
-  margin: 0;
-  font-size: 13px;
-  color: #909399;
 }
 .process-flow-container {
   position: relative;

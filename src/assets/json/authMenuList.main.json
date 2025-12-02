@@ -235,7 +235,7 @@
               "component": "/mainCompany/lca/inventory/structureTree",
               "meta": {
                 "icon": "Menu",
-                "title": "外购零部件碳排放值收集",
+                "title": "外购原材料碳排放值收集",
                 "activeMenu": "/mainCompany/lca/inventory",
                 "isLink": "",
                 "isHide": true,

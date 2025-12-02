@@ -86,7 +86,7 @@ interface Memo {
 }
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const materialList = ref<Partial<Material.ResMaterial>[]>([]);
-const steps = ref(["产品碳排放源分析", "外购零部件碳排放值收集", "外协工艺碳排放值收集", "产品生产装配碳排放值收集"]);
+const steps = ref(["产品碳排放源分析", "外购原材料碳排放值收集", "外协工艺碳排放值收集", "分配参数配置"]);
 const router = useRouter();
 const route = useRoute();
 /**当前指定的project编号 */

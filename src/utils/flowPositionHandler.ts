@@ -202,22 +202,19 @@ const initializeIONodes = (
         id: newNodeId,
         type: "output",
         data: {
-          label: input.consumableName || input.inputType, // 显示标签（原辅材料显示名称，其他显示类型）
-          inputType: input.inputType, // 存储具体的能源类型（1=水、2=电、3=气、4=油）
-          inputCategory: input.inputCategory, // 存储输入分类（1=能耗、2=水耗、3=原辅材料消耗）
-          consumption: input.inputConsumption,
-          unit: input.inputUnit,
-          consumableName: input.consumableName, // 原辅材料名称
-          materialId: input.materialId, // 原辅材料ID
+          label: input.consumableName || input.inputType,
+          inputType: input.inputType,
+          inputCategory: input.inputCategory,
+          consumableName: input.consumableName,
+          materialId: input.materialId,
           dataSource: input.dataSource,
           equipmentId: input.equipmentId,
           samplingNote: input.samplingNote,
-
           toolbarPosition: Position.Left,
           isEmission: isProcessFlow ? 0 : 1
         },
         position: {
-          x: 0, // 临时位置，稍后会重新计算
+          x: 0,
           y: 0
         }
       };
@@ -236,16 +233,12 @@ const initializeIONodes = (
         data: {
           label: output.outputName,
           output: output.outputType,
-
-          consumption: output.outputConsumption,
-          unit: output.outputUnit,
           samplingNote: output.samplingNote,
-
           toolbarPosition: Position.Right,
           isEmission: isProcessFlow ? 0 : 1
         },
         position: {
-          x: 0, // 临时位置，稍后会重新计算
+          x: 0,
           y: 0
         }
       };
@@ -349,26 +342,24 @@ const buildFlowChartData = (
       },
       equipments: defaultNode.data.equipments || [],
       inputNodes: getConnectedNodes(defaultNode, nodes, edges, "output").map(node => ({
-        inputType: Number(node.data?.inputType) || Number(node.data?.label) || 0, // 确保是数字类型
+        ioNodeId: node.id,
+        inputType: Number(node.data?.inputType) || Number(node.data?.label) || 0,
         inputCategory: node.data?.inputCategory || null,
-        inputConsumption: Number(node.data?.consumption) || 0,
-        inputUnit: node.data?.unit || 0,
+        inputConsumption: null,
+        inputUnit: null,
         consumableName: node.data?.consumableName || null,
-        materialId: node.data?.materialId || null, // 原辅材料ID
+        materialId: node.data?.materialId || null,
         dataSource: node.data?.dataSource || "",
         equipmentId: Number(node.data?.equipmentId) || 0,
         samplingNote: node.data?.samplingNote || null,
-        XLocation: node.position.x,
-        YLocation: node.position.y
       })),
       outputNodes: getConnectedNodes(defaultNode, nodes, edges, "input").map(node => ({
-        outputType: Number(node.data?.output) || 0, // 确保是数字类型
-        outputConsumption: Number(node.data?.consumption) || 0,
+        ioNodeId: node.id,
+        outputType: Number(node.data?.output) || 0,
+        outputConsumption: null,
         outputName: node.data?.label || "",
-        outputUnit: node.data?.unit || 0,
-        samplingNote: node.data?.samplingNote || "",
-        XLocation: node.position.x,
-        YLocation: node.position.y
+        outputUnit: null,
+        samplingNote: node.data?.samplingNote || ""
       }))
     }))
   };
@@ -459,5 +450,7 @@ export {
   realignIONodes,
   saveFlowChart,
   getConnectedNodes,
-  updateFlowChartList
+  updateFlowChartList,
+  buildFlowChartData,
+  updateEmissionList
 };
