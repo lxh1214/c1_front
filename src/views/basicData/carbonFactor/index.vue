@@ -1,6 +1,13 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="碳排因子列表" :columns="columns" :data="emissionFactorList" row-key="factorCode">
+    <ProTable
+      ref="proTable"
+      title="碳排因子列表"
+      :columns="columns"
+      :data="emissionFactorList"
+      row-key="factorCode"
+      :pagination="false"
+    >
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增碳排因子</el-button>
@@ -38,22 +45,18 @@ const proTable = ref<ProTableInstance>();
 
 // 表格配置项
 const columns: ColumnProps<EmissionFactor.ResEmissionFactor>[] = [
-  { type: "selection", fixed: "left", width: 80 },
   {
     prop: "factorCode",
-    label: "因子编号",
-    search: { el: "input" }
+    label: "因子编号"
   },
   {
     prop: "factorLabel",
-    label: "因子名称",
-    search: { el: "input" }
+    label: "因子名称"
   },
   {
     prop: "emissionStage",
     label: "排放阶段",
     enum: emissionStageType,
-    search: { el: "select", props: { filterable: true } },
     fieldNames: { label: "label", value: "value" }
   },
   {
@@ -65,7 +68,6 @@ const columns: ColumnProps<EmissionFactor.ResEmissionFactor>[] = [
     label: "因子单位",
     // 字典数据
     enum: unitType,
-    search: { el: "select", props: { filterable: true } },
     fieldNames: { label: "label", value: "value" }
   },
   {
@@ -73,7 +75,6 @@ const columns: ColumnProps<EmissionFactor.ResEmissionFactor>[] = [
     label: "地域代表性",
     // 字典数据
     enum: regionType,
-    search: { el: "select", props: { filterable: true } },
     fieldNames: { label: "label", value: "value" }
   },
   {
@@ -83,19 +84,12 @@ const columns: ColumnProps<EmissionFactor.ResEmissionFactor>[] = [
   },
   {
     prop: "dataYear",
-    label: "数据时间",
-    search: { el: "input" }
+    label: "数据时间"
   },
   {
     prop: "createTime",
     label: "创建时间",
-    width: 180,
-    search: {
-      el: "date-picker",
-      span: 2,
-      props: { type: "datetimerange", valueFormat: "YYYY-MM-DD HH:mm:ss" },
-      defaultValue: ["2022-11-12 11:35:00", "2022-12-12 11:35:00"]
-    }
+    width: 180
   },
   { prop: "operation", label: "操作", fixed: "right", width: 200 }
 ];

@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="供应商列表" :columns="columns" :data="supplierList">
+    <ProTable ref="proTable" title="供应商列表" :columns="columns" :data="supplierList" :pagination="false">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <!-- 供应商类型筛选 -->

@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="产品列表" :columns="columns" :data="PCFrequestList">
+    <ProTable ref="proTable" title="产品列表" :columns="columns" :data="PCFrequestList" :pagination="false">
       <!-- Expand -->
       <template #expand="scope">
         {{ scope.row }}

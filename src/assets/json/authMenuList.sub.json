@@ -296,20 +296,6 @@
             "isAffix": false,
             "isKeepAlive": true
           }
-        },
-        {
-          "path": "/basicData/keyPair",
-          "name": "keyPair",
-          "component": "/basicData/keyPair/index",
-          "meta": {
-            "icon": "Menu",
-            "title": "密钥对管理",
-            "isLink": "",
-            "isHide": false,
-            "isFull": false,
-            "isAffix": false,
-            "isKeepAlive": true
-          }
         }
       ]
     },
@@ -726,20 +712,6 @@
       "meta": {
         "icon": "user",
         "title": "用户信息管理",
-        "isLink": "",
-        "isHide": false,
-        "isFull": false,
-        "isAffix": false,
-        "isKeepAlive": true
-      }
-    },
-    {
-      "path": "/LCIdatabase/index",
-      "name": "LCIdatabase",
-      "component": "/LCIdatabase/index",
-      "meta": {
-        "icon": "user",
-        "title": "LCI数据库测试",
         "isLink": "",
         "isHide": false,
         "isFull": false,

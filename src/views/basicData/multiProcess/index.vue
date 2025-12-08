@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="复合工艺列表" :columns="columns" :data="multiProcessList">
+    <ProTable ref="proTable" title="复合工艺列表" :columns="columns" :data="multiProcessList" :pagination="false">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增复合工艺</el-button>
@@ -71,16 +71,13 @@ const initFormData = async () => {
 
 // 表格配置项
 const columns: ColumnProps<MultiProcess.ResMultiProcess>[] = [
-  { type: "selection", fixed: "left", width: 80 }, // 多选列
   {
     prop: "id",
-    label: "复合工艺编号",
-    search: { el: "input" } // 搜索框
+    label: "复合工艺编号"
   },
   {
     prop: "multiName",
-    label: "复合工艺名称",
-    search: { el: "input" } // 搜索框
+    label: "复合工艺名称"
   },
   {
     prop: "description",

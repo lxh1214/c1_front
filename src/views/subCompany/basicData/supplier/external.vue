@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="供应商列表" :columns="columns" :data="supplierList">
+    <ProTable ref="proTable" title="供应商列表" :columns="columns" :data="supplierList" :pagination="false">
       <template #tableHeader>
         <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
         <el-button type="primary" :icon="CirclePlus" @click="openSupplierModal">新增供应商</el-button>
@@ -67,7 +67,7 @@ import { CirclePlus, Delete, View, Search } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { useRouter, useRoute } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
-import { getAllSuppliersExceptUserIdApi } from "@/api/modules/supplier";
+import { getAllSuppliersExceptUserIdApi, getSuppliersByTypeApi } from "@/api/modules/supplier";
 import SupplierDrawer from "@/views/subCompany/basicData/supplier/components/SupplierDrawer.vue";
 import dayjs from "dayjs";
 
@@ -151,8 +151,7 @@ const deleteAccount = async (row: Supplier.ResSupplier) => {
     cancelButtonText: "取消",
     type: "warning",
     draggable: true
-  })
-  .then(async () => {
+  }).then(async () => {
     try {
       const res = await axios.post(baseUrl + "/api/carbon/deleteSupplierRelation", {
         parentCompanyID: getParentCompanyId(),
@@ -199,7 +198,7 @@ const openSupplierModal = async () => {
     const res = await getAllSuppliersExceptUserIdApi({ userId, ifSubCompany });
     allSupplierList.value = Array.isArray(res.data) ? res.data : [];
   } catch (error: any) {
-    ElMessage({ type: "error", message: "获取所有供应商列表失败，可能是参数错误或网络问题", zIndex: 3000 });
+    ElMessage({ type: "error", message: "获取供应商列表失败，可能是参数错误或网络问题", zIndex: 3000 });
   }
 };
 const closeSupplierModal = () => {
@@ -230,15 +229,11 @@ const handleAddSupplier = async (supplier: any) => {
 onMounted(() => initFormData());
 async function initFormData() {
   try {
-    const res = await axios.get(baseUrl + "/api/carbonMain/getSuppliersByType", {
-      params: { clientType: "external", parentCompanyId: getParentCompanyId() }
-    });
-    if (res.data && res.data.code === 200)
-      supplierList.value = (res.data.data || []).map((item: any) => ({
-        ...item,
-        createTime: item.createTime ? dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss") : "--"
-      }));
-    else ElMessage({ type: "error", message: res.data.msg || "获取失败", zIndex: 3000 });
+    const res = await getSuppliersByTypeApi({ clientType: "external", parentCompanyId: getParentCompanyId() });
+    supplierList.value = (Array.isArray(res.data) ? res.data : []).map((item: any) => ({
+      ...item,
+      createTime: item.createTime ? dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss") : "--"
+    }));
   } catch {
     ElMessage({ type: "error", message: "获取失败", zIndex: 3000 });
   }

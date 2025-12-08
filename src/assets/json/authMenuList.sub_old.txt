@@ -1,0 +1,752 @@
+{
+  "code": 200,
+  "data": [
+    {
+      "path": "/home/index",
+      "name": "home",
+      "component": "/home/index",
+      "meta": {
+        "icon": "HomeFilled",
+        "title": "首页",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": true,
+        "isKeepAlive": true
+      }
+    },
+    {
+      "path": "/basicData",
+      "name": "basicData",
+      "redirect": "/basicData/supplier",
+      "meta": {
+        "icon": "MessageBox",
+        "title": "基础数据管理",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": true
+      },
+      "children": [
+        {
+          "path": "/subCompany/basicData/supplier",
+          "name": "supplier",
+          "component": "/subCompany/basicData/supplier/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "供应商管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          },
+          "children": [
+            {
+              "path": "/subCompany/basicData/supplier",
+              "name": "supplierInternal",
+              "component": "/subCompany/basicData/supplier/index",
+              "meta": {
+                "icon": "Menu",
+                "title": "内部供应商管理",
+                "activeMenu": "/subCompany/basicData/supplier",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/subCompany/basicData/supplier/external",
+              "name": "supplierExternal",
+              "component": "/subCompany/basicData/supplier/external",
+              "meta": {
+                "icon": "Menu",
+                "title": "外部供应商管理",
+                "activeMenu": "/subCompany/basicData/supplier",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            }
+          ]
+        },
+        {
+          "path": "/subCompany/basicData/material",
+          "name": "material",
+          "component": "/subCompany/basicData/material/indexS",
+          "meta": {
+            "icon": "Menu",
+            "title": "物料管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          },
+          "children": [
+            {
+              "path": "/subCompany/basicData/material/detail/:id",
+              "name": "materialProcess",
+              "component": "/subCompany/basicData/material/detail",
+              "meta": {
+                "icon": "Menu",
+                "title": "工序流程建模",
+                "activeMenu": "/subCompany/basicData/material",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/subCompany/basicData/material/indexP",
+              "name": "materialP",
+              "component": "/subCompany/basicData/material/indexP",
+              "meta": {
+                "icon": "Menu",
+                "title": "外购物料管理",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/subCompany/basicData/material/detailStructure/:id",
+              "name": "materialStructure",
+              "component": "/subCompany/basicData/material/detailStructure",
+              "meta": {
+                "icon": "Menu",
+                "title": "材料结构建模",
+                "activeMenu": "/subCompany/basicData/material",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            }
+          ]
+        },
+        {
+          "path": "/subCompany/basicData/product",
+          "name": "product",
+          "component": "/subCompany/basicData/product/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "产品管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          },
+          "children": [
+            {
+              "path": "/subCompany/basicData/product/detailProcess/:id",
+              "name": "productProcess",
+              "component": "/common/basicData/product/detailProcess",
+              "meta": {
+                "icon": "Menu",
+                "title": "工序流程建模",
+                "activeMenu": "/subCompany/basicData/product",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/subCompany/basicData/product/assembleProcess/:id",
+              "name": "assembleProcess",
+              "component": "/common/basicData/product/assembleProcess",
+              "meta": {
+                "icon": "Menu",
+                "title": "装配流程",
+                "activeMenu": "/subCompany/basicData/product",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/subCompany/basicData/product/detailStructure/:id",
+              "name": "productStructure",
+              "component": "/common/basicData/product/detailStructure",
+              "meta": {
+                "icon": "Menu",
+                "title": "产品结构建模",
+                "activeMenu": "/subCompany/basicData/product",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            }
+          ]
+        },
+        {
+          "path": "/basicData/equipment",
+          "name": "equipment",
+          "component": "/basicData/equipment/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "设备管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/basicData/process",
+          "name": "process",
+          "component": "/basicData/process/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "工序管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/basicData/carbonFactor",
+          "name": "carbonFactor",
+          "component": "/basicData/carbonFactor/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "碳排因子管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/basicData/multiProcess",
+          "name": "multiProcess",
+          "component": "/basicData/multiProcess/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "复合工艺管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          },
+          "children": [
+            {
+              "path": "/basicData/multiProcess/detailMultiProcess/:id",
+              "name": "detailMultiProcess",
+              "component": "/basicData/multiProcess/detailMultiProcess",
+              "meta": {
+                "icon": "Menu",
+                "title": "工艺（复合工序）流程建模",
+                "activeMenu": "/basicData/multiProcess",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            }
+          ]
+        },
+        {
+          "path": "/basicData/PCFrequests",
+          "name": "PCFrequests",
+          "component": "/basicData/PCFrequests/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "产品PCF请求数据管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/basicData/multiPCFrequests",
+          "name": "multiPCFrequests",
+          "component": "/basicData/multiPCFrequests/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "工艺PCF请求数据管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/basicData/keyPair",
+          "name": "keyPair",
+          "component": "/basicData/keyPair/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "密钥对管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        }
+      ]
+    },
+    {
+      "path": "/project/index",
+      "name": "project",
+      "component": "/common/project/index",
+      "meta": {
+        "icon": "management",
+        "title": "项目管理",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": true,
+        "isKeepAlive": true
+      }
+    },
+    {
+      "path": "/dynamicAnalysis",
+      "name": "dynamicAnalysis",
+      "redirect": "/dynamicAnalysis/:projectId",
+      "meta": {
+        "icon": "DataAnalysis",
+        "title": "碳排放动态性分析",
+        "isLink": "",
+        "isHide": true,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": true
+      },
+      "children": [
+        {
+          "path": "/dynamicAnalysis/:projectId",
+          "name": "dynamicAnalysisIndex",
+          "component": "/dynamicAnalysis/index",
+          "meta": {
+            "icon": "DataAnalysis",
+            "title": "碳排放动态性分析",
+            "isLink": "",
+            "isHide": true,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/dynamicAnalysis/directAllocation/:projectId",
+          "name": "dynamicDirectAllocation",
+          "component": "/dynamicAnalysis/directAllocation",
+          "meta": {
+            "icon": "Menu",
+            "title": "动态性分析-分配方法选择",
+            "isLink": "",
+            "isHide": true,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/dynamicAnalysis/directAllocationParams/:projectId",
+          "name": "dynamicDirectAllocationParams",
+          "component": "/dynamicAnalysis/directAllocationParams",
+          "meta": {
+            "icon": "Menu",
+            "title": "动态性分析-分配参数配置",
+            "isLink": "",
+            "isHide": true,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        }
+      ]
+    },
+    {
+      "path": "/lca",
+      "name": "lca",
+      "redirect": "/lca/purposeScope/:projectId",
+      "meta": {
+        "icon": "Odometer",
+        "title": "生命周期评价",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": true
+      },
+      "children": [
+        {
+          "path": "/lca/purposeScope",
+          "name": "purposeScope",
+          "component": "/lca/purposeScope/index",
+          "redirect": "/lca/purposeScope/:projectId",
+          "meta": {
+            "icon": "Menu",
+            "title": "目的与范围",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          },
+          "children": [
+            {
+              "path": "/lca/purposeScope/:projectId",
+              "name": "purposeScopeDetail",
+              "component": "/lca/purposeScope/index",
+              "meta": {
+                "icon": "Menu",
+                "title": "目的与范围",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true,
+                "activeMenu": "/lca/purposeScope"
+              }
+            }
+          ]
+        },
+        {
+          "path": "/lca/inventory",
+          "name": "inventory",
+          "redirect": "/lca/inventory/activityList/:projectId",
+          "meta": {
+            "icon": "Menu",
+            "title": "清单分析",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true,
+            "activeMenu": "/lca/inventory"
+          },
+          "children": [
+            {
+              "path": "/lca/inventory/activityList/:projectId",
+              "name": "activityList",
+              "component": "/lca/inventory/activityList",
+              "meta": {
+                "icon": "Menu",
+                "title": "产品碳排放源分析",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/selfMadeEmission/:projectId/:typeId/:id",
+              "name": "selfMadeEmission",
+              "component": "/lca/inventory/selfMadeEmission",
+              "meta": {
+                "icon": "Menu",
+                "title": "产品碳排放源分析",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/structureTree/:projectId",
+              "name": "structureTree",
+              "component": "/lca/inventory/structureTree",
+              "meta": {
+                "icon": "Menu",
+                "title": "外购原材料碳排放值收集",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/multiProcessRequest/:projectId",
+              "name": "multiProcessRequest",
+              "component": "/common/lca/inventory/multiProcessRequest",
+              "meta": {
+                "icon": "Menu",
+                "title": "外协工艺碳排放值收集",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/pcfRequest/:projectId/:materialId",
+              "name": "pcfRequest",
+              "component": "/lca/inventory/pcfRequest",
+              "meta": {
+                "icon": "Menu",
+                "title": "PCF申请",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/pCFRequest/:projectId",
+              "name": "pcfRequestView",
+              "component": "/lca/inventory/pcfRequestView",
+              "meta": {
+                "icon": "Menu",
+                "title": "查看PCF申请",
+                "activeMenu": "/project/index",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/allocationIndex/:projectId",
+              "name": "allocationIndex",
+              "component": "/lca/inventory/allocationIndex",
+              "meta": {
+                "icon": "Menu",
+                "title": "分配方法选择",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/directAllocation/:projectId",
+              "name": "directAllocation",
+              "component": "/lca/inventory/directAllocation",
+              "meta": {
+                "icon": "Menu",
+                "title": "分配方法选择",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/directAllocationParams/:projectId",
+              "name": "directAllocationParams",
+              "component": "/lca/inventory/directAllocationParams",
+              "meta": {
+                "icon": "Menu",
+                "title": "分配参数配置",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/indirectAllocation/:projectId",
+              "name": "indirectAllocation",
+              "component": "/lca/inventory/indirectAllocation",
+              "meta": {
+                "icon": "Menu",
+                "title": "间接碳数据分配方法选择",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/inventory/indirectAllocationParams/:projectId",
+              "name": "indirectAllocationParams",
+              "component": "/lca/inventory/indirectAllocationParams",
+              "meta": {
+                "icon": "Menu",
+                "title": "间接碳数据分配参数配置",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            }
+          ]
+        },
+        {
+          "path": "/lca/impact",
+          "name": "impact",
+          "redirect": "/lca/impact/index/:projectId",
+          "meta": {
+            "icon": "Menu",
+            "title": "影响评价",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true,
+            "activeMenu": "/lca/impact"
+          },
+          "children": [
+            {
+              "path": "/lca/impact/index/:projectId",
+              "name": "impactIndex",
+              "component": "/lca/impact/index",
+              "meta": {
+                "icon": "Menu",
+                "title": "评价结果",
+                "activeMenu": "/lca/impact",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/impact/factorSelect/:projectId",
+              "name": "factorSelect",
+              "component": "/lca/impact/factorSelect",
+              "meta": {
+                "icon": "Menu",
+                "title": "碳排放因子选择",
+                "activeMenu": "/lca/impact",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
+              "path": "/lca/impact/dataResults/:projectId",
+              "name": "dataResults",
+              "component": "/lca/impact/dataResults",
+              "meta": {
+                "icon": "Menu",
+                "title": "数据结果",
+                "activeMenu": "/lca/impact",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            }
+          ]
+        },
+        {
+          "path": "/lca/interpretation/:projectId",
+          "name": "interpretation",
+          "component": "/lca/interpretation/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "结果解释",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/lca/blockchain/:projectId",
+          "name": "blockchain",
+          "component": "/traceability/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "区块链信息",
+            "isLink": "",
+            "isHide": true,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/lca/projectCompare",
+          "name": "projectCompare",
+          "component": "/lca/projectCompare/projectCompare",
+          "meta": {
+            "icon": "Menu",
+            "title": "项目对比",
+            "isLink": "",
+            "isHide": true,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        }
+      ]
+    },
+    {
+      "path": "/personnalIndex/index",
+      "name": "personnalIndex",
+      "component": "/personnalIndex/index",
+      "meta": {
+        "icon": "user",
+        "title": "用户信息管理",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": true
+      }
+    },
+    {
+      "path": "/LCIdatabase/index",
+      "name": "LCIdatabase",
+      "component": "/LCIdatabase/index",
+      "meta": {
+        "icon": "user",
+        "title": "LCI数据库测试",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": true
+      }
+    }
+  ],
+  "msg": "成功"
+}

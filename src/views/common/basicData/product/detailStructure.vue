@@ -127,6 +127,7 @@ import { Document } from "@element-plus/icons-vue";
 import { calculateNodeCoordinates, assignNodeIndices } from "@/utils/nodePositionHandler";
 import EdgeWithButton from "@/views/common/basicData/components/EdgeWithButton.vue";
 import axios from "axios";
+import { useTabsStore } from "@/stores/modules/tabs";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const route = useRoute();
 const router = useRouter();
@@ -139,7 +140,8 @@ const materialList = ref();
 // type TreeType = typeof tree;
 /**产品名称 */
 const rootname = ref("");
-const nodes = ref<Node[]>([]);
+type FlowNode = Node & { selected?: boolean };
+const nodes = ref<FlowNode[]>([]);
 const edges = ref<Edge[]>([]);
 // 动态添加新节点的函数
 const isModalAddOpen = ref(false); // 添加框
@@ -148,6 +150,7 @@ const selectedNodeType = ref(""); // 存储选择的节点类型
 
 const InputWindowRef = ref<InstanceType<typeof structureInput> | null>(null);
 const InformationWindowRef = ref<InstanceType<typeof structureInformation> | null>(null);
+const tabStore = useTabsStore();
 /**节点和其坐标 */
 const nodeCoordinates = ref<ProductTree.NodeLocation[]>([]);
 /**节点序号与materialId的映射关系 */
@@ -164,7 +167,8 @@ const baseProductPath = computed(() => {
 });
 
 const back = () => {
-  // tabStore.removeTabs(route.fullPath);
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push({ path: baseProductPath.value });
 };
 
@@ -270,7 +274,7 @@ const initializeNodesAndEdges = () => {
   }
   nodeCoordinates.value = calculateNodeCoordinates(indexedEdges.value, rootIndex, 300, 80);
   // 添加节点
-  const newNodes: (Node & { selected?: boolean })[] =
+  const newNodes: FlowNode[] =
     nodeCoordinates.value.map(unitnode => {
       const materialID = indexToNodeMap.value.get(unitnode.index);
       // 没找到，则产品节点
@@ -291,7 +295,6 @@ const initializeNodesAndEdges = () => {
         };
       } else {
         const material = findMaterialInfoById(materialID)!;
-        console.log("Found material:", material);
         let nodeType = "";
         if (material.sourceType === 1) nodeType = "productNode_homeMade";
         else nodeType = "productNode_outBuy1";
@@ -340,8 +343,6 @@ const initializeNodesAndEdges = () => {
 function findMaterialInfoById(id: number | undefined) {
   if (id === undefined) return undefined;
   if (!tree.value || !tree.value.node) return undefined;
-  console.log("Finding material info for ID:", id);
-  console.log("Current tree nodes:", tree.value.node);
   return tree.value.node.find(material => material.id === id);
 }
 
@@ -349,7 +350,8 @@ function findMaterialInfoById(id: number | undefined) {
 const sidebarMaterials = computed(() => {
   if (materialList.value === undefined) return [];
   // 过滤掉id为productId的材料
-  return materialList.value.filter((material: any) => String(material.id) !== String(productId.value));
+  // return materialList.value.filter((material: any) => String(material.id) !== String(productId.value));
+  return materialList.value
 });
 
 // 处理材料点击
@@ -594,7 +596,7 @@ const addNode = async (id: number) => {
     let nodeType = "";
     if (material.sourceType === 1) nodeType = "productNode_homeMade";
     else nodeType = "productNode_outBuy1";
-    const newNode: Node = {
+    const newNode: FlowNode = {
       id: newNodeId,
       label: selectedNodeType.value, // 使用选择的节点类型作为名称
       position: newNodePosition,
@@ -612,7 +614,7 @@ const addNode = async (id: number) => {
   let indexedEdges = result.indexedEdges;
   let nodeCoordinates = calculateNodeCoordinates(indexedEdges, 1, 300, 80, newNodePosition.x, newNodePosition.y);
   // 添加节点
-  const newNodes: (Node & { selected?: boolean })[] =
+  const newNodes: FlowNode[] =
     nodeCoordinates.map(unitnode => {
       const materialID = indexToNodeMap.get(unitnode.index);
       const materialIndex = findMaterialIndexById(materialID);

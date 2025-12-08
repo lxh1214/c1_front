@@ -1,6 +1,6 @@
 
 import { Supplier } from "@/api/interface";
-import { API_BASE } from "@/api/config/servicePort";
+import { API_BASE, APIMAIN_BASE } from "@/api/config/servicePort";
 import http from "@/api/index";
 
 /**
@@ -13,4 +13,12 @@ export const deleteSupplierRelationApi = (params: Supplier.ReqDeleteSupplierRela
 
 export const getAllSuppliersExceptUserIdApi = (params: Supplier.ReqGetAllSuppliersExceptUserId) => {
   return http.post(API_BASE + "/getAllSuppliersExceptUserId", params);
+};
+
+export const getBoundSuppliersByUserIdApi = (params: Supplier.ReqGetBoundSuppliersByUserId) => {
+  return http.post(API_BASE + "/getBoundSuppliersByUserId", params);
+};
+
+export const getSuppliersByTypeApi = (params: Supplier.ReqGetSuppliersByType) => {
+  return http.get(APIMAIN_BASE + "/getSuppliersByType", params);
 };

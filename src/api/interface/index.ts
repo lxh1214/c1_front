@@ -243,6 +243,15 @@ export namespace Supplier {
     userId: number;
     ifSubCompany: boolean;
   }
+  // 获取该用户所属的，还未与自己绑定父子关系的sub/externel类型供应商请求参数
+  export interface ReqGetBoundSuppliersByUserId {
+    userId: number;
+  }
+  // 获取该用户所属的，已绑定父子关系的sub/external类型供应商请求参数
+  export interface ReqGetSuppliersByType {
+    clientType: string;
+    parentCompanyId: number | null;
+  }
 }
 
 // 产品管理模块
@@ -271,6 +280,12 @@ export namespace Product {
   // 根据项目ID获取产品信息请求参数
   export interface ReqGetProductByProjectId {
     userId: number;
+  }
+
+    // 获取目标公司所有产品，排除掉当前用户所属公司已使用的产品请求参数
+  export interface ReqGetTargetCompanyProductsExceptCurrentUser {
+    currentUserId: number;
+    targetCompanyId: number;
   }
 }
 
@@ -359,6 +374,11 @@ export namespace Material {
     pcfValue?: number; // 物料对应的PCF值
     /**0：未申请，1：正在审核，2：审核通过，3：审核失败 */
     status?: number;
+  }
+
+  export interface ReqGetAllMaterials {
+    userId: number;
+    sourceType: string | number;
   }
 }
 

@@ -23,3 +23,8 @@ export const getProductByProjectByIdApi = (params: { projectId: string | number;
   });
 };
 
+// 获取目标公司所有产品，排除掉当前用户所属公司已使用的产品
+export const getTargetCompanyProductsExceptCurrentUserApi = (params: Product.ReqGetTargetCompanyProductsExceptCurrentUser) => {
+  return http.post<Product.ResProduct>(API_BASE + "/getTargetCompanyProductsExceptCurrentUser", params);
+}
+
