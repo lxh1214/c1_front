@@ -53,9 +53,9 @@
 import { ref, onMounted } from "vue";
 import { ElMessage, FormInstance, FormRules } from "element-plus";
 import { Project } from "@/api/interface";
-import axios from "axios";
 import { useRouter } from "vue-router";
-const baseUrl = import.meta.env.VITE_BASE_URL;
+import { getAllProductsApi } from "@/api/modules/product";
+import { createProjectApi } from "@/api/modules/project";
 const router = useRouter();
 const emit = defineEmits(["submit"]);
 
@@ -77,15 +77,12 @@ const initFormData = async () => {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
     //数据库
-    const response = await axios.post(baseUrl + "/api/carbon/getAllProducts", {
-      userId: userId
-    });
-    if (response.data && response.data.code === 200) {
-      productList.value = response.data.data;
-      console.log("响应数据_读取产品列表:", productList.value);
+    const response = await getAllProductsApi({ userId: userId });
+    if (Number(response.code) === 200) {
+      productList.value = response.data;
     } else {
       // 处理后端返回的错误信息
-      const errorMsg = response.data.msg || "获取产品列表失败";
+      const errorMsg = response.msg || "获取产品列表失败";
       console.error("获取产品列表错误:", errorMsg);
       ElMessage.error(errorMsg);
     }
@@ -164,29 +161,17 @@ const handleSubmit = async () => {
   try {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
-    console.log("当前用户ID:", userId);
-    console.log("提交的项目数据:", drawerProps.value.row);
     //数据库
-    const response = await axios.post(baseUrl + "/api/carbon/createNewProject", {
+    const response = await createProjectApi({
       productId: Number(drawerProps.value.row!.productId),
       projectStart: drawerProps.value.row!.projectStart,
       projectEnd: drawerProps.value.row!.projectEnd,
       batchNo: drawerProps.value.row!.batchNo,
       userId: userId
     });
-    console.log("新增项目接口返回：", response.data);
-    console.log("原始响应对象：", response);
-    console.log("响应数据结构：", {
-      code: response.data?.code,
-      msg: response.data?.msg,
-      data: response.data?.data,
-      fullResponse: response.data
-    });
 
-    if (response.data && response.data.code === 200) {
-      const projectId = response.data?.data?.id;
-      console.log("创建项目成功，后端返回:", response.data);
-      console.log("新建项目ID:", projectId);
+    if (Number(response.code) === 200) {
+      const projectId = response.data.id;
       if (!projectId) {
         ElMessage.error("创建项目成功，但未返回项目ID");
         return;
@@ -221,7 +206,7 @@ const handleSubmit = async () => {
       }, 1000);
     } else {
       // 处理后端返回的错误信息
-      const errorMsg = response.data.msg || "新增项目失败";
+      const errorMsg = response.msg || "新增项目失败";
       console.error("新增项目错误:", errorMsg);
       ElMessage.error(errorMsg);
     }

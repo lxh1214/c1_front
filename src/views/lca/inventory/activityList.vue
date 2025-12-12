@@ -354,10 +354,10 @@ onMounted(async () => {
   }
 });
 
+// 获取外购物料列表
 const fetchActivityList = async () => {
   try {
     const res = await axios.get(baseUrl + `/api/carbon/getCarbonEmissionsSubById?projectId=${currentProjectId}`);
-    console.log("res!:", res);
     activityList.value = res.data.data;
   } catch (error) {
     console.error("Error:", error);
@@ -424,9 +424,9 @@ const goToModal = (row: any) => {
   flex-direction: column;
 }
 .table-container {
-  min-height: 600px;
+  /* min-height: 600px; */
   padding: 20px;
-  margin-top: 0 !important;
+  margin-top: 8px !important;
   background-color: #ffffff;
   border-radius: 8px;
   box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);

@@ -409,6 +409,17 @@ export namespace Project {
     /**外购产品对应PCF序列 */
     outPCFs: outPCF[];
   }
+  export interface ReqGetProjectsList {
+    userId: number;
+  }
+  // 新建项目请求参数
+  export interface ReqCreateProject {
+    productId: number;
+    projectStart: string | undefined;
+    projectEnd: string | undefined;
+    batchNo: string | undefined;
+    userId: number;
+  };
 }
 
 /**数据请求记录接口 */
@@ -611,6 +622,34 @@ export namespace PurposeScope {
     functionalUnit: string;
     /** 数据采集时间 */
     dataCollectionTime: string[];
+    /** 碳足迹核算依据 */
+    accountingBasis: string;
+    /** 碳足迹核算方法 */
+    accountingMethod: string;
+    /** 数据采集原则 */
+    dataPrinciple: string;
+    /** 数据质量 */
+    dataQuality: string;
+  }
+  export interface ResGetPurposeScopeDataById {
+    /** 项目唯一标识 */
+    projectId: string;
+    /** 项目名称 */
+    projectName: string;
+    /** 项目目的 */
+    purpose: string;
+    /** 产品编号 */
+    productId: string;
+    /** 产品标识 */
+    id: string;
+    /** 产品名称 */
+    productName: string;
+    /** 系统边界 */
+    systemBoundary: string;
+    /** 功能单元 */
+    functionalUnit: string;
+    /** 数据采集时间 */
+    dataCollectionTime: string;
     /** 碳足迹核算依据 */
     accountingBasis: string;
     /** 碳足迹核算方法 */

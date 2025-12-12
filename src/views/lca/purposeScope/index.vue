@@ -114,26 +114,23 @@ import { ref, onMounted, watchEffect, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import { useRouter, useRoute } from "vue-router";
 import { InfoFilled } from "@element-plus/icons-vue";
-import axios from "axios";
 import { useTabsStore } from "@/stores/modules/tabs";
+import { getPurposeScopeDataByIdApi, savePurposeScopeDataApi } from "@/api/modules/purposeScope";
 const tabStore = useTabsStore();
 const formRef = ref();
 const router = useRouter();
 const route = useRoute();
-const baseUrl = import.meta.env.VITE_BASE_URL;
 // 表单数据
 const formData = ref<any>({});
 
 // 初始化表单数据
 const initFormData = async () => {
   const projectId = route.params.projectId as string;
-
-  //数据库
-  const response = await axios.get(baseUrl + "/api/carbon/getPurposeScopeDataById?projectId=" + projectId);
-  if (response) {
-    formData.value = response.data.data;
-    console.log("formData.value", formData.value);
-    formData.value.dataCollectionTime = [];
+  const response = await getPurposeScopeDataByIdApi({ projectId });
+  if (Number(response.code) === 200) {
+    const data = response.data;
+    data.dataCollectionTime = data.dataCollectionTime ? JSON.parse(data.dataCollectionTime) : [];
+    formData.value = response.data;
     // 延迟执行自动填充，确保表单完全初始化
     setTimeout(async () => {
       await autoFillPurposeScopeData(projectId);
@@ -223,25 +220,28 @@ watchEffect(() => {
 // 提交表单
 const handleSubmit = async () => {
   if (!formRef.value) return;
-
   try {
     await formRef.value.validate();
     //保存到数据库
     formData.value.dataCollectionTime = JSON.stringify(formData.value.dataCollectionTime);
     const requestData = JSON.stringify(formData.value);
-    console.log(requestData);
     formData.value.dataCollectionTime = JSON.parse(formData.value.dataCollectionTime);
-    console.log(requestData);
-    const response = await axios.post(baseUrl + "/api/carbon/savePurposeScopeDataById", requestData);
-    console.log("更新结果：", response.data);
-    ElMessage({
-      type: "success",
-      message: "保存成功"
-    });
+    const response = await savePurposeScopeDataApi(requestData);
+    if (Number(response.code) === 200) {
+      ElMessage({
+        type: "success",
+        message: "保存成功"
+      });
+    } else {
+      ElMessage({
+        type: "error",
+        message: response.msg || "保存失败"
+      });
+    }
   } catch (error) {
     ElMessage({
       type: "error",
-      message: "保存失败"
+      message: "保存失败，请检查网络配置"
     });
   }
 };

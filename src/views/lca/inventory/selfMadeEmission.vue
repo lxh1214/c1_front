@@ -5,7 +5,7 @@
       <span class="title">生产制造碳排放源分析 / {{ materialOrProductName }}</span>
       <div class="header-buttons">
         <el-button type="primary" link :icon="CirclePlus" @click="openAllocationWindow" v-if="typeId === '2'"
-        >设定分配数据</el-button
+          >设定分配数据</el-button
         >
         <el-button type="primary" link :icon="Document" @click="save">保存</el-button>
       </div>
@@ -162,7 +162,7 @@
           <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px">
             <!-- 添加设备按钮：最多两条 -->
             <el-button type="primary" link @click="addBinding" :disabled="equipmentBindings.length >= 2"
-            >+ 添加所属设备</el-button
+              >+ 添加所属设备</el-button
             >
 
             <!-- 右侧操作按钮 -->
@@ -313,6 +313,7 @@ import { cloneFlowChartData, findNodeByIoNodeId, convertIntermediateToBackend } 
 import { useTabsStore } from "@/stores/modules/tabs";
 import { getProductByProjectByIdApi } from "@/api/modules/product";
 import type { Product } from "@/api/interface";
+import { Document } from "@element-plus/icons-vue";
 const tabStore = useTabsStore();
 
 import {
