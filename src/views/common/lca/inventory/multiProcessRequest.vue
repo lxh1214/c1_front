@@ -58,17 +58,19 @@ const tabStore = useTabsStore();
 // 导航配置
 const navigationConfig = ref({
   projectRange: "",
-  hasMultiProcess: true, // 这个页面本身就在外协工艺页面，所以为 true
-  hasAllocation: false
+  hasMultiProcess: false,
+  hasAllocation: false,
+  hasFirstLevelOutMaterials: false
 });
 
 // 动态计算显示的步骤
 const steps = computed(() => {
-  return calculateSteps({
-    projectRange: navigationConfig.value.projectRange,
-    hasMultiProcess: navigationConfig.value.hasMultiProcess,
-    hasAllocation: navigationConfig.value.hasAllocation
-  });
+  return calculateSteps(navigationConfig.value);
+});
+
+// 动态计算当前步骤索引
+const currentStepIndex = computed(() => {
+  return steps.value.indexOf(ALL_STEPS.MULTI_PROCESS_COLLECTION);
 });
 
 // 计算导航信息
@@ -108,10 +110,7 @@ const operationDict: Record<number, string> = {
 // 加载导航配置
 const loadNavigationConfig = async () => {
   const config = await fetchNavigationConfig(currentProjectId);
-  navigationConfig.value = {
-    ...config,
-    hasMultiProcess: true // 这个页面本身就在外协工艺页面，所以为 true
-  };
+  navigationConfig.value = config;
 };
 
 onMounted(async () => {
@@ -121,17 +120,56 @@ onMounted(async () => {
 
 const fetchMultiProcessList = async () => {
   try {
-    const res = await axios.get(baseUrl + `/api/carbon/getMultiProcessPCF?projectId=${currentProjectId}`);
-    const msg = res.data.msg;
-    if (msg === "该项目无外协工艺") {
-      ElMessage.warning("该项目无外协工艺");
+    const res = await axios.get(`${baseUrl}/api/carbon/getProjectMultiProcessDetails?projectId=${currentProjectId}`);
+
+    if (!res.data || res.data.code !== 200) {
+      ElMessage.warning("获取外协工艺信息失败");
+      multiProcessList.value = [];
+      return;
     }
-    multiProcessList.value = res.data.data;
+
+    const allMultiProcesses = res.data.data || [];
+
+    if (allMultiProcesses.length === 0) {
+      multiProcessList.value = [];
+      return;
+    }
+
+    //查询所有外协工艺的PCF申请状态
+    const statusPromises = allMultiProcesses.map(async process => {
+      try {
+        const statusRes = await axios.get(
+          `${baseUrl}/api/carbon/getOutPCFDataByProjectAndProcess?projectId=${currentProjectId}&processId=${process.multiProcessId}`
+        );
+
+        let status = 0; // 默认未申请
+        if (statusRes.data && statusRes.data.code === 200 && statusRes.data.data) {
+          status = statusRes.data.data.status ?? 0;
+        }
+
+        return {
+          multiProcessId: process.multiProcessId,
+          multiProcessName: process.multiProcessName,
+          status: status
+        };
+      } catch (error) {
+        // 如果查询失败，默认为未申请状态
+        return {
+          multiProcessId: process.multiProcessId,
+          multiProcessName: process.multiProcessName,
+          status: 0
+        };
+      }
+    });
+
+    const processListWithStatus = await Promise.all(statusPromises);
+
+    multiProcessList.value = processListWithStatus;
     console.log("multiProcessList:", multiProcessList.value);
   } catch (error) {
     console.error("Error:", error);
     ElMessage.warning("获取外协工艺信息失败");
-    return;
+    multiProcessList.value = [];
   }
 };
 
@@ -142,9 +180,6 @@ interface MultiProcessItem {
   status: number;
 }
 const multiProcessList = ref<MultiProcessItem[]>([]);
-
-// 当前步骤索引
-const currentStepIndex = ref(2);
 
 // 监听路由变化
 watch(

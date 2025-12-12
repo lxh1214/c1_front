@@ -3,15 +3,16 @@
  * 用于根据项目范围、外协工艺、分配节点等条件动态显示步骤和计算导航路径
  */
 
-import { getProjectRangeApi } from "@/api/modules/project";
-import { getMultiProcessPCFApi } from "@/api/modules/multiProcess";
-import { getAllFlowchartsApi } from "@/api/modules/flowchart";
+import { ProductTree, StepNavigation } from "@/api/interface";
+import {
+  getProjectRange,
+  getHasMultiProcess,
+  getHasAllocation,
+  getHasFirstLevelOutMaterials
+} from "@/utils/localStorageHandler";
 
-export interface StepNavigationConfig {
-  projectRange: string; // 项目范围，如 "从大门到大门"
-  hasMultiProcess: boolean; // 是否有外协工艺
-  hasAllocation: boolean; // 是否有分配节点
-}
+// 使用接口中定义的类型
+export type StepNavigationConfig = StepNavigation.NavigationConfig;
 
 /**
  * 所有可能的步骤定义
@@ -42,27 +43,44 @@ export const STEP_PATH_MAP: Record<string, string> = {
  * @returns 应该显示的步骤数组
  */
 export function calculateSteps(config: StepNavigationConfig): string[] {
-  const { projectRange, hasMultiProcess, hasAllocation } = config;
+  const { projectRange, hasMultiProcess, hasAllocation, hasFirstLevelOutMaterials } = config;
   const steps: string[] = [];
 
   // 第一步：产品碳排放源分析
   steps.push(ALL_STEPS.ACTIVITY_ANALYSIS);
-    // 第二步：分配参数配置（有分配节点时显示）
-  if (hasAllocation) {
-    steps.push(ALL_STEPS.ALLOCATION_CONFIG);
-  }
 
-  // 如果是从大门到大门，只显示第一步
-  if ( projectRange === "从大门到大门") {
+  // 如果是从大门到大门，不可能加外协和外购，直接到分配
+  if (projectRange === "从大门到大门") {
+    // 如果有分配节点，添加分配参数配置步骤
+    if (hasAllocation) {
+      steps.push(ALL_STEPS.ALLOCATION_CONFIG);
+    }
     return steps;
   }
 
-  // 第二步：外购原材料碳排放值收集（非"从大门到大门"时显示）
-  steps.push(ALL_STEPS.MATERIAL_COLLECTION);
+  // 如果是从摇篮到大门，判断是否有外协和外购
+  if (projectRange === "从摇篮到大门") {
+    // 如果一级节点有外购材料，添加外购材料收集步骤
+    if (hasFirstLevelOutMaterials) {
+      steps.push(ALL_STEPS.MATERIAL_COLLECTION);
+    }
+    // 如果有外协工艺，添加外协工艺收集步骤
+    if (hasMultiProcess) {
+      steps.push(ALL_STEPS.MULTI_PROCESS_COLLECTION);
+    }
+  } else {
+    // 其他情况（非"从大门到大门"和"从摇篮到大门"），保持原有逻辑
+    // 外购材料收集步骤（非从摇篮到大门时，直接显示）
+    steps.push(ALL_STEPS.MATERIAL_COLLECTION);
+    // 如果有外协工艺，添加外协工艺收集步骤
+    if (hasMultiProcess) {
+      steps.push(ALL_STEPS.MULTI_PROCESS_COLLECTION);
+    }
+  }
 
-  // 第三步：外协工艺碳排放值收集（有外协工艺时显示）
-  if (hasMultiProcess) {
-    steps.push(ALL_STEPS.MULTI_PROCESS_COLLECTION);
+  // 最后：分配参数配置（有分配节点时显示，两种情况都可以加）
+  if (hasAllocation) {
+    steps.push(ALL_STEPS.ALLOCATION_CONFIG);
   }
 
   return steps;
@@ -93,6 +111,30 @@ export function checkHasAllocation(flowChartData: any[], projectId?: string | nu
 }
 
 /**
+ * 检查产品树的第一层节点是否有外购材料
+ * @param productTree 产品树数据
+ * @returns 是否有第一层外购材料
+ */
+export function checkHasFirstLevelOutMaterials(productTree: ProductTree.ResProduct_Tree | null): boolean {
+  if (!productTree || !productTree.edge || !productTree.node) {
+    return false;
+  }
+
+  // 找到第一层节点（source = -1 的边，target 就是第一层节点的 materialId）
+  const firstLevelMaterialIds = new Set<number>();
+  productTree.edge.forEach((edge) => {
+    if (edge.source === -1 && edge.target !== undefined && edge.target !== -1) {
+      firstLevelMaterialIds.add(edge.target);
+    }
+  });
+
+  // 检查第一层节点中是否有外购材料（sourceType === 2）
+  return productTree.node.some((node) => {
+    return firstLevelMaterialIds.has(node.id) && node.sourceType === 2;
+  });
+}
+
+/**
  * 获取步骤在当前步骤列表中的索引
  * @param steps 步骤列表
  * @param stepName 步骤名称
@@ -104,41 +146,53 @@ export function getStepIndex(steps: string[], stepName: string): number {
 
 /**
  * 获取导航配置所需的所有数据
+ * 
+ * 缓存机制：
+ * 1. 先从 localStorage 读取缓存
+ * 2. 如果有缓存，直接返回，不走后端
+ * 3. 如果没有缓存，调用后端接口获取
+ * 4. 获取后保存到 localStorage，供后续使用
+ * 
+ * 这样每个页面调用时，只有第一次会走后端，后续都从 localStorage 读取，避免重复的 API 调用。
+ * 
  * @param projectId 项目ID
  * @returns 导航配置对象
  */
 export async function fetchNavigationConfig(
   projectId: string | number
 ): Promise<StepNavigationConfig> {
+  // 直接从独立缓存读取（每个函数内部会先检查自己的缓存）
   try {
-    // 并行获取所有需要的数据
-    const [projectRangeRes, multiProcessRes, flowChartRes] = await Promise.all([
-      getProjectRangeApi({ projectId }).catch(() => ({ data: { systemBoundary: "" } })),
-      getMultiProcessPCFApi({ projectId }).catch(() => ({ data: [] })),
-      getAllFlowchartsApi({ projectId }).catch(() => ({ data: [] }))
-    ]);
-
-    const projectRange = projectRangeRes.data?.systemBoundary || "";
+    // 先获取项目范围，因为 hasFirstLevelOutMaterials 需要依赖它
+    const projectRange = await getProjectRange(projectId);
     
-    // 判断是否有外协工艺（如果返回数组且长度大于0，说明有外协工艺）
-    const hasMultiProcess = Array.isArray(multiProcessRes.data) && multiProcessRes.data.length > 0;
-
-    // 判断是否有分配节点
-    const flowChartData = flowChartRes.data || [];
-    const hasAllocation = checkHasAllocation(flowChartData, projectId);
+    // 并行获取其他条件（每个函数内部会先检查自己的缓存）
+    const [hasMultiProcess, hasAllocation, hasFirstLevelOutMaterials] = await Promise.all([
+      getHasMultiProcess(projectId),
+      getHasAllocation(projectId),
+      // 只有在"从摇篮到大门"时才需要检查一级节点外购材料
+      (async () => {
+        if (projectRange === "从摇篮到大门") {
+          return await getHasFirstLevelOutMaterials(projectId);
+        }
+        return false;
+      })()
+    ]);
 
     return {
       projectRange,
       hasMultiProcess,
-      hasAllocation
+      hasAllocation,
+      hasFirstLevelOutMaterials
     };
   } catch (error) {
     console.error("获取导航配置失败:", error);
-    // 返回默认值
+    // 返回默认值（不缓存错误结果）
     return {
       projectRange: "",
       hasMultiProcess: false,
-      hasAllocation: false
+      hasAllocation: false,
+      hasFirstLevelOutMaterials: false
     };
   }
 }

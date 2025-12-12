@@ -58,6 +58,8 @@
       <div class="flow-container">
         <structureInput ref="InputWindowRef" @node_add="handleNodeAdd"></structureInput>
         <structureInformation ref="InformationWindowRef"></structureInformation>
+        <!-- 编辑对话框 -->
+        <QuantityEditDialog ref="QuantityEditDialogRef" @submit="handleEditSubmit" @cancel="handleEditCancel" />
         <!-- 删除窗口 -->
         <div v-if="isModalDelOpen" class="modal">
           <div class="modal-content">
@@ -126,6 +128,7 @@ import { ElMessage, ElMessageBox, ElLoading } from "element-plus";
 import { Document } from "@element-plus/icons-vue";
 import { calculateNodeCoordinates, assignNodeIndices } from "@/utils/nodePositionHandler";
 import EdgeWithButton from "@/views/common/basicData/components/EdgeWithButton.vue";
+import QuantityEditDialog from "./components/QuantityEditDialog.vue";
 import axios from "axios";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const route = useRoute();
@@ -145,9 +148,12 @@ const edges = ref<Edge[]>([]);
 const isModalAddOpen = ref(false); // 添加框
 const isModalDelOpen = ref(false); // 删除框显示
 const selectedNodeType = ref(""); // 存储选择的节点类型
+/**当前编辑的节点信息 */
+const editingNode = ref<{ materialId: number; nodeId: string } | null>(null);
 
 const InputWindowRef = ref<InstanceType<typeof structureInput> | null>(null);
 const InformationWindowRef = ref<InstanceType<typeof structureInformation> | null>(null);
+const QuantityEditDialogRef = ref<InstanceType<typeof QuantityEditDialog> | null>(null);
 /**节点和其坐标 */
 const nodeCoordinates = ref<ProductTree.NodeLocation[]>([]);
 /**节点序号与materialId的映射关系 */
@@ -210,16 +216,18 @@ const initMaterialData = async () => {
       userId: userId
     });
     if (response.data && response.data.code === 200) {
-      materialList.value = response.data.data;
+      materialList.value = response.data.data || [];
     } else {
       // 处理后端返回的错误信息
       const errorMsg = response.data.msg || "获取材料信息失败";
       console.error("获取材料信息错误:", errorMsg);
       ElMessage.error(errorMsg);
+      materialList.value = [];
     }
   } catch (error) {
     console.error("获取材料信息出错:", error);
     ElMessage.error("获取材料信息失败，可能是因为参数错误或网络问题");
+    materialList.value = [];
   }
 };
 
@@ -269,6 +277,18 @@ const initializeNodesAndEdges = () => {
     rootIndex = 1; // 没找到 -1 时，默认用 1
   }
   nodeCoordinates.value = calculateNodeCoordinates(indexedEdges.value, rootIndex, 300, 80);
+  // 创建从 materialID 到数量和单位的映射（从原始 edge 数据中获取）
+  const quantityMap = new Map<number, { quantityValue?: number; quantityUnit?: number }>();
+  if (tree.value.edge) {
+    tree.value.edge.forEach(edge => {
+      if (edge.target !== undefined && edge.target !== -1) {
+        quantityMap.set(edge.target, {
+          quantityValue: edge.quantityValue,
+          quantityUnit: edge.quantityUnit
+        });
+      }
+    });
+  }
   // 添加节点
   const newNodes: (Node & { selected?: boolean })[] =
     nodeCoordinates.value.map(unitnode => {
@@ -295,13 +315,16 @@ const initializeNodesAndEdges = () => {
         let nodeType = "";
         if (material.sourceType === 1) nodeType = "productNode_homeMade";
         else nodeType = "productNode_outBuy1";
+        const quantityInfo = quantityMap.get(materialID);
         return {
           id: String(unitnode.index),
           position: { x: unitnode.x, y: unitnode.y }, // 节点垂直排列
           data: {
             selected: false,
             materialID: materialID,
-            label: material.materialName
+            label: material.materialName,
+            quantityValue: quantityInfo?.quantityValue,
+            quantityUnit: quantityInfo?.quantityUnit
           },
           style: {
             background: "#fff"
@@ -347,7 +370,7 @@ function findMaterialInfoById(id: number | undefined) {
 
 /**展示在左边的信息 */
 const sidebarMaterials = computed(() => {
-  if (materialList.value === undefined) return [];
+  if (!materialList.value || materialList.value === undefined || materialList.value === null) return [];
   // 过滤掉id为productId的材料
   return materialList.value.filter((material: any) => String(material.id) !== String(productId.value));
 });
@@ -365,7 +388,7 @@ const addMaterial = (material: any) => {
 
 // 获取当前已添加的材料
 const currentMaterials = computed(() => {
-  if (!tree.value?.node) return [];
+  if (!tree.value?.node || tree.value.node === null) return [];
 
   // 过滤出当前树中包含的材料
   return tree.value.node.filter(node => node.id !== -1);
@@ -532,6 +555,7 @@ const closeDelModal = () => {
  * @param id 材料id
  */
 function findMaterialIndexById(id: number | undefined) {
+  if (!materialList.value || materialList.value === null) return -1;
   return materialList.value.findIndex((material: any) => material.id === id);
 }
 
@@ -610,6 +634,18 @@ const addNode = async (id: number) => {
   const result = assignNodeIndices(materialTree.value.edge);
   let indexToNodeMap = result.indexToNodeMap;
   let indexedEdges = result.indexedEdges;
+  // 创建从 materialID 到数量和单位的映射
+  const quantityMap = new Map<number, { quantityValue?: number; quantityUnit?: number }>();
+  if (materialTree.value.edge) {
+    materialTree.value.edge.forEach(edge => {
+      if (edge.target !== undefined && edge.target !== -1) {
+        quantityMap.set(edge.target, {
+          quantityValue: edge.quantityValue,
+          quantityUnit: edge.quantityUnit
+        });
+      }
+    });
+  }
   let nodeCoordinates = calculateNodeCoordinates(indexedEdges, 1, 300, 80, newNodePosition.x, newNodePosition.y);
   // 添加节点
   const newNodes: (Node & { selected?: boolean })[] =
@@ -636,13 +672,16 @@ const addNode = async (id: number) => {
         let nodeType = "";
         if (tempMaterial.sourceType === 1) nodeType = "productNode_homeMade";
         else nodeType = "productNode_outBuy1";
+        const quantityInfo = quantityMap.get(materialID);
         return {
           id: (parseInt(maxNode.id) + unitnode.index).toString(),
           position: { x: unitnode.x, y: unitnode.y },
           data: {
             selected: false,
             materialID: materialID,
-            label: tempMaterial.materialName
+            label: tempMaterial.materialName,
+            quantityValue: quantityInfo?.quantityValue,
+            quantityUnit: quantityInfo?.quantityUnit
           },
           style: {
             background: "#fff"
@@ -721,18 +760,102 @@ const deleteNode = () => {
 /**
  * 打开输入内容函数，将已加入的内容输入
  */
-const openInformWindow = (nodeid: string, source: number) => {
+const openInformWindow = (nodeid: string, source: number, quantityValue?: number, quantityUnit?: number) => {
   if (InformationWindowRef.value) {
-    InformationWindowRef.value.openDialog(nodeid, source);
+    InformationWindowRef.value.openDialog(nodeid, source, quantityValue, quantityUnit);
   }
+};
+
+/**
+ * 打开编辑对话框
+ */
+const openEditDialog = (materialId: string, nodeId: string) => {
+  // 找到对应的节点，获取数量和单位信息
+  const node = nodes.value.find(n => String(n.data.materialID) === String(materialId));
+  if (!node) {
+    ElMessage.error("未找到对应的节点");
+    return;
+  }
+  editingNode.value = {
+    materialId: Number(materialId),
+    nodeId: nodeId
+  };
+  // 打开对话框并填充数据
+  if (QuantityEditDialogRef.value) {
+    QuantityEditDialogRef.value.openDialog(node.data.quantityValue, node.data.quantityUnit);
+  }
+};
+
+/**
+ * 处理编辑提交（只更新前端数据，不调用接口）
+ */
+const handleEditSubmit = (data: { quantityValue: number | null; quantityUnit: number | null }) => {
+  if (!editingNode.value) return;
+
+  // 找到对应的边（该节点作为 target 的边）
+  const targetMaterialId = editingNode.value.materialId;
+  const edge = tree.value?.edge?.find(e => e.target === targetMaterialId);
+
+  if (!edge) {
+    ElMessage.error("未找到对应的边关系");
+    return;
+  }
+
+  // 更新 tree 中的 edge 数据
+  edge.quantityValue = data.quantityValue;
+  edge.quantityUnit = data.quantityUnit;
+
+  // 更新节点数据
+  const node = nodes.value.find(n => String(n.data.materialID) === String(targetMaterialId));
+  if (node) {
+    node.data.quantityValue = data.quantityValue;
+    node.data.quantityUnit = data.quantityUnit;
+  }
+
+  ElMessage.success("已更新，请点击保存按钮保存到数据库");
+  editingNode.value = null;
+};
+
+/**
+ * 处理编辑取消
+ */
+const handleEditCancel = () => {
+  editingNode.value = null;
 };
 
 /**
  * 按下toolBar按钮的处理函数
  */
 const handleToolbarAction = (action: string, materialId: string, source: number) => {
-  if (action === "详情") openInformWindow(materialId, source);
-  else {
+  if (action === "详情") {
+    // 找到对应的节点，获取数量和单位信息
+    const node = nodes.value.find(n => String(n.data.materialID) === String(materialId));
+    const quantityValue = node?.data?.quantityValue;
+    const quantityUnit = node?.data?.quantityUnit;
+    openInformWindow(materialId, source, quantityValue, quantityUnit);
+  } else if (action === "编辑") {
+    // 找到对应的节点
+    const node = nodes.value.find(n => String(n.data.materialID) === String(materialId));
+    if (!node) {
+      ElMessage.error("未找到对应的节点");
+      return;
+    }
+
+    const isFirstLevel = edges.value.some(edge => {
+      const sourceNode = nodes.value.find(n => n.id === edge.source);
+      const targetNode = nodes.value.find(n => n.id === edge.target);
+      return sourceNode?.data?.materialID === -1 && targetNode?.data?.materialID === Number(materialId);
+    });
+
+    if (!isFirstLevel) {
+      ElMessage({
+        type: "warning",
+        message: "只能编辑一级零部件（直接和该产品节点相连的）。如需修改其他零部件，请前往对应物料界面操作。"
+      });
+      return;
+    }
+    openEditDialog(materialId, node.id);
+  } else {
     ElMessageBox.confirm("是否删除所选项?", "温馨提示", {
       confirmButtonText: "确定",
       cancelButtonText: "取消",
@@ -770,9 +893,14 @@ const saveModel = async () => {
       edge:
         tree.value?.edge?.map(edge => ({
           source: edge.source,
-          target: edge.target
+          target: edge.target,
+          quantityValue: edge.quantityValue ?? null,
+          quantityUnit: edge.quantityUnit ?? null
         })) || [],
-      node: tree.value?.node?.filter(node => node.id !== -1).map(node => node.id) || []
+      node:
+        (tree.value?.node && tree.value.node !== null
+          ? tree.value.node.filter(node => node.id !== -1).map(node => node.id)
+          : []) || []
     };
     console.log("请求数据:", requestData);
     const loading = ElLoading.service({
@@ -805,8 +933,8 @@ const saveModel = async () => {
 };
 
 /**
- * 从edges获取当前所有边的起点和终点（转化为材料id）
- * @returns 边数组{source: number, target: number}[]
+ * 从edges获取当前所有边的起点和终点（转化为材料id），包含数量和单位
+ * @returns 边数组{source: number, target: number, quantityValue?: number, quantityUnit?: number}[]
  */
 const getMaterialST = () => {
   let result = [] as any;
@@ -815,37 +943,64 @@ const getMaterialST = () => {
     let source_new = nodes.value.find(node => node.id === source_old)?.data.materialID;
     let target_old = edge.target;
     let target_new = nodes.value.find(node => node.id === target_old)?.data.materialID;
-    result.push({ source: source_new, target: target_new });
+
+    // 从 tree.value.edge 中获取对应的数量和单位信息
+    const treeEdge = tree.value?.edge?.find(e => e.source === source_new && e.target === target_new);
+
+    result.push({
+      source: source_new,
+      target: target_new,
+      quantityValue: treeEdge?.quantityValue ?? null,
+      quantityUnit: treeEdge?.quantityUnit ?? null
+    });
   });
   return result;
 };
 /**
  * 检查tree.edge是否与edges同步
  * 不同步则筛选出edges中有而tree中没有的组合，将其加入tree中
+ * 如果边已存在，则更新数量和单位信息
  * @param newEdges 来自getMaterialST的结果
  */
-const Edge_addCheck = (newEdges: { source: number; target: number }[]) => {
-  // 检查tree中没有的内容
+const Edge_addCheck = (
+  newEdges: { source: number; target: number; quantityValue?: number | null; quantityUnit?: number | null }[]
+) => {
+  // 检查tree中没有的内容，或更新已存在边的数量和单位
   newEdges.forEach(edge => {
-    if (!tree.value?.edge?.some(e => e.source === edge.source && e.target === edge.target)) {
-      addTree_Edge(edge.source, edge.target);
+    const existingEdge = tree.value?.edge?.find(e => e.source === edge.source && e.target === edge.target);
+    if (!existingEdge) {
+      // 边不存在，添加新边
+      addTree_Edge(edge.source, edge.target, edge.quantityValue, edge.quantityUnit);
+    } else {
+      // 边已存在，更新数量和单位
+      existingEdge.quantityValue = edge.quantityValue ?? null;
+      existingEdge.quantityUnit = edge.quantityUnit ?? null;
     }
   });
 };
 /**向tree.edge中添加一条边
  * @param source 起点材料id
  * @param target 终点材料id
+ * @param quantityValue 用量值
+ * @param quantityUnit 单位
  */
-function addTree_Edge(source: number, target: number) {
+function addTree_Edge(source: number, target: number, quantityValue?: number | null, quantityUnit?: number | null) {
   if (tree.value && tree.value.edge) {
-    tree.value.edge.push({ source: source, target: target });
+    tree.value.edge.push({
+      source: source,
+      target: target,
+      quantityValue: quantityValue ?? null,
+      quantityUnit: quantityUnit ?? null
+    });
   }
 }
 /**
  * 从tree中去掉边
  * @param newEdges 来自getMaterialST的结果
  */
-const Edge_deleteCheck = (newEdges: { source: number; target: number }[]) => {
+const Edge_deleteCheck = (
+  newEdges: { source: number; target: number; quantityValue?: number | null; quantityUnit?: number | null }[]
+) => {
   // 遍历tree.value?.edge?并检测中是否有newEdges中没有的内容，如果有的话则去掉
   const edgesToRemove = tree.value?.edge?.filter(edge => {
     return !newEdges.some(newEdge => newEdge.source === edge.source && newEdge.target === edge.target);

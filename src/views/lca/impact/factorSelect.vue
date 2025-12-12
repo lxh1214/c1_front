@@ -297,7 +297,6 @@ const goToNextStep = async () => {
 
   try {
     await calculateNodePCFApi(calcReq);
-    ElMessage.success("直接PCF计算完成");
   } catch (e: any) {
     console.error("PCF计算失败:", e);
     return;

@@ -79,6 +79,12 @@
             <div v-else-if="row.key === 'productName'">
               {{ materialInfo?.materialName || "加载中..." }}
             </div>
+            <div v-else-if="row.key === 'referenceFlowValue'">
+              {{ pcfRequestData.referenceFlowValue != null ? pcfRequestData.referenceFlowValue : "—" }}
+            </div>
+            <div v-else-if="row.key === 'referenceFlowUnit'">
+              {{ getUnitLabel(pcfRequestData.referenceFlowUnit) }}
+            </div>
             <div v-else>
               {{ row.value }}
             </div>
@@ -128,9 +134,9 @@
 <script lang="ts" setup>
 import { onMounted, ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-
 import axios from "axios";
 import { ElMessage } from "element-plus";
+import { referenceFlowUnitType } from "@/utils/serviceDict";
 
 const router = useRouter();
 const route = useRoute();
@@ -166,8 +172,17 @@ const accountingData = computed(() => [
 const productInfoData = computed(() => [
   { label: "批次号", key: "batchNo", value: "" },
   { label: "产品编号", key: "productCode", value: "" },
-  { label: "产品名称", key: "productName", value: "" }
+  { label: "产品名称", key: "productName", value: "" },
+  { label: "数量", key: "referenceFlowValue", value: "" },
+  { label: "单位", key: "referenceFlowUnit", value: "" }
 ]);
+
+// 获取单位标签
+const getUnitLabel = (unitId: number | null | undefined): string => {
+  if (unitId == null) return "—";
+  const unit = referenceFlowUnitType.find(item => item.value === unitId);
+  return unit ? unit.label : "—";
+};
 
 // 能源消耗和直接温室气体排放表格数据
 const energyGhgData = computed(() => [
@@ -215,13 +230,7 @@ const fetchPCFRequestData = async () => {
       // 设置企业名称
       if (data.materialInfo?.supplierName) {
         enterpriseName.value = data.materialInfo.supplierName;
-        console.log("设置企业名称:", enterpriseName.value);
-      } else {
-        console.log("未找到供应商名称，materialInfo:", data.materialInfo);
       }
-
-      console.log("PCF申请数据:", data);
-      console.log("当前企业名称:", enterpriseName.value);
     } else {
       ElMessage.error(response.data?.msg || "获取PCF申请信息失败");
     }

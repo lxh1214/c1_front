@@ -141,3 +141,13 @@ export const productType = [
   { label: "装配产品", value: 1 },
   { label: "原子产品", value: 2 }
 ];
+
+/**
+ * @description：单位类型
+ */
+export const referenceFlowUnitType = [
+  { label: "件", value: 1 },
+  { label: "kg", value: 2 },
+  { label: "m²", value: 3 },
+  { label: "台", value: 4 }
+];

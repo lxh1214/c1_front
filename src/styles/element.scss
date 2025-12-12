@@ -245,5 +245,18 @@
     .el-dialog__title {
       font-size: 17px;
     }
+    .el-dialog__headerbtn {
+      &:hover {
+        background-color: transparent !important;
+        .el-dialog__close {
+          color: #009688 !important;
+        }
+      }
+      .el-dialog__close {
+        &:hover {
+          color: #009688 !important;
+        }
+      }
+    }
   }
 }

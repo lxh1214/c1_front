@@ -86,6 +86,14 @@
             <div v-else-if="row.key === 'productName'">
               {{ materialInfo?.materialName || "加载中..." }}
             </div>
+            <div v-else-if="row.key === 'referenceFlowValue'">
+              <el-input v-model.number="form.referenceFlowValue" type="number" placeholder="数量" style="width: 100%" />
+            </div>
+            <div v-else-if="row.key === 'referenceFlowUnit'">
+              <el-select v-model="form.referenceFlowUnit" placeholder="请选择单位" style="width: 100%" clearable>
+                <el-option v-for="unit in referenceFlowUnitType" :key="unit.value" :label="unit.label" :value="unit.value" />
+              </el-select>
+            </div>
             <div v-else>
               {{ row.value }}
             </div>
@@ -138,6 +146,8 @@ import { useRoute, useRouter } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
 import axios from "axios";
 import { ElMessage } from "element-plus";
+import { getProductByProjectByIdApi } from "@/api/modules/product";
+import { referenceFlowUnitType } from "@/utils/serviceDict";
 
 const router = useRouter();
 const route = useRoute();
@@ -160,7 +170,9 @@ const form = reactive({
   dataMethod: "",
   batchNo: "",
   energyNote: "请全面采集并提交本交付件生产过程中涉及的全部能源数据",
-  ghgNote: "请全面采集并提交生产过程中产生的全部直接温室气体排放"
+  ghgNote: "请全面采集并提交生产过程中产生的全部直接温室气体排放",
+  referenceFlowValue: null as number | null,
+  referenceFlowUnit: null as number | null
 });
 
 // 动态数据
@@ -188,7 +200,9 @@ const accountingData = computed(() => [
 const productInfoData = computed(() => [
   { label: "批次号", key: "batchNo", value: "" },
   { label: "产品编号", key: "productCode", value: "" },
-  { label: "产品名称", key: "productName", value: "" }
+  { label: "产品名称", key: "productName", value: "" },
+  { label: "数量", key: "referenceFlowValue", value: "" },
+  { label: "单位", key: "referenceFlowUnit", value: "" }
 ]);
 
 // 能源消耗和直接温室气体排放表格数据
@@ -250,7 +264,6 @@ const fetchEnterpriseName = async () => {
 
     if (response.data?.code === 200) {
       const material = response.data.data;
-      console.log("material", material);
 
       // 直接通过material.owner获取供应商信息
       if (material.owner) {
@@ -258,27 +271,50 @@ const fetchEnterpriseName = async () => {
         const supplierResponse = await axios.get(`${baseUrl}/api/carbon/getMaterialSupplierInfo?materialId=${materialId.value}`);
         if (supplierResponse.data?.code === 200) {
           enterpriseName.value = supplierResponse.data.data.supplierName || "未知企业";
-          console.log("enterpriseName", enterpriseName.value);
         } else if (supplierResponse.data?.code === 404) {
           enterpriseName.value = "供应商信息不存在";
-          console.warn("供应商信息不存在:", supplierResponse.data?.message);
         } else {
           enterpriseName.value = "获取供应商信息失败";
-          console.error("获取供应商信息失败:", supplierResponse.data?.message);
         }
       } else {
         enterpriseName.value = "物料无所有者信息";
-        console.warn("物料无所有者信息");
       }
     } else {
       enterpriseName.value = "获取物料信息失败";
-      console.error("获取物料信息失败:", response.data?.message);
     }
   } catch (error) {
-    console.error("获取企业名称错误:", error);
     enterpriseName.value = "网络请求失败";
   }
 };
+
+// 获取基准流用量和单位（从产品结构树）
+async function fetchReferenceFlowData() {
+  try {
+    const { userId } = getUserInfo();
+    const productRes = await getProductByProjectByIdApi({
+      projectId: projectId.value,
+      userId
+    });
+    if (!productRes.data || !productRes.data.id) {
+      return;
+    }
+
+    const productId = productRes.data.id;
+    // 2. 获取产品结构树
+    const treeResponse = await axios.post(`${baseUrl}/api/carbon/getTreeByProductId?productId=${productId}`, { userId });
+
+    if (treeResponse.data?.code === 200) {
+      const treeData = treeResponse.data.data;
+      const materialIdNum = parseInt(materialId.value);
+      const edge = treeData?.edge?.find((e: any) => e.target === materialIdNum && e.source === -1);
+
+      if (edge) {
+        form.referenceFlowValue = edge.quantityValue ?? null;
+        form.referenceFlowUnit = edge.quantityUnit ?? null;
+      }
+    }
+  } catch (error) {}
+}
 
 // 获取当前物料的所有直接连接的子节点
 async function getFirstLevelChildMaterials() {
@@ -286,7 +322,6 @@ async function getFirstLevelChildMaterials() {
     const response = await axios.get(
       `${baseUrl}/api/carbon/getFirstLevelChildMaterials?materialId=${materialId.value}&projectId=${projectId.value}`
     );
-    console.log("子物料原始数据:", response.data);
     if (response.data?.code === 200) {
       const materials = response.data.data || [];
       childMaterials.value = materials.map((material: any) => ({
@@ -294,20 +329,11 @@ async function getFirstLevelChildMaterials() {
         materialName: material.materialName || "",
         detail: "" // 初始化为空，用户可以输入
       }));
-
-      console.log("处理后的子物料:", childMaterials.value);
-      console.log("子物料数量:", childMaterials.value.length);
-
-      if (childMaterials.value.length === 0) {
-        console.warn("当前物料没有子节点");
-      }
     } else {
-      console.warn("获取子物料失败，响应码:", response.data?.code, "消息:", response.data?.msg);
       ElMessage.warning(response.data?.msg || "获取子物料失败");
       childMaterials.value = [];
     }
   } catch (error: any) {
-    console.error("获取子物料失败:", error);
     ElMessage.error("获取子物料信息失败: " + (error.message || "未知错误"));
     childMaterials.value = [];
   }
@@ -322,12 +348,6 @@ function goBack() {
 async function saveDraft() {
   try {
     const { userId } = getUserInfo();
-
-    // 打印调试信息
-    console.log("准备提交的子物料数据:");
-    childMaterials.value.forEach((material, index) => {
-      console.log(`子物料${index}: ID=${material.id}, Name=${material.materialName}, Detail='${material.detail}'`);
-    });
 
     // 准备请求数据
     const requestData = {
@@ -344,13 +364,13 @@ async function saveDraft() {
       dataMethod: form.dataMethod,
       energyNote: form.energyNote,
       ghgNote: form.ghgNote,
+      referenceFlowValue: form.referenceFlowValue,
+      referenceFlowUnit: form.referenceFlowUnit,
       resourceNotes: childMaterials.value.map(material => ({
         childMaterialId: material.id,
         detailNote: material.detail
       }))
     };
-
-    console.log("保存请求数据:", requestData);
 
     const response = await axios.post(`${baseUrl}/api/carbon/createPCFrequest`, requestData);
 
@@ -377,7 +397,7 @@ onMounted(async () => {
   materialId.value = route.params.materialId as string;
 
   // 并行加载数据
-  await Promise.all([fetchEnterpriseName(), fetchMaterialInfo(), getFirstLevelChildMaterials()]);
+  await Promise.all([fetchEnterpriseName(), fetchMaterialInfo(), getFirstLevelChildMaterials(), fetchReferenceFlowData()]);
 });
 </script>
 

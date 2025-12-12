@@ -93,7 +93,7 @@ const columns: ColumnProps<Product.ResProduct>[] = [
   {
     prop: "description",
     label: "产品描述",
-    width: 400
+    width: 300
   },
   {
     prop: "createTime",

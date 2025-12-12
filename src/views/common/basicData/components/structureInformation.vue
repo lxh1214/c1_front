@@ -29,12 +29,15 @@
 import { ref, computed } from "vue";
 import { ElMessage } from "element-plus";
 import axios from "axios";
+import { IOUnitType } from "@/utils/serviceDict";
 
 const material = ref();
 const dialogVisible = ref(false);
 const isInputMode = ref(false);
 const meterialId = ref();
 const informType = ref();
+const quantityValue = ref<number | undefined>();
+const quantityUnit = ref<number | undefined>();
 const baseUrl = import.meta.env.VITE_BASE_URL;
 
 /**
@@ -46,6 +49,13 @@ const activeLevel = ref("");
 const getFirstVisibleTab = computed(() => {
   return "in"; // 默认显示tab
 });
+
+// 获取单位名称
+const getUnitName = (unitId?: number): string => {
+  if (!unitId) return "";
+  const unit = IOUnitType.find(item => item.value === unitId);
+  return unit?.label || "";
+};
 
 // 自制数据展示
 const totalEnergyData = computed(() => {
@@ -71,15 +81,31 @@ const totalEnergyData = computed(() => {
     } else {
       result.push({ name: "材料来源", value: "外购" });
     }
+    // 添加数量和单位信息（即使值为 null 也显示，显示为 "—"）
+    if (quantityValue.value !== undefined) {
+      result.push({
+        name: "用量",
+        value: quantityValue.value !== null ? String(quantityValue.value) : "—"
+      });
+    }
+    if (quantityUnit.value !== undefined) {
+      const unitName = quantityUnit.value !== null ? getUnitName(quantityUnit.value) : "";
+      result.push({
+        name: "单位",
+        value: unitName || (quantityUnit.value !== null ? String(quantityUnit.value) : "—")
+      });
+    }
     result.push({ name: "创建时间", value: material.value.createTime });
   }
   return result;
 });
 
 // 打开对话框方法
-const openDialog = async (materialId: string, nodeType: number) => {
+const openDialog = async (materialId: string, nodeType: number, qtyValue?: number, qtyUnit?: number) => {
   meterialId.value = materialId;
   informType.value = nodeType;
+  quantityValue.value = qtyValue;
+  quantityUnit.value = qtyUnit;
   activeLevel.value = getFirstVisibleTab.value;
   if (informType.value === 1) await initFormData(materialId);
   else await initProductData(materialId);

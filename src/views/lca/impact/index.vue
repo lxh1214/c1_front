@@ -33,18 +33,10 @@ const steps = ref(["生命周期清单数据收集表", "碳排放因子选择",
 const unitLabelMap = getUnitLabelMap();
 const inputTypeLabelMap = getInputTypeLabelMap();
 
-/** —— 数据来源"分配获取"且有量时，追加标记 —— */
-// const decorateConsumption = (raw: any) => {
-//   const base = raw.inputConsumption ? String(raw.inputConsumption) : "";
-//   return raw.dataSource === "分配获取" && Number(raw.inputConsumption) > 0 ? `${base}（总消耗量）` : base;
-// };
-
-// 工具函数：localStorage key 管理
 const getProjectId = () => String(route.params.projectId || "");
 const equipmentNameMap = ref<Record<number, string>>({});
-// 产品信息
 const productInfo = ref<Product.ResProduct | null>(null);
-// 拉取所有设备并建立映射（id -> name）
+
 const fetchEquipments = async () => {
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
   const userId = Number(userInfo.id) || 0;
@@ -60,7 +52,6 @@ const fetchEquipments = async () => {
   }
 };
 
-// 获取产品信息
 const getProductInfo = async () => {
   try {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
@@ -75,41 +66,21 @@ const getProductInfo = async () => {
   }
 };
 
-// 使用从组件导入的类型
 type Row = TableRow;
 
-// 表格数据
 const unitRows = ref<Row[]>([]);
 
-// 导航配置（用于计算上一步）
-const navigationConfig = ref({
-  projectRange: "",
-  hasMultiProcess: false,
-  hasAllocation: false
-});
-
-// 加载导航配置
-const loadNavigationConfig = async () => {
-  const pid = getProjectId();
-  const config = await fetchNavigationConfig(pid);
-  navigationConfig.value = config;
-};
-
-// 上一步
 const goToPreviousStep = async () => {
   const pid = getProjectId();
-  await loadNavigationConfig(); // 确保配置已加载
-
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-
-  const previousPath = getInventoryDataCollectionPreviousPath(navigationConfig.value, pid);
+  const config = await fetchNavigationConfig(pid);
+  const previousPath = getInventoryDataCollectionPreviousPath(config, pid);
   if (previousPath) {
     router.push(previousPath);
   }
 };
 
-// 下一步跳转
 const goToNextStep = () => {
   const pid = getProjectId();
   if (route.meta.isAffix) return;
@@ -141,7 +112,6 @@ const fetchFlowChartList = async () => {
 
 const flowChartData = ref<ProcessCarbonEmission.FlowChartListItem[]>([]);
 
-/** —— 用接口返回构建表格 —— */
 function buildUnitRowsFromApi(apiData: any[]) {
   unitRows.value = buildUnitRows(
     apiData,
@@ -151,18 +121,12 @@ function buildUnitRowsFromApi(apiData: any[]) {
   );
 }
 onMounted(async () => {
-  // 先获取产品信息
   await getProductInfo();
-  // 拉取设备映射
   await fetchEquipments();
-  // 加载导航配置（用于上一步导航）
-  await loadNavigationConfig();
-  // 获取流程图数据并构建主表（现在会根据产品类型过滤）
   flowChartData.value = await fetchFlowChartList();
   buildUnitRowsFromApi(flowChartData.value);
 });
 
-// 获取生产活动名称（使用通用函数）
 const getActivityName = (objectName: string, objectType: string) => {
   return getActivityNameUtil(objectName, objectType, { productInfo: productInfo.value });
 };

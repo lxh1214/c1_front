@@ -1,14 +1,9 @@
 <template>
   <div class="app-container" style="display: flex; flex-direction: column">
     <!-- Header 区域 -->
-    <StepNavigation
-      :steps="stepsToShow"
-      :current-step-index="currentStepIndex"
-      @previous="goToPreviousStep"
-      @next="goToNextStep"
-    />
+    <StepNavigation :steps="steps" :current-step-index="currentStepIndex" @previous="goToPreviousStep" @next="goToNextStep" />
     <!-- 表格部分 -->
-    <div class="table-container" v-if="projectRange !== '从大门到大门'">
+    <div class="activity-list-table-container" v-if="projectRange !== '从大门到大门'">
       <div class="table-header">
         <span class="table-title">外购原材料碳排放源分析</span>
       </div>
@@ -40,7 +35,7 @@
       </el-table>
     </div>
 
-    <div class="table-container" style="margin-top: 20px" v-if="projectRange !== '从大门到大门'">
+    <div class="activity-list-table-container" style="margin-top: 20px" v-if="projectRange !== '从大门到大门'">
       <div class="table-header">
         <span class="table-title">外协工艺碳排放源分析</span>
       </div>
@@ -73,7 +68,7 @@
     </div>
 
     <!-- 表格部分 -->
-    <div class="table-container" style="margin-top: 20px">
+    <div class="activity-list-table-container" style="margin-top: 20px">
       <div class="table-header">
         <span class="table-title">生产制造碳排放源分析</span>
       </div>
@@ -123,44 +118,26 @@ import { computed } from "vue";
 import { getProductByProjectByIdApi } from "@/api/modules/product";
 import type { Product } from "@/api/interface";
 import StepNavigation from "@/components/StepNavigation/index.vue";
-import { calculateSteps, checkHasAllocation, fetchNavigationConfig, getStepNavigation, ALL_STEPS } from "@/utils/stepNavigation";
+import { calculateSteps, fetchNavigationConfig, getStepNavigation, ALL_STEPS } from "@/utils/stepNavigation";
 const tabStore = useTabsStore();
 
-// 判断是否有外协工艺
-const hasMultiProcess = computed(() => {
-  return multiProcessInfo.value && multiProcessInfo.value.length > 0;
-});
-
-// 判断是否有分配节点（需要从流程图数据中获取）
-const hasAllocation = ref(false);
-
-// 导航配置
 const navigationConfig = ref({
   projectRange: "",
   hasMultiProcess: false,
-  hasAllocation: false
+  hasAllocation: false,
+  hasFirstLevelOutMaterials: false
 });
 
-// 动态计算显示的步骤
-const stepsToShow = computed(() => {
-  return calculateSteps({
-    projectRange: navigationConfig.value.projectRange,
-    hasMultiProcess: hasMultiProcess.value,
-    hasAllocation: hasAllocation.value
-  });
+const steps = computed(() => {
+  return calculateSteps(navigationConfig.value);
 });
 
-// 计算导航信息
+const currentStepIndex = computed(() => {
+  return steps.value.indexOf(ALL_STEPS.ACTIVITY_ANALYSIS);
+});
+
 const navigation = computed(() => {
-  return getStepNavigation(
-    ALL_STEPS.ACTIVITY_ANALYSIS,
-    {
-      projectRange: navigationConfig.value.projectRange,
-      hasMultiProcess: hasMultiProcess.value,
-      hasAllocation: hasAllocation.value
-    },
-    currentProjectId
-  );
+  return getStepNavigation(ALL_STEPS.ACTIVITY_ANALYSIS, navigationConfig.value, currentProjectId);
 });
 const router = useRouter();
 const route = useRoute();
@@ -266,9 +243,6 @@ const selfEmissionList = ref<SelfMadeMaterialRow[]>([]);
 // 添加表格 key 用于强制重新渲染
 const tableKey = ref(0);
 
-// 当前步骤索引
-const currentStepIndex = ref(0);
-
 const getSelfEmissionList = async () => {
   try {
     console.log("currentProjectId:", currentProjectId);
@@ -315,35 +289,17 @@ const getProductInfo = async () => {
   } catch (error) {}
 };
 
-// 获取流程图数据并检查分配节点
-const fetchFlowChartList = async () => {
-  try {
-    const res = await axios.get(`${baseUrl}/api/carbon/getAllFlowcharts`, {
-      params: { projectId: currentProjectId }
-    });
-    if (res.data?.code === 200) {
-      const flowChartData = res.data.data || [];
-      hasAllocation.value = checkHasAllocation(flowChartData, currentProjectId);
-    }
-  } catch (error) {
-    console.error("获取流程图数据失败:", error);
-  }
-};
-
-// 加载导航配置
 const loadNavigationConfig = async () => {
   const config = await fetchNavigationConfig(currentProjectId);
   navigationConfig.value = config;
   projectRange.value = config.projectRange;
-  hasAllocation.value = config.hasAllocation;
 };
 
 onMounted(async () => {
+  await loadNavigationConfig();
   await fetchActivityList();
-  await loadNavigationConfig(); // 加载导航配置
   await getProductInfo();
   await getMultiProcessList();
-  await fetchFlowChartList(); // 检查分配节点（更新 hasAllocation）
 
   if (productInfo.value && productInfo.value.productType === 2) {
     buildTableData();
@@ -383,9 +339,11 @@ watch(
 const goToPreviousStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/purposeScope/${currentProjectId}`);
+  if (navigation.value.previousPath) {
+    router.push(navigation.value.previousPath);
+  }
 };
-/**下一步跳转 */
+
 const goToNextStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
@@ -423,10 +381,10 @@ const goToModal = (row: any) => {
   display: flex;
   flex-direction: column;
 }
-.table-container {
-  min-height: 600px;
+.activity-list-table-container {
+  min-height: 300px;
   padding: 20px;
-  margin-top: 0 !important;
+  margin-bottom: 5px !important;
   background-color: #ffffff;
   border-radius: 8px;
   box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);

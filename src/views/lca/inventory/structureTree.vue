@@ -1,7 +1,7 @@
 <template>
   <div class="app-container" style="display: flex; flex-direction: column; height: calc(80vh)">
     <!-- Header 区域 -->
-    <StepNavigation :steps="steps" :current-step-index="1" @previous="goToPreviousStep" @next="goToNextStep" />
+    <StepNavigation :steps="steps" :current-step-index="currentStepIndex" @previous="goToPreviousStep" @next="goToNextStep" />
     <!-- 主内容区域，分为左侧的侧边栏和右侧的主工作区 -->
     <div class="content" style="display: flex; flex: 1; overflow: hidden">
       <!-- 左侧侧边栏，占约1/5宽度 -->
@@ -77,7 +77,9 @@ import { calculateNodeCoordinates, assignNodeIndices } from "@/utils/nodePositio
 import axios from "axios";
 import { useTabsStore } from "@/stores/modules/tabs";
 import StepNavigation from "@/components/StepNavigation/index.vue";
-import { calculateSteps, checkHasAllocation, fetchNavigationConfig, getStepNavigation, ALL_STEPS } from "@/utils/stepNavigation";
+import { calculateSteps, fetchNavigationConfig, getStepNavigation, ALL_STEPS } from "@/utils/stepNavigation";
+import { getTreeByProductIdApi, getMaterialsByProductIdApi } from "@/api/modules/navigation";
+import { getProductByProjectByIdApi } from "@/api/modules/product";
 const tabStore = useTabsStore();
 interface Memo {
   name: string;
@@ -88,23 +90,21 @@ interface Memo {
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const materialList = ref<Partial<Material.ResMaterial>[]>([]);
 
-// 导航配置
 const navigationConfig = ref({
   projectRange: "",
   hasMultiProcess: false,
-  hasAllocation: false
+  hasAllocation: false,
+  hasFirstLevelOutMaterials: false
 });
 
-// 动态计算显示的步骤
 const steps = computed(() => {
-  return calculateSteps({
-    projectRange: navigationConfig.value.projectRange,
-    hasMultiProcess: navigationConfig.value.hasMultiProcess,
-    hasAllocation: navigationConfig.value.hasAllocation
-  });
+  return calculateSteps(navigationConfig.value);
 });
 
-// 计算导航信息
+const currentStepIndex = computed(() => {
+  return steps.value.indexOf(ALL_STEPS.MATERIAL_COLLECTION);
+});
+
 const navigation = computed(() => {
   return getStepNavigation(ALL_STEPS.MATERIAL_COLLECTION, navigationConfig.value, currentProjectId.value);
 });
@@ -142,67 +142,35 @@ const initFormData = async () => {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
 
-    // 1. 首先获取产品基本信息
-    const response = await axios.post(baseUrl + "/api/carbon/getProductByProjectById?projectId=" + currentProjectId.value, {
+    const response = await getProductByProjectByIdApi({
+      projectId: currentProjectId.value,
       userId: userId
     });
 
-    if (response.data && response.data.code === 200) {
-      product.value = response.data.data;
+    product.value = response.data || null;
 
-      // 2. 如果成功获取产品信息，且有产品ID，则获取产品结构树信息和所有材料信息
-      if (product.value && product.value.id) {
-        try {
-          // 获取产品结构树数据
-          const materialResponse = await axios.post(
-            baseUrl +
-              "/api/carbon/getMaterialsByProductId?productId=" +
-              product.value.id +
-              "&projectId=" +
-              currentProjectId.value,
-            {
-              userId: userId
-            }
-          );
-
-          if (materialResponse.data && materialResponse.data.code === 200) {
-            materialList.value = materialResponse.data.data;
-          } else {
-            // 处理错误情况
-            const errorMsg = materialResponse.data?.msg || "获取材料失败";
-            console.error("获取材料信息错误:", errorMsg);
-            ElMessage.warning(errorMsg);
-          }
-        } catch (materialError) {
-          console.error("获取材料信息出错:", materialError);
-          ElMessage.warning("获取材料信息失败");
-        }
-        try {
-          // 获取产品结构树数据
-          const treeResponse = await axios.post(baseUrl + "/api/carbon/getTreeByProductId?productId=" + product.value.id, {
-            userId: userId
-          });
-
-          if (treeResponse.data && treeResponse.data.code === 200) {
-            // 获取产品结构树成功，将数据保存到fetchedProductTree或对应变量
-            console.log("treeResponse.data.data:", treeResponse.data.data);
-            tree.value = treeResponse.data.data;
-          } else {
-            // 处理错误情况
-            const errorMsg = treeResponse.data?.msg || "获取产品结构树失败";
-            console.error("获取产品结构树错误:", errorMsg);
-            ElMessage.warning(errorMsg);
-          }
-        } catch (treeError) {
-          console.error("获取产品结构树出错:", treeError);
-          ElMessage.warning("获取产品结构树失败");
-        }
+    if (product.value && product.value.id) {
+      try {
+        const materialResponse = await getMaterialsByProductIdApi({
+          productId: Number(product.value.id),
+          projectId: currentProjectId.value,
+          userId: userId
+        });
+        materialList.value = materialResponse.data || [];
+      } catch (materialError) {
+        console.error("获取材料信息出错:", materialError);
+        ElMessage.warning("获取材料信息失败");
       }
-    } else {
-      // 处理后端返回的错误信息
-      const errorMsg = response.data.msg || "获取产品信息失败";
-      console.error("获取产品信息错误:", errorMsg);
-      ElMessage.error(errorMsg);
+      try {
+        const treeResponse = await getTreeByProductIdApi({
+          productId: Number(product.value.id),
+          userId: userId
+        });
+        tree.value = treeResponse.data || null;
+      } catch (treeError) {
+        console.error("获取产品结构树出错:", treeError);
+        ElMessage.warning("获取产品结构树失败");
+      }
     }
   } catch (error) {
     console.error("获取产品信息出错:", error);
@@ -210,26 +178,21 @@ const initFormData = async () => {
   }
 };
 
-// 加载导航配置
 const loadNavigationConfig = async () => {
   const config = await fetchNavigationConfig(currentProjectId.value);
   navigationConfig.value = config;
 };
 
-// 页面加载时初始化节点和连线
 onMounted(async () => {
   currentProjectId.value = route.params.projectId as string;
-  await loadNavigationConfig(); // 加载导航配置
-  await fetchFlowChartList(); // 检查分配节点（更新 navigationConfig）
+  await loadNavigationConfig();
   await initFormData();
   initializeNodesAndEdges();
   initializeLeft();
 });
 
-// 页面激活时重新获取数据（从PCF申请页面返回时触发）
 onActivated(async () => {
-  await loadNavigationConfig(); // 加载导航配置
-  await fetchFlowChartList(); // 检查分配节点（更新 navigationConfig）
+  await loadNavigationConfig();
   await initFormData();
   initializeNodesAndEdges();
   initializeLeft();
@@ -408,28 +371,7 @@ const goToPreviousStep = () => {
     router.push(navigation.value.previousPath);
   }
 };
-// 获取流程图数据并检查分配节点
-const fetchFlowChartList = async () => {
-  try {
-    const res = await axios.get(`${baseUrl}/api/carbon/getAllFlowcharts`, {
-      params: { projectId: currentProjectId.value }
-    });
-    if (res.data?.code === 200) {
-      const flowChartData = res.data.data || [];
-      navigationConfig.value.hasAllocation = checkHasAllocation(flowChartData, currentProjectId.value);
-      return flowChartData;
-    } else {
-      ElMessage.error(res.data.msg || "获取流程图失败");
-      return [];
-    }
-  } catch (error) {
-    console.error("获取流程图出错:", error);
-    ElMessage.error("获取流程图失败");
-    return [];
-  }
-};
 
-/**下一步跳转 */
 const goToNextStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
