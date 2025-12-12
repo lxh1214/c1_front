@@ -672,7 +672,7 @@ setTimeout(() => {
 }, 0);
 
 // 打开弹窗的方法
-const openDialog = (row: any) => {
+let openDialog = (row: any) => {
   dialogVisible.value = true;
   currentRow.value = row;
   currentStep.value = 0;

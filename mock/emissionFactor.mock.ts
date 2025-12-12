@@ -119,7 +119,7 @@ export default defineMock([
     delay: 100, // 延迟 100 毫秒，模拟网络请求
     body: () => ({
       code: 200,
-      msg: "成功",
+      msg: "失败",
       data: mockEmissionFactors
     })
   },

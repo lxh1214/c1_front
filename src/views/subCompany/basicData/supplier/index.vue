@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="供应商列表" :columns="columns" :data="supplierList">
+    <ProTable ref="proTable" title="供应商列表" :columns="columns" :data="supplierList" :pagination="false">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <!-- 供应商类型筛选 -->
@@ -51,7 +51,7 @@
         <el-table-column prop="contactName" label="联系人姓名" align="center" width="120" />
         <el-table-column prop="contactEmail" label="联系人邮箱" align="center" width="180" show-overflow-tooltip />
         <el-table-column prop="contactPhone" label="联系人电话" align="center" width="140" />
-        <el-table-column prop="publicKey" label="公钥信息" align="center" width="300" show-overflow-tooltip />
+        <!-- <el-table-column prop="publicKey" label="公钥信息" align="center" width="300" show-overflow-tooltip /> -->
         <el-table-column align="center" width="150">
           <template #header>
             <el-input v-model="supplierSearch" size="small" placeholder="请输入供应商名称" clearable :prefix-icon="Search" />
@@ -84,6 +84,8 @@ import axios from "axios";
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import { useRouter, useRoute } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
+import { deleteSupplierRelationApi, getAllSuppliersExceptUserIdApi } from "@/api/modules/supplier";
+import dayjs from "dayjs";
 
 const supplierList = ref<Partial<Supplier.ResSupplier>[]>([]);
 const allSupplierList = ref<Partial<Supplier.ResSupplier>[]>([]); // 存储所有供应商数据
@@ -95,18 +97,35 @@ const router = useRouter();
 const route = useRoute();
 const tabStore = useTabsStore();
 
-// 获取当前用户公司ID
-const getParentCompanyId = () => {
-  try {
-    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-    return userInfo.companyId;
-  } catch (e) {
-    console.warn("parse userInfo error", e);
-  }
-};
+// 表格列
+const columns: ColumnProps<Supplier.ResSupplier>[] = [
+  { prop: "supplierLicense", label: "营业执照号码" },
+  { prop: "supplierName", label: "供应商名称" },
+  { prop: "contactName", label: "联系人姓名" },
+  { prop: "contactEmail", label: "联系人邮箱" },
+  { prop: "contactPhone", label: "联系人电话" },
+  {
+    prop: "clientType",
+    label: "供应商类型",
+    enum: [
+      { label: "外部供应商", value: "external" },
+      { label: "内部供应商", value: "sub" }
+    ],
+    width: 120
+  },
+  // { prop: "publicKey", label: "公钥信息", width: 300, showOverflowTooltip: true },
+  {
+    prop: "createTime",
+    label: "创建时间",
+    width: 180
+  },
+  { prop: "operation", label: "操作", fixed: "right", width: 280 }
+];
 
-// 过滤器数据
+// 当前页面存储变量
 const filterResult = ref({ state: "internal" }); // 当前页默认内部供应商
+
+// 页面切换按钮信息
 const filterData = [
   {
     title: "供应商类型",
@@ -118,38 +137,36 @@ const filterData = [
   }
 ];
 
+// 获取当前用户公司ID
+const getParentCompanyId = (): number | null => {
+  try {
+    const userInfoStr = localStorage.getItem("userInfo");
+    if (!userInfoStr) {
+      ElMessage.error("登录状态已过期，请重新登录");
+      return null;
+    }
+    const userInfo = JSON.parse(userInfoStr);
+    if (!userInfo?.companyId) {
+      ElMessage.error("登录状态已过期，请重新登录");
+      return null;
+    }
+    return userInfo.companyId;
+  } catch (error) {
+    console.warn("parse userInfo error", error);
+    ElMessage.error("登录状态已过期，请重新登录");
+    return null;
+  }
+};
+
+// 跳转到外部供应商页面
 const changeFilter = (val: typeof filterResult.value) => {
   filterResult.value = val;
   if (val.state === "external") {
-    // 跳到 external 页面（该页面已存在）
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
     router.push({ path: "/subCompany/basicData/supplier/external" });
   }
 };
-
-// 表格列
-const columns: ColumnProps<Supplier.ResSupplier>[] = [
-  { type: "selection", fixed: "left", width: 80 },
-  { prop: "supplierLicense", label: "营业执照号码", search: { el: "input" } },
-  { prop: "supplierName", label: "供应商名称", search: { el: "input" }, width: 200 },
-  { prop: "contactName", label: "联系人姓名", search: { el: "input" } },
-  { prop: "contactEmail", label: "联系人邮箱", search: { el: "input" } },
-  { prop: "contactPhone", label: "联系人电话", search: { el: "input" } },
-  {
-    prop: "clientType",
-    label: "供应商类型",
-    enum: [
-      { label: "外部供应商", value: "external" },
-      { label: "内部供应商", value: "sub" }
-    ],
-    search: { el: "select" },
-    width: 120
-  },
-  { prop: "publicKey", label: "公钥信息", width: 300, showOverflowTooltip: true },
-  { prop: "createTime", label: "创建时间", width: 180 },
-  { prop: "operation", label: "操作", fixed: "right", width: 280 }
-];
 
 //删除
 const deleteAccount = async (params: Supplier.ResSupplier) => {
@@ -160,20 +177,26 @@ const deleteAccount = async (params: Supplier.ResSupplier) => {
     draggable: true
   })
     .then(async () => {
+      const parentCompanyID = getParentCompanyId();
+      if (!parentCompanyID) return;
+      const companyID = Number(params.id);
+      if (!companyID) {
+        ElMessage.error("无法识别供应商信息，请刷新后重试");
+        return;
+      }
       try {
-        const res = await axios.post(baseUrl + "/api/carbon/deleteSupplier", {
-          parentCompanyID: getParentCompanyId(),
-          companyID: params.id
-        });
-        if (res.data && res.data.code === 200) {
-          ElMessage({ type: "success", message: "删除供应商成功!", zIndex: 3000 });
-          await initFormData();
+        await deleteSupplierRelationApi({ parentCompanyID, companyID });
+        ElMessage({ type: "success", message: "删除供应商关系成功!", zIndex: 3000 });
+        await initFormData();
+      } catch (error: any) {
+        console.error("删除供应商关系失败:", error);
+        if (error?.response?.status === 404) {
+          ElMessage.warning(error.response.data?.msg || "供应商关系不存在");
+        } else if (error?.response?.status === 409) {
+          ElMessage.warning(error.response.data?.msg || "该供应商已经解除绑定");
         } else {
-          ElMessage.error(res.data.msg || "删除失败");
+          ElMessage.error(error?.msg || "删除供应商失败，可能是参数错误或网络问题");
         }
-      } catch (e) {
-        console.error(e);
-        ElMessage.error("删除供应商失败，可能是网络问题");
       }
     })
     .catch(() => {});
@@ -193,7 +216,6 @@ const filteredSupplierData = computed(() => {
   );
 });
 
-// Drawer
 const drawerRef = ref<InstanceType<typeof SupplierDrawer> | null>(null);
 const openDrawerStatic = (title: string, row: Partial<Supplier.ResSupplier> = {}) => {
   // 现在只处理查看和编辑操作，新增操作通过供应商选择弹窗处理
@@ -224,7 +246,10 @@ const initFormData = async () => {
       }
     });
     if (res.data && res.data.code === 200) {
-      supplierList.value = res.data.data || [];
+      supplierList.value = (res.data.data || []).map((item: any) => ({
+        ...item,
+        createTime: item.createTime ? dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss") : "--"
+      }));
     } else {
       ElMessage.error(res.data.msg || "获取供应商列表失败");
     }
@@ -238,20 +263,16 @@ const initFormData = async () => {
 const openSupplierModal = async () => {
   isSupplierModalOpen.value = true;
   supplierSearch.value = "";
-  // 调用getAllSuppliers接口获取所有供应商
   try {
-    const response = await axios.get(baseUrl + "/api/carbon/getAllSuppliers");
-    console.log("获取所有供应商数据:", response.data);
-    if (response.data && response.data.code === 200) {
-      allSupplierList.value = response.data.data || [];
-    } else {
-      const errorMsg = response.data.msg || "获取所有供应商列表失败";
-      console.error("获取所有供应商列表错误:", errorMsg);
-      ElMessage.error(errorMsg);
-    }
-  } catch (error) {
-    console.error("获取所有供应商列表出错:", error);
-    ElMessage.error("获取所有供应商列表失败，可能是因为网络问题");
+    // 获取当前用户信息
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = userInfo.id || 0;
+    // const ifSubompany = userInfo.clientType === "sub";
+    const ifSubCompany = true; // 强制获取sub类型供应商
+    const res = await getAllSuppliersExceptUserIdApi({ userId, ifSubCompany });
+    allSupplierList.value = Array.isArray(res.data) ? res.data : [];
+  } catch (error: any) {
+    ElMessage({ type: "error", message: "获取所有供应商列表失败，可能是参数错误或网络问题", zIndex: 3000 });
   }
 };
 

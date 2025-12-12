@@ -24,11 +24,11 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item label="部件类型" prop="materialType">
+      <!-- <el-form-item label="部件类型" prop="materialType">
         <el-select v-model="drawerProps.row!.materialType" placeholder="请选择部件类型" clearable>
           <el-option v-for="item in materialType" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-      </el-form-item>
+      </el-form-item> -->
       <el-form-item label="供应商名称" prop="supplierName">
         <el-select v-model="drawerProps.row!.supplierName" placeholder="请选择供应商" clearable @change="onSupplierChange">
           <el-option v-for="item in supplierList" :key="item.id" :label="item.supplierName" :value="item.id || ''" />
@@ -46,7 +46,9 @@
 import { ref } from "vue";
 import { ElMessage, FormInstance, FormRules } from "element-plus";
 import { Supplier } from "@/api/interface";
-import { materialType } from "@/utils/serviceDict";
+import { getBoundSuppliersByUserIdApi } from "@/api/modules/supplier";
+import { getTargetCompanyProductsExceptCurrentUserApi } from "@/api/modules/product";
+// import { materialType } from "@/utils/serviceDict";
 import axios from "axios";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const emit = defineEmits(["refresh"]);
@@ -96,18 +98,8 @@ const acceptParams = async (params: DrawerProps) => {
     //数据库
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
-    const response = await axios.post(baseUrl + "/api/carbon/getAllSuppliersExceptUserId", {
-      userId: userId
-    });
-    if (response.data && response.data.code === 200) {
-      supplierList.value = response.data.data;
-      console.log("获取供应商列表成功:", supplierList.value);
-    } else {
-      // 处理后端返回的错误信息
-      const errorMsg = response.data.msg || "获取供应商列表失败";
-      console.error("获取供应商列表错误:", errorMsg);
-      ElMessage.error(errorMsg);
-    }
+    const response = await getBoundSuppliersByUserIdApi({ userId: userId });
+    supplierList.value = Array.isArray(response.data) ? response.data : [];
   } catch (error) {
     console.error("获取供应商列表出错:", error);
     ElMessage.error("获取供应商列表失败，可能是因为参数错误或网络问题");
@@ -172,7 +164,7 @@ const handleSubmit = () => {
       emit("refresh");
       drawerVisible.value = false;
     } catch (error) {
-      console.log(error);
+      console.error(error);
     }
   });
 };
@@ -184,16 +176,13 @@ const onSupplierChange = async (id: string | number) => {
 
   // 请求目标公司产品列表
   try {
-    const response = await axios.post(baseUrl + "/api/carbon/getTargetCompanyProductsExceptCurrentUser", {
+    const response = await getTargetCompanyProductsExceptCurrentUserApi({
       currentUserId: userId,
-      targetCompanyId: id
+      targetCompanyId: Number(id)
     });
-    if (response.data && response.data.code === 200) {
-      console.log("目标公司产品列表：", response.data.data);
-      productList.value = response.data.data || [];
-      // 你可以在这里对数据做进一步处理
-    } else {
-      ElMessage.error(response.data.msg || "获取目标公司产品失败");
+    productList.value = Array.isArray(response.data) ? response.data : [];
+    if (drawerProps.value.row) {
+      drawerProps.value.row.productId = undefined;
     }
   } catch (error) {
     console.error("获取目标公司产品出错:", error);

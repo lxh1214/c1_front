@@ -1,3 +1,17 @@
+// 用户响应参数
+export namespace User {
+  // 接收后端来的用户信息
+  export interface ResUser {
+    id: string;
+    userName: string;
+    password: string;
+    /**所属企业编号 */
+    companyID: string;
+    /**用户端类型 main(总厂)/sub(分厂)/admin/guest 等 */
+    clientType: string;
+  }
+}
+
 // 请求响应参数（不包含data）
 export interface Result {
   code: string;
@@ -41,18 +55,6 @@ export namespace Login {
   }
   export interface ResAuthButtons {
     [key: string]: string[];
-  }
-}
-
-export namespace User {
-  export interface ResUser {
-    id: string;
-    userName: string;
-    password: string;
-    /**所属企业编号 */
-    companyID: string;
-    /**用户端类型 main(总厂)/sub(分厂)/admin/guest 等 */
-    clientType: string;
   }
 }
 
@@ -219,6 +221,7 @@ export namespace FactorSelect {
 
 // 供应商管理模块
 export namespace Supplier {
+  // 后端供应商完整参数
   export interface ResSupplier {
     id: string; // 唯一标识
     supplierLicense: string; // 供应商营业执照编号
@@ -229,6 +232,25 @@ export namespace Supplier {
     createTime?: string; // 创建时间
     clientType?: string; // 客户端类型
     publicKey?: string; // 公钥信息
+  }
+  // 删除供应商链接请求参数
+  export interface ReqDeleteSupplierRelation {
+    parentCompanyID: number;
+    companyID: number;
+  }
+  // 获取除自身外所有供应商请求参数
+  export interface ReqGetAllSuppliersExceptUserId {
+    userId: number;
+    ifSubCompany: boolean;
+  }
+  // 获取该用户所属的，还未与自己绑定父子关系的sub/externel类型供应商请求参数
+  export interface ReqGetBoundSuppliersByUserId {
+    userId: number;
+  }
+  // 获取该用户所属的，已绑定父子关系的sub/external类型供应商请求参数
+  export interface ReqGetSuppliersByType {
+    clientType: string;
+    parentCompanyId: number | null;
   }
 }
 
@@ -258,6 +280,12 @@ export namespace Product {
   // 根据项目ID获取产品信息请求参数
   export interface ReqGetProductByProjectId {
     userId: number;
+  }
+
+    // 获取目标公司所有产品，排除掉当前用户所属公司已使用的产品请求参数
+  export interface ReqGetTargetCompanyProductsExceptCurrentUser {
+    currentUserId: number;
+    targetCompanyId: number;
   }
 }
 
@@ -362,6 +390,11 @@ export namespace Material {
     /**0：未申请，1：正在审核，2：审核通过，3：审核失败 */
     status?: number;
   }
+
+  export interface ReqGetAllMaterials {
+    userId: number;
+    sourceType: string | number;
+  }
 }
 
 /**物料管理模块接口 */
@@ -390,6 +423,17 @@ export namespace Project {
     totalPCF?: number;
     /**外购产品对应PCF序列 */
     outPCFs: outPCF[];
+  }
+  export interface ReqGetProjectsList {
+    userId: number;
+  }
+  // 新建项目请求参数
+  export interface ReqCreateProject {
+    productId: number;
+    projectStart: string | undefined;
+    projectEnd: string | undefined;
+    batchNo: string | undefined;
+    userId: number;
   }
 }
 
@@ -593,6 +637,34 @@ export namespace PurposeScope {
     functionalUnit: string;
     /** 数据采集时间 */
     dataCollectionTime: string[];
+    /** 碳足迹核算依据 */
+    accountingBasis: string;
+    /** 碳足迹核算方法 */
+    accountingMethod: string;
+    /** 数据采集原则 */
+    dataPrinciple: string;
+    /** 数据质量 */
+    dataQuality: string;
+  }
+  export interface ResGetPurposeScopeDataById {
+    /** 项目唯一标识 */
+    projectId: string;
+    /** 项目名称 */
+    projectName: string;
+    /** 项目目的 */
+    purpose: string;
+    /** 产品编号 */
+    productId: string;
+    /** 产品标识 */
+    id: string;
+    /** 产品名称 */
+    productName: string;
+    /** 系统边界 */
+    systemBoundary: string;
+    /** 功能单元 */
+    functionalUnit: string;
+    /** 数据采集时间 */
+    dataCollectionTime: string;
     /** 碳足迹核算依据 */
     accountingBasis: string;
     /** 碳足迹核算方法 */

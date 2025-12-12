@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="工序列表" :columns="columns" :data="processList">
+    <ProTable ref="proTable" title="工序列表" :columns="columns" :data="processList" :pagination="false">
       <!-- 表格 header 按钮 -->
       <template #tableHeader="scope">
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增工序</el-button>
@@ -44,13 +44,11 @@ const columns: ColumnProps<Process.ResProcess>[] = [
   { type: "selection", fixed: "left", width: 80 },
   {
     prop: "processId",
-    label: "工序编号",
-    search: { el: "input" }
+    label: "工序编号"
   },
   {
     prop: "processName",
-    label: "工序名称",
-    search: { el: "input" }
+    label: "工序名称"
   },
   {
     prop: "description",
@@ -59,13 +57,7 @@ const columns: ColumnProps<Process.ResProcess>[] = [
   {
     prop: "createTime",
     label: "创建时间",
-    width: 180,
-    search: {
-      el: "date-picker",
-      span: 2,
-      props: { type: "datetimerange", valueFormat: "YYYY-MM-DD HH:mm:ss" },
-      defaultValue: ["2022-11-12 11:35:00", "2022-12-12 11:35:00"]
-    }
+    width: 180
   },
   { prop: "operation", label: "操作", fixed: "right", width: 330 }
 ];

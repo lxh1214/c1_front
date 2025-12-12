@@ -310,10 +310,10 @@ onMounted(async () => {
   }
 });
 
+// 获取外购物料列表
 const fetchActivityList = async () => {
   try {
     const res = await axios.get(baseUrl + `/api/carbon/getCarbonEmissionsSubById?projectId=${currentProjectId}`);
-    console.log("res!:", res);
     activityList.value = res.data.data;
   } catch (error) {
     console.error("Error:", error);

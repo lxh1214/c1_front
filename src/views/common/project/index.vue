@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="项目列表" :columns="columns" :data="fetchedProjectList">
+    <ProTable ref="proTable" title="项目列表" :columns="columns" :data="fetchedProjectList" :pagination="false">
       <!-- 表格 header 按钮 -->
       <template #tableHeader="scope">
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增项目</el-button>
@@ -173,6 +173,7 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, DataAnalysis, Search, Document, Connection, Platform, Edit } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import ProjectDrawer from "@/views/proTable/components/projectDrawer.vue";
+import { getProjectsListApi, deleteProjectApi } from "@/api/modules/project";
 import { useRouter } from "vue-router";
 import axios from "axios";
 import { getPcfReportApi } from "@/api/modules/PCFReport";
@@ -261,36 +262,26 @@ const columns: ColumnProps<Project.ResProject>[] = [
   { type: "selection", fixed: "left", width: 80 },
   {
     prop: "id",
-    label: "项目编号",
-    search: { el: "input" }
+    label: "项目编号"
   },
   {
     // prop: "productId",
     prop: "productName",
     label: "产品名称",
-    search: { el: "input" },
     width: 200
-    // render: row => {
-    //   // 根据 productId 查找产品名称
-    //   const product = fetchedProductList.value.find(item => item.id === row.row.productId);
-    //   return product ? product.productName || "产品名显示异常" : "未找到产品"; // 确保返回一个字符串
-    // }
   },
   {
     prop: "batchNo",
     label: "批次号",
-    search: { el: "input" },
     width: 150
   },
   {
     prop: "projectStart",
-    label: "计算起始时间",
-    search: { el: "input" }
+    label: "计算起始时间"
   },
   {
     prop: "projectEnd",
-    label: "计算结束时间",
-    search: { el: "input" }
+    label: "计算结束时间"
   },
   {
     prop: "totalPCF",
@@ -304,6 +295,7 @@ const columns: ColumnProps<Project.ResProject>[] = [
   { prop: "operation", label: "操作", fixed: "right", width: 360 }
 ];
 const baseUrl = import.meta.env.VITE_BASE_URL;
+
 onMounted(async () => {
   await initFormData();
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
@@ -322,27 +314,16 @@ const initFormData = async () => {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
     //数据库
-    const response = await axios.post(baseUrl + "/api/carbon/getProjectList", {
-      userId: userId
-    });
-    if (response.data && response.data.code === 200) {
-      fetchedProjectList.value = response.data.data;
-      console.log("响应数据_读取设备列表:", fetchedProjectList.value);
-    } else {
-      // 处理后端返回的错误信息
-      const errorMsg = response.data.msg || "获取设备列表失败";
-      console.error("获取设备列表错误:", errorMsg);
-      ElMessage.error(errorMsg);
-    }
+    const response = await getProjectsListApi({ userId: userId });
+    fetchedProjectList.value = Array.isArray(response.data) ? response.data : [];
   } catch (error) {
     console.error("获取设备列表出错:", error);
     ElMessage.error("获取设备列表失败，可能是因为参数错误或网络问题");
   }
 };
 
-/**进入项目编辑界面 */
+/**进入项目区块链信息查看界面 */
 const openAnalysis = async (row: Partial<Project.ResProject> = {}) => {
-  console.log(row.id);
   let savedTxId = "";
   try {
     const response = await axios.get(`${baseUrl}/api/carbon/getTxId?projectId=${row.id}`);
@@ -382,18 +363,22 @@ const deleteAccount = async (params: Project.ResProject) => {
     draggable: true
   })
     .then(async () => {
+      const projectId = Number(params.id);
+      if (!projectId) {
+        ElMessage.error("项目编号异常，无法删除");
+        return;
+      }
       try {
-        const response = await axios.post(baseUrl + "/api/carbon/deleteProject", {
-          id: params.id
-        });
-        if (response.data && response.data.code === 200) {
+        const response = await deleteProjectApi({ id: projectId });
+        if (Number(response.code) === 200) {
           ElMessage({
             type: "success",
             message: "删除项目成功!"
           });
           await initFormData(); // 删除成功后刷新列表
         } else {
-          ElMessage.error(response.data.msg || "删除失败");
+          const errMsg = response.msg || "删除失败";
+          ElMessage.error(errMsg);
         }
       } catch (error) {
         console.error("删除项目出错:", error);

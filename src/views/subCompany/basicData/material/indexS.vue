@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="物料列表" :columns="columns" :data="selfMadeList">
+    <ProTable ref="proTable" title="物料列表" :columns="columns" :data="selfMadeList" :pagination="false">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
@@ -14,7 +14,7 @@
         <el-button type="primary" link :icon="Setting" @click="todetailStructure(scope.row)">物料结构</el-button>
         <el-button type="primary" link :icon="EditPen" @click="toDetail(scope.row)">工序流程</el-button>
         <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看</el-button>
-        <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button>
+        <!-- <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button> -->
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
@@ -33,7 +33,7 @@ import { CirclePlus, Delete, EditPen, View, Setting } from "@element-plus/icons-
 import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialS from "@/views/subCompany/basicData/material/components/MaterialS.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
-import { materialType } from "@/utils/serviceDict";
+// import { materialType } from "@/utils/serviceDict";
 import { useRouter, useRoute } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
 import axios from "axios";
@@ -61,14 +61,12 @@ const initFormData = async () => {
     const response = await axios.post(baseUrl + "/api/carbon/getAllMaterials?sourceType=1", {
       userId: userId
     });
-    console.log("响应数据_读取外购材料列表:", response.data);
     if (response.data && response.data.code === 200) {
       selfMadeList.value = response.data.data;
       selfMadeList.value = response.data.data.map((item: any) => ({
         ...item,
         materialType: String(item.materialType)
       }));
-      console.log("自制材料列表:", selfMadeList.value);
     } else {
       // 处理后端返回的错误信息
       const errorMsg = response.data.msg || "获取自制材料列表失败";
@@ -121,35 +119,25 @@ const proTable = ref<ProTableInstance>();
 
 // 表格配置项
 const columns: ColumnProps<Material.ResMaterial>[] = [
-  { type: "selection", fixed: "left", width: 80 }, // 多选列
   {
     prop: "id",
-    label: "物料编号",
-    search: { el: "input" } // 搜索框
+    label: "物料编号"
   },
   {
     prop: "materialName",
-    label: "物料名称",
-    search: { el: "input" } // 搜索框
+    label: "物料名称"
   },
-  {
-    prop: "materialType",
-    label: "物料类型",
-    width: 200,
-    enum: materialType, // 使用字典映射物料类型
-    search: { el: "select", props: { filterable: true } },
-    fieldNames: { label: "label", value: "value" }
-  },
+  // {
+  //   prop: "materialType",
+  //   label: "物料类型",
+  //   width: 200,
+  //   enum: materialType, // 使用字典映射物料类型
+  //   fieldNames: { label: "label", value: "value" }
+  // },
   {
     prop: "createTime",
     label: "创建时间",
-    width: 180,
-    search: {
-      el: "date-picker", // 日期选择器
-      span: 2,
-      props: { type: "datetimerange", valueFormat: "YYYY-MM-DD HH:mm:ss" }, // 配置为时间区间
-      defaultValue: ["2023-01-01 00:00:00", "2023-12-31 23:59:59"]
-    }
+    width: 180
   },
   { prop: "operation", label: "操作", fixed: "right", width: 500 } // 操作列
 ];

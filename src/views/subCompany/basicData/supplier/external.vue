@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="供应商列表" :columns="columns" :data="supplierList">
+    <ProTable ref="proTable" title="供应商列表" :columns="columns" :data="supplierList" :pagination="false">
       <template #tableHeader>
         <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
         <el-button type="primary" :icon="CirclePlus" @click="openSupplierModal">新增供应商</el-button>
@@ -38,7 +38,7 @@
         <el-table-column prop="contactName" label="联系人姓名" align="center" width="120" />
         <el-table-column prop="contactEmail" label="联系人邮箱" align="center" width="180" show-overflow-tooltip />
         <el-table-column prop="contactPhone" label="联系人电话" align="center" width="140" />
-        <el-table-column prop="publicKey" label="公钥信息" align="center" width="300" show-overflow-tooltip />
+        <!-- <el-table-column prop="publicKey" label="公钥信息" align="center" width="300" show-overflow-tooltip /> -->
         <el-table-column align="center" width="150">
           <template #header>
             <el-input v-model="supplierSearch" size="small" placeholder="请输入供应商名称" clearable :prefix-icon="Search" />
@@ -60,13 +60,16 @@ import { ref, onMounted, computed } from "vue";
 import { Supplier } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import SupplierDrawer from "@/views/subCompany/basicData/supplier/components/SupplierDrawer.vue";
+// import SupplierDrawer from "@/views/subCompany/basicData/supplier/components/SupplierDrawer.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import axios from "axios";
 import { CirclePlus, Delete, View, Search } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { useRouter, useRoute } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
+import { getAllSuppliersExceptUserIdApi, getSuppliersByTypeApi } from "@/api/modules/supplier";
+import SupplierDrawer from "@/views/subCompany/basicData/supplier/components/SupplierDrawer.vue";
+import dayjs from "dayjs";
 
 const supplierList = ref<Partial<Supplier.ResSupplier>[]>([]);
 const allSupplierList = ref<Partial<Supplier.ResSupplier>[]>([]);
@@ -77,11 +80,24 @@ const router = useRouter();
 const route = useRoute();
 const tabStore = useTabsStore();
 
-const getParentCompanyId = () => {
+const getParentCompanyId = (): number | null => {
   try {
-    const u = JSON.parse(localStorage.getItem("userInfo") || "{}");
-    return u.companyId;
-  } catch {}
+    const userInfoStr = localStorage.getItem("userInfo");
+    if (!userInfoStr) {
+      ElMessage.error("登录状态已过期，请重新登录");
+      return null;
+    }
+    const userInfo = JSON.parse(userInfoStr);
+    if (!userInfo?.companyId) {
+      ElMessage.error("登录状态已过期，请重新登录");
+      return null;
+    }
+    return userInfo.companyId;
+  } catch (error) {
+    console.warn("parse userInfo error", error);
+    ElMessage.error("登录状态已过期，请重新登录");
+    return null;
+  }
 };
 
 // 过滤器
@@ -108,12 +124,12 @@ const changeFilter = (val: typeof filterResult.value) => {
 
 // 列
 const columns: ColumnProps<Supplier.ResSupplier>[] = [
-  { type: "selection", fixed: "left", width: 80 },
-  { prop: "supplierLicense", label: "营业执照号码", search: { el: "input" } },
-  { prop: "supplierName", label: "供应商名称", search: { el: "input" }, width: 200 },
-  { prop: "contactName", label: "联系人姓名", search: { el: "input" } },
-  { prop: "contactEmail", label: "联系人邮箱", search: { el: "input" } },
-  { prop: "contactPhone", label: "联系人电话", search: { el: "input" } },
+  // 去除多选框列
+  { prop: "supplierLicense", label: "营业执照号码" },
+  { prop: "supplierName", label: "供应商名称" },
+  { prop: "contactName", label: "联系人姓名" },
+  { prop: "contactEmail", label: "联系人邮箱" },
+  { prop: "contactPhone", label: "联系人电话" },
   {
     prop: "clientType",
     label: "供应商类型",
@@ -121,10 +137,9 @@ const columns: ColumnProps<Supplier.ResSupplier>[] = [
       { label: "外部供应商", value: "external" },
       { label: "内部供应商", value: "sub" }
     ],
-    search: { el: "select" },
     width: 120
   },
-  { prop: "publicKey", label: "公钥信息", width: 300, showOverflowTooltip: true },
+  // { prop: "publicKey", label: "公钥信息", width: 300, showOverflowTooltip: true },
   { prop: "createTime", label: "创建时间", width: 180 },
   { prop: "operation", label: "操作", fixed: "right", width: 280 }
 ];
@@ -138,12 +153,12 @@ const deleteAccount = async (row: Supplier.ResSupplier) => {
     draggable: true
   }).then(async () => {
     try {
-      const res = await axios.post(baseUrl + "/api/carbon/deleteSupplier", {
+      const res = await axios.post(baseUrl + "/api/carbon/deleteSupplierRelation", {
         parentCompanyID: getParentCompanyId(),
         companyID: row.id
       });
       if (res.data && res.data.code === 200) {
-        ElMessage({ type: "success", message: "删除供应商成功!", zIndex: 3000 });
+        ElMessage({ type: "success", message: "删除供应商联系成功!", zIndex: 3000 });
         await initFormData();
       } else ElMessage.error(res.data.msg || "删除失败");
     } catch (e) {
@@ -153,10 +168,7 @@ const deleteAccount = async (row: Supplier.ResSupplier) => {
 };
 
 // Drawer
-interface DrawerExpose {
-  acceptParams: (p: any) => void;
-}
-const drawerRef = ref<DrawerExpose | null>(null);
+const drawerRef = ref<InstanceType<typeof SupplierDrawer> | null>(null);
 const openDrawerStatic = (title: string, row: Partial<Supplier.ResSupplier> = {}) => {
   if (title === "新增") {
     ElMessage.info("请使用新增按钮");
@@ -178,11 +190,15 @@ const openSupplierModal = async () => {
   isSupplierModalOpen.value = true;
   supplierSearch.value = "";
   try {
-    const res = await axios.get(baseUrl + "/api/carbon/getAllSuppliers");
-    if (res.data && res.data.code === 200) allSupplierList.value = res.data.data || [];
-    else ElMessage({ type: "error", message: res.data.msg || "获取所有供应商列表失败", zIndex: 3000 });
-  } catch {
-    ElMessage({ type: "error", message: "获取所有供应商列表失败，可能是网络问题", zIndex: 3000 });
+    // 获取当前用户信息
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = userInfo.id || 0;
+    // const ifSubompany = userInfo.clientType === "sub";
+    const ifSubCompany = false; // 强制获取external类型供应商
+    const res = await getAllSuppliersExceptUserIdApi({ userId, ifSubCompany });
+    allSupplierList.value = Array.isArray(res.data) ? res.data : [];
+  } catch (error: any) {
+    ElMessage({ type: "error", message: "获取供应商列表失败，可能是参数错误或网络问题", zIndex: 3000 });
   }
 };
 const closeSupplierModal = () => {
@@ -213,11 +229,11 @@ const handleAddSupplier = async (supplier: any) => {
 onMounted(() => initFormData());
 async function initFormData() {
   try {
-    const res = await axios.get(baseUrl + "/api/carbonMain/getSuppliersByType", {
-      params: { clientType: "external", parentCompanyId: getParentCompanyId() }
-    });
-    if (res.data && res.data.code === 200) supplierList.value = res.data.data || [];
-    else ElMessage({ type: "error", message: res.data.msg || "获取失败", zIndex: 3000 });
+    const res = await getSuppliersByTypeApi({ clientType: "external", parentCompanyId: getParentCompanyId() });
+    supplierList.value = (Array.isArray(res.data) ? res.data : []).map((item: any) => ({
+      ...item,
+      createTime: item.createTime ? dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss") : "--"
+    }));
   } catch {
     ElMessage({ type: "error", message: "获取失败", zIndex: 3000 });
   }

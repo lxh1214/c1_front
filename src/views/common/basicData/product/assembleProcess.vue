@@ -43,6 +43,7 @@ import { CirclePlus, Document } from "@element-plus/icons-vue";
 import ProcessSelectDialog from "@/views/common/basicData/components/ProcessSelectDialog.vue";
 import axios from "axios";
 import { ref as vueRef } from "vue";
+import { useTabsStore } from "@/stores/modules/tabs";
 
 interface Process {
   id?: string;
@@ -68,7 +69,10 @@ const baseProductPath = computed(() => {
   else return "/subCompany/basicData/product";
 });
 
+const tabStore = useTabsStore();
 const back = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
   router.push({
     path: baseProductPath.value
   });

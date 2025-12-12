@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="设备列表" :columns="columns" :data="equipmentList">
+    <ProTable ref="proTable" title="设备列表" :columns="columns" :data="equipmentList" :pagination="false">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增设备</el-button>
@@ -31,6 +31,7 @@ import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
 import EquipmentDrawer from "@/views/proTable/components/EquipmentDrawer.vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { getAllEquipmentsApi, deleteEquipmentApi } from "@/api/modules/equipment";
+import dayjs from "dayjs";
 
 const equipmentList = ref<Equipment.ResEquipment[]>();
 
@@ -39,16 +40,13 @@ const proTable = ref<ProTableInstance>();
 
 // 表格配置项
 const columns: ColumnProps<Equipment.ResEquipment>[] = [
-  { type: "selection", fixed: "left", width: 80 },
   {
     prop: "equipmentName",
-    label: "设备名称",
-    search: { el: "input" }
+    label: "设备名称"
   },
   {
     prop: "ratedPower",
-    label: "额定功率",
-    search: { el: "input" }
+    label: "额定功率"
   },
   {
     prop: "functionDescription",
@@ -63,13 +61,7 @@ const columns: ColumnProps<Equipment.ResEquipment>[] = [
   {
     prop: "createTime",
     label: "创建时间",
-    width: 180,
-    search: {
-      el: "date-picker",
-      span: 2,
-      props: { type: "datetimerange", valueFormat: "YYYY-MM-DD HH:mm:ss" },
-      defaultValue: ["2022-11-12 11:35:00", "2022-12-12 11:35:00"]
-    }
+    width: 180
   },
   { prop: "operation", label: "操作", fixed: "right", width: 300 }
 ];
@@ -98,6 +90,10 @@ const initFormData = async () => {
         item.ratedPower = Number(item.ratedPower);
       }
     });
+    equipmentList.value = equipmentList.value.map((item: any) => ({
+      ...item,
+      createTime: item.createTime ? dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss") : "--"
+    }));
   } catch (error) {
     equipmentList.value = [];
   }

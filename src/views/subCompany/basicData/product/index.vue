@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="产品列表" :columns="columns" :data="productList">
+    <ProTable ref="proTable" title="产品列表" :columns="columns" :data="productList" :pagination="false">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic(userName, '新增')">新增产品</el-button>
@@ -37,6 +37,7 @@ import { getAllProductsApi, deleteProductApi } from "@/api/modules/product";
 import { productType } from "@/utils/serviceDict";
 const router = useRouter();
 const proTable = ref<ProTableInstance>();
+import dayjs from "dayjs";
 
 const productList = ref();
 /**当前用户信息 */
@@ -68,6 +69,11 @@ const initFormData = async () => {
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
     const response = await getAllProductsApi({ userId });
     productList.value = response.data || [];
+    productList.value = productList.value.map((item: any) => ({
+      ...item,
+      materialType: String(item.materialType),
+      createTime: item.createTime ? dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss") : "--"
+    }));
   } catch (error) {
     console.error("获取产品列表出错:", error);
     productList.value = [];
@@ -76,16 +82,13 @@ const initFormData = async () => {
 
 // 表格配置项
 const columns: ColumnProps<Product.ResProduct>[] = [
-  { type: "selection", fixed: "left", width: 80 }, // 多选列
   {
     prop: "productId",
-    label: "产品编号",
-    search: { el: "input" } // 搜索框
+    label: "产品编号"
   },
   {
     prop: "productName",
-    label: "产品名称",
-    search: { el: "input" } // 搜索框
+    label: "产品名称"
   },
   {
     prop: "productType",
@@ -102,13 +105,7 @@ const columns: ColumnProps<Product.ResProduct>[] = [
   {
     prop: "createTime",
     label: "创建时间",
-    width: 180,
-    search: {
-      el: "date-picker", // 日期选择器
-      span: 2,
-      props: { type: "datetimerange", valueFormat: "YYYY-MM-DD HH:mm:ss" }, // 配置为时间区间
-      defaultValue: ["2023-01-01 00:00:00", "2023-12-31 23:59:59"]
-    }
+    width: 180
   },
   { prop: "operation", label: "操作", fixed: "right", width: 400 } // 操作列
 ];
@@ -131,7 +128,6 @@ const deleteAccount = async (params: Product.ResProduct) => {
             type: "success",
             message: "删除产品成功!"
           });
-          await initFormData(); // 删除成功后刷新列表
         } catch (error: any) {
           console.error("删除产品出错:", error);
           if (error?.response?.status === 409) {
@@ -143,6 +139,7 @@ const deleteAccount = async (params: Product.ResProduct) => {
             ElMessage.error(error?.msg || "删除产品失败，可能是因为参数错误或网络问题");
           }
         }
+        await initFormData(); // 删除成功后刷新列表
       }
     })
     .catch(() => {

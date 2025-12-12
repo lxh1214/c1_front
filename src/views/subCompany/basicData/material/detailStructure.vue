@@ -143,7 +143,9 @@ const materialList = ref();
 // type TreeType = typeof tree;
 /**产品名称 */
 const rootname = ref("");
-const nodes = ref<Node[]>([]);
+type FlowNode = Node & { selected?: boolean };
+
+const nodes = ref<FlowNode[]>([]);
 const edges = ref<Edge[]>([]);
 // 动态添加新节点的函数
 const isModalAddOpen = ref(false); // 添加框
@@ -288,7 +290,7 @@ const initializeNodesAndEdges = () => {
     });
   }
   // 添加节点
-  const newNodes: (Node & { selected?: boolean })[] =
+  const newNodes: FlowNode[] =
     nodeCoordinates.value.map(unitnode => {
       const materialID = indexToNodeMap.value.get(unitnode.index);
       // 没找到，则产品节点
@@ -565,8 +567,8 @@ const addNode = async (id: number) => {
   // 计算新节点的位置（在当前最大节点的右边）
   const maxYNode = nodes.value.reduce((max, node) => (node.position.y > max.position.y ? node : max), nodes.value[0]);
   const newNodePosition = {
-    x: maxYNode.position.x,
-    y: maxYNode.position.y + 160
+    x: maxYNode.position.x + 160,
+    y: maxYNode.position.y
   };
   //获取名称
   const materialIndex = findMaterialIndexById(id);
@@ -612,7 +614,7 @@ const addNode = async (id: number) => {
     let nodeType = "";
     if (material.sourceType === 1) nodeType = "productNode_homeMade";
     else nodeType = "productNode_outBuy1";
-    const newNode: Node = {
+    const newNode: FlowNode = {
       id: newNodeId,
       label: selectedNodeType.value, // 使用选择的节点类型作为名称
       position: newNodePosition,
@@ -642,7 +644,7 @@ const addNode = async (id: number) => {
   }
   let nodeCoordinates = calculateNodeCoordinates(indexedEdges, 1, 300, 80, newNodePosition.x, newNodePosition.y);
   // 添加节点
-  const newNodes: (Node & { selected?: boolean })[] =
+  const newNodes: FlowNode[] =
     nodeCoordinates.map(unitnode => {
       const materialID = indexToNodeMap.get(unitnode.index);
       const materialIndex = findMaterialIndexById(materialID);

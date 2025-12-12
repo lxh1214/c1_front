@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="物料列表" :columns="columns" :data="purchasedList">
+    <ProTable ref="proTable" title="物料列表" :columns="columns" :data="purchasedList" :pagination="false">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
@@ -30,12 +30,17 @@ import { CirclePlus, Delete, View } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialP from "@/views/subCompany/basicData/material/components/MaterialP.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
-import { materialType } from "@/utils/serviceDict";
-import { useRouter } from "vue-router";
+// import { materialType } from "@/utils/serviceDict";
+import { useRouter, useRoute } from "vue-router";
+import { useTabsStore } from "@/stores/modules/tabs";
 import axios from "axios";
+import { getAllMaterialsApi } from "@/api/modules/material";
+import dayjs from "dayjs";
 
 // 添加材料列表引用
 const router = useRouter();
+const route = useRoute();
+const tabStore = useTabsStore();
 const filterResult = ref({ state: "2" });
 const purchasedList = ref<Partial<Material.ResMaterial>[]>([]);
 const baseUrl = import.meta.env.VITE_BASE_URL;
@@ -50,27 +55,13 @@ const initFormData = async () => {
     purchasedList.value = [];
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
-    //数据库
-    const response = await axios.post(baseUrl + "/api/carbon/getAllMaterials?sourceType=2", {
-      userId: userId
-    });
-    console.log("响应数据_读取外购材料列表:", response.data);
-    if (response.data && response.data.code === 200) {
-      if (response.data.data != null && response.data.data.length > 0) {
-        purchasedList.value = response.data.data.map((item: any) => ({
-          ...item,
-          materialType: String(item.materialType)
-        }));
-      } else {
-        purchasedList.value = [];
-      }
-      console.log("外购材料列表:", purchasedList.value);
-    } else {
-      // 处理后端返回的错误信息
-      const errorMsg = response.data.msg || "获取外购材料列表失败";
-      console.error("获取外购材料列表错误:", errorMsg);
-      ElMessage.error(errorMsg);
-    }
+    const res = await getAllMaterialsApi({ userId, sourceType: 2 });
+    const materialList = Array.isArray(res.data) ? res.data : [];
+    purchasedList.value = materialList.map((item: any) => ({
+      ...item,
+      materialType: String(item.materialType),
+      createTime: item.createTime ? dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss") : "--"
+    }));
   } catch (error) {
     console.error("获取外购材料列表出错:", error);
     ElMessage.error("获取外购材料列表失败，可能是因为参数错误或网络问题");
@@ -80,8 +71,8 @@ const initFormData = async () => {
 const changeFilter = (val: typeof filterResult.value) => {
   filterResult.value = val;
   if (val.state === "1") {
-    // if (route.meta.isAffix) return;
-    // tabStore.removeTabs(route.fullPath);
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
     router.push({
       path: "/subCompany/basicData/material"
     });
@@ -112,42 +103,24 @@ const proTable = ref<ProTableInstance>();
 
 // 表格配置项
 const columns: ColumnProps<Material.ResMaterial>[] = [
-  { type: "selection", fixed: "left", width: 80 }, // 多选列
   {
     prop: "id",
-    label: "物料编号",
-    search: { el: "input" } // 搜索框
+    label: "物料编号"
   },
   {
     prop: "materialName",
-    label: "物料名称",
-    search: { el: "input" } // 搜索框
-  },
-  {
-    prop: "materialType",
-    label: "物料类型",
-    width: 200,
-    enum: materialType, // 使用字典映射物料类型
-    search: { el: "select", props: { filterable: true } },
-    fieldNames: { label: "label", value: "value" }
+    label: "物料名称"
   },
   {
     prop: "supplierName",
     label: "供应商",
     width: 200,
-    search: { el: "select", props: { filterable: true } },
     fieldNames: { label: "supplierName", value: "id" }
   },
   {
     prop: "createTime",
     label: "创建时间",
-    width: 180,
-    search: {
-      el: "date-picker", // 日期选择器
-      span: 2,
-      props: { type: "datetimerange", valueFormat: "YYYY-MM-DD HH:mm:ss" }, // 配置为时间区间
-      defaultValue: ["2023-01-01 00:00:00", "2023-12-31 23:59:59"]
-    }
+    width: 180
   },
   { prop: "operation", label: "操作", fixed: "right", width: 400 } // 操作列
 ];

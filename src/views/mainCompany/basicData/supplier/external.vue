@@ -50,7 +50,7 @@
         <el-table-column prop="contactName" label="联系人姓名" align="center" width="120" />
         <el-table-column prop="contactEmail" label="联系人邮箱" align="center" width="180" show-overflow-tooltip />
         <el-table-column prop="contactPhone" label="联系人电话" align="center" width="140" />
-        <el-table-column prop="publicKey" label="公钥信息" align="center" width="300" show-overflow-tooltip />
+        <!-- <el-table-column prop="publicKey" label="公钥信息" align="center" width="300" show-overflow-tooltip /> -->
         <el-table-column align="center" width="150">
           <template #header>
             <el-input v-model="supplierSearch" size="small" placeholder="请输入供应商名称" clearable :prefix-icon="Search" />
