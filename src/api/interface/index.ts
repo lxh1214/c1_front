@@ -524,6 +524,47 @@ export namespace Allocation {
     productLayer: ProductLayer; // 产品层数据
     equipmentLayer: EquipmentLayer; // 设备层数据
   }
+
+  // 分配方案数据结构
+  export interface AllocationParamSolution {
+    id: number;
+    solutionName: string;
+    organizationId: number;
+    startLayer: number;
+    organizationLayerMethod: number;
+    organizationLayerProportion: number;
+    productionLineLayerMethod: number;
+    productionLineLayerProportion: number;
+    equipmentLayerMethod: number;
+    equipmentLayerProportion: number;
+    productLayerMethod: number;
+  }
+
+  export interface ReqCreateAllocationParam {
+    userId: number;
+    solutionName: string;
+    startLayer: number;
+    organizationLayerMethod: number;
+    organizationLayerProportion: number;
+    productionLineLayerMethod: number;
+    productionLineLayerProportion: number;
+    equipmentLayerMethod: number;
+    equipmentLayerProportion: number;
+    productLayerMethod: number;
+  }
+
+  export interface ReqUpdateAllocationParam {
+    id: number;
+    solutionName: string;
+    startLayer: number;
+    organizationLayerMethod: number;
+    organizationLayerProportion: number;
+    productionLineLayerMethod: number;
+    productionLineLayerProportion: number;
+    equipmentLayerMethod: number;
+    equipmentLayerProportion: number;
+    productLayerMethod: number;
+  }
 }
 
 //清单分析工艺流程建模

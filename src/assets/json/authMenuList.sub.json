@@ -211,6 +211,20 @@
           }
         },
         {
+          "path": "/basicData/allocationParamManage",
+          "name": "allocationParamManage",
+          "component": "/basicData/allocationParamManage/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "分配参数管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
           "path": "/basicData/process",
           "name": "process",
           "component": "/basicData/process/index",
