@@ -51,6 +51,19 @@
             </template>
             <el-input v-model="formData.functionalUnit" placeholder="请输入功能单位" />
           </el-form-item>
+          <el-form-item label="基准流" prop="referenceFlow">
+            <div class="reference-flow-container">
+              <el-input
+                v-model.number="formData.referenceFlowValue"
+                type="number"
+                placeholder="请输入基准流用量"
+                class="reference-flow-input"
+              />
+              <el-select v-model="formData.referenceFlowUnit" placeholder="请选择单位" class="reference-flow-select">
+                <el-option v-for="item in referenceFlowUnitType" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </div>
+          </el-form-item>
           <el-form-item label="数据采集时间" prop="dataCollectionTime">
             <el-date-picker
               v-model="formData.dataCollectionTime"
@@ -116,6 +129,7 @@ import { useRouter, useRoute } from "vue-router";
 import { InfoFilled } from "@element-plus/icons-vue";
 import { useTabsStore } from "@/stores/modules/tabs";
 import { getPurposeScopeDataByIdApi, savePurposeScopeDataApi } from "@/api/modules/purposeScope";
+import { referenceFlowUnitType } from "@/utils/serviceDict";
 const tabStore = useTabsStore();
 const formRef = ref();
 const router = useRouter();
@@ -173,6 +187,12 @@ const autoFillPurposeScopeData = async (projectId: string) => {
         if (autoData.dataQuality) {
           formData.value.dataQuality = autoData.dataQuality;
         }
+        if (autoData.referenceFlowValue !== undefined && autoData.referenceFlowValue !== null) {
+          formData.value.referenceFlowValue = autoData.referenceFlowValue;
+        }
+        if (autoData.referenceFlowUnit !== undefined && autoData.referenceFlowUnit !== null) {
+          formData.value.referenceFlowUnit = autoData.referenceFlowUnit;
+        }
 
         // 再次使用nextTick确保数据更新后清除验证错误
         await nextTick();
@@ -200,6 +220,23 @@ const autoFillPurposeScopeData = async (projectId: string) => {
 const rules = {
   systemBoundary: [{ required: true, message: "请选择系统边界", trigger: "change" }],
   functionalUnit: [{ required: true, message: "请输入功能单位", trigger: "blur" }],
+  referenceFlow: [
+    {
+      required: true,
+      validator: (rule: any, value: any, callback: any) => {
+        if (!formData.value.referenceFlowValue && formData.value.referenceFlowValue !== 0) {
+          callback(new Error("请输入基准流用量"));
+        } else if (formData.value.referenceFlowValue < 0) {
+          callback(new Error("基准流用量不能为负数"));
+        } else if (!formData.value.referenceFlowUnit) {
+          callback(new Error("请选择基准流单位"));
+        } else {
+          callback();
+        }
+      },
+      trigger: "blur"
+    }
+  ],
   dataCollectionTime: [{ required: true, message: "请选择数据采集时间", trigger: "change" }],
   accountingBasis: [{ required: true, message: "请选择核算依据", trigger: "change" }],
   accountingMethod: [{ required: true, message: "请选择核算方法", trigger: "change" }]
@@ -328,5 +365,17 @@ const handleNext = async () => {
 :deep(.el-form-item__label) {
   display: inline-flex;
   align-items: center;
+}
+.reference-flow-container {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+}
+.reference-flow-input {
+  flex: 1;
+}
+.reference-flow-select {
+  width: 150px;
 }
 </style>

@@ -23,6 +23,7 @@
         <el-button type="primary" link :icon="EditPen" @click="openResult(scope.row)">结果展示</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openBlockchain(scope.row)">区块链信息</el-button>
         <el-button type="primary" link :icon="DataAnalysis" @click="openDynamicAnalysis(scope.row)">动态性分析</el-button>
+        <el-button type="primary" link :icon="Document" @click="generatePcfReport(scope.row)">碳足迹报告自动生成</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
@@ -175,6 +176,8 @@ import ProjectDrawer from "@/views/proTable/components/projectDrawer.vue";
 import { getProjectsListApi, deleteProjectApi } from "@/api/modules/project";
 import { useRouter } from "vue-router";
 import axios from "axios";
+import { getPcfReportApi } from "@/api/modules/PCFReport";
+import { exportPcfWord, type PcfReportImages, generateProcessFlowChart } from "@/utils/PCFReportUtils";
 
 const router = useRouter();
 /**实际使用的项目列表 */
@@ -576,6 +579,49 @@ const handleAllocationLevelNext = () => {
   router.push(
     `/dynamicAnalysis/directAllocation/${currentProjectForProcess.value?.id}?processId=${selectedProcessId.value}&level=${selectedAllocationLevel.value}`
   );
+};
+
+/**
+ * 生成 PCF 报告
+ */
+const generatePcfReport = async (row: Partial<Project.ResProject> = {}) => {
+  try {
+    const response = await getPcfReportApi({ projectId: row.id });
+
+    ElMessage({
+      type: "success",
+      message: "碳足迹报告生成成功！"
+    });
+    console.log("PCF 报告数据:", response.data);
+
+    if (response.data) {
+      let assemblyProcessPicBase64 = "";
+      const purchEmissionList = response.data.purchEmissionList || [];
+
+      if (purchEmissionList.length > 0) {
+        const lastItem = purchEmissionList[purchEmissionList.length - 1];
+        const processName = lastItem?.processName || "";
+
+        if (processName && processName.trim() !== "") {
+          assemblyProcessPicBase64 = await generateProcessFlowChart(processName);
+        }
+      }
+
+      const images: PcfReportImages = {
+        assemblyProcessPic: assemblyProcessPicBase64
+      };
+
+      await exportPcfWord(response.data, images);
+
+      ElMessage({
+        type: "success",
+        message: "Word 文档导出成功！"
+      });
+    }
+  } catch (error) {
+    console.error("生成 PCF 报告失败:", error);
+    ElMessage.error("生成报告失败，请稍后重试");
+  }
 };
 </script>
 

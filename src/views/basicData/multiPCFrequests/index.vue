@@ -149,11 +149,11 @@ const drawerRef = ref<InstanceType<typeof ProductDrawer> | null>(null);
 /* 隐藏数字输入框右侧的调整按钮 */
 .el-input[type="number"]::-webkit-outer-spin-button,
 .el-input[type="number"]::-webkit-inner-spin-button {
-  -webkit-appearance: none;
   margin: 0;
+  appearance: none;
 }
 .el-input[type="number"] {
   appearance: textfield;
-  -moz-appearance: textfield;
+  appearance: textfield;
 }
 </style>

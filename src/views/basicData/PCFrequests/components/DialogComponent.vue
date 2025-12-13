@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="dialogVisible" title="碳排放数据传递" :width="'900px'" class="pcf-dialog">
+  <el-dialog v-model="dialogVisible" title="碳排放数据传递" :width="'1200px'" class="pcf-dialog">
     <!-- 步骤条 -->
     <div class="steps-container">
       <el-steps class="custom-steps" :active="currentStep" finish-status="success">
@@ -233,16 +233,27 @@
         <el-table ref="tableRef" :data="filteredProjects" height="300" border @selection-change="onSelectProject">
           <el-table-column type="selection" width="50" />
           <el-table-column prop="id" label="项目编号" width="100" />
-          <el-table-column prop="productName" label="产品名称" width="160" />
-          <el-table-column prop="batchNo" label="批次号" width="120" />
-          <el-table-column prop="projectStart" label="计算起始时间" width="140" />
-          <el-table-column prop="projectEnd" label="计算结束时间" width="140" />
-          <el-table-column
-            prop="totalPCF"
-            label="碳足迹计算结果(kgCO₂eq)"
-            width="220"
-            :formatter="(_, __, v) => (v != null ? Number(v).toFixed(2) : '-')"
-          />
+          <el-table-column prop="productName" label="产品名称" width="140" />
+          <el-table-column prop="batchNo" label="批次号" width="100" />
+          <el-table-column prop="projectStart" label="计算起始时间" width="120" />
+          <el-table-column prop="projectEnd" label="计算结束时间" width="120" />
+          <el-table-column prop="referenceFlowValue" label="基准流用量" width="100">
+            <template #default="{ row }">
+              {{ row.referenceFlowValue != null && row.referenceFlowValue !== undefined ? row.referenceFlowValue : "-" }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="referenceFlowUnit" label="基准流单位" width="100">
+            <template #default="{ row }">
+              {{
+                row.referenceFlowUnit != null && row.referenceFlowUnit !== undefined ? getUnitLabel(row.referenceFlowUnit) : "-"
+              }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="totalPCF" label="碳足迹计算结果(kgCO₂eq)" width="160">
+            <template #default="{ row }">
+              {{ row.totalPCF != null ? Number(row.totalPCF).toFixed(2) : "-" }}
+            </template>
+          </el-table-column>
         </el-table>
         <div class="dialog-footer">
           <el-button @click="previewstep">上一步</el-button>
@@ -255,23 +266,15 @@
       <!-- 选项4：展示所选已核算项目的基本信息表 -->
       <template v-if="selectedLayer === '4' && selectedProject">
         <el-table
-          :data="[selectedProject]"
+          :data="resultTableData"
           style="width: 100%"
           max-height="290px"
           border
           :header-cell-style="{ background: '#f5f7fa', color: '#606266', height: '50px', fontWeight: 600 }"
           :cell-style="{ height: '45px' }"
         >
-          <el-table-column prop="id" label="项目编号" align="center" />
-          <el-table-column prop="productName" label="产品名称" align="center" />
-          <el-table-column prop="batchNo" label="批次号" align="center" />
-          <el-table-column prop="projectStart" label="计算起始时间" align="center" />
-          <el-table-column prop="projectEnd" label="计算结束时间" align="center" />
-          <el-table-column label="碳足迹计算结果" align="center">
-            <template #default="{ row }">{{
-              row.totalPCF != null ? Number(row.totalPCF).toFixed(2) + " kgCO₂eq" : "-"
-            }}</template>
-          </el-table-column>
+          <el-table-column prop="key" label="属性" align="center" />
+          <el-table-column prop="value" label="值" align="center" />
         </el-table>
       </template>
       <!-- 其它选项维持原有的属性-值表格 -->
@@ -316,12 +319,13 @@ import { Edit, MessageBox, Box, Check } from "@element-plus/icons-vue";
 import { useRouter } from "vue-router";
 import axios from "axios";
 import { ElMessage } from "element-plus";
+import { referenceFlowUnitType } from "@/utils/serviceDict";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const router = useRouter();
 
 const dialogVisible = ref(false);
 const inputValue = ref("");
-const emits = defineEmits(["submit"]); // 声明事件，父组件监听
+const emits = defineEmits(["submit"]);
 const currentRow = ref();
 const currentStep = ref(0);
 const selectedLayer = ref("");
@@ -495,6 +499,15 @@ const digitalSignature = computed(() => {
 const filteredProjects = ref<any[]>([]);
 const selectedProject = ref<any | null>(null);
 const tableRef = ref();
+const adjustedPCF = ref<number | null>(null); // 换算后的PCF值
+const conversionInfo = ref<{ originalPCF: number; adjustedPCF: number; ratio: number } | null>(null); // 换算信息
+
+// 获取单位标签的辅助函数
+const getUnitLabel = (unitValue: number | null | undefined): string => {
+  if (unitValue == null) return "-";
+  const unit = referenceFlowUnitType.find(u => u.value === unitValue);
+  return unit ? unit.label : "-";
+};
 
 const onSelectProject = (rows: any[]) => {
   // 实现单选
@@ -506,14 +519,89 @@ const onSelectProject = (rows: any[]) => {
   } else {
     selectedProject.value = rows.length > 0 ? rows[0] : null;
   }
+  adjustedPCF.value = null; // 重置换算值
+  conversionInfo.value = null;
 };
 
-const gotoResultFromProject = () => {
+const gotoResultFromProject = async () => {
   if (!selectedProject.value || selectedProject.value.totalPCF == null) return;
-  const pcfVal = Number(selectedProject.value.totalPCF);
-  emits("submit", Number(pcfVal.toFixed(2)), currentRow.value);
-  currentStep.value = 2;
+
+  try {
+    // 直接从 getPCFRequestByProjectId 获取申请方的要求
+    const reqDetail = await axios.get(`${baseUrl}/api/carbon/getPCFRequestByProjectId?projectId=${currentRow.value.projectId}`);
+
+    let requestReferenceFlowValue: number | null = null;
+    let requestReferenceFlowUnit: number | null = null;
+
+    if (reqDetail.data?.code === 200 && reqDetail.data.data?.pcfRequest) {
+      const pcfRequest = reqDetail.data.data.pcfRequest;
+      requestReferenceFlowValue = pcfRequest.referenceFlowValue;
+      requestReferenceFlowUnit = pcfRequest.referenceFlowUnit;
+    }
+
+    // 获取供应商提供的单位
+    const supplierReferenceFlowValue = selectedProject.value.referenceFlowValue;
+    const supplierReferenceFlowUnit = selectedProject.value.referenceFlowUnit;
+
+    if (requestReferenceFlowUnit == null || supplierReferenceFlowUnit == null) {
+      ElMessage.warning("单位信息不完整，无法进行校验。将使用原始PCF值。");
+      adjustedPCF.value = Number(selectedProject.value.totalPCF);
+      currentStep.value = 2;
+      return;
+    }
+
+    // 校验单位是否相同
+    if (requestReferenceFlowUnit !== supplierReferenceFlowUnit) {
+      ElMessage.error(`单位不匹配！请选择单位匹配的项目`);
+      return;
+    }
+
+    // 如果单位相同，进行换算
+    if (requestReferenceFlowValue != null && supplierReferenceFlowValue != null && supplierReferenceFlowValue !== 0) {
+      const originalPCF = Number(selectedProject.value.totalPCF);
+      const ratio = requestReferenceFlowValue / supplierReferenceFlowValue;
+      const adjusted = originalPCF * ratio;
+      adjustedPCF.value = adjusted;
+      conversionInfo.value = {
+        originalPCF,
+        adjustedPCF: adjusted,
+        ratio
+      };
+    } else {
+      adjustedPCF.value = Number(selectedProject.value.totalPCF);
+      ElMessage.warning("用量信息不完整，使用原始PCF值");
+    }
+
+    // 使用换算后的PCF值提交数据
+    const pcfVal = adjustedPCF.value != null ? adjustedPCF.value : Number(selectedProject.value.totalPCF);
+    emits("submit", Number(pcfVal.toFixed(2)), currentRow.value);
+    currentStep.value = 2;
+  } catch (error) {
+    console.error("校验单位失败:", error);
+    ElMessage.error("校验单位失败，请重试");
+  }
 };
+
+// 结果表格数据
+const resultTableData = computed(() => {
+  if (selectedLayer.value !== "4" || !selectedProject.value) return [];
+  const tableData = [];
+  const originalPCF = Number(selectedProject.value.totalPCF);
+
+  tableData.push({ key: "项目编号", value: selectedProject.value.id });
+  tableData.push({ key: "产品名称", value: selectedProject.value.productName });
+  tableData.push({ key: "批次号", value: selectedProject.value.batchNo });
+  tableData.push({ key: "原始PCF值", value: `${originalPCF.toFixed(2)} kgCO₂eq` });
+
+  if (conversionInfo.value) {
+    tableData.push({ key: "换算比例", value: conversionInfo.value.ratio.toFixed(4) });
+    tableData.push({ key: "换算后PCF值", value: `${conversionInfo.value.adjustedPCF.toFixed(2)} kgCO₂eq` });
+  } else {
+    tableData.push({ key: "最终PCF值", value: `${originalPCF.toFixed(2)} kgCO₂eq` });
+  }
+
+  return tableData;
+});
 
 // 在弹窗打开后加载筛选数据
 const loadAndFilterProjects = async () => {
@@ -521,27 +609,51 @@ const loadAndFilterProjects = async () => {
     const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
     const userId = Number(userInfo.id) || 0;
     const resp = await axios.post(baseUrl + "/api/carbon/getProjectList", { userId });
-    console.log("allprojects", resp);
     const all = resp.data?.data || [];
+
     // 从接口拿当前申请详情：拿 materialId 与 batchNo
     const reqDetail = await axios.get(`${baseUrl}/api/carbon/getPCFRequestByProjectId?projectId=${currentRow.value.projectId}`);
     if (reqDetail.data?.code === 200) {
       const pcfReq = reqDetail.data.data.pcfRequest;
       const batchNo = pcfReq?.batchNo ?? null;
       const materialId = reqDetail.data.data.materialInfo?.id;
-      console.log("materialId", materialId);
-      console.log("batchNo", batchNo);
       let productId: number | null = null;
       if (materialId != null) {
         const mapResp = await axios.post(`${baseUrl}/api/carbon/getMaterialToProduct`, { materialId });
         if (mapResp.data?.code === 200) productId = mapResp.data.data.productId;
-        console.log("productId", productId);
       }
-      filteredProjects.value = all.filter((p: any) => p.productId == productId && p.batchNo == batchNo && p.totalPCF != null);
+      const filtered = all.filter((p: any) => p.productId == productId && p.batchNo == batchNo && p.totalPCF != null);
+
+      // 为每个项目获取对应的 purposeScope 数据
+      const projectsWithPurposeScope = await Promise.all(
+        filtered.map(async (project: any) => {
+          try {
+            const purposeScopeResp = await axios.get(`${baseUrl}/api/carbon/getPurposeScopeDataById?projectId=${project.id}`);
+            if (purposeScopeResp.data?.code === 200) {
+              const purposeScope = purposeScopeResp.data.data;
+              return {
+                ...project,
+                referenceFlowValue: purposeScope.referenceFlowValue ?? null,
+                referenceFlowUnit: purposeScope.referenceFlowUnit ?? null
+              };
+            }
+          } catch (error) {
+            console.error(`获取项目 ${project.id} 的 purposeScope 失败:`, error);
+          }
+          return {
+            ...project,
+            referenceFlowValue: null,
+            referenceFlowUnit: null
+          };
+        })
+      );
+
+      filteredProjects.value = projectsWithPurposeScope;
     } else {
       filteredProjects.value = [];
     }
   } catch (e) {
+    console.error("加载项目列表失败:", e);
     filteredProjects.value = [];
   }
 };
@@ -565,22 +677,20 @@ let openDialog = (row: any) => {
   currentRow.value = row;
   currentStep.value = 0;
   selectedLayer.value = "0";
+  selectedProject.value = null;
+  adjustedPCF.value = null;
+  conversionInfo.value = null;
   initFormData();
   loadAndFilterProjects?.();
 };
 
 const initFormData = async () => {
   try {
-    //数据库
     const response = await axios.get(baseUrl + "/api/carbon/getAllFactors");
-    console.log("数据列表:", response.data);
     if (response.data && response.data.code === 200) {
       emissionFactorList.value = response.data.data;
-      console.log("请求列表:", emissionFactorList.value);
     } else {
-      // 处理后端返回的错误信息
       const errorMsg = response.data.msg || "获取请求列表失败";
-      console.error("获取请求列表错误:", errorMsg);
       ElMessage.error(errorMsg);
     }
   } catch (error) {
@@ -650,15 +760,9 @@ const confirm = async () => {
         totalEmission += source.emission;
       }
     });
-    console.log(totalEmission);
-    console.log(adData);
     await EncryptInformation(adData);
 
-    // Save to localStorage for caching
-    // localStorage.setItem("adData", JSON.stringify(adData));
-
     // Emit the data to parent component
-    console.log(currentRow.value);
     emits("submit", Number(totalEmission.toFixed(2)), currentRow.value);
     nextStep(); // Move to the next step
   }
@@ -666,23 +770,17 @@ const confirm = async () => {
 
 // 加密信息
 const EncryptInformation = async (adData: any) => {
-  // console.log(currentRow.value);
-  console.log(adData);
   try {
     const response = await axios.post(
       baseUrl + "/api/carbon/encryptADData?projectId=" + currentRow.value.projectId + "&productId=" + currentRow.value.productId,
       adData
     );
     if (response.data && response.data.code !== 200) {
-      // 后端返回错误
       console.error("后端错误：", response.data.msg || response.data.message || "未知错误");
     } else {
-      // 正常处理
-      console.log("请求成功：", response.data);
       EncryptList.value = response.data.data || {};
     }
   } catch (error) {
-    // 网络或其他异常
     console.error("请求异常：", error);
   }
 };
@@ -725,7 +823,9 @@ const nextStep = async () => {
             accountingBasis: pcfRequestData.accountingBasis,
             accountingMethod: pcfRequestData.accountingMethod,
             dataPrinciple: pcfRequestData.dataPrinciple,
-            dataQuality: pcfRequestData.dataMethod
+            dataQuality: pcfRequestData.dataMethod,
+            referenceFlowValue: pcfRequestData.referenceFlowValue,
+            referenceFlowUnit: pcfRequestData.referenceFlowUnit
           }
         };
 
@@ -768,6 +868,9 @@ const exitBox = () => {
   carbonSourceSubtype_Diesel.value = "";
   carbonSourceSubtype_Ele.value = "";
   inputValue.value = ""; // 清空输入框
+  selectedProject.value = null;
+  adjustedPCF.value = null;
+  conversionInfo.value = null;
   dialogVisible.value = false;
 };
 

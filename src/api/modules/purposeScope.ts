@@ -9,5 +9,5 @@ export const getPurposeScopeDataByIdApi = (params: { projectId: string }) => {
 
 // 保存项目范围
 export const savePurposeScopeDataApi = (data: string) => {
-  return http.post(API_BASE + `/savePurposeScopeData`, data);
+  return http.post(API_BASE + `/savePurposeScopeDataById`, data);
 };

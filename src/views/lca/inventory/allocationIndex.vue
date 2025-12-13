@@ -50,7 +50,7 @@ import { useTabsStore } from "@/stores/modules/tabs";
 import axios from "axios";
 import StepNavigation from "@/components/StepNavigation/index.vue";
 import AllocationLevelDialog from "./components/AllocationLevelDialog.vue";
-import { calculateSteps, fetchNavigationConfig, getStepNavigation, getStepIndex, ALL_STEPS } from "@/utils/stepNavigation";
+import { calculateSteps, fetchNavigationConfig, getStepNavigation, ALL_STEPS } from "@/utils/stepNavigation";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const tabStore = useTabsStore();
 
@@ -58,30 +58,23 @@ const route = useRoute();
 const router = useRouter();
 const projectId = route.params.projectId as string;
 
-// 导航配置
 const navigationConfig = ref({
   projectRange: "",
   hasMultiProcess: false,
-  hasAllocation: true // 这个页面本身就在分配页面，所以为 true
+  hasAllocation: true,
+  hasFirstLevelOutMaterials: false
 });
 
-// 动态计算显示的步骤
 const steps = computed(() => {
-  return calculateSteps({
-    projectRange: navigationConfig.value.projectRange,
-    hasMultiProcess: navigationConfig.value.hasMultiProcess,
-    hasAllocation: navigationConfig.value.hasAllocation
-  });
+  return calculateSteps(navigationConfig.value);
 });
 
-// 计算导航信息
+const currentStepIndex = computed(() => {
+  return steps.value.indexOf(ALL_STEPS.ALLOCATION_CONFIG);
+});
+
 const navigation = computed(() => {
   return getStepNavigation(ALL_STEPS.ALLOCATION_CONFIG, navigationConfig.value, projectId);
-});
-
-// 计算当前步骤索引
-const currentStepIndex = computed(() => {
-  return getStepIndex(steps.value, ALL_STEPS.ALLOCATION_CONFIG);
 });
 
 // 分配工序数据列表
@@ -148,17 +141,16 @@ const columns: ColumnProps<AllocationProcess>[] = [
 // 设备名称映射
 const equipmentNameMap = ref<Record<number, string>>({});
 
-// 加载导航配置
 const loadNavigationConfig = async () => {
   const config = await fetchNavigationConfig(projectId);
   navigationConfig.value = {
     ...config,
-    hasAllocation: true // 这个页面本身就在分配页面，所以为 true
+    hasAllocation: true
   };
 };
 
 onMounted(async () => {
-  await loadNavigationConfig(); // 加载导航配置
+  await loadNavigationConfig();
   fetchIndirectCarbonData();
   fetchAllocationProcesses();
 });
@@ -288,7 +280,6 @@ const extractAllocationProcesses = (flowchartData: any[]): AllocationProcess[] =
   return Array.from(processMap.values());
 };
 
-// 上一步
 const goToPreviousStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
@@ -297,7 +288,6 @@ const goToPreviousStep = () => {
   }
 };
 
-// 下一步
 const goToNextStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);

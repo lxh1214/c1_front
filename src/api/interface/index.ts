@@ -298,12 +298,23 @@ export namespace MultiProcess {
     owner?: number;
   }
 
-  // 外协工艺PCF请求项
+  // 外协工艺PCF请求项（new）
   export interface MultiProcessItem {
     multiProcessId: string;
     multiProcessName: string;
     status: number;
     PCF?: number;
+  }
+
+  // 项目外协工艺详情（new）
+  export interface MultiProcessDetail {
+    multiProcessId: string;
+    multiProcessName: string;
+    sources: Array<{
+      source: string; // "product" 或 "material"
+      materialId?: number;
+      materialName?: string;
+    }>;
   }
 }
 
@@ -313,6 +324,8 @@ export namespace ProductTree {
   export interface Edge {
     source: number; // 边的起点节点号
     target: number; // 边的终点节点号
+    quantityValue?: number; // 每个零部件的数量值
+    quantityUnit?: number; // 数量单位编号
   }
   export interface Node {
     id: number; // 物料ID
@@ -339,6 +352,8 @@ export namespace MaterialTree {
   export interface Edge {
     source: number; // 边的起点节点号
     target: number; // 边的终点节点号
+    quantityValue?: number; // 每个零部件的数量值
+    quantityUnit?: number; // 数量单位编号
   }
   export interface Node {
     id: number; // 物料ID
@@ -419,7 +434,7 @@ export namespace Project {
     projectEnd: string | undefined;
     batchNo: string | undefined;
     userId: number;
-  };
+  }
 }
 
 /**数据请求记录接口 */
@@ -747,6 +762,35 @@ export namespace User {
   }
 }
 
+// 步骤导航配置模块（new）
+export namespace StepNavigation {
+  // 导航配置接口
+  export interface NavigationConfig {
+    projectRange: string; // 项目范围，如 "从大门到大门"
+    hasMultiProcess: boolean; // 是否有外协工艺
+    hasAllocation: boolean; // 是否有分配节点
+    hasFirstLevelOutMaterials: boolean; // 一级节点是否有外购材料
+  }
+
+  // 获取项目外协工艺详情请求参数
+  export interface ReqGetProjectMultiProcessDetails {
+    projectId: string | number;
+  }
+
+  // 获取产品树结构请求参数
+  export interface ReqGetTreeByProductId {
+    productId: number;
+    userId: number;
+  }
+
+  // 根据产品ID获取材料列表请求参数
+  export interface ReqGetMaterialsByProductId {
+    productId: number;
+    projectId: string | number;
+    userId: number;
+  }
+}
+
 // 工艺碳排放清单模块
 export namespace ProcessCarbonEmission {
   // 输入节点的碳排放数据
@@ -832,29 +876,113 @@ export namespace AssemblyProcess {
   }
 }
 
-// 设备绑定模块
-// export namespace ProcessEquipment {
-//   // 产品-物料-工序-设备的绑定关系
-//   export interface ProductMaterialProcessBinding {
-//     id: string; // 绑定关系ID
-//     productId: string; // 产品ID
-//     productName: string; // 产品名称
-//     materials: MaterialProcessBinding[]; // 产品包含的物料及其工序绑定
-//   }
+// PCF 报告接口：后端真实返回结构
+export namespace PcfReport {
+  /**
+   * 原材料获取阶段碳排放源列表（从摇篮到大门）
+   * purchasedEmissionList
+   */
+  export interface PurchasedEmissionItem {
+    materialName: string;     // 原材料名称
+    // amount: number;           // 数量
+    // unit: number;             // 单位
+    emissionSource: string;   // 碳排放源
+    dataSource: string;       // 数据来源
+    carbonFootprint: number;  // 碳排放（kg CO2 eq）
+  }
 
-//   // 物料-工序-设备绑定
-//   export interface MaterialProcessBinding {
-//     materialId: string; // 物料ID
-//     materialName: string; // 物料名称
-//     processes: ProcessEquipmentBinding[]; // 物料包含的工序设备绑定
-//   }
+  /**
+   * 产品制造阶段碳排放识别列表
+   * purchEmissionList
+   */
+  export interface PurchEmissionItem {
+    materialName: string;     // 生产活动/物料名称
+    // amount: number;           // 数量
+    // unit: number;             // 单位
+    emissionSource: string;   // 碳排放源
+    processName: string;      // 工序流程（例如 "a->b->c"）
+    carbonFootprint: number;  // 总碳足迹（kg CO2 eq）
+  }
 
-//   // 工序-设备绑定
-//   export interface ProcessEquipmentBinding {
-//     processId: string; // 工序ID
-//     processName: string; // 工序名称
-//     equipmentId: string; // 设备ID
-//     equipmentName: string; // 设备名称
-//     ratedPower: number; // 设备额定功率
-//   }
-// }
+  /**
+   * 产品制造阶段数据采集表
+   * purchDataCollection
+   *
+   * ⚠ 你特别说了：
+   * sourceName / unit 实际上是 number，在前端用字典转成字符串
+   */
+  export interface PurchDataCollectionItem {
+    sourceName: number;       // 碳排放源 code（前端字典映射成名称）
+    sourceMaterial: string;   // 输入的原材料类型名称（当 sourceName 为 0 时，从 material_id 获取）
+    materialName: string;     // 所属零部件 / 物料名称
+    processName: string;      // 所属工序
+    amount: number;           // 数量
+    unit: number;             // 单位 code（前端字典映射）
+    dataSource: string;       // 数据来源
+    cabonFootprint: number;   // 碳排放（kg CO2 eq）——沿用你现在的字段名
+  }
+
+  /**
+   * 排放因子列表
+   * carbonFactor
+   *
+   * ⚠ 你特别说了：
+   * unit / phase 实际上是 number，在前端用字典转成字符串
+   */
+  // export interface CarbonFactorItem {
+  //   factorName: string;       // 因子名称
+  //   amount: number;           // 碳排放系数数值
+  //   unit: number;             // 单位 code（前端字典映射）
+  //   phase: number;            // 排放阶段 code（前端字典映射：上游/使用阶段等）
+  //   datasource: string;       // 数据来源
+  // }
+
+  /**
+   * 后端返回的整份 PCF 报告数据结构
+   * （你发给前端组件 / 导出 Word 的原始数据）
+   */
+  export interface ReportData {
+    // 基本信息
+    productName: string;
+    organizationName: string;
+    date: string;             // 日期
+    systemBoundary: string;   // 系统边界（从摇篮到大门 / 从摇篮到坟墓）
+
+    startDate: string;        // 起始日期
+    endDate: string;          // 结束日期
+    batchNo: string;          // 批次号
+
+    // 目的 & 范围
+    purpose: string;          // 项目目的
+    functionalUnit: string;   // 功能单位
+    dataPrinciple: string;    // 数据取舍原则
+    dataQuality: string;      // 数据质量要求
+    productDescription: string; // 产品描述
+
+    // 结果摘要
+    totalPCF: number;         // 总碳足迹（kg CO2 eq）
+
+    topProcessName: string;   // 所有工艺中碳排最高的过程名称
+    topProcessRate: number;   // 最大贡献工艺占比（建议用 number，前端格式化成 %）
+    topProcessCarbon: number; // 最大贡献工艺碳排（kg CO2 eq）
+
+    purchasedTopName: string; // 原材料阶段最大贡献过程名称
+    purchasedTopRate: number; // 原材料阶段最大贡献过程占比
+
+    topStageName: string;   // 碳排最高的阶段名称"原材料获取或产品制造"
+    topStageRate: number;   // 最大贡献阶段占比（建议用 number，前端格式化成 %）
+    topStageCarbon: number; // 最大贡献阶段碳排（kg CO2 eq）
+
+    // 列表数据
+    purchasedEmissionList?: PurchasedEmissionItem[]; // 原材料碳排放源列表
+    purchEmissionList?: PurchEmissionItem[];         // 制造阶段碳排放识别列表
+    purchDataCollection?: PurchDataCollectionItem[]; // 制造阶段数据采集表
+    // carbonFactor?: CarbonFactorItem[];               // 排放因子列表
+
+    // 判断字段
+    isCradleToGrave: 0 | 1;       // 是否从摇篮到坟墓
+    isAtomicProduct: 0 | 1;       // 是否原子产品
+    showComponentColumn: 0 | 1;   // 是否显示“所属零部件”列
+
+  }
+}

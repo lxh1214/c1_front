@@ -239,12 +239,10 @@ import type { Allocation } from "@/api/interface";
 import axios from "axios";
 import { useTabsStore } from "@/stores/modules/tabs";
 import StepNavigation from "@/components/StepNavigation/index.vue";
-import { calculateSteps, fetchNavigationConfig, getStepNavigation, getStepIndex, ALL_STEPS } from "@/utils/stepNavigation";
+import { calculateSteps, fetchNavigationConfig, getStepNavigation, ALL_STEPS } from "@/utils/stepNavigation";
 
-// 不再使用 mockData
 const energyAllocationResponse = ref<any[]>([]);
 
-// ==================== 基础设置 ====================
 const router = useRouter();
 const route = useRoute();
 const tabStore = useTabsStore();
@@ -255,30 +253,23 @@ const projectId = route.params.projectId as string;
 const selectedLevel = ref((route.query.level as string) || "组织层");
 const selectedMethods = ref(JSON.parse(localStorage.getItem(`directAllocationMethods_${projectId}`) || "{}"));
 
-// 导航配置
 const navigationConfig = ref({
   projectRange: "",
   hasMultiProcess: false,
-  hasAllocation: true // 这个页面本身就在分配页面，所以为 true
+  hasAllocation: true,
+  hasFirstLevelOutMaterials: false
 });
 
-// 动态计算显示的步骤
 const steps = computed(() => {
-  return calculateSteps({
-    projectRange: navigationConfig.value.projectRange,
-    hasMultiProcess: navigationConfig.value.hasMultiProcess,
-    hasAllocation: navigationConfig.value.hasAllocation
-  });
+  return calculateSteps(navigationConfig.value);
 });
 
-// 计算导航信息
+const currentStepIndex = computed(() => {
+  return steps.value.indexOf(ALL_STEPS.ALLOCATION_CONFIG);
+});
+
 const navigation = computed(() => {
   return getStepNavigation(ALL_STEPS.ALLOCATION_CONFIG, navigationConfig.value, projectId);
-});
-
-// 计算当前步骤索引
-const currentStepIndex = computed(() => {
-  return getStepIndex(steps.value, ALL_STEPS.ALLOCATION_CONFIG);
 });
 
 // 层次结构映射
@@ -627,16 +618,14 @@ const handleSave = async () => {
   }
 };
 
-// 加载导航配置
 const loadNavigationConfig = async () => {
   const config = await fetchNavigationConfig(projectId);
   navigationConfig.value = {
     ...config,
-    hasAllocation: true // 这个页面本身就在分配页面，所以为 true
+    hasAllocation: true
   };
 };
 
-// 导航函数
 const goToPreviousStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
@@ -651,9 +640,8 @@ const goToNextStep = () => {
   }
 };
 
-// ==================== 生命周期 ====================
 onMounted(async () => {
-  await loadNavigationConfig(); // 加载导航配置
+  await loadNavigationConfig();
   const savedParams = localStorage.getItem(`directAllocationParams_${projectId}_${processId}`);
   if (savedParams) {
     params.value = mergeParams(JSON.parse(savedParams));

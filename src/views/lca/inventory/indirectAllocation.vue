@@ -54,60 +54,47 @@ import { useRouter, useRoute } from "vue-router";
 import { OfficeBuilding } from "@element-plus/icons-vue";
 import { useTabsStore } from "@/stores/modules/tabs";
 import StepNavigation from "@/components/StepNavigation/index.vue";
-import { calculateSteps, fetchNavigationConfig, getStepNavigation, getStepIndex, ALL_STEPS } from "@/utils/stepNavigation";
+import { calculateSteps, fetchNavigationConfig, getStepNavigation, ALL_STEPS } from "@/utils/stepNavigation";
 
 const tabStore = useTabsStore();
 const router = useRouter();
 const route = useRoute();
 const projectId = route.params.projectId;
 
-// 获取选择的分配层次
-// const selectedLevel = ref((route.query.level as string) || "组织层");
-
-// 导航配置
 const navigationConfig = ref({
   projectRange: "",
   hasMultiProcess: false,
-  hasAllocation: true // 这个页面本身就在分配页面，所以为 true
+  hasAllocation: true,
+  hasFirstLevelOutMaterials: false
 });
 
-// 动态计算显示的步骤
 const steps = computed(() => {
-  return calculateSteps({
-    projectRange: navigationConfig.value.projectRange,
-    hasMultiProcess: navigationConfig.value.hasMultiProcess,
-    hasAllocation: navigationConfig.value.hasAllocation
-  });
+  return calculateSteps(navigationConfig.value);
 });
 
-// 计算导航信息
+const currentStepIndex = computed(() => {
+  return steps.value.indexOf(ALL_STEPS.ALLOCATION_CONFIG);
+});
+
 const navigation = computed(() => {
   return getStepNavigation(ALL_STEPS.ALLOCATION_CONFIG, navigationConfig.value, projectId);
 });
 
-// 计算当前步骤索引
-const currentStepIndex = computed(() => {
-  return getStepIndex(steps.value, ALL_STEPS.ALLOCATION_CONFIG);
-});
-
-// 分配方法选择状态
 const allocationMethods = ref({
-  organizationIndirect: "" as string, // 组织层-分配到间接碳数据
-  organizationToProduct: "" as string // 组织层-分配到产品层
+  organizationIndirect: "" as string,
+  organizationToProduct: "" as string
 });
 
-// 加载导航配置
 const loadNavigationConfig = async () => {
   const config = await fetchNavigationConfig(projectId);
   navigationConfig.value = {
     ...config,
-    hasAllocation: true // 这个页面本身就在分配页面，所以为 true
+    hasAllocation: true
   };
 };
 
-// 初始化选择的分配方法
 onMounted(async () => {
-  await loadNavigationConfig(); // 加载导航配置
+  await loadNavigationConfig();
   const savedMethods = localStorage.getItem(`allocationMethods_${projectId}`);
   if (savedMethods) {
     const methods = JSON.parse(savedMethods);
@@ -118,17 +105,14 @@ onMounted(async () => {
   }
 });
 
-// 动态布局类
 const methodsLayoutClass = computed(() => {
   return "layout-1";
 });
 
-// 判断是否所有需要的方法都已选择
 const isAllMethodsSelected = computed(() => {
   return allocationMethods.value.organizationIndirect !== "" && allocationMethods.value.organizationToProduct !== "";
 });
 
-// 确认选择
 const handleConfirm = () => {
   localStorage.setItem(`allocationMethods_${projectId}`, JSON.stringify(allocationMethods.value));
   console.log("保存到缓存。", allocationMethods.value);
@@ -138,7 +122,6 @@ const handleConfirm = () => {
   router.push(`/lca/inventory/indirectAllocationParams/${projectId}`);
 };
 
-// 上一步
 const goToPreviousStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
@@ -147,14 +130,12 @@ const goToPreviousStep = () => {
   }
 };
 
-// 返回分配方法选择
 const goToAllocationIndex = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
   router.push(`/lca/inventory/allocationIndex/${projectId}`);
 };
 
-// 下一步
 const goToNextStep = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);

@@ -1,7 +1,7 @@
 <template>
   <div class="app-container" style="display: flex; flex-direction: column; height: calc(80vh)">
     <!-- Header 区域 -->
-    <StepNavigation :steps="steps" :current-step-index="1" @previous="goToPreviousStep" @next="goToNextStep" />
+    <StepNavigation :steps="steps" :current-step-index="currentStepIndex" @previous="goToPreviousStep" @next="goToNextStep" />
     <!-- 主内容区域，分为左侧的侧边栏和右侧的主工作区 -->
     <div class="content" style="display: flex; flex: 1; overflow: hidden">
       <!-- 左侧侧边栏，占约1/5宽度 -->
@@ -77,6 +77,7 @@ import { calculateNodeCoordinates, assignNodeIndices } from "@/utils/nodePositio
 import axios from "axios";
 import { useTabsStore } from "@/stores/modules/tabs";
 import StepNavigation from "@/components/StepNavigation/index.vue";
+import { calculateSteps, fetchNavigationConfig, getStepNavigation, ALL_STEPS } from "@/utils/stepNavigation";
 const tabStore = useTabsStore();
 interface Memo {
   name: string;
@@ -86,7 +87,30 @@ interface Memo {
 }
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const materialList = ref<Partial<Material.ResMaterial>[]>([]);
-const steps = ref(["产品碳排放源分析", "外购原材料碳排放值收集", "外协工艺碳排放值收集", "分配参数配置"]);
+
+// 导航配置
+const navigationConfig = ref({
+  projectRange: "",
+  hasMultiProcess: false,
+  hasAllocation: false,
+  hasFirstLevelOutMaterials: false
+});
+
+// 动态计算显示的步骤
+const steps = computed(() => {
+  return calculateSteps(navigationConfig.value);
+});
+
+// 动态计算当前步骤索引
+const currentStepIndex = computed(() => {
+  return steps.value.indexOf(ALL_STEPS.MATERIAL_COLLECTION);
+});
+
+// 计算导航信息
+const navigation = computed(() => {
+  return getStepNavigation(ALL_STEPS.MATERIAL_COLLECTION, navigationConfig.value, currentProjectId.value, "/mainCompany/lca");
+});
+
 const router = useRouter();
 const route = useRoute();
 /**当前指定的project编号 */
@@ -115,9 +139,16 @@ const indexToNodeMap = ref<Map<number, number>>(new Map());
 /**以节点序号的边描述 */
 const indexedEdges = ref<{ source: number; target: number }[]>([]);
 
+// 加载导航配置
+const loadNavigationConfig = async () => {
+  const config = await fetchNavigationConfig(currentProjectId.value);
+  navigationConfig.value = config;
+};
+
 // 页面加载时初始化节点和连线
 onMounted(async () => {
   currentProjectId.value = route.params.projectId as string;
+  await loadNavigationConfig(); // 加载导航配置
   await initFormData();
   initializeNodesAndEdges();
   initializeLeft();
@@ -381,30 +412,19 @@ function initializeLeft() {
 }
 
 const goToPreviousStep = () => {
-  // if (route.meta.isAffix) return;
-  // tabStore.removeTabs(route.fullPath);
-  router.push(`/mainCompany/lca/purposeScope/${currentProjectId.value}`);
-};
-/**下一步跳转 */
-const goToNextStep = async () => {
   if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
+  if (navigation.value.previousPath) {
+    router.push(navigation.value.previousPath);
+  }
+};
 
-  // 请求后端接口
-  try {
-    const res = await axios.get(baseUrl + "/api/carbon/getMultiProcessPCF?projectId=" + currentProjectId.value);
-    if (res.data && res.data.code === 200 && res.data.msg === "该项目无外协工艺") {
-      // 跳转到物料页面
-      tabStore.removeTabs(route.fullPath);
-      router.push(`/mainCompany/lca/inventory/materialIndex/${currentProjectId.value}`);
-    } else {
-      // 跳转到外协工艺页面
-      tabStore.removeTabs(route.fullPath);
-      router.push(`/mainCompany/lca/inventory/multiProcessRequest/${currentProjectId.value}`);
-    }
-  } catch (error) {
-    ElMessage.error("获取外协工艺信息失败");
-    tabStore.removeTabs(route.fullPath);
-    router.push(`/mainCompany/lca/inventory/materialIndex/${currentProjectId.value}`);
+/**下一步跳转 */
+const goToNextStep = () => {
+  if (route.meta.isAffix) return;
+  tabStore.removeTabs(route.fullPath);
+  if (navigation.value.nextPath) {
+    router.push(navigation.value.nextPath);
   }
 };
 

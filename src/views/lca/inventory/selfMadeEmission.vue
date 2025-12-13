@@ -5,7 +5,7 @@
       <span class="title">生产制造碳排放源分析 / {{ materialOrProductName }}</span>
       <div class="header-buttons">
         <el-button type="primary" link :icon="CirclePlus" @click="openAllocationWindow" v-if="typeId === '2'"
-          >设定分配数据</el-button
+        >设定分配数据</el-button
         >
         <el-button type="primary" link :icon="Document" @click="save">保存</el-button>
       </div>
@@ -162,7 +162,7 @@
           <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px">
             <!-- 添加设备按钮：最多两条 -->
             <el-button type="primary" link @click="addBinding" :disabled="equipmentBindings.length >= 2"
-              >+ 添加所属设备</el-button
+            >+ 添加所属设备</el-button
             >
 
             <!-- 右侧操作按钮 -->
@@ -272,7 +272,7 @@
               :icon="EditPen"
               @click="handleEditDetail(detail, row, block, detailIndex)"
             >
-              编辑
+              数据采集
             </el-button>
             <span v-else>操作</span>
           </template>
@@ -312,8 +312,9 @@ import {
 import { cloneFlowChartData, findNodeByIoNodeId, convertIntermediateToBackend } from "@/utils/intermediateDataHandler";
 import { useTabsStore } from "@/stores/modules/tabs";
 import { getProductByProjectByIdApi } from "@/api/modules/product";
+import { getAllFlowchartsApi } from "@/api/modules/flowchart";
 import type { Product } from "@/api/interface";
-import { Document } from "@element-plus/icons-vue";
+import { updateHasAllocationCache } from "@/utils/localStorageHandler";
 const tabStore = useTabsStore();
 
 import {
@@ -1273,6 +1274,14 @@ const save = async () => {
 
     if (res.status !== 200 || res.data?.code !== 200) {
       throw new Error(res.data?.msg || "保存失败");
+    }
+
+    try {
+      const flowChartRes = await getAllFlowchartsApi({ projectId });
+      const allFlowChartData = flowChartRes.data || [];
+      updateHasAllocationCache(allFlowChartData, projectId);
+    } catch (error) {
+      console.error("获取流程图数据失败，无法更新分配节点缓存:", error);
     }
 
     ElMessage.success("保存成功");

@@ -21,7 +21,7 @@ const props = defineProps({
 
 // 发射事件
 defineEmits(["toolbar-action"]);
-const actions = ["详情", "删除"];
+const actions = ["详情", "编辑", "删除"];
 </script>
 <template>
   <NodeToolbar :is-visible="data.toolbarVisible" :position="data.toolbarPosition as Position">
