@@ -15,7 +15,6 @@
           <el-step title="组织层配置" v-if="formData.startLayer <= 1" />
           <el-step title="产线层配置" v-if="formData.startLayer <= 2" />
           <el-step title="设备层配置" v-if="formData.startLayer <= 3" />
-          <el-step title="产品层配置" v-if="formData.startLayer <= 4" />
         </el-steps>
       </div>
 
@@ -150,21 +149,6 @@
               </el-form-item>
             </el-form>
           </div>
-
-          <!-- Step 4: 产品层配置 -->
-          <div v-show="currentStep === 4">
-            <div class="section-title">产品层分配配置</div>
-            <el-form :model="formData" label-position="top">
-              <el-form-item label="分配依据" required>
-                <el-radio-group v-model="formData.productLayerMethod" class="vertical-radio-group" :disabled="isView">
-                  <el-radio :value="1" border>加工时间</el-radio>
-                  <el-radio :value="2" border>特征过程数</el-radio>
-                  <el-radio :value="3" border>产品面积</el-radio>
-                  <el-radio :value="4" border>产品重量</el-radio>
-                </el-radio-group>
-              </el-form-item>
-            </el-form>
-          </div>
         </div>
 
         <div class="dialog-footer">
@@ -181,7 +165,7 @@ import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { Allocation } from "@/api/interface";
 import { createAllocationParamApi, updateAllocationParamApi } from "@/api/modules/allocationParam";
-import { Document, Connection, Platform, Box, Check } from "@element-plus/icons-vue";
+import { Document, Connection, Platform, Check } from "@element-plus/icons-vue";
 
 // 定义 Props 和 Emits
 interface DialogProps {
@@ -208,15 +192,13 @@ const formData = reactive<Allocation.AllocationParamSolution>({
   productionLineLayerMethod: 1,
   productionLineLayerProportion: 0.5,
   equipmentLayerMethod: 1,
-  equipmentLayerProportion: 0.5,
-  productLayerMethod: 1
+  equipmentLayerProportion: 0.5
 });
 
 const layerOptions = [
   { label: "组织层", value: 1, icon: Document, description: "从组织层级开始分配" },
   { label: "产线层", value: 2, icon: Connection, description: "从产线层级开始分配" },
-  { label: "设备层", value: 3, icon: Platform, description: "从设备层级开始分配" },
-  { label: "产品层", value: 4, icon: Box, description: "直接对产品层级分配" }
+  { label: "设备层", value: 3, icon: Platform, description: "从设备层级开始分配" }
 ];
 
 // 格式化百分比显示
@@ -239,9 +221,8 @@ const activeStepIndex = computed(() => {
 
 // 判断是否是最后一步
 const isLastStep = computed(() => {
-  // 逻辑上的最后一步总是 Step 4 (产品层)，但如果 startLayer > 4 (不可能)，或者其他情况
-  // 实际上只要 currentStep 达到了最后一个需要配置的层级
-  return currentStep.value === 4;
+  // 逻辑上的最后一步总是 Step 3 (设备层)
+  return currentStep.value === 3;
 });
 
 // 打开弹窗
@@ -261,7 +242,6 @@ const acceptParams = (params: DialogProps) => {
     productionLineLayerProportion: 0.5,
     equipmentLayerMethod: 1,
     equipmentLayerProportion: 0.5,
-    productLayerMethod: 1,
     ...params.row
   });
 };
@@ -288,7 +268,7 @@ const nextStep = () => {
   // 寻找下一个需要配置的步骤
   let next = currentStep.value + 1;
   // 如果下一个步骤小于 startLayer，说明该层级不需要配置，跳过
-  while (next < formData.startLayer && next <= 4) {
+  while (next < formData.startLayer && next <= 3) {
     next++;
   }
 
@@ -323,8 +303,7 @@ const handleSubmit = async () => {
         productionLineLayerMethod: formData.productionLineLayerMethod,
         productionLineLayerProportion: formData.productionLineLayerProportion,
         equipmentLayerMethod: formData.equipmentLayerMethod,
-        equipmentLayerProportion: formData.equipmentLayerProportion,
-        productLayerMethod: formData.productLayerMethod
+        equipmentLayerProportion: formData.equipmentLayerProportion
       };
       await updateAllocationParamApi(params);
       ElMessage.success("更新成功");
@@ -342,8 +321,7 @@ const handleSubmit = async () => {
         productionLineLayerMethod: formData.productionLineLayerMethod,
         productionLineLayerProportion: formData.productionLineLayerProportion,
         equipmentLayerMethod: formData.equipmentLayerMethod,
-        equipmentLayerProportion: formData.equipmentLayerProportion,
-        productLayerMethod: formData.productLayerMethod
+        equipmentLayerProportion: formData.equipmentLayerProportion
       };
 
       await createAllocationParamApi(params);

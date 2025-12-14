@@ -552,7 +552,6 @@ export namespace Allocation {
     productionLineLayerProportion: number;
     equipmentLayerMethod: number;
     equipmentLayerProportion: number;
-    productLayerMethod: number;
   }
 
   export interface ReqCreateAllocationParam {
@@ -565,7 +564,6 @@ export namespace Allocation {
     productionLineLayerProportion: number;
     equipmentLayerMethod: number;
     equipmentLayerProportion: number;
-    productLayerMethod: number;
   }
 
   export interface ReqUpdateAllocationParam {
@@ -578,7 +576,6 @@ export namespace Allocation {
     productionLineLayerProportion: number;
     equipmentLayerMethod: number;
     equipmentLayerProportion: number;
-    productLayerMethod: number;
   }
 }
 

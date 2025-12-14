@@ -130,6 +130,7 @@ import { calculateNodeCoordinates, assignNodeIndices } from "@/utils/nodePositio
 import EdgeWithButton from "@/views/common/basicData/components/EdgeWithButton.vue";
 import QuantityEditDialog from "./components/QuantityEditDialog.vue";
 import axios from "axios";
+import { useTabsStore } from "@/stores/modules/tabs";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const route = useRoute();
 const router = useRouter();
@@ -164,6 +165,7 @@ const indexedEdges = ref<{ source: number; target: number }[]>([]);
 const selectedMaterialId = ref<number | null>(null);
 /**侧边栏视图控制 */
 const sidebarView = ref("add"); // 'add' 或 'current'
+const tabStore = useTabsStore();
 
 const baseProductPath = computed(() => {
   if (route.path.includes("/mainCompany/")) return "/mainCompany/basicData/product";
