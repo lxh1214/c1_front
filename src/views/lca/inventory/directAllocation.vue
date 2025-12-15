@@ -96,6 +96,7 @@ const router = useRouter();
 const route = useRoute();
 const projectId = route.params.projectId;
 
+
 const selectedLevel = ref((route.query.level as string) || "组织层");
 
 const navigationConfig = ref({

@@ -22,9 +22,6 @@
         @cancel="handleConsumptionCancel"
       />
 
-      <!-- 选择分配层次对话框 -->
-      <AllocationLevelDialog ref="allocationLevelDialogRef" @select="handleAllocationLevelSelect" />
-
       <!-- 选择输入类型对话框 -->
       <InputTypeSelectDialog ref="inputTypeSelectDialogRef" @select="handleInputTypeSelect" />
 
@@ -298,7 +295,6 @@ import AllocationWindow from "./components/allocationWindow.vue";
 import DatabaseImportDialog from "./components/DatabaseImportDialog.vue";
 import DataSourceSelectDialog from "./components/DataSourceSelectDialog.vue";
 import ConsumptionInputDialog from "./components/consumptionInputDialog.vue";
-import AllocationLevelDialog from "./components/AllocationLevelDialog.vue";
 import InputTypeSelectDialog from "./components/InputTypeSelectDialog.vue";
 import UnitProcessTable from "@/components/UnitProcessTable/index.vue";
 import type { DetailRow, TableRow } from "@/utils/tableUtils";
@@ -540,9 +536,6 @@ const currentEditBlock = ref<any>(null);
 const currentEditDetailIndex = ref<number>(-1);
 const currentEditNodeId = ref<string | null>(null); // 当前编辑的节点ID
 
-// 分配层次相关
-const selectedAllocationLevel = ref("");
-
 // 打开数据来源选择对话框
 const openDataSourceDialog = () => {
   dataSourceDialogVisible.value = true;
@@ -598,7 +591,7 @@ const handleDataSourceSelect = (sourceType: string) => {
       ElMessage.info("物联网设备获取功能开发中");
       break;
     case "allocation":
-      allocationLevelDialogRef.value?.openDialog();
+      confirmAllocationLevel();
       break;
     case "enterpriseSystem":
       ElMessage.info("企业信息系统获取功能开发中");
@@ -667,12 +660,6 @@ const handleConsumptionSubmit = (data: { consumption: string; unit: string | num
 // 处理数量编辑对话框取消
 const handleConsumptionCancel = () => {};
 
-// 处理分配层次选择
-const handleAllocationLevelSelect = (level: string) => {
-  selectedAllocationLevel.value = level;
-  confirmAllocationLevel();
-};
-
 // 确认选择的分配层次 - 仅更新表格数据，不更新流程图
 const confirmAllocationLevel = () => {
   const ioNodeId = currentEditDetail.value?.ioNodeId;
@@ -687,14 +674,13 @@ const confirmAllocationLevel = () => {
     const targetInput = mapping.node.inputNodes?.[mapping.index];
     if (targetInput) {
       targetInput.dataSource = "分配获取";
-      targetInput.allocationLevel = selectedAllocationLevel.value;
       targetInput.inputConsumption = null; // 清空消耗量
       targetInput.inputUnit = null; // 清空单位
 
       // 重新构建表格
       buildUnitRowsFromIntermediate();
 
-      ElMessage.success("分配层次选择成功！");
+      ElMessage.success("数据获取方式选择成功！");
     } else {
       ElMessage.error("未找到对应的输入项");
     }
@@ -716,7 +702,6 @@ const id = route.params.id as string;
 const allocationWindowRef = ref<InstanceType<typeof AllocationWindow> | null>(null);
 const databaseImportDialogRef = ref<InstanceType<typeof DatabaseImportDialog> | null>(null);
 const consumptionInputDialogRef = ref<InstanceType<typeof ConsumptionInputDialog> | null>(null);
-const allocationLevelDialogRef = ref<InstanceType<typeof AllocationLevelDialog> | null>(null);
 const inputTypeSelectDialogRef = ref<InstanceType<typeof InputTypeSelectDialog> | null>(null);
 // 后端获取的流程图数据列表
 const flowChartList = ref<any[]>([]);

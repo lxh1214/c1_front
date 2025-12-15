@@ -8,7 +8,7 @@ import http from "@/api/index";
 
 // 根据id获取分配方案
 export const getAllocationParamByIdApi = (id: number) => {
-  return http.get<Allocation.AllocationParamSolution>(API_BASE + "/getAllocationParamById", { params: { id } });
+  return http.get<Allocation.AllocationParamSolution>(API_BASE + `/getAllocationParamById?id=${id}`);
 };
 
 // 获取所有分配方案
@@ -27,4 +27,19 @@ export const deleteAllocationParamApi = (params: { id: number }) => {
 // 更新分配方案
 export const updateAllocationParamApi = (params: Allocation.ReqUpdateAllocationParam) => {
   return http.post(API_BASE + "/updateAllocationParam", params);
+};
+
+// 获取项目分配方案关系
+export const getProjectAllocationRelationApi = (params: { projectId: number }) => {
+  return http.post<{ id: number; projectId: number; solutionId: number }>(API_BASE + "/getProjectAllocationRelation", params);
+};
+
+// 创建或更新项目分配方案关系
+export const createOrUpdateProjectAllocationRelationApi = (params: { projectId: number; solutionId: number }) => {
+  return http.post(API_BASE + "/createOrUpdateProjectAllocationRelation", params);
+};
+
+// 删除项目分配方案关系
+export const deleteProjectAllocationRelationApi = (params: { projectId: number }) => {
+  return http.post(API_BASE + "/deleteProjectAllocationRelation", params);
 };

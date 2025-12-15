@@ -582,6 +582,21 @@
               }
             },
             {
+              "path": "/lca/inventory/directAllocationParamsFromScheme/:projectId",
+              "name": "directAllocationParamsFromScheme",
+              "component": "/lca/inventory/directAllocationParamsFromScheme",
+              "meta": {
+                "icon": "Menu",
+                "title": "分配方法Scheme",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            },
+            {
               "path": "/lca/inventory/indirectAllocation/:projectId",
               "name": "indirectAllocation",
               "component": "/lca/inventory/indirectAllocation",

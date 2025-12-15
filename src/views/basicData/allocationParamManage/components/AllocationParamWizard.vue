@@ -133,7 +133,7 @@
                 </el-radio-group>
               </el-form-item>
 
-              <el-form-item label="分配比例" required>
+              <el-form-item label="分配比例" v-if="formData.equipmentLayerMethod === 2" required>
                 <div class="slider-container">
                   <el-slider
                     v-model="formData.equipmentLayerProportion"
