@@ -323,45 +323,56 @@ function handleMemoClick(memo: Memo) {
 
 /**初始化左边的外购物料信息 */
 function initializeLeft() {
-  memos.value = []; // 先清空
-  // 按照原来能正常工作的版本逻辑：直接遍历materialList中所有外购物料
-  materialList.value?.forEach(material => {
-    // 判断是否是外购件
-    if (material.sourceType === 2) {
-      // 确保status有默认值，如果是undefined或null，默认为0（未申请）
-      const status = material.status ?? 0;
+  memos.value = [];
+  if (!tree.value || !tree.value.edge || !tree.value.node) {
+    return;
+  }
 
-      if (status === 0) {
-        memos.value.push({
-          name: material.materialName || "",
-          status: "🧐未申请",
-          button: "申请PCF",
-          materialId: material.id || -1
-        });
-      } else if (status === 1) {
-        memos.value.push({
-          name: material.materialName || "",
-          status: "⏳正在审核",
-          button: "取消申请",
-          materialId: material.id || -1
-        });
+  const visited = new Set<number>();
+
+  const traverseNode = (nodeId: number) => {
+    if (visited.has(nodeId)) return;
+    visited.add(nodeId);
+
+    const node = findMaterialInfoById(nodeId);
+    if (!node) return;
+
+    if (node.sourceType === 2) {
+      // 外购节点，添加到列表
+      const material = materialList.value.find(m => m.id === nodeId);
+      const status = material?.status ?? 0;
+
+      let statusText = "🧐未申请";
+      let buttonText = "申请PCF";
+      if (status === 1) {
+        statusText = "⏳正在审核";
+        buttonText = "取消申请";
       } else if (status === 2) {
-        memos.value.push({
-          name: material.materialName || "",
-          status: "✅申请通过",
-          button: "查看详情",
-          materialId: material.id || -1
-        });
-      } else {
-        memos.value.push({
-          name: material.materialName || "",
-          status: "❌申请失败",
-          button: "重新申请",
-          materialId: material.id || -1
-        });
+        statusText = "✅申请通过";
+        buttonText = "查看详情";
+      } else if (status !== 0) {
+        statusText = "❌申请失败";
+        buttonText = "重新申请";
       }
+
+      memos.value.push({
+        name: node.materialName || "",
+        status: statusText,
+        button: buttonText,
+        materialId: nodeId
+      });
+      return;
     }
-  });
+
+    if (node.sourceType === 1) {
+      // 自制节点，继续遍历子节点
+      tree
+        .value!.edge.filter(e => e.source === nodeId && e.target !== undefined && e.target !== -1)
+        .forEach(e => traverseNode(e.target!));
+    }
+  };
+
+  tree.value.edge.filter(e => e.source === -1 && e.target !== undefined && e.target !== -1).forEach(e => traverseNode(e.target!));
 }
 
 const goToPreviousStep = () => {

@@ -109,29 +109,17 @@ export function checkHasAllocation(flowChartData: any[], projectId?: string | nu
     );
   });
 }
-
 /**
- * 检查产品树的第一层节点是否有外购材料
+ * 检查产品树的所有层级是否有外购材料
  * @param productTree 产品树数据
- * @returns 是否有第一层外购材料
+ * @returns 是否有外购材料
  */
-export function checkHasFirstLevelOutMaterials(productTree: ProductTree.ResProduct_Tree | null): boolean {
-  if (!productTree || !productTree.edge || !productTree.node) {
+export function checkHasOutMaterials(productTree: ProductTree.ResProduct_Tree | null): boolean {
+  if (!productTree || !productTree.node) {
     return false;
   }
-
-  // 找到第一层节点（source = -1 的边，target 就是第一层节点的 materialId）
-  const firstLevelMaterialIds = new Set<number>();
-  productTree.edge.forEach((edge) => {
-    if (edge.source === -1 && edge.target !== undefined && edge.target !== -1) {
-      firstLevelMaterialIds.add(edge.target);
-    }
-  });
-
-  // 检查第一层节点中是否有外购材料（sourceType === 2）
-  return productTree.node.some((node) => {
-    return firstLevelMaterialIds.has(node.id) && node.sourceType === 2;
-  });
+  // 检查 node 数组中是否有外购材料
+  return productTree.node.some(node => node.sourceType === 2);
 }
 
 /**

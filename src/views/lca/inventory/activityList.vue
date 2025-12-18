@@ -341,6 +341,8 @@ const goToPreviousStep = () => {
   tabStore.removeTabs(route.fullPath);
   if (navigation.value.previousPath) {
     router.push(navigation.value.previousPath);
+  } else {
+    router.push(`/lca/purposeScope/${currentProjectId}`);
   }
 };
 

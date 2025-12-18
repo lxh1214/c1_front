@@ -7,7 +7,7 @@ import {
   getProjectMultiProcessDetailsApi,
   getTreeByProductIdApi
 } from "@/api/modules/navigation";
-import { checkHasAllocation, checkHasFirstLevelOutMaterials } from "@/utils/stepNavigation";
+import { checkHasAllocation,  checkHasOutMaterials } from "@/utils/stepNavigation";
 
 const productList = ref<Partial<Product.ResProduct>[]>([]);
 const projectList = ref<Partial<Project.ResProject>[]>([]);
@@ -394,7 +394,7 @@ const getHasFirstLevelOutMaterials = async (projectId: string | number): Promise
   if (savedData !== null) {
     try {
       const hasFirstLevelOutMaterials = JSON.parse(savedData) as boolean;
-      console.log("从缓存中读取的一级节点是否有外购材料:", hasFirstLevelOutMaterials);
+      console.log("从缓存中读取的是否有外购材料:", hasFirstLevelOutMaterials);
       return hasFirstLevelOutMaterials;
     } catch (error) {
       console.error("解析一级节点外购材料缓存数据时出错:", error);
@@ -420,11 +420,12 @@ const getHasFirstLevelOutMaterials = async (projectId: string | number): Promise
     
     // http 封装已经处理了错误，能到这里说明响应成功
     const productTree = treeResponse.data as ProductTree.ResProduct_Tree;
-    const hasFirstLevelOutMaterials = checkHasFirstLevelOutMaterials(productTree);
+    // 使用新的检查函数：检查所有层级是否有外购材料
+    const hasFirstLevelOutMaterials = checkHasOutMaterials(productTree);
     
     // 保存到缓存
     localStorage.setItem(key, JSON.stringify(hasFirstLevelOutMaterials));
-    console.log("一级节点是否有外购材料已成功写入缓存:", hasFirstLevelOutMaterials);
+    console.log("是否有外购材料已成功写入缓存:", hasFirstLevelOutMaterials);
     return hasFirstLevelOutMaterials;
   } catch (error) {
     console.error("获取一级节点外购材料信息失败:", error);

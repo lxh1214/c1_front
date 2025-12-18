@@ -265,6 +265,13 @@ const handleSubmit = async () => {
     formData.value.dataCollectionTime = JSON.parse(formData.value.dataCollectionTime);
     const response = await savePurposeScopeDataApi(requestData);
     if (Number(response.code) === 200) {
+      // 更新 localStorage 中的项目范围缓存
+      const projectRangeKey = `projectRange_${formData.value.projectId}`;
+      if (formData.value.systemBoundary) {
+        localStorage.setItem(projectRangeKey, JSON.stringify(formData.value.systemBoundary));
+        console.log("项目范围缓存已更新:", formData.value.systemBoundary);
+      }
+
       ElMessage({
         type: "success",
         message: "保存成功"
