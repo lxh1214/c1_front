@@ -2,14 +2,13 @@
   <el-row class="container">
     <!-- 左侧个人信息部分 -->
     <el-col :span="4" class="info-left">
-      <el-avatar class="avatar" :src="data_photo" @click="triggerFileInput" />
-      <input type="file" ref="fileInput" @change="handleFileChange" style="display: none" />
+      <el-avatar class="avatar" :src="data_photo" />
       <div class="info-details">
-        <div><strong>姓名：</strong> {{ userInfo.name }}</div>
-        <div><strong>性别：</strong> {{ userInfo.gender }}</div>
+        <div><strong>姓名：</strong> {{ userInfo.name || "" }}</div>
+        <div><strong>邮箱：</strong> {{ userInfo.email || "" }}</div>
+        <div><strong>电话：</strong> {{ userInfo.phone || "" }}</div>
       </div>
     </el-col>
-
     <!-- 右侧详细信息部分 -->
     <el-col :span="20">
       <el-tabs v-model="activeTab">
@@ -19,77 +18,122 @@
             <el-form-item label="姓名">
               <el-input v-model="userInfo.name"></el-input>
             </el-form-item>
-            <el-form-item label="性别">
-              <el-select v-model="userInfo.gender">
-                <el-option label="男" value="male" />
-                <el-option label="女" value="female" />
-              </el-select>
+            <el-form-item label="邮箱">
+              <el-input v-model="userInfo.email"></el-input>
+            </el-form-item>
+            <el-form-item label="电话">
+              <el-input v-model="userInfo.phone"></el-input>
             </el-form-item>
             <el-form-item>
               <el-button type="primary" @click="saveChanges">保存修改</el-button>
             </el-form-item>
           </el-form>
         </el-tab-pane>
-
-        <el-tab-pane label="项目信息查看" name="project-info">
-          <!-- 项目信息查看内容 -->
-          <el-table :data="projectData">
-            <el-table-column label="项目名称" prop="name" />
-            <el-table-column label="状态" prop="status" />
-            <el-table-column label="开始日期" prop="startDate" />
-          </el-table>
+        <el-tab-pane label="企业信息查看" name="project-info">
+          <!-- 企业信息修改内容 -->
+          <el-form label-position="top">
+            <el-form-item label="企业名称">
+              <el-input v-model="organizationInfo.name"></el-input>
+            </el-form-item>
+            <el-form-item label="企业地址">
+              <el-input v-model="organizationInfo.address"></el-input>
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" @click="saveOrganizationChanges">保存修改</el-button>
+            </el-form-item>
+          </el-form>
         </el-tab-pane>
       </el-tabs>
     </el-col>
   </el-row>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { onMounted, ref } from "vue";
-
-// 不再使用 mockData
-const userList = ref([]);
+import { getSupplierByIdApi, editSupplierApi } from "@/api/modules/supplier";
+import { ElMessage } from "element-plus";
+import msg02Img from "@/assets/images/msg02.png";
 
 const activeTab = ref("edit-info");
-const data_photo = ref("src\assets\images\logo.svg");
+const data_photo = ref(msg02Img);
 const userInfo = ref({
-  name: ""
+  name: "",
+  email: "",
+  phone: ""
 });
-const user = ref();
-const fileInput = ref(null);
+const organizationInfo = ref({
+  name: "",
+  address: ""
+});
+const companyId = ref<number | null>(null);
 
-const projectData = ref([
-  { name: "项目 A", status: "进行中", startDate: "2024-01-01" },
-  { name: "项目 B", status: "已完成", startDate: "2023-06-15" }
-]);
+const saveChanges = async () => {
+  if (!companyId.value) {
+    ElMessage.warning("未找到公司ID，无法保存");
+    return;
+  }
 
-const saveChanges = () => {
-  // 保存修改的代码
-  alert("信息已保存");
-};
+  if (!userInfo.value) {
+    ElMessage.warning("用户信息未初始化");
+    return;
+  }
 
-const triggerFileInput = () => {
-  fileInput.value.click();
-};
-const handleFileChange = event => {
-  const file = event.target.files[0];
-  if (file) {
-    const reader = new FileReader();
-    reader.onload = e => {
-      data_photo.value = e.target.result;
-    };
-    reader.readAsDataURL(file);
+  try {
+    await editSupplierApi({
+      id: companyId.value,
+      contactName: userInfo.value.name || "",
+      contactEmail: userInfo.value.email || "",
+      contactPhone: userInfo.value.phone || ""
+    });
+    ElMessage.success("信息已保存");
+  } catch (error) {
+    console.error("保存信息出错:", error);
   }
 };
 
-onMounted(() => {
+const saveOrganizationChanges = async () => {
+  if (!companyId.value) {
+    ElMessage.warning("未找到公司ID，无法保存");
+    return;
+  }
+
+  try {
+    await editSupplierApi({
+      id: companyId.value,
+      supplierName: organizationInfo.value.name || "",
+      organizationAddress: organizationInfo.value.address || ""
+    });
+    ElMessage.success("企业信息已保存");
+  } catch (error) {
+    console.error("保存企业信息出错:", error);
+  }
+};
+
+onMounted(async () => {
   // 从localStorage中获取用户信息
   const userinform = JSON.parse(localStorage.getItem("userInfo") || "{}");
-  if (userinform.userName) {
-    user.value = userList.value.find(item => item.userName === userinform.userName);
-    if (user.value) {
-      userInfo.value.name = user.value.userName;
+  const companyIdValue = userinform.companyId;
+
+  if (!companyIdValue) {
+    ElMessage.warning("未找到公司ID，无法加载组织信息");
+    return;
+  }
+
+  companyId.value = companyIdValue;
+
+  try {
+    // 根据 companyId 获取组织信息
+    const response = await getSupplierByIdApi(companyIdValue);
+    // 用返回的数据初始化字段
+    if (response.data) {
+      userInfo.value.name = response.data.contactName || "";
+      userInfo.value.email = response.data.contactEmail || "";
+      userInfo.value.phone = response.data.contactPhone || "";
+      organizationInfo.value.name = response.data.supplierName || "";
+      organizationInfo.value.address = response.data.organizationAddress || "";
     }
+  } catch (error) {
+    console.error("获取组织信息出错:", error);
   }
 });
 </script>

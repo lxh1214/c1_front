@@ -226,6 +226,7 @@ export namespace Supplier {
     id: string; // 唯一标识
     supplierLicense: string; // 供应商营业执照编号
     supplierName: string; // 供应商名称
+    organizationAddress?: string; // 组织地址
     contactName: string; // 联系人姓名
     contactEmail: string; // 联系人邮箱
     contactPhone: string; // 联系人电话

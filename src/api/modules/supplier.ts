@@ -22,3 +22,20 @@ export const getBoundSuppliersByUserIdApi = (params: Supplier.ReqGetBoundSupplie
 export const getSuppliersByTypeApi = (params: Supplier.ReqGetSuppliersByType) => {
   return http.get(APIMAIN_BASE + "/getSuppliersByType", params);
 };
+
+// 根据供应商ID获取供应商信息
+export const getSupplierByIdApi = (supplierId: number | string) => {
+  return http.get<Supplier.ResSupplier>(API_BASE + `/getSupplierById?supplierId=${supplierId}`);
+};
+
+// 更新供应商信息
+export const editSupplierApi = (params: { 
+  id: number; 
+  supplierName?: string;
+  organizationAddress?: string;
+  contactName?: string; 
+  contactEmail?: string; 
+  contactPhone?: string 
+}) => {
+  return http.post(API_BASE + "/editSupplier", params);
+};
