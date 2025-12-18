@@ -3,6 +3,49 @@
     <StepNavigation :steps="steps" :current-step-index="currentStepIndex" @previous="goToPreviousStep" @next="goToNextStep" />
 
     <div class="tables-wrapper">
+      <!-- 分配方案选择 -->
+      <div
+        class="allocation-select-section"
+        style="padding: 0 12px; margin-bottom: 20px; background-color: #fff; padding: 20px; border-radius: 4px"
+      >
+        <div style="display: flex; align-items: center; margin-bottom: 20px">
+          <span style="font-weight: bold; margin-right: 10px">分配方法选择:</span>
+          <el-select v-model="selectedAllocationParamId" placeholder="请选择分配方案" style="width: 300px; margin-right: 10px">
+            <el-option v-for="item in allocationParams" :key="item.id" :label="item.solutionName" :value="item.id" />
+          </el-select>
+          <el-button type="primary" @click="handleAllocationParamChange">确定</el-button>
+        </div>
+
+        <!-- 分配方案详情展示 -->
+        <el-descriptions v-if="currentAllocationParam" title="方案详情" border :column="2">
+          <el-descriptions-item label="方案名称">{{ currentAllocationParam.solutionName }}</el-descriptions-item>
+          <el-descriptions-item label="起始层级">{{
+            getStartLayerLabel(currentAllocationParam.startLayer)
+          }}</el-descriptions-item>
+
+          <el-descriptions-item label="组织层分配依据">{{
+            getOrgMethodLabel(currentAllocationParam.organizationLayerMethod)
+          }}</el-descriptions-item>
+          <el-descriptions-item label="组织层直接能耗占比">{{
+            currentAllocationParam.organizationLayerMethod === 2 ? currentAllocationParam.organizationLayerProportion : "-"
+          }}</el-descriptions-item>
+
+          <el-descriptions-item label="产线层分配依据">{{
+            getLineMethodLabel(currentAllocationParam.productionLineLayerMethod)
+          }}</el-descriptions-item>
+          <el-descriptions-item label="产线层占比">{{
+            currentAllocationParam.productionLineLayerProportion
+          }}</el-descriptions-item>
+
+          <el-descriptions-item label="设备层分配依据">{{
+            getEquipMethodLabel(currentAllocationParam.equipmentLayerMethod)
+          }}</el-descriptions-item>
+          <el-descriptions-item label="设备层占比">{{
+            currentAllocationParam.equipmentLayerMethod === 2 ? currentAllocationParam.equipmentLayerProportion : "-"
+          }}</el-descriptions-item>
+        </el-descriptions>
+      </div>
+
       <!-- 间接碳数据分配表格 -->
       <div class="table-section">
         <ProTable ref="indirectCarbonTable" :columns="indirectCarbonColumns" :data="indirectCarbonList" :pagination="false">
@@ -30,13 +73,12 @@
             {{ scope.row }}
           </template>
           <template #operation="scope">
-            <el-button type="primary" link :icon="Setting" @click="startAllocation(scope.row)">开始分配</el-button>
+            <el-button type="primary" link :icon="Setting" @click="handleAllocationLevelSelect(scope.row)">开始分配</el-button>
           </template>
         </ProTable>
       </div>
     </div>
   </div>
-  <AllocationLevelDialog ref="allocationLevelDialogRef" @select="handleAllocationLevelSelect" />
 </template>
 
 <script setup lang="tsx" name="AllocationIndex">
@@ -49,8 +91,12 @@ import { ElMessage } from "element-plus";
 import { useTabsStore } from "@/stores/modules/tabs";
 import axios from "axios";
 import StepNavigation from "@/components/StepNavigation/index.vue";
-import AllocationLevelDialog from "./components/AllocationLevelDialog.vue";
 import { calculateSteps, fetchNavigationConfig, getStepNavigation, ALL_STEPS } from "@/utils/stepNavigation";
+import {
+  getAllAllocationParamsApi,
+  getProjectAllocationRelationApi,
+  createOrUpdateProjectAllocationRelationApi
+} from "@/api/modules/allocationParam";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const tabStore = useTabsStore();
 
@@ -86,11 +132,6 @@ const indirectCarbonList = ref<any[]>([]);
 // 获取 ProTable 元素
 const proTable = ref<ProTableInstance>();
 const indirectCarbonTable = ref<ProTableInstance>();
-
-// 分配层次对话框
-const allocationLevelDialogRef = ref<InstanceType<typeof AllocationLevelDialog>>();
-const selectedAllocationLevel = ref("");
-const selectedProcess = ref<AllocationProcess | null>(null);
 
 // 定义分配工序数据类型
 interface AllocationProcess {
@@ -141,6 +182,85 @@ const columns: ColumnProps<AllocationProcess>[] = [
 // 设备名称映射
 const equipmentNameMap = ref<Record<number, string>>({});
 
+// 分配方案列表
+const allocationParams = ref<any[]>([]);
+// 选中的分配方案ID
+const selectedAllocationParamId = ref<number | undefined>(undefined);
+
+// 当前选中的分配方案详情
+const currentAllocationParam = computed(() => {
+  return allocationParams.value.find(item => item.id === selectedAllocationParamId.value);
+});
+
+// 标签映射函数
+const getStartLayerLabel = (val: number) => {
+  const map: Record<number, string> = { 1: "组织层", 2: "产线层", 3: "设备层", 4: "产品层" };
+  return map[val] || "未知";
+};
+
+const getOrgMethodLabel = (val: number) => {
+  const map: Record<number, string> = { 1: "已知预估能耗", 2: "专家意见" };
+  return map[val] || "未知";
+};
+
+const getLineMethodLabel = (val: number) => {
+  const map: Record<number, string> = { 1: "产品产量占比", 2: "产线复杂度占比", 3: "专家意见" };
+  return map[val] || "未知";
+};
+
+const getEquipMethodLabel = (val: number) => {
+  const map: Record<number, string> = { 1: "设备预估能耗占比", 2: "专家意见" };
+  return map[val] || "未知";
+};
+
+// 获取所有分配方案
+const fetchAllocationParams = async () => {
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  const userId = Number(userInfo.id) || 0;
+  try {
+    const res = await getAllAllocationParamsApi({ userId });
+    if (Number(res.code) === 200) {
+      allocationParams.value = res.data;
+    }
+  } catch (error) {
+    console.error("获取分配方案列表失败:", error);
+  }
+};
+
+// 获取当前项目的分配方案关系
+const fetchProjectAllocationRelation = async () => {
+  try {
+    const res = await getProjectAllocationRelationApi({ projectId: Number(projectId) });
+    if (Number(res.code) === 200) {
+      selectedAllocationParamId.value = res.data.solutionId;
+    }
+  } catch (error) {
+    console.error("获取项目分配方案关系失败:", error);
+  }
+};
+
+// 处理分配方案变更
+const handleAllocationParamChange = async () => {
+  if (!selectedAllocationParamId.value) {
+    ElMessage.warning("请先选择分配方案");
+    return;
+  }
+  try {
+    const res = await createOrUpdateProjectAllocationRelationApi({
+      projectId: Number(projectId),
+      solutionId: selectedAllocationParamId.value
+    });
+    if (Number(res.code) === 200) {
+      ElMessage.success("分配方案设置成功");
+    } else {
+      ElMessage.error(res.msg || "分配方案设置失败");
+    }
+  } catch (error) {
+    console.error("设置分配方案失败:", error);
+    ElMessage.error("设置分配方案失败");
+  }
+};
+
 const loadNavigationConfig = async () => {
   const config = await fetchNavigationConfig(projectId);
   navigationConfig.value = {
@@ -153,6 +273,8 @@ onMounted(async () => {
   await loadNavigationConfig();
   fetchIndirectCarbonData();
   fetchAllocationProcesses();
+  fetchAllocationParams();
+  fetchProjectAllocationRelation();
 });
 
 // 获取间接碳数据分配列表
@@ -306,21 +428,23 @@ const startIndirectAllocation = (row: IndirectCarbonData) => {
   router.push(`/lca/inventory/indirectAllocation/${projectId}`);
 };
 
-// 开始分配
-const startAllocation = (row: AllocationProcess) => {
-  // 存储选中的工序信息
-  selectedProcess.value = row;
-  // 打开分配层次选择对话框
-  allocationLevelDialogRef.value?.openDialog();
-};
-
 // 处理分配层次选择
-const handleAllocationLevelSelect = (level: string) => {
-  selectedAllocationLevel.value = level;
-  // 跳转到分配页面并传递选择的层次和工序ID
+const handleAllocationLevelSelect = (row: any) => {
+  if (!selectedAllocationParamId.value) {
+    ElMessage.warning("请先选择并确认分配方案");
+    return;
+  }
+
+  // 跳转到新的分配参数配置页面
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/inventory/directAllocation/${projectId}?level=${level}&processId=${selectedProcess.value.dbProcessId}`);
+  router.push({
+    path: `/lca/inventory/directAllocationParamsFromScheme/${projectId}`,
+    query: {
+      solutionId: selectedAllocationParamId.value,
+      processId: row.dbProcessId
+    }
+  });
 };
 
 // 刷新工序列表
