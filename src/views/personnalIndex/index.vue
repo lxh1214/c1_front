@@ -38,6 +38,9 @@
             <el-form-item label="企业地址">
               <el-input v-model="organizationInfo.address"></el-input>
             </el-form-item>
+            <el-form-item label="企业介绍">
+              <el-input v-model="organizationInfo.intro" type="textarea" :rows="4"></el-input>
+            </el-form-item>
             <el-form-item>
               <el-button type="primary" @click="saveOrganizationChanges">保存修改</el-button>
             </el-form-item>
@@ -63,7 +66,8 @@ const userInfo = ref({
 });
 const organizationInfo = ref({
   name: "",
-  address: ""
+  address: "",
+  intro: ""
 });
 const companyId = ref<number | null>(null);
 
@@ -101,7 +105,8 @@ const saveOrganizationChanges = async () => {
     await editSupplierApi({
       id: companyId.value,
       supplierName: organizationInfo.value.name || "",
-      organizationAddress: organizationInfo.value.address || ""
+      organizationAddress: organizationInfo.value.address || "",
+      organizationIntro: organizationInfo.value.intro || ""
     });
     ElMessage.success("企业信息已保存");
   } catch (error) {
@@ -131,6 +136,7 @@ onMounted(async () => {
       userInfo.value.phone = response.data.contactPhone || "";
       organizationInfo.value.name = response.data.supplierName || "";
       organizationInfo.value.address = response.data.organizationAddress || "";
+      organizationInfo.value.intro = response.data.organizationIntro || "";
     }
   } catch (error) {
     console.error("获取组织信息出错:", error);
