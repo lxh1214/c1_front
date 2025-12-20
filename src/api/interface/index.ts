@@ -227,6 +227,7 @@ export namespace Supplier {
     supplierLicense: string; // 供应商营业执照编号
     supplierName: string; // 供应商名称
     organizationAddress?: string; // 组织地址
+    organizationIntro?: string; // 组织介绍
     contactName: string; // 联系人姓名
     contactEmail: string; // 联系人邮箱
     contactPhone: string; // 联系人电话
@@ -949,6 +950,7 @@ export namespace PcfReport {
     // 基本信息
     productName: string;
     organizationName: string;
+    organizationIntro?: string; // 组织介绍
     date: string;             // 日期
     systemBoundary: string;   // 系统边界（从摇篮到大门 / 从摇篮到坟墓）
 

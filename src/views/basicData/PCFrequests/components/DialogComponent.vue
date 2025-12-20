@@ -233,23 +233,23 @@
         <el-table ref="tableRef" :data="filteredProjects" height="300" border @selection-change="onSelectProject">
           <el-table-column type="selection" width="50" />
           <el-table-column prop="id" label="项目编号" width="100" />
-          <el-table-column prop="productName" label="产品名称" width="140" />
-          <el-table-column prop="batchNo" label="批次号" width="100" />
-          <el-table-column prop="projectStart" label="计算起始时间" width="120" />
-          <el-table-column prop="projectEnd" label="计算结束时间" width="120" />
-          <el-table-column prop="referenceFlowValue" label="基准流用量" width="100">
+          <el-table-column prop="productName" label="产品名称" min-width="140" />
+          <el-table-column prop="batchNo" label="批次号" min-width="100" />
+          <el-table-column prop="projectStart" label="计算起始时间" min-width="120" />
+          <el-table-column prop="projectEnd" label="计算结束时间" min-width="120" />
+          <el-table-column prop="referenceFlowValue" label="基准流用量" min-width="100">
             <template #default="{ row }">
               {{ row.referenceFlowValue != null && row.referenceFlowValue !== undefined ? row.referenceFlowValue : "-" }}
             </template>
           </el-table-column>
-          <el-table-column prop="referenceFlowUnit" label="基准流单位" width="100">
+          <el-table-column prop="referenceFlowUnit" label="基准流单位" min-width="100">
             <template #default="{ row }">
               {{
                 row.referenceFlowUnit != null && row.referenceFlowUnit !== undefined ? getUnitLabel(row.referenceFlowUnit) : "-"
               }}
             </template>
           </el-table-column>
-          <el-table-column prop="totalPCF" label="碳足迹计算结果(kgCO₂eq)" width="160">
+          <el-table-column prop="totalPCF" label="碳足迹计算结果(kgCO₂eq)" min-width="160">
             <template #default="{ row }">
               {{ row.totalPCF != null ? Number(row.totalPCF).toFixed(2) : "-" }}
             </template>
@@ -1021,10 +1021,12 @@ defineExpose({ openDialog });
   height: 450px; /* 增加高度 */
   overflow-y: auto; /* 启用垂直滚动 */
 }
-
-/* Dialog 样式 */
 :deep(.pcf-dialog .el-dialog) {
-  min-height: 600px;
+  min-height: 800px;
+
+  /* 确保对话框垂直居中 */
+  margin-top: 5vh !important;
+  margin-bottom: 5vh !important;
 }
 :deep(.pcf-dialog .el-dialog__body) {
   min-height: 500px;

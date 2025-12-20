@@ -212,7 +212,7 @@ async function generateEmissionPieChart(
 
   if (purchasedPCF === 0 && manufacturingPCF === 0) return "";
 
-  const container = createHiddenContainer(400, 400);
+  const container = createHiddenContainer(800, 400);
   let chart: echarts.ECharts | null = null;
 
   try {
@@ -495,6 +495,11 @@ export async function exportPcfWord(
 
           return [outWidth, outHeight];
         }
+     
+        // emissionPie 
+        if (tagName === "emissionPie") {
+          return [600, 300]; 
+        }
         return [640, 280];
       }
     });
@@ -516,6 +521,7 @@ export async function exportPcfWord(
       // ==== 基本信息 ====
       productName: report.productName,
       organizationName: report.organizationName,
+      organizationIntro: report.organizationIntro,
       date: report.date,
       systemBoundary: report.systemBoundary,
       startDate: report.startDate,

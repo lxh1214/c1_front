@@ -69,14 +69,14 @@
           <el-table :data="filteredProjects" height="300" border @selection-change="onSelectProject">
             <el-table-column type="selection" width="50" :selectable="row => true" />
             <el-table-column prop="id" label="项目编号" width="100" />
-            <el-table-column prop="productName" label="产品名称" width="160" />
-            <el-table-column prop="batchNo" label="批次号" width="120" />
-            <el-table-column prop="projectStart" label="计算起始时间" width="140" />
-            <el-table-column prop="projectEnd" label="计算结束时间" width="140" />
+            <el-table-column prop="productName" label="产品名称" min-width="180" />
+            <el-table-column prop="batchNo" label="批次号" min-width="140" />
+            <el-table-column prop="projectStart" label="计算起始时间" min-width="160" />
+            <el-table-column prop="projectEnd" label="计算结束时间" min-width="160" />
             <el-table-column
               prop="totalPCF"
               label="碳足迹计算结果(kgCO₂eq)"
-              width="220"
+              min-width="220"
               :formatter="(_, __, v) => (v != null ? Number(v).toFixed(2) : '-')"
             />
           </el-table>
