@@ -147,7 +147,13 @@ export const productType = [
  */
 export const referenceFlowUnitType = [
   { label: "件", value: 1 },
-  { label: "kg", value: 2 },
-  { label: "m²", value: 3 },
-  { label: "台", value: 4 }
+  { label: "台", value: 2 },
+  { label: "g", value: 3 },
+  { label: "kg", value: 4 },
+  { label: "t", value: 5 },
+  { label: "mm²", value: 6 },
+  { label: "cm²", value: 7 },
+  { label: "m²", value: 8 },
+  { label: "m³", value: 9 },
+  { label: "L", value: 10 }
 ];
