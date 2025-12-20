@@ -464,7 +464,7 @@
             {
               "path": "/lca/inventory/selfMadeEmission/:projectId/:typeId/:id",
               "name": "selfMadeEmission",
-              "component": "/lca/inventory/selfMadeEmission",
+              "component": "/lca/inventory/selfMadeEmission_new",
               "meta": {
                 "icon": "Menu",
                 "title": "产品碳排放源分析",
@@ -539,11 +539,11 @@
             {
               "path": "/lca/inventory/allocationIndex/:projectId",
               "name": "allocationIndex",
-              "component": "/lca/inventory/allocationIndex",
+              "component": "/lca/inventory/allocationIndex_new",
               "meta": {
                 "icon": "Menu",
                 "title": "分配方法选择",
-                "activeMenu": "/lca/inventory",
+                "activeMenu": "/lca/impact",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
@@ -646,7 +646,7 @@
             {
               "path": "/lca/impact/index/:projectId",
               "name": "impactIndex",
-              "component": "/lca/impact/index",
+              "component": "/lca/impact/index_new",
               "meta": {
                 "icon": "Menu",
                 "title": "评价结果",

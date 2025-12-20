@@ -22,7 +22,7 @@ export const ALL_STEPS = {
   MATERIAL_COLLECTION: "外购原材料碳排放值收集",
   MULTI_PROCESS_COLLECTION: "外协工艺碳排放值收集",
   ALLOCATION_CONFIG: "分配参数配置",
-  INVENTORY_DATA_COLLECTION: "生命周期清单数据收集表" // 影响评价的第一步
+  INVENTORY_DATA_COLLECTION: "生命周期清单数据收集表",
 } as const;
 
 /**

@@ -32,7 +32,7 @@
               v-for="(block, bIdx) in splitByIO(row.details)"
               :key="bIdx"
               class="io-block"
-              :class="{ 'with-carbon': showCarbonFootprint, 'with-operation': showOperation }"
+              :style="{ gridTemplateColumns: gridTemplateColumns }"
             >
               <div class="io-merge" :style="{ gridRow: `1 / span ${block.rows.length}` }">{{ block.io }}</div>
               <template v-for="(d, i) in block.rows" :key="i">
@@ -51,11 +51,13 @@
                     <span class="txt ellipsis">{{ d.name }}</span>
                   </div>
 
-                  <!-- 消耗量 -->
+                  <!-- 用量 -->
                   <div class="grid-cell consumption-cell" :class="d.rowType === 'category' ? 'category-row' : 'item-row'">
-                    <template v-if="d.rowType === 'category'">消耗量</template>
+                    <template v-if="d.rowType === 'category'">用量</template>
                     <template v-else>
-                      <span class="ellipsis">{{ d.consumption || "——" }}</span>
+                      <span class="ellipsis">{{
+                        onlyShowManualConsumption ? (d.source === "手工输入过程值" ? d.consumption : "-") : d.consumption || "-"
+                      }}</span>
                     </template>
                   </div>
 
@@ -63,7 +65,7 @@
                   <div class="grid-cell unit-cell" :class="d.rowType === 'category' ? 'category-row' : 'item-row'">
                     <template v-if="d.rowType === 'category'">单位</template>
                     <template v-else>
-                      <span class="ellipsis">{{ d.unit || "——" }}</span>
+                      <span class="ellipsis">{{ d.unit || "-" }}</span>
                     </template>
                   </div>
 
@@ -82,14 +84,6 @@
                       <el-tooltip :content="d.sampling" placement="top" effect="dark" :disabled="!d.sampling">
                         <span class="ellipsis">{{ d.sampling || "——" }}</span>
                       </el-tooltip>
-                    </template>
-                  </div>
-
-                  <!-- 数据来源 -->
-                  <div class="grid-cell source-cell" :class="d.rowType === 'category' ? 'category-row' : 'item-row'">
-                    <template v-if="d.rowType === 'category'">数据来源</template>
-                    <template v-else>
-                      <span class="ellipsis">{{ d.source || "——" }}</span>
                     </template>
                   </div>
 
@@ -118,6 +112,25 @@
                   <div v-else-if="showOperation && d.rowType === 'category'" class="grid-cell operation-cell category-row">
                     <span>操作</span>
                   </div>
+
+                  <!-- 数据收集 -->
+                  <div
+                    v-if="showDataCollection"
+                    class="grid-cell data-collection-cell"
+                    :class="d.rowType === 'category' ? 'category-row' : 'item-row'"
+                  >
+                    <template v-if="d.rowType === 'category'">数据收集</template>
+                    <template v-else>
+                      <el-button
+                        link
+                        type="primary"
+                        size="small"
+                        :disabled="d.source !== '手工输入过程值'"
+                        @click="handleDataCollection(d)"
+                        >数据收集</el-button
+                      >
+                    </template>
+                  </div>
                 </template>
               </template>
             </div>
@@ -129,6 +142,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { Box, Operation } from "@element-plus/icons-vue";
 import { splitByIO, spanMethod } from "@/utils/tableUtils";
 
@@ -136,18 +150,44 @@ interface Props {
   /** 表格标题 */
   title?: string;
   /** 表格数据 */
-  tableData: TableRow[];
+  tableData: any[];
   /** 是否显示碳足迹列 */
   showCarbonFootprint?: boolean;
   /** 是否显示操作列（仅 selfMadeEmission 使用） */
   showOperation?: boolean;
+  /** 是否显示数据收集列（仅 index_new 使用） */
+  showDataCollection?: boolean;
+  /** 是否仅显示手工输入的用量（仅 index_new 使用） */
+  onlyShowManualConsumption?: boolean;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   title: "单元过程数据收集表",
   showCarbonFootprint: false,
-  showOperation: false
+  showOperation: false,
+  showDataCollection: false,
+  onlyShowManualConsumption: false
 });
+
+const emit = defineEmits<{
+  (e: "data-collection", row: any): void;
+}>();
+
+const gridTemplateColumns = computed(() => {
+  const cols = ["var(--io-col-io)", "var(--io-col-name)"];
+  cols.push("var(--io-col-consumption)");
+  cols.push("var(--io-col-unit)");
+  cols.push("var(--io-col-equip)");
+  cols.push("var(--io-col-sampling)");
+  if (props.showCarbonFootprint) cols.push("var(--io-col-carbon)");
+  if (props.showOperation) cols.push("var(--io-col-operation)");
+  if (props.showDataCollection) cols.push("var(--io-col-data-collection)");
+  return cols.join(" ");
+});
+
+const handleDataCollection = (row: any) => {
+  emit("data-collection", row);
+};
 </script>
 
 <script lang="ts">

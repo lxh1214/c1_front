@@ -404,7 +404,7 @@ export const buildFlowChartData = (
         inputType: Number(node.data?.inputType) || Number(node.data?.label) || 0,
         inputCategory: node.data?.inputCategory || null,
         inputConsumption: null,
-        inputUnit: null,
+        inputUnit: node.data?.inputUnit || null,
         consumableName: node.data?.consumableName || null,
         materialId: node.data?.materialId || null,
         dataSource: node.data?.dataSource || "",
@@ -416,7 +416,7 @@ export const buildFlowChartData = (
         outputType: Number(node.data?.output) || 0,
         outputConsumption: null,
         outputName: node.data?.label || "",
-        outputUnit: null,
+        outputUnit: node.data?.outputUnit || null,
         samplingNote: node.data?.samplingNote || ""
       }))
     }))

@@ -296,6 +296,7 @@ const goToNextStep = async () => {
   };
 
   try {
+    console.log("发起PCF计算请求:", calcReq);
     await calculateNodePCFApi(calcReq);
   } catch (e: any) {
     console.error("PCF计算失败:", e);

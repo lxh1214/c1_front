@@ -549,6 +549,8 @@ export namespace Allocation {
     startLayer: number;
     organizationLayerMethod: number;
     organizationLayerProportion: number;
+    directLayerMethod: number;
+    directLayerProportion: number;
     productionLineLayerMethod: number;
     productionLineLayerProportion: number;
     equipmentLayerMethod: number;
@@ -561,6 +563,8 @@ export namespace Allocation {
     startLayer: number;
     organizationLayerMethod: number;
     organizationLayerProportion: number;
+    directLayerMethod: number;
+    directLayerProportion: number;
     productionLineLayerMethod: number;
     productionLineLayerProportion: number;
     equipmentLayerMethod: number;
@@ -573,6 +577,8 @@ export namespace Allocation {
     startLayer: number;
     organizationLayerMethod: number;
     organizationLayerProportion: number;
+    directLayerMethod: number;
+    directLayerProportion: number;
     productionLineLayerMethod: number;
     productionLineLayerProportion: number;
     equipmentLayerMethod: number;

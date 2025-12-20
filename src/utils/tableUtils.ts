@@ -29,6 +29,7 @@ export interface DetailRow {
   source?: string;
   carbonFootprint?: string | number;
   ioNodeId?: string; // 输入输出节点的 nodeId
+  id?: number; // 数据库中的 ID (flow_chart_input_node.id 或 flow_chart_output_node.id)
 }
 
 /**
@@ -199,7 +200,8 @@ export function makeDetailItem(
   equipmentId?: number,
   equipmentNameMap?: Record<number, string>,
   sampling?: string,
-  source?: string
+  source?: string,
+  id?: number
 ): DetailRow {
   return {
     rowType: "item",
@@ -209,7 +211,8 @@ export function makeDetailItem(
     unit: unitLabel || "",
     equipment: equipmentId && equipmentNameMap ? equipmentNameMap[equipmentId] || "" : "",
     sampling: sampling || "",
-    source: source || ""
+    source: source || "",
+    id
   };
 }
 
@@ -256,8 +259,9 @@ export function buildDetailsForNode(
     const unitLabel = unitIdToLabel(inputUnit, unitLabelMap);
     const equipmentId = caseInsensitive ? inp.equipmentId || inp.EquipmentId || 0 : inp.equipmentId || 0;
     const samplingNote = caseInsensitive ? inp.samplingNote || inp.SamplingNote || "" : inp.samplingNote || "";
+    const id = caseInsensitive ? inp.id || inp.Id : inp.id;
 
-    const detailItem = makeDetailItem("输入", name, consumption, unitLabel, equipmentId, equipmentNameMap, samplingNote, dataSource);
+    const detailItem = makeDetailItem("输入", name, consumption, unitLabel, equipmentId, equipmentNameMap, samplingNote, dataSource, id);
     if (inp.ioNodeId) {
       detailItem.ioNodeId = inp.ioNodeId;
     }
@@ -284,8 +288,9 @@ export function buildDetailsForNode(
     const equipmentId = caseInsensitive ? out.equipmentId || out.EquipmentId || 0 : out.equipmentId || 0;
     const samplingNote = caseInsensitive ? out.samplingNote || out.SamplingNote || "" : out.samplingNote || "";
     const dataSource = caseInsensitive ? (out as any).dataSource || (out as any).DataSource || "" : (out as any).dataSource || "";
+    const id = caseInsensitive ? out.id || out.Id : out.id;
 
-    const detailItem = makeDetailItem("输出", name, consumption, unitLabel, equipmentId, equipmentNameMap, samplingNote, dataSource);
+    const detailItem = makeDetailItem("输出", name, consumption, unitLabel, equipmentId, equipmentNameMap, samplingNote, dataSource, id);
     if (out.ioNodeId) {
       detailItem.ioNodeId = out.ioNodeId;
     }

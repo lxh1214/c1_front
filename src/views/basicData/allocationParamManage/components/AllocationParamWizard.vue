@@ -13,8 +13,9 @@
         <el-steps direction="vertical" :active="activeStepIndex" finish-status="success">
           <el-step title="基础信息" />
           <el-step title="组织层配置" v-if="formData.startLayer <= 1" />
-          <el-step title="产线层配置" v-if="formData.startLayer <= 2" />
-          <el-step title="设备层配置" v-if="formData.startLayer <= 3" />
+          <el-step title="直接生产层配置" v-if="formData.startLayer <= 2" />
+          <el-step title="产线层配置" v-if="formData.startLayer <= 3" />
+          <el-step title="设备层配置" v-if="formData.startLayer <= 4" />
         </el-steps>
       </div>
 
@@ -63,14 +64,14 @@
                 <el-radio-group v-model="formData.organizationLayerMethod" class="vertical-radio-group" :disabled="isView">
                   <el-radio :value="1" border>
                     <div class="radio-content">
-                      <span class="radio-title">预估能耗</span>
-                      <span class="radio-desc">已知间接能耗的具体值</span>
+                      <span class="radio-title">具体消耗</span>
+                      <span class="radio-desc">知道直接消耗的具体值</span>
                     </div>
                   </el-radio>
                   <el-radio :value="2" border>
                     <div class="radio-content">
                       <span class="radio-title">专家意见</span>
-                      <span class="radio-desc">已知直接能耗占比</span>
+                      <span class="radio-desc">知道直接消耗占比多少</span>
                     </div>
                   </el-radio>
                 </el-radio-group>
@@ -93,12 +94,12 @@
             </el-form>
           </div>
 
-          <!-- Step 2: 产线层配置 -->
+          <!-- Step 2: 直接生产层配置 -->
           <div v-show="currentStep === 2">
-            <div class="section-title">产线层分配配置</div>
+            <div class="section-title">直接生产层分配配置</div>
             <el-form :model="formData" label-position="top">
               <el-form-item label="分配依据" required>
-                <el-radio-group v-model="formData.productionLineLayerMethod" class="vertical-radio-group" :disabled="isView">
+                <el-radio-group v-model="formData.directLayerMethod" class="vertical-radio-group" :disabled="isView">
                   <el-radio :value="1" border>产品产量占比</el-radio>
                   <el-radio :value="2" border>产线复杂度占比</el-radio>
                   <el-radio :value="3" border>专家意见</el-radio>
@@ -106,6 +107,34 @@
               </el-form-item>
 
               <el-form-item label="分配比例" required>
+                <div class="slider-container">
+                  <el-slider
+                    v-model="formData.directLayerProportion"
+                    :min="0"
+                    :max="1"
+                    :step="0.01"
+                    show-input
+                    :format-tooltip="formatPercent"
+                    :disabled="isView"
+                  />
+                  <span class="slider-unit">({{ (formData.directLayerProportion * 100).toFixed(0) }}%)</span>
+                </div>
+              </el-form-item>
+            </el-form>
+          </div>
+
+          <!-- Step 3: 产线层配置 -->
+          <div v-show="currentStep === 3">
+            <div class="section-title">产线层分配配置</div>
+            <el-form :model="formData" label-position="top">
+              <el-form-item label="分配依据" required>
+                <el-radio-group v-model="formData.productionLineLayerMethod" class="vertical-radio-group" :disabled="isView">
+                  <el-radio :value="1" border>根据每个设备额定功率求比例</el-radio>
+                  <el-radio :value="2" border>专家意见</el-radio>
+                </el-radio-group>
+              </el-form-item>
+
+              <el-form-item label="分配比例" v-if="formData.productionLineLayerMethod === 2" required>
                 <div class="slider-container">
                   <el-slider
                     v-model="formData.productionLineLayerProportion"
@@ -122,13 +151,13 @@
             </el-form>
           </div>
 
-          <!-- Step 3: 设备层配置 -->
-          <div v-show="currentStep === 3">
+          <!-- Step 4: 设备层配置 -->
+          <div v-show="currentStep === 4">
             <div class="section-title">设备层分配配置</div>
             <el-form :model="formData" label-position="top">
               <el-form-item label="分配依据" required>
                 <el-radio-group v-model="formData.equipmentLayerMethod" class="vertical-radio-group" :disabled="isView">
-                  <el-radio :value="1" border>设备预估能耗占比</el-radio>
+                  <el-radio :value="1" border>根据特征工艺/运行时长占比</el-radio>
                   <el-radio :value="2" border>专家意见</el-radio>
                 </el-radio-group>
               </el-form-item>
@@ -165,7 +194,7 @@ import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { Allocation } from "@/api/interface";
 import { createAllocationParamApi, updateAllocationParamApi } from "@/api/modules/allocationParam";
-import { Document, Connection, Platform, Check } from "@element-plus/icons-vue";
+import { Document, Connection, Platform, Check, Box } from "@element-plus/icons-vue";
 
 // 定义 Props 和 Emits
 interface DialogProps {
@@ -179,7 +208,7 @@ const emit = defineEmits(["refresh"]);
 
 const dialogVisible = ref(false);
 const isView = ref(false);
-const currentStep = ref(0); // 0: 基础, 1: 组织, 2: 产线, 3: 设备, 4: 产品
+const currentStep = ref(0); // 0: 基础, 1: 组织, 2: 直接生产, 3: 产线, 4: 设备
 
 // 表单数据
 const formData = reactive<Allocation.AllocationParamSolution>({
@@ -189,6 +218,8 @@ const formData = reactive<Allocation.AllocationParamSolution>({
   startLayer: 1,
   organizationLayerMethod: 1,
   organizationLayerProportion: 0.5,
+  directLayerMethod: 1,
+  directLayerProportion: 0.5,
   productionLineLayerMethod: 1,
   productionLineLayerProportion: 0.5,
   equipmentLayerMethod: 1,
@@ -197,8 +228,9 @@ const formData = reactive<Allocation.AllocationParamSolution>({
 
 const layerOptions = [
   { label: "组织层", value: 1, icon: Document, description: "从组织层级开始分配" },
-  { label: "产线层", value: 2, icon: Connection, description: "从产线层级开始分配" },
-  { label: "设备层", value: 3, icon: Platform, description: "从设备层级开始分配" }
+  { label: "直接生产层", value: 2, icon: Box, description: "从直接生产层级开始分配" },
+  { label: "产线层", value: 3, icon: Connection, description: "从产线层级开始分配" },
+  { label: "设备层", value: 4, icon: Platform, description: "从设备层级开始分配" }
 ];
 
 // 格式化百分比显示
@@ -221,8 +253,8 @@ const activeStepIndex = computed(() => {
 
 // 判断是否是最后一步
 const isLastStep = computed(() => {
-  // 逻辑上的最后一步总是 Step 3 (设备层)
-  return currentStep.value === 3;
+  // 逻辑上的最后一步总是 Step 4 (设备层)
+  return currentStep.value === 4;
 });
 
 // 打开弹窗
@@ -238,6 +270,8 @@ const acceptParams = (params: DialogProps) => {
     startLayer: 1,
     organizationLayerMethod: 1,
     organizationLayerProportion: 0.5,
+    directLayerMethod: 1,
+    directLayerProportion: 0.5,
     productionLineLayerMethod: 1,
     productionLineLayerProportion: 0.5,
     equipmentLayerMethod: 1,
@@ -268,12 +302,12 @@ const nextStep = () => {
   // 寻找下一个需要配置的步骤
   let next = currentStep.value + 1;
   // 如果下一个步骤小于 startLayer，说明该层级不需要配置，跳过
-  while (next < formData.startLayer && next <= 3) {
+  while (next < formData.startLayer && next <= 4) {
     next++;
   }
 
   // 如果跳过了所有步骤（理论上 startLayer 最大为 4，next 最大为 4，不会越界），
-  // 但如果 startLayer=4，currentStep=0 -> next=4，直接跳到产品层
+  // 但如果 startLayer=4，currentStep=0 -> next=4，直接跳到设备层
   currentStep.value = next;
 };
 
@@ -300,6 +334,8 @@ const handleSubmit = async () => {
         startLayer: formData.startLayer,
         organizationLayerMethod: formData.organizationLayerMethod,
         organizationLayerProportion: formData.organizationLayerProportion,
+        directLayerMethod: formData.directLayerMethod,
+        directLayerProportion: formData.directLayerProportion,
         productionLineLayerMethod: formData.productionLineLayerMethod,
         productionLineLayerProportion: formData.productionLineLayerProportion,
         equipmentLayerMethod: formData.equipmentLayerMethod,
@@ -318,6 +354,8 @@ const handleSubmit = async () => {
         startLayer: formData.startLayer,
         organizationLayerMethod: formData.organizationLayerMethod,
         organizationLayerProportion: formData.organizationLayerProportion,
+        directLayerMethod: formData.directLayerMethod,
+        directLayerProportion: formData.directLayerProportion,
         productionLineLayerMethod: formData.productionLineLayerMethod,
         productionLineLayerProportion: formData.productionLineLayerProportion,
         equipmentLayerMethod: formData.equipmentLayerMethod,
