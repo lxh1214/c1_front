@@ -1,6 +1,6 @@
 <template>
   <div class="data-results">
-    <StepNavigation :steps="steps" :current-step-index="2" @previous="goToPreviousStep" @next="goToNextStep" />
+    <StepNavigation :steps="steps" :current-step-index="1" @previous="goToPreviousStep" @next="goToNextStep" />
 
     <!-- 添加产品信息和碳足迹容器 -->
     <div class="info-card">
@@ -162,7 +162,7 @@ const materialList = ref();
 const route = useRoute();
 const router = useRouter();
 const processData = ref<any[]>([]);
-const steps = ref(["生命周期清单数据收集表", "碳排放因子选择", "碳足迹计算结果"]);
+const steps = ref(["碳排放因子选择", "碳足迹计算结果"]);
 /**用于单元过程柱状图 */
 const echartsRef_Process = ref<HTMLElement>();
 /**用于内外比例饼状图 */
@@ -291,8 +291,9 @@ onMounted(async () => {
       }
     }
     // [INDIRECT] 获取间接数据并追加到单元过程表
-    await fetchIndirectPCF(projectId);
-    appendIndirectRowIfAny();
+    // 暂时不调用 getIndirectPCF
+    // await fetchIndirectPCF(projectId);
+    // appendIndirectRowIfAny();
   }
 });
 
@@ -354,7 +355,7 @@ function buildUnitRowsFromApi(apiData: any[]) {
     getActivityName,
     (node: any) =>
       buildDetailsForNode(node, equipmentNameMap.value, unitLabelMap, inputTypeLabelMap, { includeCarbonFootprint: true }),
-    { objectNameField: "objectId" }
+    { objectNameField: "objectName" }
   );
 }
 

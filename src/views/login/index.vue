@@ -10,7 +10,9 @@ import { useRoute } from "vue-router";
 import AxureLogin from "./components/login/AxureLogin.vue";
 
 const route = useRoute();
-const theme = computed<"light" | "dark">(() => (route.path === "/login/dark" || route.query.theme === "dark" ? "dark" : "light"));
+const theme = computed<"light" | "dark">(() =>
+  route.path === "/login/light" || route.query.theme === "light" ? "light" : "dark"
+);
 const themeClass = computed(() => `theme-${theme.value}`);
 </script>
 

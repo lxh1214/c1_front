@@ -24,8 +24,8 @@ const mockEmissionFactors = [
   },
   {
     factorCode: "EF011",
-    factorLabel: "水碳碳排放系数",
-    emissionStage: 2,
+    factorLabel: "水能碳排放系数",
+    emissionStage: 1,
     factorValue: 1.82,
     factorUnit: 5,
     region: 6,
@@ -34,9 +34,20 @@ const mockEmissionFactors = [
     createTime: "2023-12-01 09:00:00"
   },
   {
+    factorCode: "EF012",
+    factorLabel: "普通碳钢",
+    emissionStage: 1,
+    factorValue: 2.5,
+    factorUnit: 3,
+    region: 6,
+    source: "2024中国产品全生命周期温室气体排放系数库（CPCD）",
+    dataYear: "2024",
+    createTime: "2024-12-22 00:00:00"
+  },
+  {
     factorCode: "EF002",
     factorLabel: "汽车柴油",
-    emissionStage: 1,
+    emissionStage: 2,
     factorValue: 1.184,
     factorUnit: 3,
     region: 6,

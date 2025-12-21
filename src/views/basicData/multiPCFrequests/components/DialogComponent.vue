@@ -513,6 +513,67 @@ const initFormData = async () => {
   }
 };
 
+// 在弹窗打开后加载筛选数据
+const loadAndFilterProjects = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+    const resp = await axios.post(baseUrl + "/api/carbon/getProjectList", { userId });
+    const all = resp.data?.data || [];
+
+    // 从接口拿当前申请详情：拿 productId 与 batchNo
+    if (currentRow.value && currentRow.value.projectId) {
+      try {
+        const reqDetail = await axios.get(`${baseUrl}/api/carbon/getProjectInfo?projectId=${currentRow.value.projectId}`);
+        if (reqDetail.data?.code === 200) {
+          const projectInfo = reqDetail.data.data;
+          const batchNo = projectInfo.batchNo ?? null;
+          const productId = projectInfo.productId;
+
+          // 筛选相同产品ID和批次号的项目，且必须有totalPCF值
+          const filtered = all.filter((p: any) => p.productId == productId && p.batchNo == batchNo && p.totalPCF != null);
+
+          // 为每个项目获取对应的 purposeScope 数据
+          const projectsWithPurposeScope = await Promise.all(
+            filtered.map(async (project: any) => {
+              try {
+                const purposeScopeResp = await axios.get(`${baseUrl}/api/carbon/getPurposeScopeDataById?projectId=${project.id}`);
+                if (purposeScopeResp.data?.code === 200) {
+                  const purposeScope = purposeScopeResp.data.data;
+                  return {
+                    ...project,
+                    referenceFlowValue: purposeScope.referenceFlowValue ?? null,
+                    referenceFlowUnit: purposeScope.referenceFlowUnit ?? null
+                  };
+                }
+              } catch (error) {
+                console.error(`获取项目 ${project.id} 的 purposeScope 失败:`, error);
+              }
+              return {
+                ...project,
+                referenceFlowValue: null,
+                referenceFlowUnit: null
+              };
+            })
+          );
+
+          filteredProjects.value = projectsWithPurposeScope;
+        } else {
+          filteredProjects.value = [];
+        }
+      } catch (error) {
+        console.error("获取项目信息失败:", error);
+        filteredProjects.value = [];
+      }
+    } else {
+      filteredProjects.value = [];
+    }
+  } catch (e) {
+    console.error("加载项目列表失败:", e);
+    filteredProjects.value = [];
+  }
+};
+
 // 确定按钮逻辑
 const confirm = async () => {
   if (selectedLayer.value === "1") {

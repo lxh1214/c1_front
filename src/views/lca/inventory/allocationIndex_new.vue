@@ -1,6 +1,6 @@
 <template>
   <div class="allocation-container">
-    <div style="padding: 20px; background: #fff; margin-bottom: 20px">
+    <div style="padding: 20px; margin-bottom: 20px; background: #ffffff">
       <el-page-header @back="goBack" :content="pageTitle">
         <template #extra>
           <el-button type="primary" @click="handleSaveAll">保存配置</el-button>
@@ -12,10 +12,10 @@
       <!-- 分配方案选择 -->
       <div
         class="allocation-select-section"
-        style="padding: 0 12px; margin-bottom: 20px; background-color: #fff; padding: 20px; border-radius: 4px"
+        style="padding: 0 12px; padding: 20px; margin-bottom: 20px; background-color: #ffffff; border-radius: 4px"
       >
         <div style="display: flex; align-items: center; margin-bottom: 20px">
-          <span style="font-weight: bold; margin-right: 10px">分配方法选择:</span>
+          <span style=" margin-right: 10px;font-weight: bold">分配方法选择:</span>
           <el-select
             v-model="tempSelectedAllocationParamId"
             placeholder="请选择分配方案"
@@ -281,7 +281,7 @@ onMounted(async () => {
 const goBack = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/impact/index/${projectId}`);
+  router.push(`/lca/inventory/dataCollection/${projectId}`);
 };
 </script>
 <style scoped>

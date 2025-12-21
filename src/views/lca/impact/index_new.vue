@@ -2,8 +2,10 @@
   <div class="impact-container">
     <StepNavigation :steps="steps" :current-step-index="0" @previous="goToPreviousStep" @next="goToNextStep" />
 
-    <div class="table-wrapper" style="margin: 20px; padding: 20px; background: #fff">
-      <h3 style="margin-bottom: 15px; font-weight: bold">项目流汇总表</h3>
+    <div class="unit-process-table-container">
+      <div class="table-header">
+        <span class="table-title">项目流汇总表</span>
+      </div>
       <el-table :data="projectFlowRows" border style="width: 100%">
         <el-table-column prop="category" label="类别" width="150" />
         <el-table-column prop="io" label="流方向" width="150" />
@@ -76,7 +78,7 @@ import DataAcquisitionDialog from "./components/DataAcquisitionDialog.vue";
 const tabStore = useTabsStore();
 const route = useRoute();
 const router = useRouter();
-const steps = ref(["生命周期清单数据收集表", "碳排放因子选择", "碳足迹计算结果"]);
+const steps = ref(["碳排放因子选择", "碳足迹计算结果"]);
 
 const unitLabelMap = getUnitLabelMap();
 const inputTypeLabelMap = getInputTypeLabelMap();
@@ -433,5 +435,23 @@ const getActivityName = (objectName: string, objectType: string) => {
   min-height: auto !important;
   padding: 0 !important;
   margin: 0;
+}
+.unit-process-table-container {
+  padding: 20px;
+  margin-bottom: 20px;
+  background-color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
+}
+.table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.table-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
 }
 </style>

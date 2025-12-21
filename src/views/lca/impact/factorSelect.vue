@@ -1,6 +1,6 @@
 <template>
   <div class="impact-container">
-    <StepNavigation :steps="steps" :current-step-index="1" @previous="goToPreviousStep" @next="goToNextStep" />
+    <StepNavigation :steps="steps" :current-step-index="currentStepIndex" @previous="goToPreviousStep" @next="goToNextStep" />
 
     <!-- 统一的内容容器 -->
     <div class="content-container">
@@ -81,11 +81,13 @@ import { getProductByProjectByIdApi } from "@/api/modules/product";
 import { calculateNodePCFApi, getCarbonEmissionsSubValueByIdApi } from "@/api/modules/PCFCalculate";
 import type { Product, ProcessCarbonEmission } from "@/api/interface";
 import type { FactorSelect, EmissionFactor as EmissionFactorType } from "@/api/interface";
+import { fetchNavigationConfig, getFactorSelectPreviousPath } from "@/utils/stepNavigation";
 
 const tabStore = useTabsStore();
 const route = useRoute();
 const router = useRouter();
-const steps = ref(["生命周期清单数据收集表", "碳排放因子选择", "碳足迹计算结果"]);
+const steps = ref(["碳排放因子选择", "碳足迹计算结果"]);
+const currentStepIndex = ref(0);
 
 // 字典查询
 const unitTypeLabelMap = new Map(unitType.map(i => [i.value, i.label]));
@@ -148,12 +150,6 @@ const extractFlowNames = (): string[] => {
       // 提取输入流名称
       (node.inputNodes || []).forEach((inp: any) => {
         const name = resolveInputName(inp, inputTypeLabelMap);
-        if (name) flowNameSet.add(name);
-      });
-
-      // 提取输出流名称
-      (node.outputNodes || []).forEach((out: any) => {
-        const name = out.outputName || "";
         if (name) flowNameSet.add(name);
       });
     });
@@ -267,11 +263,13 @@ const getFactorForBackend = (factorCode: string): FactorSelect.FactorInfo | null
 };
 
 // 上一步
-const goToPreviousStep = () => {
+const goToPreviousStep = async () => {
   const pid = getProjectId();
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
-  router.push(`/lca/impact/index/${pid}`);
+  const config = await fetchNavigationConfig(pid);
+  const previousPath = getFactorSelectPreviousPath(config, pid);
+  router.push(previousPath);
 };
 
 // 下一步跳转

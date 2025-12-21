@@ -139,7 +139,7 @@ const handleNext = async () => {
   } else {
     if (route.meta.isAffix) return;
     tabStore.removeTabs(route.fullPath);
-    router.push(`/lca/impact/index/${projectId}`);
+    router.push(`/lca/inventory/dataCollection/${projectId}`);
   }
 };
 
