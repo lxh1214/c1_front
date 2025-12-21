@@ -2,7 +2,7 @@
   <div :class="['axure-form', themeClass]">
     <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" size="large" class="axure-form__body">
       <el-form-item prop="username" class="axure-form__item">
-        <el-input v-model="loginForm.username" placeholder="用户名：zongchang / kaiguan / jiegou / pentu / ziyuan">
+        <el-input v-model="loginForm.username" placeholder="用户名：kaiguan / jiegou / pentu / ziyuan">
           <template #prefix>
             <el-icon class="el-input__icon"><user /></el-icon>
           </template>
