@@ -23,6 +23,7 @@ export const ALL_STEPS = {
   MULTI_PROCESS_COLLECTION: "外协工艺碳排放值收集",
   ALLOCATION_CONFIG: "分配参数配置",
   INVENTORY_DATA_COLLECTION: "生命周期清单数据收集表",
+  FACTOR_SELECT: "碳排放因子选择",  
 } as const;
 
 /**
@@ -31,10 +32,11 @@ export const ALL_STEPS = {
  */
 export const STEP_PATH_MAP: Record<string, string> = {
   [ALL_STEPS.ACTIVITY_ANALYSIS]: "/lca/inventory/activityList",
+  [ALL_STEPS.INVENTORY_DATA_COLLECTION]: "/lca/inventory/dataCollection",
   [ALL_STEPS.MATERIAL_COLLECTION]: "/lca/inventory/structureTree",
   [ALL_STEPS.MULTI_PROCESS_COLLECTION]: "/lca/inventory/multiProcessRequest",
   [ALL_STEPS.ALLOCATION_CONFIG]: "/lca/inventory/allocationIndex",
-  [ALL_STEPS.INVENTORY_DATA_COLLECTION]: "/lca/impact/index"
+  [ALL_STEPS.FACTOR_SELECT]: "/lca/impact/factorSelect",  
 } as const;
 
 /**
@@ -48,7 +50,7 @@ export function calculateSteps(config: StepNavigationConfig): string[] {
 
   // 第一步：产品碳排放源分析
   steps.push(ALL_STEPS.ACTIVITY_ANALYSIS);
-
+  steps.push(ALL_STEPS.INVENTORY_DATA_COLLECTION);
   // 如果是从大门到大门，不可能加外协和外购，直接到分配
   if (projectRange === "从大门到大门") {
     // 如果有分配节点，添加分配参数配置步骤
@@ -253,9 +255,8 @@ export function getNextStepPath(
     return getStepPath(nextStepName, projectId, pathPrefix);
   }
   
-  // 如果是最后一步，跳转到影响评价的第一步
   if (currentIndex === steps.length - 1) {
-    return getStepPath(ALL_STEPS.INVENTORY_DATA_COLLECTION, projectId, pathPrefix);
+    return getStepPath(ALL_STEPS.FACTOR_SELECT, projectId, pathPrefix);
   }
   
   return null;
@@ -295,7 +296,7 @@ export function getStepNavigation(
  * @param pathPrefix 路径前缀
  * @returns 上一步路径
  */
-export function getInventoryDataCollectionPreviousPath(
+export function getFactorSelectPreviousPath(
   config: StepNavigationConfig,
   projectId: string | number,
   pathPrefix: string = "/lca"
@@ -307,8 +308,7 @@ export function getInventoryDataCollectionPreviousPath(
     const lastStep = steps[steps.length - 1];
     return getStepPath(lastStep, projectId, pathPrefix);
   }
-  
-  // 如果没有步骤（从大门到大门的情况），返回第一步
-  return getStepPath(ALL_STEPS.ACTIVITY_ANALYSIS, projectId, pathPrefix);
+
+  return getStepPath(ALL_STEPS.INVENTORY_DATA_COLLECTION, projectId, pathPrefix);
 }
 

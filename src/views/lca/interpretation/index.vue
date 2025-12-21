@@ -13,7 +13,7 @@
       </div>
     </div>
 
-    <div class="table-container" style="margin-top: 20px">
+    <!-- <div class="table-container" style="margin-top: 20px">
       <div class="table-header">
         <span class="table-title">结果解释与减排建议智能生成</span>
       </div>
@@ -25,7 +25,7 @@
           </el-button>
         </div>
       </div>
-    </div>
+    </div> -->
 
     <div class="table-container" style="margin-top: 20px">
       <div class="table-header">
@@ -67,7 +67,7 @@
 
     <!-- 添加成功提示弹框 -->
     <el-dialog v-model="successDialogVisible" title="存证成功" width="30%" center>
-      <div style=" padding: 20px;text-align: center">
+      <div style="padding: 20px; text-align: center">
         <el-icon color="#67C23A" size="60"><Check /></el-icon>
         <p style="margin-top: 15px; font-size: 16px">核算结果已成功存证到区块链！</p>
         <p style="margin-top: 10px; color: #909399">交易哈希: {{ transactionHash }}</p>
@@ -80,7 +80,7 @@
     </el-dialog>
 
     <!-- 结果解释对话框 -->
-    <el-dialog
+    <!-- <el-dialog
       v-model="agentDialogVisible"
       title="结果解释与减排建议"
       width="80%"
@@ -110,7 +110,7 @@
           <el-button type="primary" @click="agentDialogVisible = false">关闭</el-button>
         </span>
       </template>
-    </el-dialog>
+    </el-dialog> -->
   </div>
 </template>
 
@@ -122,9 +122,10 @@ import { useRoute } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Check } from "@element-plus/icons-vue";
 import axios from "axios";
-import { sendMaxKBChatApi, type AgentSections } from "@/api/modules/interpretation";
-import { getPcfReportApi } from "@/api/modules/PCFReport";
-import { formatPurchDataCollection } from "@/utils/PCFReportUtils";
+// 暂时注释掉未使用的导入
+// import { sendMaxKBChatApi, type AgentSections } from "@/api/modules/interpretation";
+// import { getPcfReportApi } from "@/api/modules/PCFReport";
+// import { formatPurchDataCollection } from "@/utils/PCFReportUtils";
 
 const route = useRoute();
 const echarts1Ref = ref<HTMLElement>();
@@ -136,14 +137,15 @@ const PCFs_outMaterial = ref();
 const isSaving = ref(false);
 const successDialogVisible = ref(false);
 const transactionHash = ref("");
-const isGenerating = ref(false);
-const agentDialogVisible = ref(false);
-const agentSections = ref<AgentSections>({
-  integrity: "",
-  consistency: "",
-  uncertainty: "",
-  conclusion: ""
-});
+// 暂时注释掉未使用的变量
+// const isGenerating = ref(false);
+// const agentDialogVisible = ref(false);
+// const agentSections = ref<AgentSections>({
+//   integrity: "",
+//   consistency: "",
+//   uncertainty: "",
+//   conclusion: ""
+// });
 
 // 挂载函数
 onMounted(async () => {
@@ -359,46 +361,46 @@ const handleSaveToBlockchain = async () => {
 };
 
 // 处理生成结果解释
-const handleGenerateInterpretation = async () => {
-  const projectId = route.params.projectId as string;
+// const handleGenerateInterpretation = async () => {
+//   const projectId = route.params.projectId as string;
 
-  try {
-    isGenerating.value = true;
-    const pcfReportResponse = await getPcfReportApi({ projectId });
-    if (!pcfReportResponse.data) {
-      ElMessage.error("获取 PCF 报告数据失败");
-      return;
-    }
-    // 构造请求数据，排除布尔类型字段
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { isCradleToGrave, isAtomicProduct, showComponentColumn, ...requestData } = pcfReportResponse.data;
-    // 调用 MaxKB API
-    // 字典转换。
-    const payload = {
-      ...requestData,
-      purchDataCollection: formatPurchDataCollection(requestData.purchDataCollection || [])
-    };
+//   try {
+//     isGenerating.value = true;
+//     const pcfReportResponse = await getPcfReportApi({ projectId });
+//     if (!pcfReportResponse.data) {
+//       ElMessage.error("获取 PCF 报告数据失败");
+//       return;
+//     }
+//     // 构造请求数据，排除布尔类型字段
+//     // eslint-disable-next-line @typescript-eslint/no-unused-vars
+//     const { isCradleToGrave, isAtomicProduct, showComponentColumn, ...requestData } = pcfReportResponse.data;
+//     // 调用 MaxKB API
+//     // 字典转换。
+//     const payload = {
+//       ...requestData,
+//       purchDataCollection: formatPurchDataCollection(requestData.purchDataCollection || [])
+//     };
 
-    const maxkbResponse = await sendMaxKBChatApi(payload);
-    if (maxkbResponse.data) {
-      // 存储返回的分析结果
-      agentSections.value = maxkbResponse.data;
-      // 显示对话框
-      agentDialogVisible.value = true;
-      ElMessage.success("分析结果生成成功！");
-    }
-  } catch (error: any) {
-    console.error("调用MaxKB API出错:", error);
-    ElMessage.error("生成分析结果失败，请稍后重试");
-  } finally {
-    isGenerating.value = false;
-  }
-};
+//     const maxkbResponse = await sendMaxKBChatApi(payload);
+//     if (maxkbResponse.data) {
+//       // 存储返回的分析结果
+//       agentSections.value = maxkbResponse.data;
+//       // 显示对话框
+//       agentDialogVisible.value = true;
+//       ElMessage.success("分析结果生成成功！");
+//     }
+//   } catch (error: any) {
+//     console.error("调用MaxKB API出错:", error);
+//     ElMessage.error("生成分析结果失败，请稍后重试");
+//   } finally {
+//     isGenerating.value = false;
+//   }
+// };
 
 // 关闭结果解释对话框
-const handleCloseAgentDialog = () => {
-  agentDialogVisible.value = false;
-};
+// const handleCloseAgentDialog = () => {
+//   agentDialogVisible.value = false;
+// };
 </script>
 
 <style scoped>

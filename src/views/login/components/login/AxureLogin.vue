@@ -30,7 +30,7 @@ const props = defineProps<{
   theme?: "light" | "dark";
 }>();
 
-const theme = computed(() => props.theme ?? "light");
+const theme = computed(() => props.theme ?? "dark");
 const themeClass = computed(() => `theme-${theme.value}`);
 </script>
 

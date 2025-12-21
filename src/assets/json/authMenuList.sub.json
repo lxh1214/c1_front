@@ -625,13 +625,28 @@
                 "isAffix": false,
                 "isKeepAlive": true
               }
+            },
+            {
+              "path": "/lca/inventory/dataCollection/:projectId",
+              "name": "dataCollection",
+              "component": "/lca/inventory/dataCollection",
+              "meta": {
+                "icon": "Menu",
+                "title": "生命周期清单数据收集表",
+                "activeMenu": "/lca/inventory",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
             }
           ]
         },
         {
           "path": "/lca/impact",
           "name": "impact",
-          "redirect": "/lca/impact/index/:projectId",
+          "redirect": "/lca/impact/factorSelect/:projectId",
           "meta": {
             "icon": "Menu",
             "title": "影响评价",
@@ -643,21 +658,6 @@
             "activeMenu": "/lca/impact"
           },
           "children": [
-            {
-              "path": "/lca/impact/index/:projectId",
-              "name": "impactIndex",
-              "component": "/lca/impact/index_new",
-              "meta": {
-                "icon": "Menu",
-                "title": "评价结果",
-                "activeMenu": "/lca/impact",
-                "isLink": "",
-                "isHide": true,
-                "isFull": false,
-                "isAffix": false,
-                "isKeepAlive": true
-              }
-            },
             {
               "path": "/lca/impact/factorSelect/:projectId",
               "name": "factorSelect",

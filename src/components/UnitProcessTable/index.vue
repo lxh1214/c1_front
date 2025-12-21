@@ -56,7 +56,7 @@
                     <template v-if="d.rowType === 'category'">用量</template>
                     <template v-else>
                       <span class="ellipsis">{{
-                        onlyShowManualConsumption ? (d.source === "手工输入过程值" ? d.consumption : "-") : d.consumption || "-"
+                        onlyShowManualConsumption ? (d.source === "手工输入过程值" ? d.consumption : "—") : d.consumption || "—"
                       }}</span>
                     </template>
                   </div>
@@ -65,7 +65,7 @@
                   <div class="grid-cell unit-cell" :class="d.rowType === 'category' ? 'category-row' : 'item-row'">
                     <template v-if="d.rowType === 'category'">单位</template>
                     <template v-else>
-                      <span class="ellipsis">{{ d.unit || "-" }}</span>
+                      <span class="ellipsis">{{ d.unit || "—" }}</span>
                     </template>
                   </div>
 
@@ -127,7 +127,7 @@
                         size="small"
                         :disabled="d.source !== '手工输入过程值'"
                         @click="handleDataCollection(d)"
-                        >数据收集</el-button
+                      >数据收集</el-button
                       >
                     </template>
                   </div>
