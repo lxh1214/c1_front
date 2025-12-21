@@ -220,7 +220,7 @@ const processProjectFlows = (flows: ProjectFlow.ResProjectFlow[]) => {
   };
 
   const getInputTypeName = (t: number) => {
-    const map: Record<number, string> = { 1: "电能", 2: "水能", 3: "天然气", 4: "柴油" };
+    const map: Record<number, string> = { 1: "电能", 2: "水能", 3: "天然气", 4: "柴油", 5: "煤炭" };
     return map[t] || "未知";
   };
 

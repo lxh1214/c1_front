@@ -31,7 +31,7 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, Setting } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { useRouter } from "vue-router";
-import ProcessDrawer from "@/views/main/basicData/product/components/ProcessDrawer.vue";
+import ProcessDrawer from "@/views/proTable/components/ProcessDrawer.vue";
 import ProductDrawer from "@/views/proTable/components/ProductDrawer.vue";
 
 import axios from "axios";

@@ -1,4 +1,4 @@
-<template>
+<!-- <template>
   <div style="flex-direction: column; height: 100vh" v-if="isComponentMounted" class="app-container">
     <div class="header">
       <button class="back-button" @click="handleBack">返回</button>
@@ -895,4 +895,4 @@ select {
 .el-descriptions-item__content {
   color: #303133;
 }
-</style>
+</style> -->

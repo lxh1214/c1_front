@@ -125,7 +125,7 @@ const processProjectFlows = (flows: ProjectFlow.ResProjectFlow[]) => {
   };
   // 根据输入类型数字映射到对应的名称
   const getInputTypeName = (t: number) => {
-    const map: Record<number, string> = { 1: "电能", 2: "水能", 3: "天然气", 4: "柴油" };
+    const map: Record<number, string> = { 1: "电能", 2: "水能", 3: "天然气", 4: "柴油", 5: "煤炭" };
     return map[t] || "未知";
   };
 
@@ -343,9 +343,11 @@ const unitRows = ref<Row[]>([]);
 
 const goToPreviousStep = async () => {
   const pid = getProjectId();
+  console.log(2222222);
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
   const config = await fetchNavigationConfig(pid);
+  console.log(1111111);
   const previousPath = getInventoryDataCollectionPreviousPath(config, pid);
   if (previousPath) {
     router.push(previousPath);
