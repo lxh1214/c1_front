@@ -33,7 +33,7 @@
           <el-option v-for="item in regionType" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
-      <!-- <el-form-item label="数据时间" prop="dataYear">
+      <el-form-item label="数据时间" prop="dataYear">
         <el-date-picker
           v-model="drawerProps.row!.dataYear"
           type="year"
@@ -41,7 +41,7 @@
           value-format="YYYY"
           clearable
         />
-      </el-form-item> -->
+      </el-form-item>
       <el-form-item label="数据来源" prop="source">
         <el-input type="textarea" v-model="drawerProps.row!.source" placeholder="请填写数据来源" clearable :rows="5"></el-input>
       </el-form-item>
@@ -125,6 +125,7 @@ const handleSubmit = () => {
           region: Number(drawerProps.value.row.region),
           factorUnit: Number(drawerProps.value.row.factorUnit),
           source: drawerProps.value.row.source!,
+          dataYear: drawerProps.value.row.dataYear!,
           createTime: drawerProps.value.row.createTime
         });
       } else {

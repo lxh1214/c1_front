@@ -159,13 +159,13 @@ export namespace EmissionFactor {
 
   // 新增碳排因子请求参数
   export interface ReqCreateFactor {
-
     factorLabel: string; // 因子名称
     emissionStage: number; // 排放阶段
     factorValue: number; // 因子数值
     region: number; // 地区
     factorUnit: number; // 因子单位
     source: string; // 数据来源
+    dataYear: string; // 数据时间(年份)
     createTime?: string; // 创建时间
   }
 

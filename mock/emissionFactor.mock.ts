@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { defineMock } from "vite-plugin-mock-dev-server";
 
 /**
@@ -10,6 +11,7 @@ import { defineMock } from "vite-plugin-mock-dev-server";
  */
 
 // Mock 数据：根据 SQL 数据创建
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const mockEmissionFactors = [
   {
     factorCode: "EF001",
@@ -123,37 +125,38 @@ const mockEmissionFactors = [
   }
 ];
 
-export default defineMock([
-  {
-    url: "/api/carbon/getAllFactors",
-    method: "GET",
-    delay: 100, // 延迟 100 毫秒，模拟网络请求
-    body: () => ({
-      code: 200,
-      msg: "失败",
-      data: mockEmissionFactors
-    })
-  },
-  {
-    url: "/api/carbon/getupstreamEmissionFactors",
-    method: "GET",
-    delay: 100,
-    body: () => ({
-      code: 200,
-      msg: "成功",
-      // 过滤出上游排放因子（emissionStage === 1）
-      data: mockEmissionFactors.filter(factor => factor.emissionStage === 1)
-    })
-  },
-  {
-    url: "/api/carbon/getuseEmissionFactors",
-    method: "GET",
-    delay: 100,
-    body: () => ({
-      code: 200,
-      msg: "成功",
-      // 过滤出使用阶段排放因子（emissionStage === 2）
-      data: mockEmissionFactors.filter(factor => factor.emissionStage === 2)
-    })
-  }
-]);
+// 暂时注释掉 Mock 配置，使用真实后端接口
+// export default defineMock([
+//   {
+//     url: "/api/carbon/getAllFactors",
+//     method: "GET",
+//     delay: 100, // 延迟 100 毫秒，模拟网络请求
+//     body: () => ({
+//       code: 200,
+//       msg: "失败",
+//       data: mockEmissionFactors
+//     })
+//   },
+//   {
+//     url: "/api/carbon/getupstreamEmissionFactors",
+//     method: "GET",
+//     delay: 100,
+//     body: () => ({
+//       code: 200,
+//       msg: "成功",
+//       // 过滤出上游排放因子（emissionStage === 1）
+//       data: mockEmissionFactors.filter(factor => factor.emissionStage === 1)
+//     })
+//   },
+//   {
+//     url: "/api/carbon/getuseEmissionFactors",
+//     method: "GET",
+//     delay: 100,
+//     body: () => ({
+//       code: 200,
+//       msg: "成功",
+//       // 过滤出使用阶段排放因子（emissionStage === 2）
+//       data: mockEmissionFactors.filter(factor => factor.emissionStage === 2)
+//     })
+//   }
+// ]);
