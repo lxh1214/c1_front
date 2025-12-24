@@ -41,7 +41,7 @@ const getLabel = (value: number) => {
   </NodeToolbar>
   <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
     <div style="display: flex; align-items: center">
-      <!-- 能耗图标（根据 inputType 显示：1=电、2=水、3=气、4=油） -->
+      <!-- 能耗图标（根据 inputType 显示：1=电、2=水、3=气、4=油、5=煤炭、6=乙炔） -->
       <img v-if="data.inputType === 1" style="width: 20px; margin-right: 6px" src="@/assets/images/electric.svg" />
       <img v-if="data.inputType === 2" style="width: 20px; margin-right: 6px" src="@/assets/images/water.svg" />
       <img v-if="data.inputType === 3" style="width: 20px; margin-right: 6px" src="@/assets/images/naturalGas.svg" />
@@ -49,6 +49,7 @@ const getLabel = (value: number) => {
       <!-- 原辅材料图标（inputType === 0） -->
       <img v-if="data.inputType === 0" style="width: 20px; margin-right: 6px" src="@/assets/images/consumable.svg" />
       <img v-if="data.inputType === 5" style="width: 20px; margin-right: 6px" src="@/assets/images/coal.svg" />
+      <img v-if="data.inputType === 6" style="width: 20px; margin-right: 6px" src="@/assets/images/actylene.svg" />
       <!-- 显示标签 -->
       <span v-if="data.inputCategory === 3">{{ data.consumableName || data.label }}</span>
       <span v-else>{{ getLabel(data.inputType || data.label) }}</span>

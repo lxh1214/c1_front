@@ -12,12 +12,11 @@
       <el-form-item label="物料名称" prop="materialName">
         <el-input v-model="drawerProps.row!.materialName" placeholder="请填写物料名称" clearable></el-input>
       </el-form-item>
-      <!-- 
       <el-form-item label="部件类型" prop="materialType">
         <el-select v-model="drawerProps.row!.materialType" placeholder="请选择部件类型" clearable>
           <el-option v-for="item in materialType" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-      </el-form-item> -->
+      </el-form-item>
     </el-form>
     <template #footer>
       <el-button @click="drawerVisible = false">取消</el-button>
@@ -30,7 +29,7 @@
 import { ref } from "vue";
 import { ElMessage, FormInstance, FormRules } from "element-plus";
 import { Material } from "@/api/interface";
-// import { materialType } from "@/utils/serviceDict";
+import { materialType } from "@/utils/serviceDict";
 import axios from "axios";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const emit = defineEmits(["refresh"]);
@@ -84,8 +83,7 @@ const handleSubmit = () => {
         const response = await axios.post(baseUrl + "/api/carbon/createMaterial", {
           materialName: drawerProps.value.row.materialName,
           owner: userId,
-          // materialType: Number(drawerProps.value.row.materialType),
-          materialType: 2,
+          materialType: Number(drawerProps.value.row.materialType),
           sourceType: 1
         });
         if (response.data && response.data.code === 200) {

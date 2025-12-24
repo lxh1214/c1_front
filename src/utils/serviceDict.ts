@@ -29,7 +29,8 @@ export const unitType = [
   { label: "kgCO2eq/kg", value: 3 },
   { label: "kgCO2eq/L", value: 4 },
   { label: "kgCO2eq/m³", value: 5 },
-  { label: "kgCO2eq/km", value: 6 }
+  { label: "kgCO2eq/km", value: 6 },
+  { label: "kgCO2eq/t", value: 7 }
 ];
 
 /**
@@ -105,7 +106,8 @@ export const inputType = [
   { label: "水能", value: 2 },
   { label: "天然气", value: 3 },
   { label: "柴油", value: 4 },
-  { label: "煤炭", value: 5 }
+  { label: "煤炭", value: 5 },
+  { label: "乙炔", value: 6 }
 ];
 
 /**
@@ -117,7 +119,8 @@ export const IOUnitType = [
   { label: "kg", value: 3 },
   { label: "L", value: 4 },
   { label: "m³", value: 5 },
-  { label: "km", value: 6 }
+  { label: "km", value: 6 },
+  { label: "t", value: 7 }
 ];
 /**
  * @description：用户性别

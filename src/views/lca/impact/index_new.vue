@@ -12,7 +12,7 @@
         <el-table-column prop="name" label="名称" />
         <el-table-column label="消耗值" width="120">
           <template #default="scope">
-            {{ scope.row.source === "分配获取总值" || scope.row.source === "手工输入总值" ? scope.row.consumption : "-" }}
+            {{ scope.row.source === "分配获取总值" || scope.row.source === "手工输入总值" ? scope.row.consumption : "——" }}
           </template>
         </el-table-column>
         <el-table-column prop="unit" label="单位" width="100" />
@@ -125,8 +125,7 @@ const processProjectFlows = (flows: ProjectFlow.ResProjectFlow[]) => {
   };
   // 根据输入类型数字映射到对应的名称
   const getInputTypeName = (t: number) => {
-    const map: Record<number, string> = { 1: "电能", 2: "水能", 3: "天然气", 4: "柴油", 5: "煤炭" };
-    return map[t] || "未知";
+    return inputTypeLabelMap.get(t) || "未知";
   };
 
   const rows = flows.map(f => {

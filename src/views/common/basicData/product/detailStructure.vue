@@ -813,8 +813,6 @@ const handleEditSubmit = (data: { quantityValue: number | null; quantityUnit: nu
     node.data.quantityValue = data.quantityValue;
     node.data.quantityUnit = data.quantityUnit;
   }
-
-  ElMessage.success("已更新，请点击保存按钮保存到数据库");
   editingNode.value = null;
 };
 
