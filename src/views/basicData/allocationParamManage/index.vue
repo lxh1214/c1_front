@@ -43,8 +43,9 @@ interface EnumProps {
 // 1. 分配层次 (startLayer)
 const startLayerEnum: EnumProps[] = [
   { label: "组织层", value: 1 },
-  { label: "产线层", value: 2 },
-  { label: "设备层", value: 3 }
+  { label: "直接生产层", value: 2 },
+  { label: "产线层", value: 3 },
+  { label: "设备层", value: 4 }
 ];
 
 // // 2. 组织层分配方式

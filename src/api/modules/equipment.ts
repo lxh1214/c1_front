@@ -26,3 +26,28 @@ export const deleteEquipmentApi = (params: Equipment.ReqDeleteEquipment) => {
   return http.post(API_BASE + "/deleteEquipment", params);
 };
 
+// 获取设备绑定的产品
+export const getEquipmentProductsApi = (params: { equipmentId: number }) => {
+  return http.post<any[]>(API_BASE + "/getEquipmentProducts", params);
+};
+
+// 获取设备未绑定的产品
+export const getAvailableProductsForEquipmentApi = (params: { userId: number; equipmentId: number }) => {
+  return http.post<any[]>(API_BASE + "/getAvailableProductsForEquipment", params);
+};
+
+// 新增设备与产品的关联
+export const addEquipmentProductApi = (params: any) => {
+  return http.post(API_BASE + "/addEquipmentProduct", params);
+};
+
+// 更新设备与产品的关联
+export const updateEquipmentProductApi = (params: any) => {
+  return http.post(API_BASE + "/updateEquipmentProduct", params);
+};
+
+// 删除设备与产品的关联
+export const deleteEquipmentProductApi = (params: { id: number }) => {
+  return http.post(API_BASE + "/deleteEquipmentProduct", params);
+};
+

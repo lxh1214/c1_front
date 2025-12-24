@@ -992,3 +992,20 @@ export namespace PcfReport {
 
   }
 }
+
+export namespace ProductLayer {
+  export interface ResProductLayer {
+    id: number;
+    productLayerName: string;
+    organizationId: number;
+    description: string;
+  }
+
+  export interface ResProduct {
+    id: number;
+    productId: string;
+    productName: string;
+    productType: number;
+    description: string;
+  }
+}
