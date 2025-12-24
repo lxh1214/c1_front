@@ -718,12 +718,13 @@ const inputForm = reactive({
   equipmentId: "" // 绑定设备
 });
 
-// 能耗类型选项（inputType: 1=电、2=水、3=气、4=油、5=煤炭）
+// 能耗类型选项（inputType: 1=电、2=水、3=气、4=油、5=煤炭、6=乙炔）
 const energyTypes = [
   { label: "电能", value: 1 },
   { label: "天然气", value: 3 },
   { label: "柴油", value: 4 },
-  { label: "煤炭", value: 5 }
+  { label: "煤炭", value: 5 },
+  { label: "乙炔", value: 6 }
 ];
 
 // 水资源类型选项

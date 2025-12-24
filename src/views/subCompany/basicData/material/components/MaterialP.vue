@@ -24,11 +24,11 @@
         </el-select>
       </el-form-item>
 
-      <!-- <el-form-item label="部件类型" prop="materialType">
+      <el-form-item label="部件类型" prop="materialType">
         <el-select v-model="drawerProps.row!.materialType" placeholder="请选择部件类型" clearable>
           <el-option v-for="item in materialType" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-      </el-form-item> -->
+      </el-form-item>
       <el-form-item label="供应商名称" prop="supplierName">
         <el-select v-model="drawerProps.row!.supplierName" placeholder="请选择供应商" clearable @change="onSupplierChange">
           <el-option v-for="item in supplierList" :key="item.id" :label="item.supplierName" :value="item.id || ''" />
@@ -48,7 +48,7 @@ import { ElMessage, FormInstance, FormRules } from "element-plus";
 import { Supplier } from "@/api/interface";
 import { getBoundSuppliersByUserIdApi } from "@/api/modules/supplier";
 import { getTargetCompanyProductsExceptCurrentUserApi } from "@/api/modules/product";
-// import { materialType } from "@/utils/serviceDict";
+import { materialType } from "@/utils/serviceDict";
 import axios from "axios";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const emit = defineEmits(["refresh"]);

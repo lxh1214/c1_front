@@ -30,7 +30,7 @@ import { CirclePlus, Delete, View } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialP from "@/views/subCompany/basicData/material/components/MaterialP.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
-// import { materialType } from "@/utils/serviceDict";
+import { materialType } from "@/utils/serviceDict";
 import { useRouter, useRoute } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
 import axios from "axios";
@@ -110,6 +110,13 @@ const columns: ColumnProps<Material.ResMaterial>[] = [
   {
     prop: "materialName",
     label: "物料名称"
+  },
+  {
+    prop: "materialType",
+    label: "物料类型",
+    width: 200,
+    enum: materialType, // 使用字典映射物料类型
+    fieldNames: { label: "label", value: "value" }
   },
   {
     prop: "supplierName",
