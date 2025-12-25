@@ -48,3 +48,8 @@ export const deleteProjectAllocationRelationApi = (params: { projectId: number }
 export const saveAllocationAndFlowApi = (params: any) => {
   return http.post(API_BASE + "/saveAllocationAndFlow", params);
 };
+
+// 分配计算
+export const allocationCalculateApi = (params: any) => {
+  return http.post(API_BASE + "/allocationCalculate", params);
+};

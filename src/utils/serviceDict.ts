@@ -9,7 +9,8 @@ export const factorType = [
   { label: "水能", value: 2 },
   { label: "天然气", value: 3 },
   { label: "柴油", value: 4 },
-  { label: "煤炭", value: 5 }
+  { label: "煤炭", value: 5 },
+  { label: "乙炔", value: 6 }
 ];
 
 /**

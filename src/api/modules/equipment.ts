@@ -51,3 +51,13 @@ export const deleteEquipmentProductApi = (params: { id: number }) => {
   return http.post(API_BASE + "/deleteEquipmentProduct", params);
 };
 
+// 根据项目ID获取设备列表
+export const getProjectEquipmentListApi = (params: { projectId: number }) => {
+  return http.get<any[]>(API_BASE + `/projectEquipmentListFromFlowchart?projectId=${params.projectId}`);
+};
+
+// 获取指定产品的设备关联信息
+export const getEquipmentProductRelationsApi = (params: { productId: number }) => {
+  return http.get<any[]>(API_BASE + `/getEquipmentProductRelations?productId=${params.productId}`);
+};
+

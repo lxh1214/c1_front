@@ -21,11 +21,6 @@ export const deleteProductLayerApi = (params: { id: number }) => {
   return http.post(API_BASE + `/deleteProductLayer`, params);
 };
 
-// 获取产线绑定的产品
-export const getLayerProductsApi = (params: { layerId: number }) => {
-  return http.post<ProductLayer.ResProduct[]>(API_BASE + `/getLayerProducts`, params);
-};
-
 // 添加产品到产线
 export const addProductToLayerApi = (params: { layerId: number; productId: number }) => {
   return http.post(API_BASE + `/addProductToLayer`, params);
@@ -44,4 +39,9 @@ export const getAvailableProductsForLayerApi = (params: { userId: number; layerI
 // 获取包含指定产品的产线
 export const getProductLayersByProductIdApi = (params: { productId: number }) => {
   return http.post<ProductLayer.ResProductLayer[]>(API_BASE + `/getProductLayersByProductId`, params);
+};
+
+// 获取产线绑定的产品
+export const getLayerProductsApi = (params: { layerId: number }) => {
+  return http.post<any[]>(API_BASE + `/getLayerProducts`, params);
 };

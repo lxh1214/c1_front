@@ -7,6 +7,11 @@
     </template>
     <div class="step-content">
       <el-form label-width="140px">
+        <el-form-item v-if="allocationParam.startLayer === 3" label="产线总消耗">
+          <el-input-number v-model="productionLineConsumption" :min="0" :precision="2" controls-position="right" />
+          <!-- <span style="margin-left: 10px">kWh</span> -->
+        </el-form-item>
+
         <el-form-item label="分配依据">
           <el-tag>{{ getLineMethodLabel(allocationParam.productionLineLayerMethod) }}</el-tag>
         </el-form-item>
@@ -25,11 +30,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 
 const props = defineProps<{
   allocationParam: any;
 }>();
+
+const productionLineConsumption = ref(0);
 
 const expertProportion = computed(() => {
   return (props.allocationParam.productionLineLayerProportion || 0) * 100;
@@ -43,8 +50,10 @@ const getLineMethodLabel = (val: number) => {
 defineExpose({
   getFormData: () => {
     return {
-      productionLineLayerMethod: props.allocationParam.productionLineLayerMethod,
-      productionLineLayerProportion: props.allocationParam.productionLineLayerProportion || 0
+      // productionLineLayerMethod: props.allocationParam.productionLineLayerMethod,
+      // productionLineLayerProportion: props.allocationParam.productionLineLayerProportion || 0,
+      productionLineConsumption: productionLineConsumption.value,
+      workRatePercent: 0.7 // 默认值
     };
   }
 });
