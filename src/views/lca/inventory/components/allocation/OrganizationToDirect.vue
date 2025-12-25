@@ -10,7 +10,7 @@
         <el-form-item label="组织层总能耗">
           <el-input
             placeholder="请输入组织层总能耗"
-            v-model="formData.totalEnergy"
+            v-model="formData.organizationConsumption"
             type="number"
             @wheel="(e: Event) => (e.target as HTMLInputElement).blur()"
           >
@@ -35,7 +35,7 @@
         </template>
         <template v-else-if="allocationParam.organizationLayerMethod === 2">
           <el-form-item label="直接能耗占比">
-            <div style="width: 100%; display: flex; align-items: center; gap: 10px">
+            <div style=" display: flex; gap: 10px; align-items: center;width: 100%">
               <el-slider :model-value="expertProportion" :format-tooltip="(val: number) => val + '%'" disabled style="flex: 1" />
               <span>{{ expertProportion.toFixed(0) }}% (专家建议值)</span>
             </div>
@@ -54,7 +54,7 @@ const props = defineProps<{
 }>();
 
 const formData = ref({
-  totalEnergy: "",
+  organizationConsumption: "",
   directProportion: 0,
   directEnergy: ""
 });
@@ -70,13 +70,13 @@ const getOrgMethodLabel = (val: number) => {
 
 defineExpose({
   getFormData: () => {
-    const total = Number(formData.value.totalEnergy);
+    const total = Number(formData.value.organizationConsumption);
     let direct = Number(formData.value.directEnergy);
     return {
-      organizationLayerMethod: props.allocationParam.organizationLayerMethod,
-      organizationLayerProportion: props.allocationParam.organizationLayerProportion,
-      totalEnergy: total,
-      directEnergy: direct
+      organizationConsumption: total,
+      ifValue: props.allocationParam.organizationLayerMethod === 1? 1 : 0,
+      directPercent: props.allocationParam.organizationLayerProportion,
+      directConsumption: direct
     };
   }
 });

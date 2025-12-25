@@ -12,11 +12,13 @@
       <template #operation="scope">
         <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button>
+        <el-button type="primary" link :icon="EditPen" @click="openProductDrawer(scope.row)">关联产品</el-button>
         <!-- <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button> -->
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
     <EquipmentDrawer ref="drawerRef" @refresh="refreshTable" />
+    <EquipmentProductDrawer ref="productDrawerRef" />
     <ImportExcel ref="dialogRef" />
   </div>
 </template>
@@ -29,6 +31,7 @@ import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
 import EquipmentDrawer from "@/views/proTable/components/EquipmentDrawer.vue";
+import EquipmentProductDrawer from "./components/EquipmentProductDrawer.vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { getAllEquipmentsApi, deleteEquipmentApi } from "@/api/modules/equipment";
 import dayjs from "dayjs";
@@ -37,6 +40,7 @@ const equipmentList = ref<Equipment.ResEquipment[]>();
 
 // 获取 ProTable 元素，调用其获取刷新数据方法（还能获取到当前查询参数，方便导出携带参数）
 const proTable = ref<ProTableInstance>();
+const productDrawerRef = ref<InstanceType<typeof EquipmentProductDrawer> | null>(null);
 
 // 表格配置项
 const columns: ColumnProps<Equipment.ResEquipment>[] = [
@@ -76,6 +80,13 @@ const openDrawerStatic = (title: string, row: Partial<Equipment.ResEquipment> = 
     row: { ...row }
   };
   drawerRef.value?.acceptParams(params);
+};
+
+const openProductDrawer = (row: Equipment.ResEquipment) => {
+  productDrawerRef.value?.acceptParams({
+    equipmentId: Number(row.id),
+    equipmentName: row.equipmentName
+  });
 };
 
 const initFormData = async () => {

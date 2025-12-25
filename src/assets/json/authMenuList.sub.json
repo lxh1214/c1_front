@@ -197,6 +197,20 @@
           ]
         },
         {
+          "path": "/subCompany/basicData/productLayer",
+          "name": "productLayer",
+          "component": "/subCompany/basicData/productLayer/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "产线管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
           "path": "/basicData/equipment",
           "name": "equipment",
           "component": "/basicData/equipment/index",
