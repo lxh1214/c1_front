@@ -213,7 +213,7 @@ const buildTableData = () => {
       {
         materialId: 0,
         materialName: productInfo.value.productName,
-        emissions: "暂未定义"
+        emissions: assemblyEmission.value?.emissions || ""
       }
     ];
     tableKey.value += 1;
@@ -302,7 +302,7 @@ onMounted(async () => {
   await getMultiProcessList();
 
   if (productInfo.value && productInfo.value.productType === 2) {
-    buildTableData();
+    await getAssemblyEmission();
   } else {
     // 装配产品，正常调用接口
     await getSelfEmissionList();
@@ -326,9 +326,9 @@ watch(
   () => route.path,
   async () => {
     await getProductInfo(); // 重新获取产品信息
-    // 如果是原子产品，不调用自制物料和装配产品接口
+
     if (productInfo.value && productInfo.value.productType === 2) {
-      buildTableData(); // 直接构建表格数据
+      await getAssemblyEmission();
     } else {
       await getSelfEmissionList();
       await getAssemblyEmission();

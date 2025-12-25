@@ -66,22 +66,10 @@
     </div>
     <div class="data-results-table-container" style="margin-top: 20px">
       <!-- 单元过程碳排放值 -->
-      <div class="table-header">
+      <!-- <div class="table-header">
         <span class="table-title">单元过程碳排放值</span>
       </div>
-      <div ref="echartsRef_Process" class="echarts" />
-      <!-- 内外比例碳排放值 -->
-      <div v-if="projectRange !== '从大门到大门'">
-        <div class="table-header">
-          <span class="table-title">内外碳排放值对比</span>
-        </div>
-        <div ref="echartsRef_InandOut" class="echarts" />
-        <!-- 外购材料碳排放值对比 -->
-        <div class="table-header">
-          <span class="table-title">外购碳排放值对比</span>
-        </div>
-        <div ref="echartsRef_outMaterial" class="echarts" />
-      </div>
+      <div ref="echartsRef_Process" class="echarts" /> -->
     </div>
     <!-- <div class="table-container" style="margin-top: 20px">
       <div class="table-header">
@@ -140,7 +128,7 @@
 
 <script setup lang="ts" name="DataResults">
 import { ref, onMounted, watch, onBeforeUnmount } from "vue";
-import * as echarts from "echarts";
+// import * as echarts from "echarts";
 import axios from "axios";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
@@ -164,14 +152,8 @@ const router = useRouter();
 const processData = ref<any[]>([]);
 const steps = ref(["碳排放因子选择", "碳足迹计算结果"]);
 /**用于单元过程柱状图 */
-const echartsRef_Process = ref<HTMLElement>();
-/**用于内外比例饼状图 */
-const echartsRef_InandOut = ref<HTMLElement>();
-/**用于外购材料比较饼状图 */
-const echartsRef_outMaterial = ref<HTMLElement>();
-let myChart_Process: echarts.ECharts | null = null;
-let myChart_InandOut: echarts.ECharts | null = null;
-let myChart_outMaterial: echarts.ECharts | null = null;
+// const echartsRef_Process = ref<HTMLElement>();
+// let myChart_Process: echarts.ECharts | null = null;
 const isCreateLCARequestInProgress = ref(false);
 const isLCAResultCreated = ref(false);
 const blockchainInfo = ref<any>(null);
@@ -290,8 +272,6 @@ onMounted(async () => {
         blockchainInfo.value = blockchainData;
       }
     }
-    // [INDIRECT] 获取间接数据并追加到单元过程表
-    // 暂时不调用 getIndirectPCF
     // await fetchIndirectPCF(projectId);
     // appendIndirectRowIfAny();
   }
@@ -472,12 +452,6 @@ const fetchTotalPCF = async () => {
     eachProcessPCF.value = Array.isArray(data.eachProcessPCF) ? data.eachProcessPCF : [];
     // 显示总PCF（含外购材料）
     totalCarbonFootprint.value = data.totalPcf || 0;
-
-    // 获取到数据后重新渲染内外比例图
-    window.requestAnimationFrame(() => {
-      initChart_Process();
-      initChart_InandOut();
-    });
   } catch (error) {
     console.error("获取总碳足迹失败:", error);
     ElMessage.error("获取总碳足迹失败");
@@ -632,270 +606,98 @@ const fetchTotalPCF = async () => {
 //   }
 // };
 /**初始化工艺比较图 */
-const initChart_Process = () => {
-  // 确保容器和数据都存在
-  if (!echartsRef_Process.value || !eachProcessPCF.value.length) {
-    console.warn("容器或数据未就绪");
-    return;
-  }
+// const initChart_Process = () => {
+//   // 确保容器和数据都存在
+//   if (!echartsRef_Process.value || !eachProcessPCF.value.length) {
+//     console.warn("容器或数据未就绪");
+//     return;
+//   }
 
-  if (echartsRef_Process.value.clientWidth === 0 || echartsRef_Process.value.clientHeight === 0) {
-    setTimeout(initChart_Process, 100);
-    return;
-  }
+//   if (echartsRef_Process.value.clientWidth === 0 || echartsRef_Process.value.clientHeight === 0) {
+//     setTimeout(initChart_Process, 100);
+//     return;
+//   }
 
-  if (myChart_Process) {
-    myChart_Process.dispose();
-    myChart_Process = null;
-  }
-  // 创建新实例
-  myChart_Process = echarts.init(echartsRef_Process.value);
+//   if (myChart_Process) {
+//     myChart_Process.dispose();
+//     myChart_Process = null;
+//   }
+//   // 创建新实例
+//   myChart_Process = echarts.init(echartsRef_Process.value);
 
-  const option: echarts.EChartsOption = {
-    tooltip: {
-      trigger: "axis",
-      axisPointer: {
-        type: "shadow"
-      }
-    },
-    grid: {
-      left: "3%",
-      right: "4%",
-      bottom: "15%",
-      containLabel: true
-    },
-    xAxis: [
-      {
-        type: "category",
-        data: eachProcessPCF.value.map(item => item.name),
-        axisLabel: {
-          interval: 0,
-          rotate: 45,
-          fontSize: 12
-        }
-      }
-    ],
-    yAxis: [
-      {
-        type: "value",
-        name: "kgCO2eq",
-        nameLocation: "middle",
-        nameGap: 40
-      }
-    ],
-    series: [
-      {
-        type: "bar",
-        barWidth: "45px",
-        data: eachProcessPCF.value.map(item => item.value),
-        itemStyle: {
-          color: "#C5D8FF",
-          borderRadius: [12, 12, 0, 0]
-        },
-        emphasis: {
-          itemStyle: {
-            color: "#6B9DFE"
-          }
-        },
-        label: {
-          show: true,
-          position: "top",
-          formatter: "{c} kgCO2eq"
-        }
-      }
-    ]
-  };
+//   const option: echarts.EChartsOption = {
+//     tooltip: {
+//       trigger: "axis",
+//       axisPointer: {
+//         type: "shadow"
+//       }
+//     },
+//     grid: {
+//       left: "3%",
+//       right: "4%",
+//       bottom: "15%",
+//       containLabel: true
+//     },
+//     xAxis: [
+//       {
+//         type: "category",
+//         data: eachProcessPCF.value.map(item => item.name),
+//         axisLabel: {
+//           interval: 0,
+//           rotate: 45,
+//           fontSize: 12
+//         }
+//       }
+//     ],
+//     yAxis: [
+//       {
+//         type: "value",
+//         name: "kgCO2eq",
+//         nameLocation: "middle",
+//         nameGap: 40
+//       }
+//     ],
+//     series: [
+//       {
+//         type: "bar",
+//         barWidth: "45px",
+//         data: eachProcessPCF.value.map(item => item.value),
+//         itemStyle: {
+//           color: "#C5D8FF",
+//           borderRadius: [12, 12, 0, 0]
+//         },
+//         emphasis: {
+//           itemStyle: {
+//             color: "#6B9DFE"
+//           }
+//         },
+//         label: {
+//           show: true,
+//           position: "top",
+//           formatter: "{c} kgCO2eq"
+//         }
+//       }
+//     ]
+//   };
 
-  myChart_Process.setOption(option);
+//   myChart_Process.setOption(option);
 
-  // 监听窗口大小变化
-  const handleResize = () => {
-    if (myChart_Process) {
-      myChart_Process.resize();
-    }
-  };
-  window.addEventListener("resize", handleResize);
-  // 返回清理函数，供 onBeforeUnmount 使用
-  return () => {
-    window.removeEventListener("resize", handleResize);
-    if (myChart_outMaterial) {
-      myChart_outMaterial.dispose();
-      myChart_outMaterial = null;
-    }
-  };
-};
-
-/**初始化内外图 */
-const initChart_InandOut = () => {
-  // 确保容器存在
-  if (!echartsRef_InandOut.value) {
-    console.warn("容器未就绪");
-    return;
-  }
-
-  // 确保数据已加载（允许值为0）
-  if (processTotal.value === undefined || outMaterialTotal.value === undefined) {
-    console.warn("数据未就绪");
-    return;
-  }
-  if (echartsRef_InandOut.value.clientWidth === 0 || echartsRef_InandOut.value.clientHeight === 0) {
-    setTimeout(initChart_InandOut, 100);
-    return;
-  }
-
-  if (myChart_InandOut) {
-    myChart_InandOut.dispose();
-    myChart_InandOut = null;
-  }
-  // 创建新实例
-  myChart_InandOut = echarts.init(echartsRef_InandOut.value);
-
-  // 数据来源
-  const pieData = [
-    { name: "外购材料", value: outMaterialTotal.value || 0 },
-    { name: "内部工艺", value: processTotal.value || 0 }
-  ];
-
-  const option = {
-    tooltip: {
-      trigger: "item",
-      formatter: "{b}: {c} kgCO₂eq ({d}%)"
-    },
-    legend: {
-      orient: "horizontal",
-      bottom: "5%"
-    },
-    series: [
-      {
-        type: "pie",
-        radius: ["40%", "70%"], // 形成环形饼图
-        label: {
-          show: true,
-          position: "outside",
-          formatter: "{b}: {c} kgCO₂eq ({d}%)"
-        },
-        data: pieData,
-        emphasis: {
-          itemStyle: {
-            color: "#6B9DFE"
-          }
-        }
-      }
-    ]
-  };
-
-  myChart_InandOut.setOption(option);
-
-  // 监听窗口大小变化
-  const handleResize = () => {
-    if (myChart_InandOut) {
-      myChart_InandOut.resize();
-    }
-  };
-
-  window.addEventListener("resize", handleResize);
-
-  // 返回清理函数，供 onBeforeUnmount 使用
-  return () => {
-    window.removeEventListener("resize", handleResize);
-    if (myChart_InandOut) {
-      myChart_InandOut.dispose();
-      myChart_InandOut = null;
-    }
-  };
-};
-
-/**初始化外购材料比较图 */
-const initChart_outMaterial = () => {
-  // 确保容器和数据都存在
-  if (!echartsRef_outMaterial.value || !PCFs_outMaterial.value) {
-    console.warn("容器或数据未就绪");
-    return;
-  }
-
-  if (echartsRef_outMaterial.value.clientWidth === 0 || echartsRef_outMaterial.value.clientHeight === 0) {
-    setTimeout(initChart_outMaterial, 100);
-    return;
-  }
-
-  if (myChart_outMaterial) {
-    myChart_outMaterial.dispose();
-    myChart_outMaterial = null;
-  }
-  // 创建新实例
-  myChart_outMaterial = echarts.init(echartsRef_outMaterial.value);
-
-  const option = {
-    tooltip: {
-      trigger: "axis",
-      axisPointer: {
-        type: "shadow"
-      }
-    },
-    grid: {
-      left: "3%",
-      right: "10%",
-      bottom: "15%",
-      containLabel: true
-    },
-    xAxis: {
-      type: "category",
-      data: PCFs_outMaterial.value.map((item: any) => item.materialName),
-      axisLabel: {
-        interval: 0,
-        rotate: 45,
-        fontSize: 12
-      }
-    },
-    yAxis: {
-      type: "value",
-      name: "kgCO2eq",
-      nameLocation: "middle",
-      nameGap: 40
-    },
-    series: [
-      {
-        type: "bar",
-        barWidth: "45px",
-        data: PCFs_outMaterial.value.map((item: any) => item.PCF),
-        itemStyle: {
-          color: "#C5D8FF",
-          borderRadius: [12, 12, 0, 0]
-        },
-        emphasis: {
-          itemStyle: {
-            color: "#6B9DFE"
-          }
-        },
-        label: {
-          show: true,
-          position: "top",
-          formatter: "{c} kgCO2eq"
-        }
-      }
-    ]
-  };
-
-  myChart_outMaterial.setOption(option);
-
-  // 监听窗口大小变化
-  const handleResize = () => {
-    if (myChart_outMaterial) {
-      myChart_outMaterial.resize();
-    }
-  };
-
-  window.addEventListener("resize", handleResize);
-
-  // 返回清理函数，供 onBeforeUnmount 使用
-  return () => {
-    window.removeEventListener("resize", handleResize);
-    if (myChart_InandOut) {
-      myChart_InandOut.dispose();
-      myChart_InandOut = null;
-    }
-  };
-};
+//   // 监听窗口大小变化
+//   const handleResize = () => {
+//     if (myChart_Process) {
+//       myChart_Process.resize();
+//     }
+//   };
+//   window.addEventListener("resize", handleResize);
+//   // 返回清理函数，供 onBeforeUnmount 使用
+//   return () => {
+//     window.removeEventListener("resize", handleResize);
+//     if (myChart_outMaterial) {
+//       myChart_outMaterial.dispose();
+//       myChart_outMaterial = null;
+//     }
+//   };
+// };
 
 const ensureBlockchainInfo = async () => {
   const projectId = route.params.projectId?.toString();
@@ -1115,9 +917,7 @@ watch(
   newData => {
     if (newData && newData.length > 0) {
       window.requestAnimationFrame(async () => {
-        initChart_Process();
-        initChart_InandOut();
-        initChart_outMaterial();
+        // initChart_Process();
         // 当图表和数据都准备好后，调用创建LCA项目结果的接口
         const blockchainData = await ensureBlockchainInfo();
         if (blockchainData) {
@@ -1133,37 +933,24 @@ watch(
   () => project.value,
   newProject => {
     if (newProject) {
-      window.requestAnimationFrame(() => {
-        initChart_InandOut();
-        initChart_outMaterial();
-      });
+      window.requestAnimationFrame(() => {});
     }
   },
   { deep: true }
 );
 
 // 监视 eachProcessPCF，变化时初始化单元过程柱状图
-watch(
-  () => eachProcessPCF.value,
-  newVal => {
-    if (newVal && newVal.length > 0) {
-      window.requestAnimationFrame(() => {
-        initChart_Process();
-      });
-    }
-  },
-  { deep: true }
-);
-
-// 监视 processTotal 和 outMaterialTotal，变化时初始化内外比例饼状图
-watch([() => processTotal.value, () => outMaterialTotal.value], ([newProcessTotal, newOutMaterialTotal]) => {
-  // 只要数据已加载（包括值为0的情况），就初始化图表
-  if (newProcessTotal !== undefined && newOutMaterialTotal !== undefined) {
-    window.requestAnimationFrame(() => {
-      initChart_InandOut();
-    });
-  }
-});
+// watch(
+//   () => eachProcessPCF.value,
+//   newVal => {
+//     if (newVal && newVal.length > 0) {
+//       window.requestAnimationFrame(() => {
+//         initChart_Process();
+//       });
+//     }
+//   },
+//   { deep: true }
+// );
 
 // 监听物料清单变化，重新构建单元过程表格数据
 watch(
@@ -1177,34 +964,13 @@ watch(
   { deep: true }
 );
 
-watch(
-  () => PCFs_outMaterial.value,
-  newPCFs => {
-    if (newPCFs && Array.isArray(newPCFs) && newPCFs.length > 0) {
-      console.log("外购材料PCF数据已加载，重新初始化外购材料图表");
-      window.requestAnimationFrame(() => {
-        initChart_outMaterial();
-      });
-    }
-  },
-  { deep: true }
-);
-
 // 组件卸载时清理
 onBeforeUnmount(() => {
   // 原有的清理代码
-  if (myChart_Process) {
-    myChart_Process.dispose();
-    myChart_Process = null;
-  }
-  if (myChart_InandOut) {
-    myChart_InandOut.dispose();
-    myChart_InandOut = null;
-  }
-  if (myChart_outMaterial) {
-    myChart_outMaterial.dispose();
-    myChart_outMaterial = null;
-  }
+  // if (myChart_Process) {
+  //   myChart_Process.dispose();
+  //   myChart_Process = null;
+  // }
 });
 
 // 格式化数字，保留两位小数，整数不显示小数点

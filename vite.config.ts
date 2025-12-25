@@ -47,7 +47,7 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
       // 如果有 mock 配置，会返回 mock 数据；否则走真实后端
       proxy: {
         "/api": {
-          target: "http://180.76.98.204:8888", // 后端服务器地址
+          target: "http://127.0.0.1:8888", // 后端服务器地址
           //  target: "http://localhost:8888", // 本地后端地址
           changeOrigin: true
           // 不设置 rewrite，保持完整路径 /api/carbon/xxx 传给后端
