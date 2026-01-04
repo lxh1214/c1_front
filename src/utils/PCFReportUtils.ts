@@ -1,5 +1,5 @@
 import { PcfReport } from "@/api/interface/index";
-import { inputType, IOUnitType } from "@/utils/serviceDict";
+import { inputType, IOUnitType, unitType, referenceFlowUnitType } from "@/utils/serviceDict";
 import PizZip from "pizzip";
 import Docxtemplater from "docxtemplater";
 // @ts-expect-error - docxtemplater-image-module-free 
@@ -15,6 +15,22 @@ export type FormattedPurchDataCollectionItem = Omit<
   unit: string;
 };
 
+/** 格式化后的 emissionFactorList 项 */
+export type FormattedEmissionFactorItem = Omit<
+  PcfReport.EmissionFactorItem,
+  "factorUnit"
+> & {
+  factorUnit: string;
+};
+
+/** 格式化后的 purchasedEmissionList 项 */
+export type FormattedPurchasedEmissionItem = Omit<
+  PcfReport.PurchasedEmissionItem,
+  "unit"
+> & {
+  unit: string;
+};
+
 export interface PcfReportImages {
   purchasedEmissionBar?: string; // 原材料获取阶段柱状图（ECharts base64）
   purchEmissionBar?: string; // 产品制造阶段柱状图（ECharts base64）
@@ -22,30 +38,85 @@ export interface PcfReportImages {
   assemblyProcessPic?: string; // 装配流程图（流程工序图，base64）
 }
 
+export const formatEmissionFactorList = (
+  data: PcfReport.EmissionFactorItem[]
+): FormattedEmissionFactorItem[] => {
+  const unitTypeMap = new Map(unitType.map(item => [item.value, item.label]));
+  
+  return data.map(item => ({
+    factorName: item.factorName,
+    factorValue: item.factorValue,
+    factorUnit: unitTypeMap.get(item.factorUnit) || String(item.factorUnit),
+    dataSource: item.dataSource
+  }));
+};
+
+export const formatPurchasedEmissionList = (
+  data: PcfReport.PurchasedEmissionItem[]
+): FormattedPurchasedEmissionItem[] => {
+  const referenceFlowUnitTypeMap = new Map(referenceFlowUnitType.map(item => [item.value, item.label]));
+  const ioUnitTypeMap = new Map(IOUnitType.map(item => [item.value, item.label]));
+  
+  return data.map(item => {
+    // 优先使用 referenceFlowUnitType（用于 outmaterial），如果找不到则使用 IOUnitType（用于 inputnode）
+    let unitStr = referenceFlowUnitTypeMap.get(item.unit);
+    if (!unitStr) {
+      unitStr = ioUnitTypeMap.get(item.unit) || String(item.unit);
+    }
+    
+    return {
+      materialName: item.materialName,
+      dataSource: item.dataSource,
+      carbonFootprint: item.carbonFootprint,
+      amount: item.amount,
+      unit: unitStr,
+      ratio: Number(item.ratio.toFixed(2))
+    };
+  });
+};
+
+/** 格式化后的 purchEmissionList 项 */
+export type FormattedPurchEmissionItem = Omit<
+  PcfReport.PurchEmissionItem,
+  "emissionSourceName"
+> & {
+  emissionSourceName: string;
+};
+
+export const formatPurchEmissionList = (
+  data: PcfReport.PurchEmissionItem[]
+): FormattedPurchEmissionItem[] => {
+  return data.map(item => {
+    // 将 emissionSourceName 从 number 转换为 string（使用 inputType 字典映射）
+    const sourceType = inputType.find(type => type.value === item.emissionSourceName);
+    const emissionSourceNameStr = sourceType ? sourceType.label : String(item.emissionSourceName);
+    
+    return {
+      emissionSourceName: emissionSourceNameStr,
+      carbonFootprint: item.carbonFootprint,
+      emissionValue: item.emissionValue,
+      ratio: Number(item.ratio.toFixed(2))
+    };
+  });
+};
+
 export const formatPurchDataCollection = (
   data: PcfReport.PurchDataCollectionItem[]
 ): FormattedPurchDataCollectionItem[] => {
   return data.map(item => {
-    let sourceNameStr = "";
-    if (item.sourceName === 0) {
-      sourceNameStr = item.sourceMaterial || "";
-    } else {
-      const sourceType = inputType.find(type => type.value === item.sourceName);
-      sourceNameStr = sourceType ? sourceType.label : "";
-    }
+    const sourceType = inputType.find(type => type.value === item.sourceName);
+    const sourceNameStr = sourceType ? sourceType.label : "";
 
     const unitType = IOUnitType.find(type => type.value === item.unit);
     const unitStr = unitType ? unitType.label : "";
 
     return {
       sourceName: sourceNameStr,
-      sourceMaterial: item.sourceMaterial,
       materialName: item.materialName,
       processName: item.processName,
       amount: item.amount,
       unit: unitStr,
-      dataSource: item.dataSource,
-      cabonFootprint: item.cabonFootprint
+      dataSource: item.dataSource
     };
   });
 };
@@ -170,31 +241,26 @@ async function generatePurchasedEmissionBarChart(
 
 /** 产品制造阶段柱状图 */
 async function generatePurchEmissionBarChart(
-  purchEmissionList: PcfReport.PurchEmissionItem[],
-  opts?: { isAtomicProduct?: boolean; purchDataCollection?: PcfReport.PurchDataCollectionItem[] }
+  purchEmissionList: PcfReport.PurchEmissionItem[]
 ): Promise<string> {
-  // 原子产品：按工序汇总 purchDataCollection 的碳排
-  if (opts?.isAtomicProduct && Array.isArray(opts.purchDataCollection)) {
-    const processMap = new Map<string, number>();
-    opts.purchDataCollection.forEach(item => {
-      const key = item.processName || "未知工序";
-      const val = parseFloat(String(item.cabonFootprint || 0));
-      processMap.set(key, (processMap.get(key) || 0) + val);
-    });
-    const processList = Array.from(processMap.entries()).map(([processName, carbonFootprint]) => ({
-      materialName: processName,
-      carbonFootprint
-    }));
-    if (processList.length === 0) return "";
-    return generateEmissionBarChart(processList, 1450, 400);
-  }
-  return generateEmissionBarChart(purchEmissionList, 1450, 400);
+  const chartData = purchEmissionList.map(item => {
+    const sourceType = inputType.find(type => type.value === item.emissionSourceName);
+    const materialName = sourceType ? sourceType.label : String(item.emissionSourceName);
+    
+    return {
+      materialName: materialName,
+      carbonFootprint: item.carbonFootprint
+    };
+  });
+  
+  if (chartData.length === 0) return "";
+  return generateEmissionBarChart(chartData, 1450, 400);
 }
 
 /** 生成排放饼图（原材料获取阶段与产品制造阶段） */
 async function generateEmissionPieChart(
   purchasedEmissionList: PcfReport.PurchasedEmissionItem[],
-  purchDataCollection: PcfReport.PurchDataCollectionItem[]
+  purchEmissionList: PcfReport.PurchEmissionItem[]
 ): Promise<string> {
   let purchasedPCF = 0;
   if (Array.isArray(purchasedEmissionList)) {
@@ -204,9 +270,9 @@ async function generateEmissionPieChart(
   }
 
   let manufacturingPCF = 0;
-  if (Array.isArray(purchDataCollection)) {
-    purchDataCollection.forEach(item => {
-      manufacturingPCF += parseFloat(String(item.cabonFootprint || 0));
+  if (Array.isArray(purchEmissionList)) {
+    purchEmissionList.forEach(item => {
+      manufacturingPCF += parseFloat(String(item.carbonFootprint || 0));
     });
   }
 
@@ -424,23 +490,15 @@ export async function exportPcfWord(
     }
 
     let purchEmissionBarBase64 = images?.purchEmissionBar || "";
-    if (!purchEmissionBarBase64) {
-      const isAtomic = report.isAtomicProduct === 1;
-      if (isAtomic) {
-        purchEmissionBarBase64 = await generatePurchEmissionBarChart([], {
-          isAtomicProduct: true,
-          purchDataCollection: report.purchDataCollection || []
-        });
-      } else if (report.purchEmissionList && report.purchEmissionList.length > 0) {
-        purchEmissionBarBase64 = await generatePurchEmissionBarChart(report.purchEmissionList);
-      }
+    if (!purchEmissionBarBase64 && report.purchEmissionList && report.purchEmissionList.length > 0) {
+      purchEmissionBarBase64 = await generatePurchEmissionBarChart(report.purchEmissionList);
     }
 
     let emissionPieBase64 = images?.emissionPie || "";
     if (!emissionPieBase64) {
       emissionPieBase64 = await generateEmissionPieChart(
         report.purchasedEmissionList || [],
-        report.purchDataCollection || []
+        report.purchEmissionList || []
       );
     }
 
@@ -462,38 +520,11 @@ export async function exportPcfWord(
       // 根据占位符名称动态计算尺寸，保持原始比例
       getSize(img: unknown, tagValue: string, tagName: string) {
         if (tagName === "assemblyProcessPic") {
-          const lastItem =
-            report.purchEmissionList &&
-            report.purchEmissionList[report.purchEmissionList.length - 1];
-          const processName = lastItem?.processName || "";
-
-          const steps = processName
-            .split("→")
-            .map(s => s.trim())
-            .filter(Boolean);
-
-          const stepCount = Math.max(steps.length, 1);
-
-          const chartHeight =
-            FLOW_TOP_MARGIN +
-            FLOW_BOTTOM_MARGIN +
-            stepCount * FLOW_NODE_HEIGHT +
-            (stepCount - 1) * FLOW_NODE_GAP;
-
-          const ratio = chartHeight / FLOW_CHART_WIDTH; // 原图的高宽比
-
-          // Word 中的基准宽度
-          let outWidth = 260;
-          let outHeight = outWidth * ratio;
-
-          const MAX_HEIGHT = 380; 
-          if (outHeight > MAX_HEIGHT) {
-            const scale = MAX_HEIGHT / outHeight;
-            outWidth = outWidth * scale;
-            outHeight = MAX_HEIGHT;
-          }
-
-          return [outWidth, outHeight];
+          // 由于 processName 已被删除，使用默认尺寸
+          // 如果需要从其他地方获取工序信息，可以后续修改
+          const DEFAULT_WIDTH = 260;
+          const DEFAULT_HEIGHT = 300;
+          return [DEFAULT_WIDTH, DEFAULT_HEIGHT];
         }
      
         // emissionPie 
@@ -517,6 +548,21 @@ export async function exportPcfWord(
       report.purchDataCollection || []
     );
 
+    // 格式化 emissionFactorList 数据
+    const formattedEmissionFactorList = formatEmissionFactorList(
+      report.emissionFactorList || []
+    );
+
+    // 格式化 purchasedEmissionList 数据
+    const formattedPurchasedEmissionList = formatPurchasedEmissionList(
+      report.purchasedEmissionList || []
+    );
+
+    // 格式化 purchEmissionList 数据
+    const formattedPurchEmissionList = formatPurchEmissionList(
+      report.purchEmissionList || []
+    );
+
     const docData = {
       // ==== 基本信息 ====
       productName: report.productName,
@@ -527,6 +573,11 @@ export async function exportPcfWord(
       startDate: report.startDate,
       endDate: report.endDate,
       batchNo: report.batchNo,
+      address: report.address || "",
+      legalRepresentative: report.legalRepresentative || "",
+      authorizedContact: report.authorizedContact || "",
+      contactPhone: report.contactPhone || "",
+      productModel: report.productModel || "",
       purpose: report.purpose,
       functionalUnit: report.functionalUnit,
       dataPrinciple: report.dataPrinciple,
@@ -537,21 +588,25 @@ export async function exportPcfWord(
       totalPCF: report.totalPCF,
       topProcessName: report.topProcessName,
       topProcessRate: Number(report.topProcessRate.toFixed(2)),
-      topProcessCarbon: report.topProcessCarbon,
       purchasedTopName: report.purchasedTopName,
       purchasedTopRate: Number(report.purchasedTopRate.toFixed(2)),
       topStageName: report.topStageName,
       topStageRate: Number(report.topStageRate.toFixed(2)),
       topStageCarbon: report.topStageCarbon,
 
+      rawMaterialCarbonFootprint: report.rawMaterialCarbonFootprint,
+      rawMaterialPercentage: Number(report.rawMaterialPercentage.toFixed(2)),
+      manufacturingCarbonFootprint: report.manufacturingCarbonFootprint,
+      manufacturingPercentage: Number(report.manufacturingPercentage.toFixed(2)),
+
       // ==== 列表 ====
-      purchasedEmissionList: report.purchasedEmissionList || [],
-      purchEmissionList: report.purchEmissionList || [],
+      purchasedEmissionList: formattedPurchasedEmissionList,
+      purchEmissionList: formattedPurchEmissionList,
       purchDataCollection: formattedPurchDataCollection,
+      emissionFactorList: formattedEmissionFactorList,
 
       // 判断字段
       isCradleToGrave: toBool(report.isCradleToGrave),
-      isAtomicProduct: toBool(report.isAtomicProduct),
       showComponentColumn: toBool(report.showComponentColumn),
 
       // ==== 图片 ====

@@ -74,9 +74,10 @@ import { useTabsStore } from "@/stores/modules/tabs";
 import FactorSelectDialog from "./components/FactorSelectDialog.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
 import StepNavigation from "@/components/StepNavigation/index.vue";
-import { getInputTypeLabelMap, resolveInputName } from "@/utils/tableUtils";
+import { getInputTypeLabelMap } from "@/utils/tableUtils";
 import { getAllFlowchartsApi } from "@/api/modules/flowchart";
 import { getAllFactorsApi } from "@/api/modules/emissionFactor";
+import { getInputNodeFactorsApi, updateInputNodeFactorsApi } from "@/api/modules/PCFCalculate";
 import { getProductByProjectByIdApi } from "@/api/modules/product";
 import { calculateNodePCFApi, getCarbonEmissionsSubValueByIdApi } from "@/api/modules/PCFCalculate";
 import type { Product, ProcessCarbonEmission } from "@/api/interface";
@@ -93,9 +94,8 @@ const currentStepIndex = ref(0);
 const unitTypeLabelMap = new Map(unitType.map(i => [i.value, i.label]));
 const inputTypeLabelMap = getInputTypeLabelMap();
 
-// 工具函数：localStorage key 管理
+// 工具函数
 const getProjectId = () => String(route.params.projectId || "");
-const calcParamsKey = (pid: string) => `calcParams_${pid}`;
 const pcfKey = (pid: string) => `pcfData_${pid}`;
 
 // 产品信息
@@ -141,42 +141,57 @@ type FlowFactor = FactorSelect.FlowFactor;
 const flowFactors = ref<FlowFactor[]>([]);
 const flowChartData = ref<ProcessCarbonEmission.FlowChartListItem[]>([]);
 
-// 提取所有流名称（去重）
-const extractFlowNames = (): string[] => {
-  const flowNameSet = new Set<string>();
-
-  flowChartData.value.forEach((obj: any) => {
-    (obj.nodes || []).forEach((node: any) => {
-      // 提取输入流名称
-      (node.inputNodes || []).forEach((inp: any) => {
-        const name = resolveInputName(inp, inputTypeLabelMap);
-        if (name) flowNameSet.add(name);
-      });
-    });
-  });
-
-  return Array.from(flowNameSet).sort();
-};
-
 // Filter 切换
 const changeFactorTypeFilter = (val: any) => {
   factorTypeFilterResult.value = val;
 };
 
 // 获取当前选择的因子ID（根据 filter 类型）
-const getCurrentFactorId = (row: FlowFactor): string | null => {
+const getCurrentFactorId = (row: FlowFactor): number | null => {
   return factorTypeFilterResult.value.factorType === "upstream" ? row.upstreamFactor : row.usePhaseFactor;
 };
 
 // 设置当前选择的因子ID
-const setCurrentFactorId = (row: FlowFactor, factorId: string | null) => {
-  if (factorTypeFilterResult.value.factorType === "upstream") {
+const setCurrentFactorId = async (row: FlowFactor, factorId: number | null) => {
+  const factorType = factorTypeFilterResult.value.factorType;
+
+  if (factorType === "upstream") {
     row.upstreamFactor = factorId;
   } else {
     row.usePhaseFactor = factorId;
   }
-  // 自动保存
-  autoSaveCalcParams();
+
+  // 批量更新到数据库
+  try {
+    const params: {
+      projectId: number;
+      inputType?: number | null;
+      materialId?: number | null;
+      emissionFactorId: number | null;
+      factorType: "upstream" | "usePhase";
+    } = {
+      projectId: Number(getProjectId()),
+      emissionFactorId: factorId,
+      factorType: factorType
+    };
+    if (row.inputType !== undefined && row.inputType !== 0) {
+      params.inputType = row.inputType;
+    } else if (row.materialId !== undefined && row.materialId !== null) {
+      params.materialId = row.materialId;
+    } else {
+      ElMessage.error("无法确定匹配条件，请重新选择");
+      return;
+    }
+    await updateInputNodeFactorsApi(params);
+    if (factorId !== null) {
+      ElMessage.success(`碳排放因子已更新`);
+    } else {
+      ElMessage.success(`碳排放因子已清除`);
+    }
+  } catch (error) {
+    console.error("更新因子失败:", error);
+    ElMessage.error("更新因子失败");
+  }
 };
 
 const emissionFactorList = ref<EmissionFactorType.ResEmissionFactor[]>([]);
@@ -192,67 +207,60 @@ const fetchEmissionFactors = async () => {
 };
 
 // 初始化流因子列表
-const initFlowFactors = () => {
-  const flowNames = extractFlowNames();
-  flowFactors.value = flowNames.map(name => ({
-    flowName: name,
-    upstreamFactor: null,
-    usePhaseFactor: null
-  }));
-};
-
-// 还原/保存计算参数
-const restoreSavedCalcParams = (pid: string) => {
-  const raw = localStorage.getItem(calcParamsKey(pid));
-  if (!raw) return;
+const initFlowFactors = async () => {
+  // 从数据库获取已保存的因子信息
   try {
-    const params: FactorSelect.FlowFactorSelection = JSON.parse(raw);
-    // 如果新格式（包含 flows）
-    if (params.flows && Array.isArray(params.flows)) {
-      params.flows.forEach((flow: FactorSelect.FlowFactorSelection["flows"][0]) => {
-        const row = flowFactors.value.find(f => f.flowName === flow.flowName);
-        if (row) {
-          // 直接使用 factorCode 恢复
-          row.upstreamFactor = flow.upstreamFactor?.factorCode || null;
-          row.usePhaseFactor = flow.usePhaseFactor?.factorCode || null;
+    const pid = getProjectId();
+    const res = await getInputNodeFactorsApi({ projectId: pid });
+    const savedFactors = res.data || [];
+
+    // 直接从后端数据构建列表
+    flowFactors.value = savedFactors
+      .map((saved: FactorSelect.FlowFactorInfo) => {
+        let flowName: string;
+        if (saved.inputType !== 0) {
+          flowName = inputTypeLabelMap.get(saved.inputType) || "";
+        } else if (saved.materialName) {
+          flowName = saved.materialName;
+        } else {
+          flowName = "";
         }
-      });
-    }
-    // 兼容旧格式（如果存在）
-    else if (Array.isArray(params)) {
-      // 旧格式暂不处理，需要手动迁移到新格式
-      console.warn("检测到旧格式的计算参数，请重新选择因子");
-    }
-  } catch (e) {
-    console.error("加载计算参数失败:", e);
+
+        const row: FactorSelect.FlowFactor = {
+          flowName,
+          upstreamFactor: null,
+          usePhaseFactor: null
+        };
+
+        // 设置 inputType 或 materialId
+        if (saved.inputType !== 0) {
+          row.inputType = saved.inputType;
+        } else {
+          row.materialId = saved.materialId;
+        }
+
+        // 设置上游因子
+        if (saved.upstreamFactorId) {
+          row.upstreamFactor = saved.upstreamFactorId;
+        }
+
+        // 设置使用阶段因子
+        if (saved.usePhaseFactorId) {
+          row.usePhaseFactor = saved.usePhaseFactorId;
+        }
+
+        return row;
+      })
+      .filter(row => row.flowName); // 过滤掉流名称为空的
+  } catch (error) {
+    console.error("获取已保存的因子信息失败:", error);
+    flowFactors.value = [];
   }
 };
 
-// 自动保存计算参数
-const autoSaveCalcParams = () => {
-  const pid = getProjectId();
-
-  // 构建符合后端要求的数据结构
-  const payload: FactorSelect.FlowFactorSelection = {
-    projectCode: pid,
-    flows: flowFactors.value.map(flow => {
-      const upstreamFactor = flow.upstreamFactor ? getFactorForBackend(flow.upstreamFactor) : null;
-      const usePhaseFactor = flow.usePhaseFactor ? getFactorForBackend(flow.usePhaseFactor) : null;
-
-      return {
-        flowName: flow.flowName,
-        upstreamFactor,
-        usePhaseFactor
-      };
-    })
-  };
-
-  localStorage.setItem(calcParamsKey(pid), JSON.stringify(payload));
-};
-
 // 获取因子信息用于后端（factorCode, factorValue, factorUnitCode）
-const getFactorForBackend = (factorCode: string): FactorSelect.FactorInfo | null => {
-  const factor = getSelectedFactorDetails(factorCode);
+const getFactorForBackend = (factorId: number): FactorSelect.FactorInfo | null => {
+  const factor = getSelectedFactorDetails(factorId);
   if (!factor) return null;
 
   return {
@@ -275,9 +283,6 @@ const goToPreviousStep = async () => {
 // 下一步跳转
 const goToNextStep = async () => {
   const pid = getProjectId();
-
-  // 自动保存（确保最新数据已保存）
-  autoSaveCalcParams();
 
   // 组装计算请求（使用 FlowFactorSelection 格式）
   const calcReq: FactorSelect.FlowFactorSelection = {
@@ -352,26 +357,26 @@ const openFactorDialog = (row: FlowFactor) => {
   factorDialogVisible.value = true;
 };
 
-// 获取选中因子的详细信息（根据 factorCode 查找）
-const getSelectedFactorDetails = (factorCode: string) => {
-  return emissionFactorList.value.find(f => f.factorCode === factorCode);
+// 获取选中因子的详细信息
+const getSelectedFactorDetails = (factorId: number) => {
+  return emissionFactorList.value.find(f => f.id === factorId);
 };
 
 // 清除因子
-const clearFactor = (row: FlowFactor) => {
-  setCurrentFactorId(row, null);
-  const factorTypeLabel = factorTypeFilterResult.value.factorType === "upstream" ? "上游" : "使用阶段";
-  ElMessage.success(`已清除 ${row.flowName} 的${factorTypeLabel}碳排因子`);
+const clearFactor = async (row: FlowFactor) => {
+  await setCurrentFactorId(row, null);
 };
 
 const factorDialogVisible = ref(false);
 const currentRow = ref<FlowFactor | null>(null);
 const currentFactors = ref<EmissionFactorType.ResEmissionFactor[]>([]);
 
-// 因子选择弹窗的选中值（通过计算属性与 currentRow 同步）
+// 因子选择弹窗的选中值（
 const selectedFactorId = computed({
-  get: () => (currentRow.value ? getCurrentFactorId(currentRow.value) : null),
-  set: (val: string | null) => {
+  get: () => {
+    return currentRow.value ? getCurrentFactorId(currentRow.value) : null;
+  },
+  set: (val: number | null) => {
     if (currentRow.value) {
       setCurrentFactorId(currentRow.value, val);
     }
@@ -379,22 +384,14 @@ const selectedFactorId = computed({
 });
 
 onMounted(async () => {
-  const pid = getProjectId();
-
   // 先获取产品信息
   await getProductInfo();
-
   // 拉取因子
   await fetchEmissionFactors();
-
   // 获取流程图数据
   flowChartData.value = await fetchFlowChartList();
-
   // 初始化流因子列表
-  initFlowFactors();
-
-  // 恢复本地已选因子
-  restoreSavedCalcParams(pid);
+  await initFlowFactors();
 });
 </script>
 

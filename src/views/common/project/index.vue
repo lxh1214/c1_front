@@ -22,7 +22,7 @@
         <el-button type="primary" link :icon="EditPen" @click="openAnalysis(scope.row)">清单分析</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openResult(scope.row)">结果展示</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openBlockchain(scope.row)">区块链信息</el-button>
-        <el-button type="primary" link :icon="DataAnalysis" @click="openDynamicAnalysis(scope.row)">动态性分析</el-button>
+        <!-- <el-button type="primary" link :icon="DataAnalysis" @click="openDynamicAnalysis(scope.row)">动态性分析</el-button> -->
         <el-button type="primary" link :icon="Document" @click="generatePcfReport(scope.row)">碳足迹报告自动生成</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
@@ -170,7 +170,7 @@ import { Project } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import { CirclePlus, Delete, EditPen, DataAnalysis, Search, Document, Connection, Platform, Edit } from "@element-plus/icons-vue";
+import { CirclePlus, Delete, EditPen, Search, Document, Connection, Platform, Edit } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import ProjectDrawer from "@/views/proTable/components/projectDrawer.vue";
 import { getProjectsListApi, deleteProjectApi } from "@/api/modules/project";
@@ -411,13 +411,13 @@ const openBlockchain = (row: Partial<Project.ResProject> = {}) => {
   router.push(`/lca/blockchain/${row.id}`);
 };
 
-const openDynamicAnalysis = async (row: Partial<Project.ResProject> = {}) => {
-  currentProjectForProcess.value = row;
-  selectedProcessId.value = "";
-  searchProcess.value = "";
-  await fetchProcessList(row.id as string);
-  processDialogVisible.value = true;
-};
+// const openDynamicAnalysis = async (row: Partial<Project.ResProject> = {}) => {
+//   currentProjectForProcess.value = row;
+//   selectedProcessId.value = "";
+//   searchProcess.value = "";
+//   await fetchProcessList(row.id as string);
+//   processDialogVisible.value = true;
+// };
 
 // 添加项目对比分析功能
 const compareProjects = (ids: string[]) => {
@@ -471,51 +471,51 @@ const handleSubmit = async () => {
 };
 
 // 获取工序列表
-const fetchProcessList = async (projectId: string) => {
-  try {
-    const res = await axios.get(`${baseUrl}/api/carbon/getAllFlowcharts`, {
-      params: { projectId }
-    });
+// const fetchProcessList = async (projectId: string) => {
+//   try {
+//     const res = await axios.get(`${baseUrl}/api/carbon/getAllFlowcharts`, {
+//       params: { projectId }
+//     });
 
-    if (res.data?.code === 200) {
-      const flowchartData = res.data.data || [];
-      console.log("获取到的 flowchart 数据:", flowchartData);
-      // 提取所有工序并去重
-      const allProcesses = extractAllProcesses(flowchartData);
-      processList.value = allProcesses;
-      console.log("提取出的工序列表:", allProcesses);
-    } else {
-      ElMessage.error(res.data.msg || "获取流程图数据失败");
-    }
-  } catch (error) {
-    console.error("获取工序列表失败:", error);
-    ElMessage.error("获取工序列表失败");
-  }
-};
+//     if (res.data?.code === 200) {
+//       const flowchartData = res.data.data || [];
+//       console.log("获取到的 flowchart 数据:", flowchartData);
+//       // 提取所有工序并去重
+//       const allProcesses = extractAllProcesses(flowchartData);
+//       processList.value = allProcesses;
+//       console.log("提取出的工序列表:", allProcesses);
+//     } else {
+//       ElMessage.error(res.data.msg || "获取流程图数据失败");
+//     }
+//   } catch (error) {
+//     console.error("获取工序列表失败:", error);
+//     ElMessage.error("获取工序列表失败");
+//   }
+// };
 
 // 从 flowchart 数据中提取所有工序（去重）
-const extractAllProcesses = (flowchartData: any[]): any[] => {
-  const processMap = new Map<string, any>();
+// const extractAllProcesses = (flowchartData: any[]): any[] => {
+//   const processMap = new Map<string, any>();
 
-  flowchartData.forEach((flowchart: any) => {
-    (flowchart.nodes || []).forEach((node: any) => {
-      const processId = node.process?.processId || node.processId || "";
-      const processName = node.process?.processName || node.processName || "";
-      const dbProcessId = node.process?.id || node.id || 0;
+//   flowchartData.forEach((flowchart: any) => {
+//     (flowchart.nodes || []).forEach((node: any) => {
+//       const processId = node.process?.processId || node.processId || "";
+//       const processName = node.process?.processName || node.processName || "";
+//       const dbProcessId = node.process?.id || node.id || 0;
 
-      // 使用数据库 processId 作为唯一标识，避免重复
-      if (dbProcessId && !processMap.has(dbProcessId.toString())) {
-        processMap.set(dbProcessId.toString(), {
-          processId,
-          processName,
-          dbProcessId
-        });
-      }
-    });
-  });
+//       // 使用数据库 processId 作为唯一标识，避免重复
+//       if (dbProcessId && !processMap.has(dbProcessId.toString())) {
+//         processMap.set(dbProcessId.toString(), {
+//           processId,
+//           processName,
+//           dbProcessId
+//         });
+//       }
+//     });
+//   });
 
-  return Array.from(processMap.values());
-};
+//   return Array.from(processMap.values());
+// };
 
 // 处理行点击事件
 const handleProcessRowClick = (row: any) => {
