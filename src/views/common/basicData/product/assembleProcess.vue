@@ -20,6 +20,7 @@
       :min-zoom="0.2"
       :max-zoom="4"
       :nodes-draggable="false"
+      :edge-types="edgeTypes"
     >
       <Background color="#3eaea4" />
       <template #node-default="props">
@@ -44,6 +45,8 @@ import ProcessSelectDialog from "@/views/common/basicData/components/ProcessSele
 import axios from "axios";
 import { ref as vueRef } from "vue";
 import { useTabsStore } from "@/stores/modules/tabs";
+import { initializeFlowChartHorizontal } from "@/flowChart/horizontalHandler";
+import OffsetDownEdge from "@/views/lca/inventory/components/OffsetDownEdge.vue";
 
 interface Process {
   id?: string;
@@ -70,6 +73,10 @@ const baseProductPath = computed(() => {
 });
 
 const tabStore = useTabsStore();
+const edgeTypes = {
+  offsetDown: OffsetDownEdge
+};
+
 const back = () => {
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
@@ -121,37 +128,35 @@ const fetchAllProcesses = async () => {
     console.error("获取全部工序失败", error);
   }
 };
-// 自动初始化节点和连线
+// 自动初始化节点和连线（使用蛇形布局）
 const initializeNodesAndEdges = () => {
-  const newNodes: Node[] = processes.value.map((proc, index) => ({
-    id: (index + 1).toString(),
-    type: "default",
-    data: {
-      label: proc.processName,
-      processId: proc.id,
-      toolbarPosition: Position.Bottom
-    },
-    position: { x: index * 250, y: 250 },
-    sourcePosition: Position.Right,
-    targetPosition: Position.Left
+  const processData = processes.value.map(proc => ({
+    id: proc.id || "",
+    processId: proc.processId || proc.id || "",
+    processName: proc.processName || "",
+    description: proc.description || "",
+    createTime: proc.createTime || "",
+    equipments: []
   }));
 
-  const newEdges: Edge[] = processes.value.slice(0, -1).map((_, index) => ({
-    id: `e${index + 1}-${index + 2}`,
-    source: (index + 1).toString(),
-    target: (index + 2).toString(),
-    type: "",
-    sourceHandle: "right",
-    targetHandle: "left",
-    markerEnd: {
-      type: MarkerType.ArrowClosed,
-      color: "#999999"
-    },
-    style: {
-      stroke: "#999999",
-      strokeWidth: 1
+  // 使用蛇形布局初始化
+  const { nodes: newNodes, edges: newEdges } = initializeFlowChartHorizontal(processData, {
+    spacing: 250,
+    startX: 100,
+    startY: 300
+  });
+
+  // 更新节点数据，保留原有的 processId 和 toolbarPosition
+  newNodes.forEach((node, index) => {
+    const proc = processes.value[index];
+    if (proc) {
+      node.data = {
+        ...node.data,
+        processId: proc.id,
+        toolbarPosition: Position.Bottom
+      };
     }
-  }));
+  });
 
   nodes.value = newNodes; // 更新节点
   edges.value = newEdges; // 更新连线
@@ -357,68 +362,51 @@ const addInitialNode = (nowNodeLabel: string) => {
 };
 
 const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
-  // 找到当前操作的节点
   const currentNode = nodes.value.find(node => node.id === nodeId);
-  if (!currentNode) {
-    return;
-  }
+  if (!currentNode) return;
 
-  // 计算新节点的位置（在当前节点的右侧）
-  const newNodePosition = {
-    x: currentNode.position.x + 250,
-    y: currentNode.position.y
-  };
+  // 获取拓扑顺序
+  const orderedIds = computeOrder(nodes.value, edges.value);
+  const currentIndex = orderedIds.indexOf(nodeId);
+  if (currentIndex === -1) return;
 
-  // 找到新节点的 ID
-  const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id))) + 1).toString();
-
-  // 创建新节点
-  const newNode: Node = {
-    id: newNodeId,
-    type: "default",
-    data: {
-      label: newNodeLabel,
-      processId: (processList.value.find(item => item.processName === newNodeLabel) as any)?.id || "",
-      toolbarPosition: Position.Bottom
-    },
-    position: newNodePosition,
-    sourcePosition: Position.Right,
-    targetPosition: Position.Left
-  };
-
-  // 顺移当前节点右侧的节点
-  nodes.value.forEach(node => {
-    if (node.position.x > currentNode.position.x) {
-      node.position.x += 250; // 每个节点向右移动 250
-    }
-  });
-
-  // 查找当前节点的直接下游节点
+  // 查找当前节点的下游节点
   const downstreamEdges = edges.value.filter(edge => edge.source === nodeId);
   const downstreamTargets = downstreamEdges.map(edge => edge.target);
 
   // 删除当前节点的下游连线
   edges.value = edges.value.filter(edge => edge.source !== nodeId);
 
-  // 添加新节点
+  // 创建新节点
+  const newNodeId = (Math.max(...nodes.value.map(node => parseInt(node.id) || 0), 0) + 1).toString();
+  const selectedProcess = processList.value.find(item => item.processName === newNodeLabel);
+  if (!selectedProcess) return;
+
+  const newNode: Node = {
+    id: newNodeId,
+    type: "default",
+    data: {
+      label: newNodeLabel,
+      processId: selectedProcess.id || "",
+      toolbarPosition: Position.Bottom
+    },
+    position: { x: 0, y: 0 },
+    sourcePosition: Position.Right,
+    targetPosition: Position.Left
+  };
+
   nodes.value.push(newNode);
 
-  // 创建新连线，从当前节点到新节点
+  // 创建新连线：当前节点 -> 新节点
   edges.value.push({
-    id: `e${currentNode.id}-${newNodeId}`,
-    source: currentNode.id,
+    id: `e${nodeId}-${newNodeId}`,
+    source: nodeId,
     target: newNodeId,
     type: "",
     sourceHandle: "right",
     targetHandle: "left",
-    markerEnd: {
-      type: MarkerType.ArrowClosed,
-      color: "#999999"
-    },
-    style: {
-      stroke: "#999999",
-      strokeWidth: 1
-    }
+    markerEnd: { type: MarkerType.ArrowClosed, color: "#999999" },
+    style: { stroke: "#999999", strokeWidth: 1 }
   });
 
   // 将原来的下游节点与新节点重新连接
@@ -430,24 +418,54 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
       type: "",
       sourceHandle: "right",
       targetHandle: "left",
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        color: "#999999"
-      },
-      style: {
-        stroke: "#999999",
-        strokeWidth: 1
-      }
+      markerEnd: { type: MarkerType.ArrowClosed, color: "#999999" },
+      style: { stroke: "#999999", strokeWidth: 1 }
     });
   });
 
-  // 关闭模态框并清空选择
+  // 重新计算拓扑顺序并重新布局
+  const newOrderedIds = computeOrder(nodes.value, edges.value);
+  const processData = newOrderedIds.map(id => {
+    const node = nodes.value.find(n => n.id === id);
+    return {
+      id: (node?.data as any)?.processId || "",
+      processId: (node?.data as any)?.processId || "",
+      processName: (node?.data as any)?.label || "",
+      description: "",
+      createTime: "",
+      equipments: []
+    };
+  });
+
+  // 使用蛇形布局重新计算所有节点位置
+  const { nodes: layoutNodes, edges: layoutEdges } = initializeFlowChartHorizontal(processData, {
+    spacing: 250,
+    startX: 100,
+    startY: 300
+  });
+
+  // 更新节点位置和 layoutRow/layoutCol，保留原有数据
+  layoutNodes.forEach((layoutNode, index) => {
+    const originalNode = nodes.value.find(n => n.id === newOrderedIds[index]);
+    if (originalNode) {
+      originalNode.position = layoutNode.position;
+      originalNode.data = {
+        ...originalNode.data,
+        layoutRow: layoutNode.data?.layoutRow,
+        layoutCol: layoutNode.data?.layoutCol
+      };
+    }
+  });
+
+  // 更新边
+  edges.value = layoutEdges.map(edge => {
+    const existingEdge = edges.value.find(e => e.source === edge.source && e.target === edge.target);
+    return existingEdge ? { ...existingEdge, ...edge } : edge;
+  });
+
   isModalOpen.value = false;
   selectedNodeType.processName = "";
-  ElMessage({
-    type: "success",
-    message: "添加成功!"
-  });
+  ElMessage({ type: "success", message: "添加成功!" });
 };
 
 onMounted(() => {
