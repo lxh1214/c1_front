@@ -19,11 +19,24 @@
         {{ scope.row }}
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="EditPen" @click="openAnalysis(scope.row)">清单分析</el-button>
-        <el-button type="primary" link :icon="EditPen" @click="openResult(scope.row)">结果展示</el-button>
+        <!-- 根据项目状态显示不同按钮 -->
+        <template v-if="scope.row.status === 3">
+          <!-- 已核算：只显示重新核算按钮 -->
+          <el-button type="primary" link :icon="EditPen" @click="recalculateProject(scope.row)">重新核算</el-button>
+        </template>
+        <template v-else>
+          <!-- 未核算或核算中：显示开始核算/继续核算按钮 -->
+          <el-button type="primary" link :icon="EditPen" @click="openAnalysis(scope.row)">
+            {{ scope.row.status === 1 ? "开始核算" : "继续核算" }}
+          </el-button>
+        </template>
+        <!-- 已完成的项目显示结果展示按钮 -->
+        <el-button v-if="scope.row.status === 3" type="primary" link :icon="EditPen" @click="openResult(scope.row)"
+        >结果展示</el-button
+        >
         <el-button type="primary" link :icon="EditPen" @click="openBlockchain(scope.row)">区块链信息</el-button>
         <!-- <el-button type="primary" link :icon="DataAnalysis" @click="openDynamicAnalysis(scope.row)">动态性分析</el-button> -->
-        <el-button type="primary" link :icon="Document" @click="generatePcfReport(scope.row)">碳足迹报告自动生成</el-button>
+        <el-button type="primary" link :icon="Document" @click="generatePcfReport(scope.row)">碳足迹报告生成</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
@@ -173,11 +186,13 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, Search, Document, Connection, Platform, Edit } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import ProjectDrawer from "@/views/proTable/components/projectDrawer.vue";
-import { getProjectsListApi, deleteProjectApi } from "@/api/modules/project";
+import { getProjectsListApi, deleteProjectApi, recalculateProjectApi } from "@/api/modules/project";
+import { updateUserActiveProjectIdApi } from "@/api/modules/user";
 import { useRouter } from "vue-router";
 import axios from "axios";
 import { getPcfReportApi } from "@/api/modules/PCFReport";
 import { exportPcfWord, type PcfReportImages, generateProcessFlowChart } from "@/utils/PCFReportUtils";
+import { projectStatus } from "@/utils/serviceDict";
 
 const router = useRouter();
 /**实际使用的项目列表 */
@@ -284,6 +299,15 @@ const columns: ColumnProps<Project.ResProject>[] = [
     label: "计算结束时间"
   },
   {
+    prop: "status",
+    label: "项目状态",
+    width: 120,
+    // 字典数据
+    enum: projectStatus,
+    fieldNames: { label: "label", value: "value" },
+    tag: true
+  },
+  {
     prop: "totalPCF",
     label: "碳足迹计算结果",
     width: 160,
@@ -292,7 +316,7 @@ const columns: ColumnProps<Project.ResProject>[] = [
       return pcf !== null && pcf !== undefined ? `${Number(pcf).toFixed(2)} kgCO₂eq` : "未计算";
     }
   },
-  { prop: "operation", label: "操作", fixed: "right", width: 360 }
+  { prop: "operation", label: "操作", fixed: "right", width: 450 }
 ];
 const baseUrl = import.meta.env.VITE_BASE_URL;
 
@@ -345,7 +369,18 @@ const openAnalysis = async (row: Partial<Project.ResProject> = {}) => {
     return;
   }
 
+  // 更新用户的 activeProjectId
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  try {
+    const userId = Number(userInfo.id);
+    const projectId = Number(row.id);
+    if (userId && projectId) {
+      await updateUserActiveProjectIdApi({ userId, projectId });
+    }
+  } catch (error) {
+    console.error("更新 activeProjectId 失败:", error);
+  }
+
   const clientType = userInfo?.clientType || "";
   if (clientType === "main") {
     router.push(`/mainCompany/lca/purposeScope/${row.id}`);
@@ -390,6 +425,46 @@ const deleteAccount = async (params: Project.ResProject) => {
     });
 };
 
+// 重新核算项目
+const recalculateProject = async (row: Partial<Project.ResProject> = {}) => {
+  ElMessageBox.confirm("重新核算将删除该项目所有数据并重建，是否继续？", "温馨提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+    draggable: true
+  })
+    .then(async () => {
+      try {
+        const response = await recalculateProjectApi({ projectId: Number(row.id) });
+        if (Number(response.code) === 200) {
+          const newProjectId = response.data?.newProjectId;
+          // 更新用户的 activeProjectId
+          const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+          const userId = Number(userInfo.id);
+          if (userId && newProjectId) {
+            try {
+              await updateUserActiveProjectIdApi({ userId, projectId: newProjectId });
+            } catch (error) {
+              console.error("更新 activeProjectId 失败:", error);
+            }
+          }
+          ElMessage({
+            type: "success",
+            message: "重新核算成功！"
+          });
+          // 刷新列表
+          await initFormData();
+        } else {
+          ElMessage.error(response.msg || "重新核算失败");
+        }
+      } catch (error) {
+        console.error("重新核算失败:", error);
+        ElMessage.error("重新核算失败，请重试");
+      }
+    })
+    .catch(() => {});
+};
+
 /**项目新增/编辑界面 */
 const drawerRef = ref<InstanceType<typeof ProjectDrawer> | null>(null);
 
@@ -403,7 +478,19 @@ const openDrawerStatic = (title: string, row: Partial<Project.ResProject> = {}) 
   drawerRef.value?.acceptParams(params);
 };
 
-const openResult = (row: Partial<Project.ResProject> = {}) => {
+const openResult = async (row: Partial<Project.ResProject> = {}) => {
+  // 更新用户的 activeProjectId
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  try {
+    const userId = Number(userInfo.id);
+    const projectId = Number(row.id);
+    if (userId && projectId) {
+      await updateUserActiveProjectIdApi({ userId, projectId });
+    }
+  } catch (error) {
+    console.error("更新 activeProjectId 失败:", error);
+  }
+
   router.push(`/lca/interpretation/${row.id}`);
 };
 

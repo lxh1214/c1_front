@@ -26,3 +26,13 @@ export const createProjectApi = (params: Project.ReqCreateProject) => {
   return http.post<{ id: number }>(API_BASE + "/createNewProject", params);
 };
 
+// 重新核算项目
+export const recalculateProjectApi = (params: { projectId: number }) => {
+  return http.post<{ newProjectId: number }>(API_BASE + "/recalculateProject", params);
+};
+
+// 更新项目状态
+export const updateProjectStatusApi = (params: { projectId: number; status: number }) => {
+  return http.post(API_BASE + "/updateProjectStatus", params);
+};
+

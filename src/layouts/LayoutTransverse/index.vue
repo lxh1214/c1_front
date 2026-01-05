@@ -8,8 +8,11 @@
       </div>
       <el-menu mode="horizontal" :default-active="activeMenu" :router="false" :unique-opened="true">
         <!-- 不能直接使用 SubMenu 组件，无法触发 el-menu 隐藏省略功能 -->
-        <template v-for="subItem in menuList" :key="subItem.path">
-          <el-sub-menu v-if="subItem.children?.length" :index="subItem.path + 'el-sub-menu'" :key="subItem.path">
+        <template v-for="subItem in menuList" :key="subItem.path || subItem.name">
+          <el-sub-menu
+            v-if="subItem.children?.length"
+            :index="(subItem.path || subItem.name || subItem.meta.title) + 'el-sub-menu'"
+          >
             <template #title>
               <el-icon>
                 <component :is="subItem.meta.icon"></component>
@@ -18,7 +21,7 @@
             </template>
             <SubMenu :menuList="subItem.children" />
           </el-sub-menu>
-          <el-menu-item v-else :index="subItem.path" :key="subItem.path + 'el-menu-item'" @click="handleClickMenu(subItem)">
+          <el-menu-item v-else :index="subItem.path || subItem.name || subItem.meta.title" @click="handleClickMenu(subItem)">
             <el-icon>
               <component :is="subItem.meta.icon"></component>
             </el-icon>
@@ -50,6 +53,8 @@ const activeMenu = computed(() => (route.meta.activeMenu ? route.meta.activeMenu
 
 const handleClickMenu = (subItem: Menu.MenuOptions) => {
   if (subItem.meta.isLink) return window.open(subItem.meta.isLink, "_blank");
+  // 如果没有 path，则不执行路由跳转（如父级菜单）
+  if (!subItem.path) return;
   router.push(subItem.path);
 };
 </script>

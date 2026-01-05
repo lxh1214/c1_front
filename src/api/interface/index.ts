@@ -10,6 +10,10 @@ export namespace User {
     /**用户端类型 main(总厂)/sub(分厂)/admin/guest 等 */
     clientType: string;
   }
+  // 获取用户activeProjectId响应
+  export interface ResActiveProjectId {
+    activeProjectId: number | null;
+  }
 }
 
 // 请求响应参数（不包含data）
@@ -121,6 +125,7 @@ export namespace Equipment {
   // 新增设备请求参数
   export interface ReqCreateEquipment {
     userId: number; // 用户ID
+    equipmentId: string; // 设备序列号
     equipmentName: string; // 设备名称
     ratedPower: number; // 额定功率
     functionDescription: string; // 功能描述
@@ -130,6 +135,7 @@ export namespace Equipment {
   // 编辑设备请求参数
   export interface ReqUpdateEquipment {
     id: string; // 唯一标识
+    equipmentId?: string; // 设备序列号（可选）
     equipmentName: string; // 设备名称
     ratedPower: number; // 额定功率
     functionDescription: string; // 功能描述
@@ -447,6 +453,8 @@ export namespace Project {
     totalPCF?: number;
     /**外购产品对应PCF序列 */
     outPCFs: outPCF[];
+    /**项目状态：1待核算 2核算中 3已完成 */
+    status?: number;
   }
   export interface ReqGetProjectsList {
     userId: number;
@@ -936,9 +944,6 @@ export namespace PcfReport {
   /**
    * 产品制造阶段数据采集表
    * purchDataCollection
-   *
-   * ⚠ 你特别说了：
-   * sourceName / unit 实际上是 number，在前端用字典转成字符串
    */
   export interface PurchDataCollectionItem {
     sourceName: number;       // 碳排放源 code（前端字典映射成名称）
@@ -959,7 +964,6 @@ export namespace PcfReport {
 
   /**
    * 后端返回的整份 PCF 报告数据结构
-   * （你发给前端组件 / 导出 Word 的原始数据）
    */
   export interface ReportData {
     // 基本信息

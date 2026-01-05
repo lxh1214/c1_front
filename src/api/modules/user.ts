@@ -1,5 +1,5 @@
 import { ResPage, User } from "@/api/interface/index";
-import { PORT1 } from "@/api/config/servicePort";
+import { PORT1, API_BASE } from "@/api/config/servicePort";
 import http from "@/api";
 
 /**
@@ -68,4 +68,14 @@ export const getUserDepartment = () => {
 // 获取用户角色字典
 export const getUserRole = () => {
   return http.get<User.ResRole[]>(PORT1 + `/user/role`);
+};
+
+// 获取用户activeProjectId
+export const getUserActiveProjectIdApi = (params: { userId: number }) => {
+  return http.get<User.ResActiveProjectId>(API_BASE + "/getUserActiveProjectId", params);
+};
+
+// 更新用户activeProjectId
+export const updateUserActiveProjectIdApi = (params: { userId: number; projectId: number }) => {
+  return http.post(API_BASE + "/updateUserActiveProjectId", params);
 };

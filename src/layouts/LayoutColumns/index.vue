@@ -9,9 +9,9 @@
         <div class="split-list">
           <div
             class="split-item"
-            :class="{ 'split-active': splitActive === item.path || `/${splitActive.split('/')[1]}` === item.path }"
+            :class="{ 'split-active': splitActive === (item.path || item.name) || `/${splitActive.split('/')[1]}` === item.path }"
             v-for="item in menuList"
-            :key="item.path"
+            :key="item.path || item.name"
             @click="changeSubMenu(item)"
           >
             <el-icon>
@@ -75,9 +75,9 @@ watch(
     if (!menuList.value.length) return;
     splitActive.value = route.path;
     const menuItem = menuList.value.filter((item: Menu.MenuOptions) => {
-      return route.path === item.path || `/${route.path.split("/")[1]}` === item.path;
+      return route.path === item.path || (item.path && `/${route.path.split("/")[1]}` === item.path);
     });
-    if (menuItem[0].children?.length) return (subMenuList.value = menuItem[0].children);
+    if (menuItem[0]?.children?.length) return (subMenuList.value = menuItem[0].children);
     subMenuList.value = [];
   },
   {
@@ -88,9 +88,11 @@ watch(
 
 // change SubMenu
 const changeSubMenu = (item: Menu.MenuOptions) => {
-  splitActive.value = item.path;
+  splitActive.value = item.path || item.name || item.meta.title;
   if (item.children?.length) return (subMenuList.value = item.children);
   subMenuList.value = [];
+  // 如果没有 path，则不执行路由跳转（如父级菜单）
+  if (!item.path) return;
   router.push(item.path);
 };
 </script>

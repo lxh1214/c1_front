@@ -162,3 +162,12 @@ export const referenceFlowUnitType = [
   { label: "m³", value: 9 },
   { label: "L", value: 10 }
 ];
+
+/**
+ * @description：项目状态
+ */
+export const projectStatus = [
+  { label: "待核算", value: 1, tagType: "info" },
+  { label: "核算中", value: 2, tagType: "warning" },
+  { label: "已完成", value: 3, tagType: "success" }
+];
