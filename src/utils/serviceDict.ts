@@ -171,3 +171,12 @@ export const projectStatus = [
   { label: "核算中", value: 2, tagType: "warning" },
   { label: "已完成", value: 3, tagType: "success" }
 ];
+
+/**
+ * @description：供应商类别
+ */
+export const supplierCategory = [
+  { label: "零部件供应商", value: 1 },
+  { label: "原材料供应商", value: 2 },
+  { label: "服务供应商", value: 3 }
+];

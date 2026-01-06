@@ -261,6 +261,7 @@ export namespace Supplier {
     contactPhone: string; // 联系人电话
     createTime?: string; // 创建时间
     clientType?: string; // 客户端类型
+    supplierCategory?: number; // 供应商类别：1=零部件供应商，2=原材料供应商，3=服务供应商
     publicKey?: string; // 公钥信息
   }
   // 删除供应商链接请求参数
@@ -277,9 +278,7 @@ export namespace Supplier {
   export interface ReqGetBoundSuppliersByUserId {
     userId: number;
   }
-  // 获取该用户所属的，已绑定父子关系的sub/external类型供应商请求参数
   export interface ReqGetSuppliersByType {
-    clientType: string;
     parentCompanyId: number | null;
   }
 }

@@ -41,39 +41,7 @@
             "isFull": false,
             "isAffix": false,
             "isKeepAlive": true
-          },
-          "children": [
-            {
-              "path": "/subCompany/basicData/supplier",
-              "name": "supplierInternal",
-              "component": "/subCompany/basicData/supplier/index",
-              "meta": {
-                "icon": "Menu",
-                "title": "内部供应商管理",
-                "activeMenu": "/subCompany/basicData/supplier",
-                "isLink": "",
-                "isHide": true,
-                "isFull": false,
-                "isAffix": false,
-                "isKeepAlive": true
-              }
-            },
-            {
-              "path": "/subCompany/basicData/supplier/external",
-              "name": "supplierExternal",
-              "component": "/subCompany/basicData/supplier/external",
-              "meta": {
-                "icon": "Menu",
-                "title": "外部供应商管理",
-                "activeMenu": "/subCompany/basicData/supplier",
-                "isLink": "",
-                "isHide": true,
-                "isFull": false,
-                "isAffix": false,
-                "isKeepAlive": true
-              }
-            }
-          ]
+          }
         },
         {
           "path": "/subCompany/basicData/material",
@@ -816,20 +784,6 @@
       "meta": {
         "icon": "user",
         "title": "用户信息管理",
-        "isLink": "",
-        "isHide": false,
-        "isFull": false,
-        "isAffix": false,
-        "isKeepAlive": true
-      }
-    },
-    {
-      "path": "/LCIdatabase/index",
-      "name": "LCIdatabase",
-      "component": "/LCIdatabase/index",
-      "meta": {
-        "icon": "user",
-        "title": "LCI数据库测试",
         "isLink": "",
         "isHide": false,
         "isFull": false,
