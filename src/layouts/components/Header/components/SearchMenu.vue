@@ -34,7 +34,7 @@ import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/modules/auth";
 const router = useRouter();
 const authStore = useAuthStore();
-const menuList = computed(() => authStore.flatMenuListGet.filter(item => !item.meta.isHide));
+const menuList = computed(() => authStore.flatMenuListGet.filter(item => !item.meta.isHide && item.path));
 
 const searchMenuList = (queryString: string, cb: Function) => {
   const results = queryString ? menuList.value.filter(filterNodeMethod(queryString)) : menuList.value;
@@ -63,7 +63,7 @@ const closeSearch = () => {
 const filterNodeMethod = (queryString: string) => {
   return (restaurant: Menu.MenuOptions) => {
     return (
-      restaurant.path.toLowerCase().indexOf(queryString.toLowerCase()) > -1 ||
+      (restaurant.path && restaurant.path.toLowerCase().indexOf(queryString.toLowerCase()) > -1) ||
       restaurant.meta.title.toLowerCase().indexOf(queryString.toLowerCase()) > -1
     );
   };
@@ -73,7 +73,8 @@ const filterNodeMethod = (queryString: string) => {
 const handleClickMenu = (menuItem: Menu.MenuOptions | Record<string, any>) => {
   searchMenu.value = "";
   if (menuItem.meta.isLink) window.open(menuItem.meta.isLink, "_blank");
-  else router.push(menuItem.path);
+  // 如果没有 path，则不执行路由跳转（如父级菜单）
+  else if (menuItem.path) router.push(menuItem.path);
   closeSearch();
 };
 </script>

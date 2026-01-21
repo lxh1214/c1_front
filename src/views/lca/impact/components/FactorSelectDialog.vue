@@ -4,7 +4,7 @@
     :title="`选择${energyLabel}的碳排放因子`"
     :data="displayFactors"
     :columns="columns"
-    row-key="factorCode"
+    row-key="id"
     :searchable="true"
     :search-fields="['factorLabel', 'factorCode']"
     search-placeholder="请输入因子名称或编号"
@@ -20,14 +20,8 @@
   >
     <!-- 操作列内容插槽 -->
     <template #operation="{ row: factor }">
-      <el-button
-        type="primary"
-        link
-        :icon="CirclePlus"
-        @click="selectFactor(factor)"
-        :disabled="selectedFactorCode === factor.factorCode"
-      >
-        {{ selectedFactorCode === factor.factorCode ? "已选择" : "选择" }}
+      <el-button type="primary" link :icon="CirclePlus" @click="selectFactor(factor)" :disabled="selectedFactorId === factor.id">
+        {{ selectedFactorId === factor.id ? "已选择" : "选择" }}
       </el-button>
     </template>
 
@@ -35,7 +29,7 @@
     <template #footer="{ handleCancel: cancelHandler }">
       <span class="dialog-footer">
         <el-button @click="cancelHandler">取消</el-button>
-        <el-button type="primary" @click="handleConfirm" :disabled="!selectedFactorCode">确认选择</el-button>
+        <el-button type="primary" @click="handleConfirm" :disabled="!selectedFactorId">确认选择</el-button>
       </span>
     </template>
   </TableSelectDialog>
@@ -43,7 +37,6 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { ElMessage } from "element-plus";
 import { CirclePlus } from "@element-plus/icons-vue";
 import { emissionStageType, unitType, regionType } from "@/utils/serviceDict";
 import TableSelectDialog from "@/components/TableSelectDialog/index.vue";
@@ -51,7 +44,8 @@ import type { TableColumn } from "@/components/TableSelectDialog/interface";
 import { getUpstreamEmissionFactorsApi, getUseEmissionFactorsApi } from "@/api/modules/emissionFactor";
 
 interface EmissionFactor {
-  factorCode: string; // 因子编号（作为唯一标识）
+  id?: number; // 因子ID
+  factorCode: string; // 因子编号
   factorLabel: string; // 因子名称
   emissionStage: number; // 排放阶段（1=上游，2=使用阶段）
   factorValue: number; // 因子数值
@@ -60,19 +54,18 @@ interface EmissionFactor {
   source?: string; // 数据来源
   dataYear?: string; // 数据时间(年份)
   createTime?: string; // 创建时间
-  [key: string]: any;
 }
 
 const props = defineProps<{
   visible: boolean;
   energyLabel: string;
-  modelValue?: string | null; // 当前已选因子 factorCode
+  modelValue?: number | null; // 当前已选因子 factorId
   emissionStage: 1 | 2; // 排放阶段：1=上游，2=使用阶段
 }>();
 
 const emit = defineEmits<{
   (e: "update:visible", v: boolean): void;
-  (e: "update:modelValue", v: string | null): void;
+  (e: "update:modelValue", v: number | null): void;
 }>();
 
 // 存储从接口获取的因子列表
@@ -131,14 +124,14 @@ const columns = computed<TableColumn[]>(() => [
   { prop: "createTime", label: "创建时间", width: 160 }
 ]);
 
-// 内部状态（使用 factorCode 作为唯一标识）
-const selectedFactorCode = ref<string | null>(props.modelValue || null);
+// 内部状态（使用 factorId 作为唯一标识）
+const selectedFactorId = ref<number | null>(props.modelValue || null);
 
 // 监听外部 modelValue 变化
 watch(
   () => props.modelValue,
   newVal => {
-    selectedFactorCode.value = newVal || null;
+    selectedFactorId.value = newVal || null;
   }
 );
 
@@ -162,26 +155,23 @@ watch(
 
 // 选择因子
 const selectFactor = (factor: EmissionFactor) => {
-  selectedFactorCode.value = factor.factorCode;
+  if (factor.id) {
+    selectedFactorId.value = factor.id;
+  }
 };
 
 // 确认选择
 const handleConfirm = () => {
-  if (!selectedFactorCode.value) return;
+  if (!selectedFactorId.value) return;
 
-  // 根据选中的 factorCode 找到对应的因子对象
-  const selectedFactor = displayFactors.value.find(f => f.factorCode === selectedFactorCode.value);
-  if (selectedFactor) {
-    emit("update:modelValue", selectedFactor.factorCode);
-    emit("update:visible", false);
-    ElMessage.success(`已为 ${props.energyLabel} 选择碳排放因子`);
-  }
+  emit("update:modelValue", selectedFactorId.value);
+  emit("update:visible", false);
 };
 
 // 取消
 const handleCancel = () => {
   // 重置为外部传入的值
-  selectedFactorCode.value = props.modelValue || null;
+  selectedFactorId.value = props.modelValue || null;
 };
 </script>
 

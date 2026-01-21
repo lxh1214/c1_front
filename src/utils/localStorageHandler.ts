@@ -417,8 +417,6 @@ const getHasFirstLevelOutMaterials = async (projectId: string | number): Promise
     
     // 获取产品树结构
     const treeResponse = await getTreeByProductIdApi({ productId: Number(productId), userId });
-    
-    // http 封装已经处理了错误，能到这里说明响应成功
     const productTree = treeResponse.data as ProductTree.ResProduct_Tree;
     // 使用新的检查函数：检查所有层级是否有外购材料
     const hasFirstLevelOutMaterials = checkHasOutMaterials(productTree);

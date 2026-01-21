@@ -15,7 +15,7 @@ export interface AgentSections {
 }
 
 // 发送MaxKB聊天消息
-export const sendMaxKBChatApi = (params: Omit<PcfReport.ReportData, "isCradleToGrave" | "isAtomicProduct" | "showComponentColumn">) => {
+export const sendMaxKBChatApi = (params: Omit<PcfReport.ReportData, "isCradleToGrave" | "showComponentColumn">) => {
   return http.post<AgentSections>(API_BASE + "/maxkb/chat", params);
 };
 

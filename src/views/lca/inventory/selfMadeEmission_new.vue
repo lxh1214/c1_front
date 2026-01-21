@@ -18,6 +18,16 @@
       <!-- 选择输入类型对话框 -->
       <InputTypeSelectDialog ref="inputTypeSelectDialogRef" @select="handleInputTypeSelect" />
 
+      <!-- 设备选择对话框 -->
+      <EquipmentSelectDialog
+        v-model:visible="equipmentSelectDialogVisible"
+        :model-value="currentSelectedEquipmentId"
+        :current-bindings="equipmentBindings"
+        :is-binding-mode="!currentFormRef"
+        @select="handleEquipmentSelect"
+        @remove-binding="handleRemoveEquipmentBinding"
+      />
+
       <!-- 输入弹出窗口 -->
       <el-dialog v-model="isInputModalOpen" title="输入" width="400px">
         <el-form :model="inputForm" :rules="inputRules" ref="inputRuleFormRef" style="margin-top: 20px">
@@ -29,9 +39,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="绑定设备" prop="equipmentId" :label-width="formLabelWidth">
-              <el-select v-model="inputForm.equipmentId" placeholder="请选择设备">
-                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
-              </el-select>
+              <el-button @click="openEquipmentSelectDialog(inputForm)" style="width: 100%">
+                {{ inputForm.equipmentId ? getEquipmentNameById(inputForm.equipmentId) : "请选择设备" }}
+              </el-button>
             </el-form-item>
             <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
               <el-select v-model="inputForm.unit" placeholder="请选择单位">
@@ -48,9 +58,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="绑定设备" prop="equipmentId" :label-width="formLabelWidth">
-              <el-select v-model="inputForm.equipmentId" placeholder="请选择设备">
-                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
-              </el-select>
+              <el-button @click="openEquipmentSelectDialog(inputForm)" style="width: 100%">
+                {{ inputForm.equipmentId ? getEquipmentNameById(inputForm.equipmentId) : "请选择设备" }}
+              </el-button>
             </el-form-item>
             <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
               <el-select v-model="inputForm.unit" placeholder="请选择单位">
@@ -67,9 +77,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="绑定设备" prop="equipmentId" :label-width="formLabelWidth">
-              <el-select v-model="inputForm.equipmentId" placeholder="请选择设备">
-                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
-              </el-select>
+              <el-button @click="openEquipmentSelectDialog(inputForm)" style="width: 100%">
+                {{ inputForm.equipmentId ? getEquipmentNameById(inputForm.equipmentId) : "请选择设备" }}
+              </el-button>
             </el-form-item>
             <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
               <el-select v-model="inputForm.unit" placeholder="请选择单位">
@@ -147,19 +157,14 @@
             ref="equipTable"
             @header-dragend="equipTable!.doLayout()"
           >
-            <el-table-column type="index" label="序号" align="center" min-width="60" />
+            <el-table-column label="序列号" align="center" min-width="120">
+              <template #default="{ row }">
+                {{ row.equipmentId ? getEquipmentIdById(row.equipmentId) : "--" }}
+              </template>
+            </el-table-column>
             <el-table-column label="设备名称" align="center" min-width="180">
               <template #default="{ row }">
-                <el-select
-                  v-model="row.equipmentId"
-                  placeholder="选择设备"
-                  filterable
-                  remote
-                  :remote-method="queryEquipments"
-                  style="width: 180px"
-                >
-                  <el-option v-for="item in equipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
-                </el-select>
+                {{ row.equipmentId ? getEquipmentNameById(row.equipmentId) : "--" }}
               </template>
             </el-table-column>
             <el-table-column label="操作" align="center" fixed="right" min-width="100">
@@ -171,9 +176,7 @@
 
           <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px">
             <!-- 添加设备按钮：最多两条 -->
-            <el-button type="primary" link @click="addBinding" :disabled="equipmentBindings.length >= 2">
-              + 添加所属设备
-            </el-button>
+            <el-button type="primary" link @click="openEquipmentSelectDialog()"> + 添加所属设备 </el-button>
 
             <!-- 右侧操作按钮 -->
             <div>
@@ -202,9 +205,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="绑定设备">
-              <el-select v-model="inputNodeForm.equipmentId" placeholder="请选择绑定设备" style="width: 100%">
-                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
-              </el-select>
+              <el-button @click="openEquipmentSelectDialog(inputNodeForm)" style="width: 100%">
+                {{ inputNodeForm.equipmentId ? getEquipmentNameById(inputNodeForm.equipmentId) : "请选择绑定设备" }}
+              </el-button>
             </el-form-item>
           </template>
 
@@ -216,9 +219,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="绑定设备">
-              <el-select v-model="inputNodeForm.equipmentId" placeholder="请选择绑定设备" style="width: 100%">
-                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
-              </el-select>
+              <el-button @click="openEquipmentSelectDialog(inputNodeForm)" style="width: 100%">
+                {{ inputNodeForm.equipmentId ? getEquipmentNameById(inputNodeForm.equipmentId) : "请选择绑定设备" }}
+              </el-button>
             </el-form-item>
           </template>
 
@@ -230,9 +233,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="绑定设备">
-              <el-select v-model="inputNodeForm.equipmentId" placeholder="请选择绑定设备" style="width: 100%">
-                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
-              </el-select>
+              <el-button @click="openEquipmentSelectDialog(inputNodeForm)" style="width: 100%">
+                {{ inputNodeForm.equipmentId ? getEquipmentNameById(inputNodeForm.equipmentId) : "请选择绑定设备" }}
+              </el-button>
             </el-form-item>
           </template>
         </el-form>
@@ -256,6 +259,7 @@
             :max-zoom="4"
             :nodes-draggable="false"
             :fit-view-options="{ padding: 0.2 }"
+            :edge-types="edgeTypes"
           >
             <Background color="#3eaea4" />
             <template #node-default="props">
@@ -286,6 +290,7 @@ import { Background } from "@vue-flow/background";
 import ProcessNode from "@/views/lca/inventory/components/processNode_new.vue";
 import InputNode from "@/views/lca/inventory/components/inputNode.vue";
 import OutputNode from "@/views/lca/inventory/components/outputNode.vue";
+import OffsetDownEdge from "@/views/lca/inventory/components/OffsetDownEdge.vue";
 import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
 import { Document } from "@element-plus/icons-vue";
 import { outputType, inputType, IOUnitType } from "@/utils/serviceDict";
@@ -293,7 +298,9 @@ import axios from "axios";
 import { useRoute, useRouter } from "vue-router";
 import ConsumptionInputDialog from "./components/consumptionInputDialog.vue";
 import InputTypeSelectDialog from "./components/InputTypeSelectDialog.vue";
+import EquipmentSelectDialog from "./components/EquipmentSelectDialog.vue";
 import UnitProcessTable from "@/components/UnitProcessTable/index.vue";
+import { Equipment } from "@/api/interface";
 import type { DetailRow, TableRow } from "@/utils/tableUtils";
 import {
   buildDetailsForNode,
@@ -320,7 +327,8 @@ import {
   initializeIONodes,
   buildFlowChartData,
   updateEmissionList
-} from "@/utils/horizontalPositionHandler";
+} from "@/flowChart/horizontalHandler";
+import { applyVerticalPushDown } from "@/flowChart/layoutEngine/push";
 
 import { ElTable } from "element-plus";
 const equipTable = ref<InstanceType<typeof ElTable> | null>(null);
@@ -329,6 +337,11 @@ const equipmentNameMap = ref<Record<number, string>>({});
 
 const unitLabelMap = getUnitLabelMap();
 const inputTypeLabelMap = getInputTypeLabelMap();
+
+// 注册自定义 edge 类型
+const edgeTypes = {
+  offsetDown: OffsetDownEdge
+};
 
 type Row = TableRow;
 
@@ -641,6 +654,11 @@ const equipmentBindings = ref<any[]>([]);
 const isComponentMounted = ref(false);
 const isDataProcessing = ref(false); // 添加数据处理状态标志
 
+// 设备选择对话框相关状态
+const equipmentSelectDialogVisible = ref(false);
+const currentSelectedEquipmentId = ref<number | string | null>(null);
+const currentFormRef = ref<{ equipmentId?: number | string } | null>(null);
+
 // 计算当前节点是否为复合工序
 const isCurrentNodeMulti = computed(() => {
   if (!currentNodeId.value) return false;
@@ -746,6 +764,12 @@ const addInputNode = () => {
     // 重新计算输入节点位置（放在上方，向上排列）
     realignInputNodes(nodes.value, edges.value, currentNodeId.value || "");
 
+    // 应用垂直推挤，避免与下方节点组重叠
+    nodes.value = applyVerticalPushDown(nodes.value, edges.value, currentNodeId.value || "", {
+      gap: 30,
+      xOverlapPadding: 30
+    });
+
     inputForm.source = "";
     inputForm.inputCategory = null;
     inputForm.consumableName = "";
@@ -790,6 +814,12 @@ const addOutputNode = () => {
     // 重新计算输出节点位置（放在下方，向下排列）
     realignOutputNodes(nodes.value, edges.value, currentNodeId.value || "");
 
+    // 应用垂直推挤，避免与下方节点组重叠
+    nodes.value = applyVerticalPushDown(nodes.value, edges.value, currentNodeId.value || "", {
+      gap: 30,
+      xOverlapPadding: 30
+    });
+
     outputForm.output = "";
     outputForm.label = "";
     isOutputModalOpen.value = false;
@@ -829,6 +859,26 @@ const initializeNodesAndEdges = async () => {
         realignInputNodes(nodes.value, edges.value, processNode.id);
         realignOutputNodes(nodes.value, edges.value, processNode.id);
       });
+
+    // 防碰撞逻辑
+    const allRows = new Set<number>();
+    nodes.value.forEach(n => {
+      if (n.type === "default" && typeof n.data?.layoutRow === "number") {
+        allRows.add(n.data.layoutRow);
+      }
+    });
+    const sortedRows = Array.from(allRows).sort((a, b) => a - b);
+    // 对每行按顺序应用防碰撞
+    for (const row of sortedRows) {
+      const rowDefaultNodes = nodes.value.filter(n => n.type === "default" && n.data?.layoutRow === row);
+      if (rowDefaultNodes.length > 0) {
+        const anchorId = rowDefaultNodes[0].id;
+        nodes.value = applyVerticalPushDown(nodes.value, edges.value, anchorId, {
+          gap: 30,
+          xOverlapPadding: 30
+        });
+      }
+    }
   } catch (error) {
     console.error("初始化节点和边时出错:", error);
     ElMessage.error("初始化失败");
@@ -1183,6 +1233,12 @@ const deleteIONode = (nodeId: string) => {
       // 输出节点使用新的排列函数（放在下方）
       realignOutputNodes(nodes.value, edges.value, parentNodeId);
     }
+
+    // 应用垂直推挤
+    nodes.value = applyVerticalPushDown(nodes.value, edges.value, parentNodeId, {
+      gap: 30,
+      xOverlapPadding: 30
+    });
   }
 
   // 同步到中间格式并更新表格（会自动移除已删除的节点）
@@ -1282,16 +1338,59 @@ const fetchMaterials = async () => {
   }
 };
 
-// 添加设备绑定
-const addBinding = () => {
-  if (equipmentBindings.value.length >= 2) {
-    ElMessage.warning("最多只能绑定两个设备");
-    return;
-  }
+// 获取设备名称
+const getEquipmentNameById = (equipmentId: number | string): string => {
+  const id = Number(equipmentId);
+  return equipmentNameMap.value[id] || `设备${id}`;
+};
 
-  equipmentBindings.value.push({
-    equipmentId: ""
-  });
+// 获取设备编号
+const getEquipmentIdById = (equipmentId: number | string): string => {
+  // 从 equipmentOptions 中查找设备编号
+  const id = Number(equipmentId);
+  const equipment = equipmentOptions.value.find((item: any) => Number(item.id) === id);
+  return equipment?.equipmentId || `设备${id}`;
+};
+
+// 打开设备选择对话框
+const openEquipmentSelectDialog = (formRef?: { equipmentId?: number | string }) => {
+  if (formRef) {
+    currentFormRef.value = formRef;
+    currentSelectedEquipmentId.value = formRef.equipmentId || null;
+  } else {
+    currentFormRef.value = null;
+    currentSelectedEquipmentId.value = null;
+  }
+  equipmentSelectDialogVisible.value = true;
+};
+
+// 处理设备选择
+const handleEquipmentSelect = (equipment: Equipment.ResEquipment) => {
+  if (!equipment.id) return;
+  const equipmentId = typeof equipment.id === "string" ? Number(equipment.id) : equipment.id;
+  equipmentNameMap.value[equipmentId] = equipment.equipmentName || "";
+  if (currentFormRef.value) {
+    // 设置到表单
+    currentFormRef.value.equipmentId = equipmentId;
+  } else {
+    // 添加到绑定列表
+    if (equipmentBindings.value.some(b => Number(b.equipmentId) === equipmentId)) {
+      ElMessage.warning("该设备已绑定");
+      return;
+    }
+    equipmentBindings.value.push({ equipmentId });
+  }
+};
+
+// 处理移除设备绑定
+const handleRemoveEquipmentBinding = (equipment: Equipment.ResEquipment) => {
+  if (!equipment.id) return;
+
+  const equipmentId = typeof equipment.id === "string" ? Number(equipment.id) : equipment.id;
+  const index = equipmentBindings.value.findIndex(item => Number(item.equipmentId) === equipmentId);
+  if (index !== -1) {
+    equipmentBindings.value.splice(index, 1);
+  }
 };
 
 // 移除设备绑定

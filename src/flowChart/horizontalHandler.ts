@@ -1,5 +1,5 @@
 import { Node, Edge, Position, MarkerType } from "@vue-flow/core";
-import { inputType } from "./serviceDict";
+import { inputType } from "@/utils/serviceDict";
 import axios from "axios";
 
 interface NodePosition {
@@ -16,9 +16,11 @@ const createDefaultNode = (
   position: NodePosition = { x: 0, y: 0 },
   options: {
     isEmission?: number;
+    layoutRow?: number;
+    layoutCol?: number;
   } = {}
 ): Node => {
-  const { isEmission = 1 } = options;
+  const { isEmission = 1, layoutRow, layoutCol } = options;
 
   return {
     id,
@@ -33,34 +35,13 @@ const createDefaultNode = (
       isTransport: processData?.isTransport ?? 0,
       isMulti: processData?.isMulti ?? 0,
       equipments: processData?.equipments || [],
-      toolbarPosition: Position.Bottom
+      toolbarPosition: Position.Bottom,
+      layoutRow,
+      layoutCol
     },
     position,
     sourcePosition: Position.Bottom, // 允许从下方连接到输出节点
     targetPosition: Position.Top // 允许从上方接收输入节点连接
-  };
-};
-
-/**
- * 创建新边（横向布局）
- */
-const createNewEdge = (source: string, target: string, isDefaultFlow: boolean = false): Edge => {
-  return {
-    id: `e${source}-${target}`,
-    source,
-    target,
-    // 横向流程使用左右handler
-    sourceHandle: isDefaultFlow ? "right" : "right",
-    targetHandle: isDefaultFlow ? "left" : "left",
-    type: "",
-    markerEnd: {
-      type: MarkerType.ArrowClosed,
-      color: "#999999"
-    },
-    style: {
-      stroke: "#999999",
-      strokeWidth: 1
-    }
   };
 };
 
@@ -115,7 +96,7 @@ export const createOutputNodeEdge = (source: string, target: string): Edge => {
 };
 
 /**
- * 初始化横向流程图（节点水平排列）
+ * 初始化横向流程图（蛇形布局）
  */
 export const initializeFlowChartHorizontal = (
   processes: {
@@ -132,26 +113,115 @@ export const initializeFlowChartHorizontal = (
     isEmission?: number;
     startX?: number;
     startY?: number;
+    gapY?: number;
   } = {}
 ): { nodes: Node[]; edges: Edge[] } => {
-  const { spacing = 250, isEmission = 1, startX = 100, startY = 300 } = options;
+  const { spacing = 250, isEmission = 1, startX = 100, startY = 300, gapY } = options;
+  const nodesPerRow = 4; // 每行固定4个节点
+  const verticalSpacing = gapY !== undefined ? gapY : spacing; // gapY默认等于spacing
   const nodes: Node[] = [];
   const edges: Edge[] = [];
-  // 创建节点（横向排列）
+
+  // 创建节点（蛇形布局）
   processes.forEach((process, index) => {
-    const nodePosition = {
-      x: startX + index * spacing,
-      y: startY
-    };
-    const node = createDefaultNode((index + 1).toString(), process, nodePosition, { isEmission });
+    const row = Math.floor(index / nodesPerRow); // 行号（从0开始）
+    const col = index % nodesPerRow; // 列号（0-3）
+    const isEvenRow = row % 2 === 0; // 是否为偶数行
+
+    // 计算x坐标（蛇形规则）
+    let x: number;
+    if (isEvenRow) {
+      // 偶数行：从左到右
+      x = startX + col * spacing;
+    } else {
+      // 奇数行：从右到左
+      x = startX + (nodesPerRow - 1 - col) * spacing;
+    }
+
+    // 计算y坐标（按行递增）
+    const y = startY + row * verticalSpacing;
+
+    const nodePosition = { x, y };
+    const node = createDefaultNode((index + 1).toString(), process, nodePosition, { 
+      isEmission,
+      layoutRow: row,
+      layoutCol: col
+    });
     nodes.push(node);
 
-    // 创建与前一个节点的连接
+    // 创建同一行内的边的连接（跨行折返边单独处理）
     if (index > 0) {
-      const edge = createNewEdge(index.toString(), (index + 1).toString(), true);
-      edges.push(edge);
+      const prevIndex = index - 1;
+      const prevRow = Math.floor(prevIndex / nodesPerRow);
+      const isCurrentRowEven = isEvenRow;
+
+      // 判断是否是行与行之间的折返边
+      const isRowTransition = prevRow !== row;
+
+      // 只处理同一行内的连接，跨行折返边单独处理
+      if (!isRowTransition) {
+        // 同一行内的连接：方向随行方向变化
+        const sourceHandle = isCurrentRowEven ? "right" : "left";
+        const targetHandle = isCurrentRowEven ? "left" : "right";
+        const edge: Edge = {
+          id: `e${prevIndex + 1}-${index + 1}`,
+          source: (prevIndex + 1).toString(),
+          target: (index + 1).toString(),
+          sourceHandle,
+          targetHandle,
+          type: "",
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: "#999999"
+          },
+          style: {
+            stroke: "#999999",
+            strokeWidth: 1
+          }
+        };
+        edges.push(edge);
+      }
     }
   });
+
+  // 单独处理行与行之间的折返边：本行末端 → 下一行起点
+  const totalRows = Math.ceil(processes.length / nodesPerRow);
+
+  const rowStartIndex = (r: number) => r * nodesPerRow;
+  const rowEndIndex = (r: number) => Math.min((r + 1) * nodesPerRow - 1, processes.length - 1);
+
+  for (let row = 0; row < totalRows - 1; row++) {
+    const prevIndex = rowEndIndex(row);         // 本行最后一个索引（路径末端）
+    const nextIndex = rowStartIndex(row + 1);   // 下一行第一个索引（路径起点）
+
+    // 防御：避免越界
+    if (prevIndex < 0 || nextIndex < 0 || prevIndex >= processes.length || nextIndex >= processes.length) continue;
+
+    // sourceHandle：偶数行末端在右侧 → "right"；奇数行末端在左侧 → "left"
+    const sourceHandle = row % 2 === 0 ? "right" : "left";
+    // targetHandle：下一行起点：偶数行起点在左侧 → "left"；奇数行起点在右侧 → "right"
+    const targetHandle = (row + 1) % 2 === 0 ? "left" : "right";
+    // 方向：偶数行折返在右侧（1），奇数行折返在左侧（-1）
+    const side = row % 2 === 0 ? 1 : -1;
+
+    edges.push({
+      id: `e${prevIndex + 1}-${nextIndex + 1}`,
+      source: (prevIndex + 1).toString(),
+      target: (nextIndex + 1).toString(),
+      sourceHandle,
+      targetHandle,
+      type: "offsetDown",
+      data: { side }, // 关键：把方向写进去，不依赖 handle 字符串
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: "#999999"
+      },
+      style: {
+        stroke: "#999999",
+        strokeWidth: 1
+      }
+    });
+  }
 
   return { nodes, edges };
 };
@@ -482,3 +552,4 @@ export const saveFlowChart = async (
     throw new Error("保存失败");
   }
 };
+

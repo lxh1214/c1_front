@@ -1,6 +1,6 @@
 <template>
-  <template v-for="subItem in menuList" :key="subItem.path">
-    <el-sub-menu v-if="subItem.children?.length" :index="subItem.path">
+  <template v-for="subItem in menuList" :key="subItem.path || subItem.name">
+    <el-sub-menu v-if="subItem.children?.length" :index="subItem.path || subItem.name || subItem.meta.title">
       <template #title>
         <el-icon>
           <component :is="subItem.meta.icon"></component>
@@ -9,7 +9,7 @@
       </template>
       <SubMenu :menuList="subItem.children" />
     </el-sub-menu>
-    <el-menu-item v-else :index="subItem.path" @click="handleClickMenu(subItem)">
+    <el-menu-item v-else :index="subItem.path || subItem.name || subItem.meta.title" @click="handleClickMenu(subItem)">
       <el-icon>
         <component :is="subItem.meta.icon"></component>
       </el-icon>
@@ -28,6 +28,8 @@ defineProps<{ menuList: Menu.MenuOptions[] }>();
 const router = useRouter();
 const handleClickMenu = (subItem: Menu.MenuOptions) => {
   if (subItem.meta.isLink) return window.open(subItem.meta.isLink, "_blank");
+  // 如果没有 path，则不执行路由跳转（如父级菜单）
+  if (!subItem.path) return;
   router.push(subItem.path);
 };
 </script>

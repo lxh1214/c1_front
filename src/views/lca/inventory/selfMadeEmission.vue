@@ -243,6 +243,7 @@
             :max-zoom="4"
             :nodes-draggable="false"
             :fit-view-options="{ padding: 0.2 }"
+            :edge-types="edgeTypes"
           >
             <Background color="#3eaea4" />
             <template #node-default="props">
@@ -286,6 +287,7 @@ import { Background } from "@vue-flow/background";
 import ProcessNode from "@/views/lca/inventory/components/processNode.vue";
 import InputNode from "@/views/lca/inventory/components/inputNode.vue";
 import OutputNode from "@/views/lca/inventory/components/outputNode.vue";
+import OffsetDownEdge from "@/views/lca/inventory/components/OffsetDownEdge.vue";
 import { ElMessage, ElMessageBox, FormInstance } from "element-plus";
 import { CirclePlus, EditPen } from "@element-plus/icons-vue";
 import { outputType, inputType } from "@/utils/serviceDict";
@@ -323,7 +325,8 @@ import {
   initializeIONodes,
   buildFlowChartData,
   updateEmissionList
-} from "@/utils/horizontalPositionHandler";
+} from "@/flowChart/horizontalHandler";
+import { applyVerticalPushDown } from "@/flowChart/layoutEngine/push";
 
 import { ElTable } from "element-plus";
 const equipTable = ref<InstanceType<typeof ElTable> | null>(null);
@@ -332,6 +335,11 @@ const equipmentNameMap = ref<Record<number, string>>({});
 
 const unitLabelMap = getUnitLabelMap();
 const inputTypeLabelMap = getInputTypeLabelMap();
+
+// 注册自定义 edge 类型
+const edgeTypes = {
+  offsetDown: OffsetDownEdge
+};
 
 type Row = TableRow;
 
@@ -854,6 +862,12 @@ const addInputNode = () => {
     // 重新计算输入节点位置（放在上方，向上排列）
     realignInputNodes(nodes.value, edges.value, currentNodeId.value || "");
 
+    // 应用垂直推挤，避免与下方节点组重叠
+    nodes.value = applyVerticalPushDown(nodes.value, edges.value, currentNodeId.value || "", {
+      gap: 30,
+      xOverlapPadding: 30
+    });
+
     inputForm.source = "";
     inputForm.inputCategory = null;
     inputForm.consumableName = "";
@@ -896,6 +910,12 @@ const addOutputNode = () => {
     // 重新计算输出节点位置（放在下方，向下排列）
     realignOutputNodes(nodes.value, edges.value, currentNodeId.value || "");
 
+    // 应用垂直推挤，避免与下方节点组重叠
+    nodes.value = applyVerticalPushDown(nodes.value, edges.value, currentNodeId.value || "", {
+      gap: 30,
+      xOverlapPadding: 30
+    });
+
     outputForm.output = "";
     outputForm.label = "";
     isOutputModalOpen.value = false;
@@ -935,6 +955,28 @@ const initializeNodesAndEdges = async () => {
         realignInputNodes(nodes.value, edges.value, processNode.id);
         realignOutputNodes(nodes.value, edges.value, processNode.id);
       });
+
+    // 应用防碰撞逻辑：按行号顺序从上到下依次处理，确保链式推挤能正确处理所有行的碰撞
+    const allRows = new Set<number>();
+    nodes.value.forEach(n => {
+      if (n.type === "default" && typeof n.data?.layoutRow === "number") {
+        allRows.add(n.data.layoutRow);
+      }
+    });
+    const sortedRows = Array.from(allRows).sort((a, b) => a - b);
+
+    // 对每行按顺序应用防碰撞（从上到下）
+    for (const row of sortedRows) {
+      const rowDefaultNodes = nodes.value.filter(n => n.type === "default" && n.data?.layoutRow === row);
+      if (rowDefaultNodes.length > 0) {
+        // 使用该行第一个 default 节点作为 anchor
+        const anchorId = rowDefaultNodes[0].id;
+        nodes.value = applyVerticalPushDown(nodes.value, edges.value, anchorId, {
+          gap: 30,
+          xOverlapPadding: 30
+        });
+      }
+    }
   } catch (error) {
     console.error("初始化节点和边时出错:", error);
     ElMessage.error("初始化失败");
@@ -1302,6 +1344,12 @@ const deleteIONode = (nodeId: string) => {
       // 输出节点使用新的排列函数（放在下方）
       realignOutputNodes(nodes.value, edges.value, parentNodeId);
     }
+
+    // 应用垂直推挤，避免与下方节点组重叠
+    nodes.value = applyVerticalPushDown(nodes.value, edges.value, parentNodeId, {
+      gap: 30,
+      xOverlapPadding: 30
+    });
   }
 
   // 同步到中间格式并更新表格（会自动移除已删除的节点）
@@ -1561,6 +1609,13 @@ const onDbImportSuccess = async (payload: any) => {
       // 重新排列输入和输出节点
       realignInputNodes(nodes.value, edges.value, targetNodeId);
       realignOutputNodes(nodes.value, edges.value, targetNodeId);
+
+      // 应用垂直推挤，避免与下方节点组重叠
+      nodes.value = applyVerticalPushDown(nodes.value, edges.value, targetNodeId, {
+        gap: 30,
+        xOverlapPadding: 30
+      });
+
       // 同步到中间格式并更新表格
       syncNodesToIntermediate();
       ElMessage.success(`已插入 输入${inAdded} 个，输出${outAdded} 个`);

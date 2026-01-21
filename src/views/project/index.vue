@@ -20,7 +20,10 @@
       </template>
       <template #operation="scope">
         <el-button type="primary" link :icon="EditPen" @click="openAnalysis(scope.row)">清单分析</el-button>
-        <el-button type="primary" link :icon="EditPen" @click="openResult(scope.row)">结果展示</el-button>
+        <!-- 已完成的项目显示结果展示按钮 -->
+        <el-button v-if="scope.row.status === 3" type="primary" link :icon="EditPen" @click="openResult(scope.row)"
+        >结果展示</el-button
+        >
         <el-button type="primary" link :icon="EditPen" @click="openBlockchain(scope.row)">区块链信息</el-button>
         <el-button type="primary" link :icon="DataAnalysis" @click="openDynamicAnalysis(scope.row)">动态性分析</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
@@ -174,6 +177,8 @@ import { ElMessageBox, ElMessage } from "element-plus";
 import ProjectDrawer from "@/views/proTable/components/projectDrawer.vue";
 import { useRouter } from "vue-router";
 import axios from "axios";
+import { projectStatus } from "@/utils/serviceDict";
+import { updateUserActiveProjectIdApi } from "@/api/modules/user";
 
 const router = useRouter();
 /**实际使用的项目列表 */
@@ -288,6 +293,14 @@ const columns: ColumnProps<Project.ResProject>[] = [
     prop: "projectEnd",
     label: "计算结束时间",
     search: { el: "input" }
+  },
+  {
+    prop: "status",
+    label: "项目状态",
+    width: 120,
+    enum: projectStatus,
+    fieldNames: { label: "label", value: "value" },
+    tag: true
   },
   {
     prop: "totalPCF",
@@ -408,7 +421,19 @@ const openDrawerStatic = (title: string, row: Partial<Project.ResProject> = {}) 
   drawerRef.value?.acceptParams(params);
 };
 
-const openResult = (row: Partial<Project.ResProject> = {}) => {
+const openResult = async (row: Partial<Project.ResProject> = {}) => {
+  // 更新用户的 activeProjectId
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  try {
+    const userId = Number(userInfo.id);
+    const projectId = Number(row.id);
+    if (userId && projectId) {
+      await updateUserActiveProjectIdApi({ userId, projectId });
+    }
+  } catch (error) {
+    console.error("更新 activeProjectId 失败:", error);
+  }
+
   router.push(`/lca/interpretation/${row.id}`);
 };
 

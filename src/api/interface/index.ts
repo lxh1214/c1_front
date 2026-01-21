@@ -10,6 +10,10 @@ export namespace User {
     /**用户端类型 main(总厂)/sub(分厂)/admin/guest 等 */
     clientType: string;
   }
+  // 获取用户activeProjectId响应
+  export interface ResActiveProjectId {
+    activeProjectId: number | null;
+  }
 }
 
 // 请求响应参数（不包含data）
@@ -121,6 +125,7 @@ export namespace Equipment {
   // 新增设备请求参数
   export interface ReqCreateEquipment {
     userId: number; // 用户ID
+    equipmentId: string; // 设备序列号
     equipmentName: string; // 设备名称
     ratedPower: number; // 额定功率
     functionDescription: string; // 功能描述
@@ -130,6 +135,7 @@ export namespace Equipment {
   // 编辑设备请求参数
   export interface ReqUpdateEquipment {
     id: string; // 唯一标识
+    equipmentId?: string; // 设备序列号（可选）
     equipmentName: string; // 设备名称
     ratedPower: number; // 额定功率
     functionDescription: string; // 功能描述
@@ -145,7 +151,7 @@ export namespace Equipment {
 //碳排因子管理模块
 export namespace EmissionFactor {
   export interface ResEmissionFactor {
-    // id: string; // 唯一标识
+    id?: number; // 唯一标识
     factorCode: string; // 因子编号
     factorLabel: string; // 因子名称
     emissionStage: number; // 排放阶段
@@ -189,11 +195,29 @@ export namespace EmissionFactor {
 
 //碳排因子选择模块
 export namespace FactorSelect {
+  // 从后端读取的因子信息
+  export interface FlowFactorInfo {
+    inputType: number; 
+    materialId: number | null; 
+    materialName: string | null; 
+    // 上游因子信息
+    upstreamFactorId: number | null; // 上游因子ID
+    upstreamFactorValue: number | null; // 上游因子数值
+    upstreamFactorUnit: number | null; // 上游因子单位
+    upstreamFactorLabel: string | null; // 上游因子名称
+    // 使用阶段因子信息
+    usePhaseFactorId: number | null; // 使用阶段因子ID
+    usePhaseFactorValue: number | null; // 使用阶段因子数值
+    usePhaseFactorUnit: number | null; // 使用阶段因子单位
+    usePhaseFactorLabel: string | null; // 使用阶段因子名称
+  }
   // 流因子数据结构
   export interface FlowFactor {
     flowName: string; // 流名称
-    upstreamFactor: string | null; // 上游因子 factorCode
-    usePhaseFactor: string | null; // 使用阶段因子 factorCode
+    inputType?: number; 
+    materialId?: number | null; 
+    upstreamFactor: number | null; 
+    usePhaseFactor: number | null; 
   }
 
   // 因子信息（用于后端）
@@ -213,9 +237,13 @@ export namespace FactorSelect {
     }>;
   }
 
-  // 外购件PCF值
-  export interface CarbonEmissionsSubValue {
-    PCFvalue: string;
+  // 批量更新输入节点因子请求参数
+  export interface ReqUpdateInputNodeFactors {
+    projectId: number;
+    inputType?: number | null; 
+    materialId?: number | null; 
+    emissionFactorId: number | null; 
+    factorType: "upstream" | "usePhase"; 
   }
 }
 
@@ -233,6 +261,7 @@ export namespace Supplier {
     contactPhone: string; // 联系人电话
     createTime?: string; // 创建时间
     clientType?: string; // 客户端类型
+    supplierCategory?: number; // 供应商类别：1=零部件供应商，2=原材料供应商，3=服务供应商
     publicKey?: string; // 公钥信息
   }
   // 删除供应商链接请求参数
@@ -249,9 +278,7 @@ export namespace Supplier {
   export interface ReqGetBoundSuppliersByUserId {
     userId: number;
   }
-  // 获取该用户所属的，已绑定父子关系的sub/external类型供应商请求参数
   export interface ReqGetSuppliersByType {
-    clientType: string;
     parentCompanyId: number | null;
   }
 }
@@ -425,6 +452,8 @@ export namespace Project {
     totalPCF?: number;
     /**外购产品对应PCF序列 */
     outPCFs: outPCF[];
+    /**项目状态：1待核算 2核算中 3已完成 */
+    status?: number;
   }
   export interface ReqGetProjectsList {
     userId: number;
@@ -883,17 +912,21 @@ export namespace AssemblyProcess {
 
 // PCF 报告接口：后端真实返回结构
 export namespace PcfReport {
+  // 外购件PCF值返回结构
+  export interface CarbonEmissionsSubValue {
+    PCFvalue: string;
+  }
   /**
    * 原材料获取阶段碳排放源列表（从摇篮到大门）
    * purchasedEmissionList
    */
   export interface PurchasedEmissionItem {
     materialName: string;     // 原材料名称
-    // amount: number;           // 数量
-    // unit: number;             // 单位
-    emissionSource: string;   // 碳排放源
     dataSource: string;       // 数据来源
     carbonFootprint: number;  // 碳排放（kg CO2 eq）
+    amount: number;           // 原材料数量
+    unit: number;             // 原材料单位（代码）
+    ratio: number;            // 百分比
   }
 
   /**
@@ -901,50 +934,35 @@ export namespace PcfReport {
    * purchEmissionList
    */
   export interface PurchEmissionItem {
-    materialName: string;     // 生产活动/物料名称
-    // amount: number;           // 数量
-    // unit: number;             // 单位
-    emissionSource: string;   // 碳排放源
-    processName: string;      // 工序流程（例如 "a->b->c"）
-    carbonFootprint: number;  // 总碳足迹（kg CO2 eq）
+    emissionSourceName: number;  // 碳排放源名称（input_type，前端映射）
+    carbonFootprint: number;     // 总碳足迹
+    emissionValue: number;       // 碳排因子用量
+    ratio: number;               // 排放占比
   }
 
   /**
    * 产品制造阶段数据采集表
    * purchDataCollection
-   *
-   * ⚠ 你特别说了：
-   * sourceName / unit 实际上是 number，在前端用字典转成字符串
    */
   export interface PurchDataCollectionItem {
     sourceName: number;       // 碳排放源 code（前端字典映射成名称）
-    sourceMaterial: string;   // 输入的原材料类型名称（当 sourceName 为 0 时，从 material_id 获取）
     materialName: string;     // 所属零部件 / 物料名称
     processName: string;      // 所属工序
     amount: number;           // 数量
     unit: number;             // 单位 code（前端字典映射）
     dataSource: string;       // 数据来源
-    cabonFootprint: number;   // 碳排放（kg CO2 eq）——沿用你现在的字段名
+  }
+
+  // 碳排因子列表项
+  export interface EmissionFactorItem {
+    factorName: string;   // 因子名称
+    factorValue: number;  // 因子数值
+    factorUnit: number;   // 单位
+    dataSource: string;   // 数据来源
   }
 
   /**
-   * 排放因子列表
-   * carbonFactor
-   *
-   * ⚠ 你特别说了：
-   * unit / phase 实际上是 number，在前端用字典转成字符串
-   */
-  // export interface CarbonFactorItem {
-  //   factorName: string;       // 因子名称
-  //   amount: number;           // 碳排放系数数值
-  //   unit: number;             // 单位 code（前端字典映射）
-  //   phase: number;            // 排放阶段 code（前端字典映射：上游/使用阶段等）
-  //   datasource: string;       // 数据来源
-  // }
-
-  /**
    * 后端返回的整份 PCF 报告数据结构
-   * （你发给前端组件 / 导出 Word 的原始数据）
    */
   export interface ReportData {
     // 基本信息
@@ -958,6 +976,12 @@ export namespace PcfReport {
     endDate: string;          // 结束日期
     batchNo: string;          // 批次号
 
+    address: string;                    // 地址
+    legalRepresentative: string;        // 法定联系人
+    authorizedContact: string;          // 授权人(联系人)
+    contactPhone: string;               // 联系电话
+    productModel: string;               // 产品编号
+
     // 目的 & 范围
     purpose: string;          // 项目目的
     functionalUnit: string;   // 功能单位
@@ -970,7 +994,6 @@ export namespace PcfReport {
 
     topProcessName: string;   // 所有工艺中碳排最高的过程名称
     topProcessRate: number;   // 最大贡献工艺占比（建议用 number，前端格式化成 %）
-    topProcessCarbon: number; // 最大贡献工艺碳排（kg CO2 eq）
 
     purchasedTopName: string; // 原材料阶段最大贡献过程名称
     purchasedTopRate: number; // 原材料阶段最大贡献过程占比
@@ -979,16 +1002,20 @@ export namespace PcfReport {
     topStageRate: number;   // 最大贡献阶段占比（建议用 number，前端格式化成 %）
     topStageCarbon: number; // 最大贡献阶段碳排（kg CO2 eq）
 
+    rawMaterialCarbonFootprint: number; // 原材料阶段碳足迹
+    rawMaterialPercentage: number;      // 原材料阶段占比
+    manufacturingCarbonFootprint: number; // 生产制造阶段碳足迹
+    manufacturingPercentage: number;      // 生产制造阶段占比
+
     // 列表数据
     purchasedEmissionList?: PurchasedEmissionItem[]; // 原材料碳排放源列表
     purchEmissionList?: PurchEmissionItem[];         // 制造阶段碳排放识别列表
     purchDataCollection?: PurchDataCollectionItem[]; // 制造阶段数据采集表
-    // carbonFactor?: CarbonFactorItem[];               // 排放因子列表
+    emissionFactorList?: EmissionFactorItem[];       // 碳排因子列表
 
     // 判断字段
     isCradleToGrave: 0 | 1;       // 是否从摇篮到坟墓
-    isAtomicProduct: 0 | 1;       // 是否原子产品
-    showComponentColumn: 0 | 1;   // 是否显示“所属零部件”列
+    showComponentColumn: 0 | 1;   // 是否显示"所属零部件"列
 
   }
 }

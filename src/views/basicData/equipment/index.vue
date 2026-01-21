@@ -45,6 +45,10 @@ const productDrawerRef = ref<InstanceType<typeof EquipmentProductDrawer> | null>
 // 表格配置项
 const columns: ColumnProps<Equipment.ResEquipment>[] = [
   {
+    prop: "equipmentId",
+    label: "序列号"
+  },
+  {
     prop: "equipmentName",
     label: "设备名称"
   },

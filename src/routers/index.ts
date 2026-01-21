@@ -5,6 +5,8 @@ import { LOGIN_URL, ROUTER_WHITE_LIST } from "@/config";
 import { initDynamicRouter } from "@/routers/modules/dynamicRouter";
 import { staticRouter, errorRouter } from "@/routers/modules/staticRouter";
 import NProgress from "@/config/nprogress";
+import { getUserActiveProjectIdApi } from "@/api/modules/user";
+import { ElMessage } from "element-plus";
 
 /**
  * @description 📚 路由参数配置简介
@@ -65,10 +67,59 @@ router.beforeEach(async (to, from, next) => {
     return next({ ...to, replace: true });
   }
 
-  // 7.存储 routerName 做按钮权限筛选
+  // 7.检测是否是 /lca/ 开头的路由
+  if (to.path.startsWith('/lca/')) {
+    try {
+      // 从 localStorage 获取 userId
+      const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+      const userId = Number(userInfo.id);
+      
+      if (!userId) {
+        ElMessage.error("无法获取用户信息，请重新登录");
+        return next({ path: LOGIN_URL, replace: true });
+      }
+      // 调用接口获取 activeProjectId
+      const response = await getUserActiveProjectIdApi({ userId });
+      if (response.data?.activeProjectId) {
+        const activeProjectId = response.data.activeProjectId;
+        let newPath = to.path;
+        if (/\/\d+/.test(to.path)) {
+          // 如果路径中有数字，替换第一个数字为 activeProjectId
+          newPath = to.path.replace(/\/\d+/, `/${activeProjectId}`);
+        } else {
+          // 如果路径中没有数字，根据父级菜单跳转到对应的默认子路由
+          if (to.path === '/lca/inventory') {
+            // 清单分析 -> activityList
+            newPath = `/lca/inventory/activityList/${activeProjectId}`;
+          } else if (to.path === '/lca/impact') {
+            // 影响评价 -> factorSelect
+            newPath = `/lca/impact/factorSelect/${activeProjectId}`;
+          } else {
+            // 其他路径，直接追加 activeProjectId
+            newPath = `${to.path}/${activeProjectId}`;
+          }
+        }
+        
+        // 如果路径发生了变化，进行跳转
+        if (newPath !== to.path) {
+          return next({ path: newPath, replace: true });
+        }
+      } else {
+        // 如果没有 activeProjectId，重定向到项目列表
+        ElMessage.warning("请先选择当前项目");
+        return next({ path: "/project/index", replace: true });
+      }
+    } catch (error) {
+      console.error("获取 activeProjectId 失败:", error);
+      ElMessage.error("获取项目信息失败，请重试");
+      return next({ path: "/project/index", replace: true });
+    }
+  }
+
+  // 8.存储 routerName 做按钮权限筛选
   authStore.setRouteName(to.name as string);
 
-  // 8.正常访问页面
+  // 9.正常访问页面
   next();
 });
 

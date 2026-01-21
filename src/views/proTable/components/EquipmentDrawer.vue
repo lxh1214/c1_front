@@ -9,6 +9,9 @@
       :model="drawerProps.row"
       :hide-required-asterisk="drawerProps.isView"
     >
+      <el-form-item label="序列号" prop="equipmentId">
+        <el-input v-model="drawerProps.row!.equipmentId" placeholder="请填写序列号" clearable></el-input>
+      </el-form-item>
       <el-form-item label="设备名称" prop="equipmentName">
         <el-input v-model="drawerProps.row!.equipmentName" placeholder="请填写设备名称" clearable></el-input>
       </el-form-item>
@@ -97,6 +100,7 @@ const handleSubmit = () => {
         drawerProps.value.row.createTime = formatDate(new Date());
         await createEquipmentApi({
           userId: userId,
+          equipmentId: drawerProps.value.row.equipmentId!,
           equipmentName: drawerProps.value.row.equipmentName!,
           ratedPower: Number(drawerProps.value.row.ratedPower),
           functionDescription: drawerProps.value.row.functionDescription!,
@@ -108,6 +112,7 @@ const handleSubmit = () => {
       } else if (drawerProps.value.title === "编辑") {
         await updateEquipmentApi({
           id: drawerProps.value.row.id!,
+          equipmentId: drawerProps.value.row.equipmentId,
           equipmentName: drawerProps.value.row.equipmentName!,
           ratedPower: Number(drawerProps.value.row.ratedPower),
           functionDescription: drawerProps.value.row.functionDescription!,

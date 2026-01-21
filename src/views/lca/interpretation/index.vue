@@ -145,6 +145,7 @@ import { useRoute } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Check } from "@element-plus/icons-vue";
 import axios from "axios";
+import { updateProjectStatusApi } from "@/api/modules/project";
 // 未使用的导入
 // import { sendMaxKBChatApi, type AgentSections } from "@/api/modules/interpretation";
 // import { getPcfReportApi } from "@/api/modules/PCFReport";
@@ -258,6 +259,36 @@ const fetchTotalPCF = async () => {
     processTotal.value = data.processTotal || 0;
     outMaterialTotal.value = data.outMaterialTotal || 0;
     eachProcessPCF.value = Array.isArray(data.eachProcessPCF) ? data.eachProcessPCF : [];
+
+    // 计算总PCF
+    const totalPCF = (processTotal.value || 0) + (outMaterialTotal.value || 0);
+    // 如果totalPCF不为0，且项目状态还不是已完成，则更新项目状态为已完成（3）
+    if (totalPCF !== 0 && totalPCF !== null && totalPCF !== undefined) {
+      try {
+        // 先获取项目信息，检查当前状态
+        const projectInfoResponse = await axios.get(`${baseUrl}/api/carbon/getProjectInfo?projectId=${projectId}`);
+        if (projectInfoResponse.data && projectInfoResponse.data.code === 200) {
+          const currentStatus = projectInfoResponse.data.data?.status;
+          // 只有当状态不是已完成时更新状态
+          if (currentStatus !== undefined && currentStatus !== 3) {
+            await updateProjectStatusApi({
+              projectId: Number(projectId),
+              status: 3
+            });
+          }
+        } else {
+          // 如果项目不存在，不进行更新
+          console.warn("项目不存在，跳过状态更新");
+        }
+      } catch (error: any) {
+        // 如果获取项目信息失败（如404），不进行更新
+        if (error.response?.status === 404) {
+          console.warn("项目不存在，跳过状态更新");
+        } else {
+          console.error("更新项目状态失败:", error);
+        }
+      }
+    }
 
     // 获取到数据后重新渲染图表
     window.requestAnimationFrame(() => {
