@@ -324,26 +324,26 @@ const initFormData = async () => {
 
 /**进入项目区块链信息查看界面 */
 const openAnalysis = async (row: Partial<Project.ResProject> = {}) => {
-  let savedTxId = "";
-  try {
-    const response = await axios.get(`${baseUrl}/api/carbon/getTxId?projectId=${row.id}`);
-    if (response.data && response.data.code === 200) {
-      savedTxId = response.data.data.txId;
-      console.log("获取到的txId:", savedTxId);
-    } else {
-      console.warn("获取txId失败：", response.data?.msg || "未知错误");
-    }
-  } catch (error) {
-    console.error("请求txId出错：", error);
-  }
+  //let savedTxId = "";
+  //try {
+  //  const response = await axios.get(`${baseUrl}/api/carbon/getTxId?projectId=${row.id}`);
+  //  if (response.data && response.data.code === 200) {
+  //    savedTxId = response.data.data.txId;
+  //    console.log("获取到的txId:", savedTxId);
+  //  } else {
+  //    console.warn("获取txId失败：", response.data?.msg || "未知错误");
+  //  }
+  //} catch (error) {
+  //  console.error("请求txId出错：", error);
+  //}
   // 如果有保存的交易ID，尝试查询区块链信息
-  if (savedTxId !== "") {
-    ElMessage({
-      type: "warning",
-      message: "该项目已分析完毕，请直接查看结果!"
-    });
-    return;
-  }
+  //if (savedTxId !== "") {
+  //  ElMessage({
+  //    type: "warning",
+  //    message: "该项目已分析完毕，请直接查看结果!"
+  //  });
+  //  return;
+  //}
 
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
   const clientType = userInfo?.clientType || "";
