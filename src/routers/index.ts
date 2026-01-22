@@ -80,8 +80,14 @@ router.beforeEach(async (to, from, next) => {
       }
       // 调用接口获取 activeProjectId
       const response = await getUserActiveProjectIdApi({ userId });
-      if (response.data?.activeProjectId) {
-        const activeProjectId = response.data.activeProjectId;
+      const activeProjectId = response.data?.activeProjectId;
+      
+      // 如果路径中已经有 projectId
+      const pathProjectIdMatch = to.path.match(/\/(\d+)/);
+      const pathProjectId = pathProjectIdMatch ? Number(pathProjectIdMatch[1]) : null;
+      
+      if (activeProjectId) {
+        // 如果有 activeProjectId
         let newPath = to.path;
         if (/\/\d+/.test(to.path)) {
           // 如果路径中有数字，替换第一个数字为 activeProjectId
@@ -104,8 +110,9 @@ router.beforeEach(async (to, from, next) => {
         if (newPath !== to.path) {
           return next({ path: newPath, replace: true });
         }
+      } else if (pathProjectId) {
+        return next();
       } else {
-        // 如果没有 activeProjectId，重定向到项目列表
         ElMessage.warning("请先选择当前项目");
         return next({ path: "/project/index", replace: true });
       }

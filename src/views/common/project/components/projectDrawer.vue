@@ -55,6 +55,7 @@ import { ElMessage, FormInstance, FormRules } from "element-plus";
 import { Project } from "@/api/interface";
 import axios from "axios";
 import { useRouter } from "vue-router";
+import { updateUserActiveProjectIdApi } from "@/api/modules/user";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const router = useRouter();
 const emit = defineEmits(["submit"]);
@@ -211,6 +212,16 @@ const handleSubmit = async () => {
         }
       }
 
+      // 更新用户的 activeProjectId
+      if (userId && projectId) {
+        try {
+          await updateUserActiveProjectIdApi({ userId, projectId });
+          await new Promise(resolve => setTimeout(resolve, 300));
+        } catch (error) {
+          console.error("更新 activeProjectId 失败:", error);
+        }
+      }
+
       emit("submit");
       ElMessage.success({ message: `${drawerProps.value.title}项目成功！` });
       drawerVisible.value = false;
@@ -224,7 +235,7 @@ const handleSubmit = async () => {
         } else {
           router.push(`/lca/purposeScope/${projectId}`);
         }
-      }, 1000);
+      }, 500);
     } else {
       // 处理后端返回的错误信息
       const errorMsg = response.data.msg || "新增项目失败";

@@ -33,6 +33,7 @@ export const editSupplierApi = (params: {
   id: number; 
   supplierName?: string;
   organizationAddress?: string;
+  organizationIntro?: string;
   contactName?: string; 
   contactEmail?: string; 
   contactPhone?: string 

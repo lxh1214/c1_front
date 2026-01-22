@@ -371,14 +371,14 @@ const openAnalysis = async (row: Partial<Project.ResProject> = {}) => {
 
   // 更新用户的 activeProjectId
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-  try {
-    const userId = Number(userInfo.id);
-    const projectId = Number(row.id);
-    if (userId && projectId) {
+  const userId = Number(userInfo.id);
+  const projectId = Number(row.id);
+  if (userId && projectId) {
+    try {
       await updateUserActiveProjectIdApi({ userId, projectId });
+    } catch (error) {
+      console.error("更新 activeProjectId 失败:", error);
     }
-  } catch (error) {
-    console.error("更新 activeProjectId 失败:", error);
   }
 
   const clientType = userInfo?.clientType || "";

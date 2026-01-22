@@ -39,9 +39,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="绑定设备" prop="equipmentId" :label-width="formLabelWidth">
-              <el-button @click="openEquipmentSelectDialog(inputForm)" style="width: 100%">
-                {{ inputForm.equipmentId ? getEquipmentNameById(inputForm.equipmentId) : "请选择设备" }}
-              </el-button>
+              <el-select v-model="inputForm.equipmentId" placeholder="请选择设备">
+                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
             </el-form-item>
             <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
               <el-select v-model="inputForm.unit" placeholder="请选择单位">
@@ -58,9 +58,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="绑定设备" prop="equipmentId" :label-width="formLabelWidth">
-              <el-button @click="openEquipmentSelectDialog(inputForm)" style="width: 100%">
-                {{ inputForm.equipmentId ? getEquipmentNameById(inputForm.equipmentId) : "请选择设备" }}
-              </el-button>
+              <el-select v-model="inputForm.equipmentId" placeholder="请选择设备">
+                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
             </el-form-item>
             <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
               <el-select v-model="inputForm.unit" placeholder="请选择单位">
@@ -77,9 +77,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="绑定设备" prop="equipmentId" :label-width="formLabelWidth">
-              <el-button @click="openEquipmentSelectDialog(inputForm)" style="width: 100%">
-                {{ inputForm.equipmentId ? getEquipmentNameById(inputForm.equipmentId) : "请选择设备" }}
-              </el-button>
+              <el-select v-model="inputForm.equipmentId" placeholder="请选择设备">
+                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
             </el-form-item>
             <el-form-item label="单位" prop="unit" :label-width="formLabelWidth">
               <el-select v-model="inputForm.unit" placeholder="请选择单位">
@@ -157,14 +157,12 @@
             ref="equipTable"
             @header-dragend="equipTable!.doLayout()"
           >
-            <el-table-column label="序列号" align="center" min-width="120">
-              <template #default="{ row }">
-                {{ row.equipmentId ? getEquipmentIdById(row.equipmentId) : "--" }}
-              </template>
-            </el-table-column>
+            <el-table-column type="index" label="序号" align="center" min-width="60" />
             <el-table-column label="设备名称" align="center" min-width="180">
               <template #default="{ row }">
-                {{ row.equipmentId ? getEquipmentNameById(row.equipmentId) : "--" }}
+                <el-select v-model="row.equipmentId" placeholder="选择设备" filterable style="width: 180px">
+                  <el-option v-for="item in equipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+                </el-select>
               </template>
             </el-table-column>
             <el-table-column label="操作" align="center" fixed="right" min-width="100">
@@ -205,9 +203,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="绑定设备">
-              <el-button @click="openEquipmentSelectDialog(inputNodeForm)" style="width: 100%">
-                {{ inputNodeForm.equipmentId ? getEquipmentNameById(inputNodeForm.equipmentId) : "请选择绑定设备" }}
-              </el-button>
+              <el-select v-model="inputNodeForm.equipmentId" placeholder="请选择绑定设备" style="width: 100%">
+                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
             </el-form-item>
           </template>
 
@@ -219,9 +217,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="绑定设备">
-              <el-button @click="openEquipmentSelectDialog(inputNodeForm)" style="width: 100%">
-                {{ inputNodeForm.equipmentId ? getEquipmentNameById(inputNodeForm.equipmentId) : "请选择绑定设备" }}
-              </el-button>
+              <el-select v-model="inputNodeForm.equipmentId" placeholder="请选择绑定设备" style="width: 100%">
+                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
             </el-form-item>
           </template>
 
@@ -233,9 +231,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="绑定设备">
-              <el-button @click="openEquipmentSelectDialog(inputNodeForm)" style="width: 100%">
-                {{ inputNodeForm.equipmentId ? getEquipmentNameById(inputNodeForm.equipmentId) : "请选择绑定设备" }}
-              </el-button>
+              <el-select v-model="inputNodeForm.equipmentId" placeholder="请选择绑定设备" style="width: 100%">
+                <el-option v-for="item in inputEquipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
+              </el-select>
             </el-form-item>
           </template>
         </el-form>
@@ -1336,20 +1334,6 @@ const fetchMaterials = async () => {
     console.error("获取原辅材料列表失败:", error);
     materialOptions.value = [];
   }
-};
-
-// 获取设备名称
-const getEquipmentNameById = (equipmentId: number | string): string => {
-  const id = Number(equipmentId);
-  return equipmentNameMap.value[id] || `设备${id}`;
-};
-
-// 获取设备编号
-const getEquipmentIdById = (equipmentId: number | string): string => {
-  // 从 equipmentOptions 中查找设备编号
-  const id = Number(equipmentId);
-  const equipment = equipmentOptions.value.find((item: any) => Number(item.id) === id);
-  return equipment?.equipmentId || `设备${id}`;
 };
 
 // 打开设备选择对话框
