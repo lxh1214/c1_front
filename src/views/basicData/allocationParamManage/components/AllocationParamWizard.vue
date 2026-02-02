@@ -101,7 +101,7 @@
               <el-form-item label="分配依据" required>
                 <el-radio-group v-model="formData.directLayerMethod" class="vertical-radio-group" :disabled="isView">
                   <el-radio :value="1" border>产品产量占比</el-radio>
-                  <el-radio :value="2" border>产线复杂度占比</el-radio>
+                  <!-- <el-radio :value="2" border>产线复杂度占比</el-radio> -->
                   <el-radio :value="3" border>专家意见</el-radio>
                 </el-radio-group>
               </el-form-item>

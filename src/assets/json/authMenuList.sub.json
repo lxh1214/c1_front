@@ -319,7 +319,7 @@
         "isLink": "",
         "isHide": false,
         "isFull": false,
-        "isAffix": true,
+        "isAffix": false,
         "isKeepAlive": true
       },
       "children": [
@@ -489,7 +489,7 @@
                 {
                   "path": "/lca/inventory/allocationIndex/:projectId",
                   "name": "allocationIndex",
-                  "component": "/lca/inventory/allocationIndex",
+                  "component": "/lca/inventory/allocationIndex_new",
                   "meta": {
                     "icon": "Menu",
                     "title": "分配方法选择",
