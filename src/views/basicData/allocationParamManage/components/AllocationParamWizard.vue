@@ -65,19 +65,19 @@
                   <el-radio :value="1" border>
                     <div class="radio-content">
                       <span class="radio-title">具体消耗</span>
-                      <span class="radio-desc">知道直接消耗的具体值</span>
+                      <span class="radio-desc">输入直接生产消耗的具体值</span>
                     </div>
                   </el-radio>
                   <el-radio :value="2" border>
                     <div class="radio-content">
                       <span class="radio-title">专家意见</span>
-                      <span class="radio-desc">知道直接消耗占比多少</span>
+                      <span class="radio-desc">规定直接生产消耗占比</span>
                     </div>
                   </el-radio>
                 </el-radio-group>
               </el-form-item>
 
-              <el-form-item label="直接能耗占比" v-if="formData.organizationLayerMethod === 2" required>
+              <el-form-item label="直接生产能耗占比" v-if="formData.organizationLayerMethod === 2" required>
                 <div class="slider-container">
                   <el-slider
                     v-model="formData.organizationLayerProportion"
@@ -129,7 +129,14 @@
             <el-form :model="formData" label-position="top">
               <el-form-item label="分配依据" required>
                 <el-radio-group v-model="formData.productionLineLayerMethod" class="vertical-radio-group" :disabled="isView">
-                  <el-radio :value="1" border>根据每个设备额定功率求比例</el-radio>
+                  <el-radio :value="1" border>
+                    <div style="display: flex; align-items: center">
+                      <span>根据每个设备预估能耗占比求比例</span>
+                      <el-tooltip content="注释" placement="top">
+                        <el-icon style="margin-left: 4px; color: #909399"><InfoFilled /></el-icon>
+                      </el-tooltip>
+                    </div>
+                  </el-radio>
                   <el-radio :value="2" border>专家意见</el-radio>
                 </el-radio-group>
               </el-form-item>
@@ -194,7 +201,7 @@ import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { Allocation } from "@/api/interface";
 import { createAllocationParamApi, updateAllocationParamApi } from "@/api/modules/allocationParam";
-import { Document, Connection, Platform, Check, Box } from "@element-plus/icons-vue";
+import { Document, Connection, Platform, Check, Box, InfoFilled } from "@element-plus/icons-vue";
 
 // 定义 Props 和 Emits
 interface DialogProps {

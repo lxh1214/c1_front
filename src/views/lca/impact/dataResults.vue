@@ -266,12 +266,12 @@ onMounted(async () => {
     await initFormData(projectId); // 再获取外购材料PCF
     await fetchTotalPCF(); // 再获取汇总PCF
     // 此时 getProductInfo 里的 getFlowChartData 也已完成
-    if (processData.value && processData.value.length > 0) {
-      const blockchainData = await ensureBlockchainInfo();
-      if (blockchainData) {
-        blockchainInfo.value = blockchainData;
-      }
-    }
+    // if (processData.value && processData.value.length > 0) {
+    //   const blockchainData = await ensureBlockchainInfo();
+    //   if (blockchainData) {
+    //     blockchainInfo.value = blockchainData;
+    //   }
+    // }
     // await fetchIndirectPCF(projectId);
     // appendIndirectRowIfAny();
   }

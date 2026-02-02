@@ -762,14 +762,35 @@ const handleSaveToBlockchain = async () => {
     isSaving.value = true;
 
     // 调用后端接口存证到区块链
-    const response = await axios.post(baseUrl + "/api/carbon/saveToBlockchain", {
-      projectId: projectId
+    const response = await axios.post(baseUrl + "/api/carbon/saveBlockchainDocument", {
+      type: "LCA",
+      docData: JSON.stringify({
+        projectId: projectId,
+        projectName: purposeScopeData.value?.projectName,
+        productName: purposeScopeData.value?.productName,
+        totalCarbonFootprint: (processTotal.value || 0) + (outMaterialTotal.value || 0),
+        processTotal: processTotal.value,
+        outMaterialTotal: outMaterialTotal.value
+        // 可以根据需要添加更多字段
+      }),
+      Sender: purposeScopeData.value?.companyName || "Unknown Company",
+      Recipient: "Public",
+      docID: projectId,
+      inDocs: ""
     });
 
     if (response.data && response.data.code === 200) {
       // 存证成功
-      transactionHash.value = response.data.data.transactionHash || "交易哈希获取失败";
+      transactionHash.value = response.data.data.txId || "交易哈希获取失败";
       successDialogVisible.value = true;
+
+      // 保存 txId 到数据库
+      try {
+        await axios.post(`${baseUrl}/api/carbon/saveTxId?projectId=${projectId}`, { TxId: transactionHash.value });
+      } catch (e) {
+        console.warn("保存txId到后端失败", e);
+      }
+
       ElMessage.success("存证成功！");
     } else {
       const errorMsg = response.data.msg || "存证失败";

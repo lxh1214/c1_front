@@ -3,7 +3,7 @@
     <div style="padding: 20px; margin-bottom: 20px; background: #ffffff">
       <el-page-header @back="goBack" :content="pageTitle">
         <template #extra>
-          <el-button type="primary" @click="handleSaveAll">保存配置</el-button>
+          <el-button type="primary" @click="handleSaveAll">计算结果</el-button>
         </template>
       </el-page-header>
     </div>
