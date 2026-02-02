@@ -14,27 +14,25 @@
               <el-table-column prop="name" label="项目" />
               <el-table-column prop="value" label="值" />
             </el-table>
-            
+
             <!-- 新增的区块链相关按钮和验证结果 -->
-            <div class="blockchain-actions" style="margin-top: 20px;">
-              <el-button 
-                type="info" 
-                icon="el-icon-link" 
-                @click="viewBlockchainInfo"
-              >
-                跨链查看区块链存证信息
-              </el-button>
-              <el-button 
-                type="success" 
-                icon="el-icon-check-circle" 
-                @click="verifyBlockchain"
-                style="margin-left: 10px;"
-              >
+            <div class="blockchain-actions" style="margin-top: 20px">
+              <el-button type="info" icon="el-icon-link" @click="viewBlockchainInfo"> 跨链查看区块链存证信息 </el-button>
+              <el-button type="success" icon="el-icon-check-circle" @click="verifyBlockchain" style="margin-left: 10px">
                 验证
               </el-button>
-              
-              <div class="verification-result" style="margin-top: 15px; padding: 10px; background-color: #f0f9eb; border-radius: 4px; border-left: 3px solid #52c41a;">
-                区块链验证结果：<span style="font-weight: bold;">已通过验证</span>
+
+              <div
+                class="verification-result"
+                style="
+                  padding: 10px;
+                  margin-top: 15px;
+                  background-color: #f0f9eb;
+                  border-left: 3px solid #52c41a;
+                  border-radius: 4px;
+                "
+              >
+                区块链验证结果：<span style="font-weight: bold">已通过验证</span>
               </div>
             </div>
             <!-- <el-empty v-else description="暂无数据" /> -->
@@ -59,6 +57,7 @@ import { ref, computed } from "vue";
 import axios from "axios";
 import { ElMessage } from "element-plus";
 import { Material } from "@/api/interface";
+import { referenceFlowUnitType } from "@/utils/serviceDict";
 
 const dialogVisible = ref(false);
 const isInputMode = ref(false);
@@ -66,6 +65,7 @@ const currentPCF = ref();
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const loading = ref(false); // 加载状态
 const materialDetail = ref<Partial<Material.ResMaterial>>(); // 新增材料详情数据
+const receiveInfo = ref<any>(null); // 接收信息数据
 
 /**
  * 当前选中的层次
@@ -92,8 +92,33 @@ const totalEnergyData = computed(() => {
     }
   }
   result.push({ name: "PCF值", value: currentPCF.value?.pcf + " kgCO₂eq" });
+
+  // 添加 pcf_receive 表中的数据
+  if (receiveInfo.value) {
+    if (receiveInfo.value.accountingBasis) {
+      result.push({ name: "核算依据", value: receiveInfo.value.accountingBasis });
+    }
+    if (receiveInfo.value.accountingMethod) {
+      result.push({ name: "核算方法", value: receiveInfo.value.accountingMethod });
+    }
+    if (receiveInfo.value.batchNo) {
+      result.push({ name: "批次号", value: receiveInfo.value.batchNo });
+    }
+    if (receiveInfo.value.referenceFlowValue !== null && receiveInfo.value.referenceFlowValue !== undefined) {
+      const unit = getUnitLabel(receiveInfo.value.referenceFlowUnit);
+      result.push({ name: "数量", value: `${receiveInfo.value.referenceFlowValue} ${unit}` });
+    }
+  }
+
   return result;
 });
+
+// 单位映射函数
+const getUnitLabel = (unitCode: number | null | undefined) => {
+  if (unitCode === null || unitCode === undefined) return "";
+  const unit = referenceFlowUnitType.find(item => item.value === unitCode);
+  return unit ? unit.label : "";
+};
 
 const fetchMaterialDetail = async (materialId: string | number) => {
   if (!materialId) {
@@ -123,12 +148,40 @@ const fetchMaterialDetail = async (materialId: string | number) => {
   }
 };
 
+// 获取接收信息
+const fetchReceiveInfo = async (projectId: string | number, materialId: string | number) => {
+  if (!projectId || !materialId) {
+    console.warn("项目ID或物料ID为空！！");
+    return;
+  }
+  try {
+    const response = await axios.get(`${baseUrl}/api/carbon/getReceiveInfoByProjectAndMaterial`, {
+      params: { projectId, materialId }
+    });
+    if (response.data && response.data.code === 200) {
+      receiveInfo.value = response.data.data || null;
+    } else {
+      console.warn("未找到接收信息记录");
+      receiveInfo.value = null;
+    }
+  } catch (error) {
+    console.error("获取接收信息错误:", error);
+    receiveInfo.value = null;
+  }
+};
+
 // 打开对话框方法
 const openDialog = async (PCF: any) => {
   currentPCF.value = PCF || {};
+  receiveInfo.value = null;
   if (PCF && PCF.outmaterialId) {
     await fetchMaterialDetail(PCF.outmaterialId);
   }
+  // 获取接收信息
+  if (PCF && PCF.projectId && PCF.outmaterialId) {
+    await fetchReceiveInfo(PCF.projectId, PCF.outmaterialId);
+  }
+
   activeLevel.value = getFirstVisibleTab.value;
   dialogVisible.value = true;
 };
@@ -140,9 +193,9 @@ const viewBlockchainInfo = () => {
     ElMessage.warning("没有可用的材料ID用于查询区块链信息");
     return;
   }
-  
+
   // 示例：打开一个新窗口查看区块链信息
-  window.open(`/blockchain-info?materialId=${currentPCF.value.id}`, '_blank');
+  window.open(`/blockchain-info?materialId=${currentPCF.value.id}`, "_blank");
   // 或者调用内部组件显示区块链信息
   // ElMessage.info("正在获取区块链存证信息...");
 };
@@ -153,14 +206,14 @@ const verifyBlockchain = async () => {
     ElMessage.warning("没有可用的材料ID用于验证");
     return;
   }
-  
+
   loading.value = true;
   try {
     // 这里添加实际的区块链验证逻辑
     const response = await axios.post(`${baseUrl}/api/blockchain/verify`, {
       materialId: currentPCF.value.id
     });
-    
+
     if (response.data && response.data.code === 200) {
       ElMessage.success("区块链验证成功");
       // 可以根据实际返回结果更新验证状态显示
@@ -183,24 +236,29 @@ defineExpose({
 
 <style scoped>
 .allocation-dialog :deep(.el-dialog) {
-  position: relative !important;
-  top: 10vh !important;
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
   display: flex;
   flex-direction: column;
-  height: 600px !important;
-}
-
-/* 录入模式时调整位置 */
-.allocation-dialog :deep(.el-dialog)[aria-label="分配数据管理"] {
-  top: 5vh !important;
+  height: 320px !important;
+  margin: 0 !important;
+  transform: translate(-50%, -50%) !important;
 }
 .allocation-dialog :deep(.el-dialog__header) {
-  padding: 15px 20px;
-  margin: 0;
+  flex-shrink: 0;
+  padding: 12px 20px;
   border-bottom: 1px solid #dcdfe6;
 }
+.allocation-dialog :deep(.el-dialog__body) {
+  flex: 1;
+  max-height: calc(320px - 100px);
+  padding: 15px;
+  overflow: auto;
+}
 .allocation-dialog :deep(.el-dialog__footer) {
-  padding: 15px 20px;
+  flex-shrink: 0;
+  padding: 12px 20px;
   border-top: 1px solid #dcdfe6;
 }
 .allocation-dialog :deep(.el-tabs) {
@@ -209,57 +267,41 @@ defineExpose({
 }
 .allocation-dialog :deep(.el-tabs__content) {
   flex: 1;
+  overflow: auto;
 }
 .allocation-dialog :deep(.el-tab-pane) {
-  padding: 20px 0;
+  padding: 5px 0;
 }
 .allocation-table {
   width: 100%;
 }
+.allocation-table :deep(.el-table__header) {
+  background-color: #f5f7fa;
+}
+.allocation-table :deep(.el-table__row) {
+  height: 10px;
+}
+.allocation-table :deep(.el-table td),
+.allocation-table :deep(.el-table th) {
+  padding: 4px 0;
+}
 .level-tabs {
-  margin-bottom: 20px;
+  margin-bottom: 10px;
 }
 .dialog-footer {
   display: flex;
   gap: 10px;
   justify-content: flex-end;
 }
-.info-bar {
-  display: flex;
-  justify-content: space-around;
-  padding: 10px 0;
-  margin: 20px 0;
-  background-color: #f5f7fa;
-  border-radius: 4px;
-}
-.info-item {
-  font-size: 14px;
-}
-.info-item strong {
-  margin-right: 8px;
-  font-weight: bold;
-  color: #333333;
-}
-
-/* 总用量表格样式优化 */
-.allocation-table :deep(.el-table__header) {
-  background-color: #f5f7fa;
-}
-.allocation-table :deep(.el-table__row) {
-  height: 50px;
-}
-
-/* 区块链相关样式 */
 .blockchain-actions {
-  margin-top: 20px;
+  margin-top: 10px;
 }
-
 .verification-result {
-  margin-top: 15px;
-  padding: 10px;
-  background-color: #f0f9eb;
-  border-radius: 4px;
-  border-left: 3px solid #52c41a;
+  padding: 8px;
+  margin-top: 10px;
   color: #1f6d31;
+  background-color: #f0f9eb;
+  border-left: 3px solid #52c41a;
+  border-radius: 4px;
 }
 </style>

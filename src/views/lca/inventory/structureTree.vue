@@ -412,6 +412,7 @@ async function handleMemo(memo: Memo) {
     if (response.data && response.data.code === 200) {
       let PCF = response.data.data;
       console.log("PCF:", PCF);
+      PCF.projectId = currentProjectId.value;
       if (PCF.status === 2) openOutMaterialWindow(PCF);
       else if (PCF.status === 0 || PCF.status === 3) {
         // const response = await axios.post(

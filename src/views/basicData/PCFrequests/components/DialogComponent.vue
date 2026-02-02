@@ -495,7 +495,6 @@ const digitalSignature = computed(() => {
   return EncryptList.value["signature"];
 });
 
-// 追加：选项4所需的最小状态与函数（不影响既有逻辑）
 const filteredProjects = ref<any[]>([]);
 const selectedProject = ref<any | null>(null);
 const tableRef = ref();
@@ -527,36 +526,38 @@ const gotoResultFromProject = async () => {
   if (!selectedProject.value || selectedProject.value.totalPCF == null) return;
 
   try {
-    // 直接从 getPCFRequestByProjectId 获取申请方的要求
+    // 获取申请方的 PCF 请求详情
     const reqDetail = await axios.get(`${baseUrl}/api/carbon/getPCFRequestByProjectId?projectId=${currentRow.value.projectId}`);
 
-    let requestReferenceFlowValue: number | null = null;
-    let requestReferenceFlowUnit: number | null = null;
-
-    if (reqDetail.data?.code === 200 && reqDetail.data.data?.pcfRequest) {
-      const pcfRequest = reqDetail.data.data.pcfRequest;
-      requestReferenceFlowValue = pcfRequest.referenceFlowValue;
-      requestReferenceFlowUnit = pcfRequest.referenceFlowUnit;
+    if (reqDetail.data?.code !== 200) {
+      ElMessage.error("获取申请详情失败");
+      return;
     }
 
+    const { pcfRequest, materialInfo } = reqDetail.data.data || {};
+    if (!pcfRequest || !materialInfo) {
+      ElMessage.error("申请详情数据不完整");
+      return;
+    }
+    const requestReferenceFlowValue = pcfRequest.referenceFlowValue;
+    const requestReferenceFlowUnit = pcfRequest.referenceFlowUnit;
+    const materialId = materialInfo.id;
     // 获取供应商提供的单位
     const supplierReferenceFlowValue = selectedProject.value.referenceFlowValue;
     const supplierReferenceFlowUnit = selectedProject.value.referenceFlowUnit;
 
+    // 校验单位信息
     if (requestReferenceFlowUnit == null || supplierReferenceFlowUnit == null) {
       ElMessage.warning("单位信息不完整，无法进行校验。将使用原始PCF值。");
       adjustedPCF.value = Number(selectedProject.value.totalPCF);
       currentStep.value = 2;
       return;
     }
-
-    // 校验单位是否相同
     if (requestReferenceFlowUnit !== supplierReferenceFlowUnit) {
-      ElMessage.error(`单位不匹配！请选择单位匹配的项目`);
+      ElMessage.error("单位不匹配！请选择单位匹配的项目");
       return;
     }
-
-    // 如果单位相同，进行换算
+    // 计算换算后的PCF值
     if (requestReferenceFlowValue != null && supplierReferenceFlowValue != null && supplierReferenceFlowValue !== 0) {
       const originalPCF = Number(selectedProject.value.totalPCF);
       const ratio = requestReferenceFlowValue / supplierReferenceFlowValue;
@@ -572,13 +573,34 @@ const gotoResultFromProject = async () => {
       ElMessage.warning("用量信息不完整，使用原始PCF值");
     }
 
-    // 使用换算后的PCF值提交数据
+    // 保存接收信息
+    try {
+      const receiveData = {
+        projectId: currentRow.value.projectId,
+        materialId: materialId,
+        accountingBasis: selectedProject.value.accountingBasis || null,
+        accountingMethod: selectedProject.value.accountingMethod || null,
+        batchNo: selectedProject.value.batchNo || null,
+        referenceFlowValue: selectedProject.value.referenceFlowValue || null,
+        referenceFlowUnit: selectedProject.value.referenceFlowUnit || null
+      };
+      const saveResp = await axios.post(`${baseUrl}/api/carbon/createReceiveInfo`, receiveData);
+      if (saveResp.data?.code !== 200) {
+        console.error("保存接收信息失败:", saveResp.data?.msg);
+        ElMessage.warning("保存接收信息失败，但可以继续");
+      }
+    } catch (error) {
+      console.error("保存接收信息错误:", error);
+      ElMessage.warning("保存接收信息失败，但可以继续");
+    }
+
+    // 提交换算后的PCF值
     const pcfVal = adjustedPCF.value != null ? adjustedPCF.value : Number(selectedProject.value.totalPCF);
     emits("submit", Number(pcfVal.toFixed(2)), currentRow.value);
     currentStep.value = 2;
   } catch (error) {
-    console.error("校验单位失败:", error);
-    ElMessage.error("校验单位失败，请重试");
+    console.error("处理失败:", error);
+    ElMessage.error("处理失败，请重试");
   }
 };
 
@@ -611,18 +633,16 @@ const loadAndFilterProjects = async () => {
     const resp = await axios.post(baseUrl + "/api/carbon/getProjectList", { userId });
     const all = resp.data?.data || [];
 
-    // 从接口拿当前申请详情：拿 materialId 与 batchNo
+    // 从接口拿当前申请详情
     const reqDetail = await axios.get(`${baseUrl}/api/carbon/getPCFRequestByProjectId?projectId=${currentRow.value.projectId}`);
     if (reqDetail.data?.code === 200) {
-      const pcfReq = reqDetail.data.data.pcfRequest;
-      const batchNo = pcfReq?.batchNo ?? null;
       const materialId = reqDetail.data.data.materialInfo?.id;
       let productId: number | null = null;
       if (materialId != null) {
         const mapResp = await axios.post(`${baseUrl}/api/carbon/getMaterialToProduct`, { materialId });
         if (mapResp.data?.code === 200) productId = mapResp.data.data.productId;
       }
-      const filtered = all.filter((p: any) => p.productId == productId && p.batchNo == batchNo && p.totalPCF != null);
+      const filtered = all.filter((p: any) => p.productId == productId && p.totalPCF != null);
 
       // 为每个项目获取对应的 purposeScope 数据
       const projectsWithPurposeScope = await Promise.all(
@@ -634,7 +654,9 @@ const loadAndFilterProjects = async () => {
               return {
                 ...project,
                 referenceFlowValue: purposeScope.referenceFlowValue ?? null,
-                referenceFlowUnit: purposeScope.referenceFlowUnit ?? null
+                referenceFlowUnit: purposeScope.referenceFlowUnit ?? null,
+                accountingBasis: purposeScope.accountingBasis ?? null,
+                accountingMethod: purposeScope.accountingMethod ?? null
               };
             }
           } catch (error) {
@@ -643,7 +665,9 @@ const loadAndFilterProjects = async () => {
           return {
             ...project,
             referenceFlowValue: null,
-            referenceFlowUnit: null
+            referenceFlowUnit: null,
+            accountingBasis: null,
+            accountingMethod: null
           };
         })
       );

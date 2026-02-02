@@ -311,7 +311,7 @@ const columns: ColumnProps<Project.ResProject>[] = [
       return pcf !== null && pcf !== undefined ? `${Number(pcf).toFixed(2)} kgCO₂eq` : "未计算";
     }
   },
-  { prop: "operation", label: "操作", fixed: "right", width: 360 }
+  { prop: "operation", label: "操作", fixed: "right", width: 400 }
 ];
 const baseUrl = import.meta.env.VITE_BASE_URL;
 onMounted(async () => {

@@ -305,8 +305,40 @@ const onSelectProject = (rows: any[]) => {
   selectedProject.value = rows && rows.length > 0 ? rows[rows.length - 1] : null;
 };
 
-const gotoResultFromProject = () => {
+const gotoResultFromProject = async () => {
   if (!selectedProject.value) return;
+  try {
+    const reqDetail = await axios.get(`${baseUrl}/api/carbon/getPCFRequestByProjectId?projectId=${currentRow.value.projectId}`);
+
+    if (reqDetail.data?.code !== 200 || !reqDetail.data.data?.materialInfo) {
+      ElMessage.warning("无法获取物料信息，跳过保存接收信息");
+    } else {
+      const materialId = reqDetail.data.data.materialInfo.id;
+      const receiveData = {
+        projectId: currentRow.value.projectId,
+        materialId: materialId,
+        accountingBasis: selectedProject.value.accountingBasis || null,
+        accountingMethod: selectedProject.value.accountingMethod || null,
+        batchNo: selectedProject.value.batchNo || null,
+        referenceFlowValue: selectedProject.value.referenceFlowValue || null,
+        referenceFlowUnit: selectedProject.value.referenceFlowUnit || null
+      };
+      try {
+        const saveResp = await axios.post(`${baseUrl}/api/carbon/createReceiveInfo`, receiveData);
+        if (saveResp.data?.code !== 200) {
+          console.error("保存接收信息失败:", saveResp.data?.msg);
+          ElMessage.warning("保存接收信息失败，但可以继续");
+        }
+      } catch (saveError) {
+        console.error("保存接收信息错误:", saveError);
+        ElMessage.warning("保存接收信息失败，但可以继续");
+      }
+    }
+  } catch (error) {
+    console.error("获取申请详情失败:", error);
+    ElMessage.warning("获取申请详情失败，但可以继续");
+  }
+
   // 进入结果页并带入PCF值
   currentStep.value = 2;
 };
@@ -521,17 +553,16 @@ const loadAndFilterProjects = async () => {
     const resp = await axios.post(baseUrl + "/api/carbon/getProjectList", { userId });
     const all = resp.data?.data || [];
 
-    // 从接口拿当前申请详情：拿 productId 与 batchNo
+    // 从接口拿当前申请详情
     if (currentRow.value && currentRow.value.projectId) {
       try {
         const reqDetail = await axios.get(`${baseUrl}/api/carbon/getProjectInfo?projectId=${currentRow.value.projectId}`);
         if (reqDetail.data?.code === 200) {
           const projectInfo = reqDetail.data.data;
-          const batchNo = projectInfo.batchNo ?? null;
           const productId = projectInfo.productId;
 
-          // 筛选相同产品ID和批次号的项目，且必须有totalPCF值
-          const filtered = all.filter((p: any) => p.productId == productId && p.batchNo == batchNo && p.totalPCF != null);
+          // 只根据 productId 筛选符合条件的项目
+          const filtered = all.filter((p: any) => p.productId == productId && p.totalPCF != null);
 
           // 为每个项目获取对应的 purposeScope 数据
           const projectsWithPurposeScope = await Promise.all(
@@ -543,7 +574,9 @@ const loadAndFilterProjects = async () => {
                   return {
                     ...project,
                     referenceFlowValue: purposeScope.referenceFlowValue ?? null,
-                    referenceFlowUnit: purposeScope.referenceFlowUnit ?? null
+                    referenceFlowUnit: purposeScope.referenceFlowUnit ?? null,
+                    accountingBasis: purposeScope.accountingBasis ?? null,
+                    accountingMethod: purposeScope.accountingMethod ?? null
                   };
                 }
               } catch (error) {
@@ -552,7 +585,9 @@ const loadAndFilterProjects = async () => {
               return {
                 ...project,
                 referenceFlowValue: null,
-                referenceFlowUnit: null
+                referenceFlowUnit: null,
+                accountingBasis: null,
+                accountingMethod: null
               };
             })
           );

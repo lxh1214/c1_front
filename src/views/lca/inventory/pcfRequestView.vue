@@ -8,131 +8,64 @@
     </div>
 
     <div class="table-container">
-      <!-- 基本信息 -->
-      <div class="section-header">
-        <span class="section-title">基本信息</span>
-      </div>
-      <el-table :data="basicInfoData" border class="info-table">
-        <el-table-column prop="label" label="项目" width="200" />
-        <el-table-column prop="value" label="内容">
-          <template #default="{ row }">
-            <div v-if="row.key === 'enterpriseName'">
-              {{ enterpriseName || "加载中..." }}
-            </div>
-            <div v-else-if="row.key === 'deadline'">
-              {{ pcfRequestData.deadline || "—" }}
-            </div>
-            <div v-else>
-              {{ row.value }}
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
+      <el-form label-width="120px">
+        <!-- 基本信息 -->
+        <div class="section-header">
+          <span class="section-title">基本信息</span>
+        </div>
+        <el-form-item label="企业名称">
+          <span>{{ enterpriseName || "加载中..." }}</span>
+        </el-form-item>
+        <el-form-item label="截止日期">
+          <span>{{ pcfRequestData.deadline || "—" }}</span>
+        </el-form-item>
 
-      <!-- 核算要求 -->
-      <div class="section-header">
-        <span class="section-title">核算要求</span>
-      </div>
-      <el-table :data="accountingData" border class="info-table">
-        <el-table-column prop="label" label="项目" width="200" />
-        <el-table-column prop="value" label="内容">
-          <template #default="{ row }">
-            <div v-if="row.key === 'systemBoundary'">
-              {{ pcfRequestData.systemBoundary || "—" }}
-            </div>
-            <div v-else-if="row.key === 'accountingBasis'">
-              {{ pcfRequestData.accountingBasis || "—" }}
-            </div>
-            <div v-else-if="row.key === 'accountingMethod'">
-              {{ pcfRequestData.accountingMethod || "—" }}
-            </div>
-            <div v-else-if="row.key === 'functionalUnit'">
-              {{ pcfRequestData.functionalUnit || "—" }}
-            </div>
-            <div v-else-if="row.key === 'dataPrinciple'">
-              {{ pcfRequestData.dataPrinciple || "—" }}
-            </div>
-            <div v-else-if="row.key === 'dataMethod'">
-              {{ pcfRequestData.dataMethod || "—" }}
-            </div>
-            <div v-else>
-              {{ row.value }}
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
+        <!-- 核算要求 -->
+        <div class="section-header">
+          <span class="section-title">核算要求</span>
+        </div>
+        <el-form-item label="系统边界">
+          <span>{{ pcfRequestData.systemBoundary || "—" }}</span>
+        </el-form-item>
+        <el-form-item label="核算依据">
+          <span>{{ pcfRequestData.accountingBasis || "—" }}</span>
+        </el-form-item>
+        <el-form-item label="核算方法">
+          <span>{{ pcfRequestData.accountingMethod || "—" }}</span>
+        </el-form-item>
+        <el-form-item label="功能单位">
+          <span>{{ pcfRequestData.functionalUnit || "—" }}</span>
+        </el-form-item>
+        <el-form-item label="数据取舍原则">
+          <div class="readonly-field">{{ pcfRequestData.dataPrinciple || "—" }}</div>
+        </el-form-item>
+        <el-form-item label="数据取舍方法">
+          <div class="readonly-field">{{ pcfRequestData.dataMethod || "—" }}</div>
+        </el-form-item>
 
-      <!-- 产品信息 -->
-      <div class="section-header">
-        <span class="section-title">产品信息</span>
-      </div>
-      <el-table :data="productInfoData" border class="info-table">
-        <el-table-column prop="label" label="项目" width="200" />
-        <el-table-column prop="value" label="内容">
-          <template #default="{ row }">
-            <div v-if="row.key === 'batchNo'">
-              {{ pcfRequestData.batchNo || "—" }}
-            </div>
-            <div v-else-if="row.key === 'productCode'">
-              {{ materialInfo?.id || "加载中..." }}
-            </div>
-            <div v-else-if="row.key === 'productName'">
-              {{ materialInfo?.materialName || "加载中..." }}
-            </div>
-            <div v-else-if="row.key === 'referenceFlowValue'">
-              {{ pcfRequestData.referenceFlowValue != null ? pcfRequestData.referenceFlowValue : "—" }}
-            </div>
-            <div v-else-if="row.key === 'referenceFlowUnit'">
-              {{ getUnitLabel(pcfRequestData.referenceFlowUnit) }}
-            </div>
-            <div v-else>
-              {{ row.value }}
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <!-- 数据采集范围 -->
-      <div class="section-header">
-        <span class="section-title">数据采集范围</span>
-      </div>
-
-      <!-- 资源消耗表格 -->
-      <el-table :data="childMaterials" border class="resource-table" :span-method="resourceSpanMethod">
-        <el-table-column label="项目" width="200">
-          <template #default>资源消耗</template>
-        </el-table-column>
-        <el-table-column prop="materialName" label="物料名称" width="300" />
-        <el-table-column label="物料编号" width="200">
-          <template #default="{ row }">{{ row.id }}</template>
-        </el-table-column>
-        <el-table-column label="详细情况说明">
-          <template #default="{ row }">
-            <div class="readonly-field">{{ row.detailNote || "—" }}</div>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <!-- 能源消耗和直接温室气体排放表格 -->
-      <el-table :data="energyGhgData" border class="info-table" style="margin-top: 16px">
-        <el-table-column prop="label" label="项目" width="200" />
-        <el-table-column label="详细情况说明">
-          <template #default="{ row }">
-            <div v-if="row.key === 'energyNote'" class="readonly-field">
-              {{ pcfRequestData.energyNote || "—" }}
-            </div>
-            <div v-else-if="row.key === 'ghgNote'" class="readonly-field">
-              {{ pcfRequestData.ghgNote || "—" }}
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
+        <!-- 产品信息 -->
+        <div class="section-header">
+          <span class="section-title">产品信息</span>
+        </div>
+        <el-form-item label="产品编号">
+          <span>{{ materialInfo?.id || "加载中..." }}</span>
+        </el-form-item>
+        <el-form-item label="产品名称">
+          <span>{{ materialInfo?.materialName || "加载中..." }}</span>
+        </el-form-item>
+        <el-form-item label="数量">
+          <span>{{ pcfRequestData.referenceFlowValue != null ? pcfRequestData.referenceFlowValue : "—" }}</span>
+        </el-form-item>
+        <el-form-item label="单位">
+          <span>{{ getUnitLabel(pcfRequestData.referenceFlowUnit) }}</span>
+        </el-form-item>
+      </el-form>
     </div>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { onMounted, ref, computed } from "vue";
+import { onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
 import { ElMessage } from "element-plus";
@@ -149,61 +82,13 @@ const productId = ref("");
 // 数据
 const pcfRequestData = ref<any>({});
 const materialInfo = ref<any>(null);
-const childMaterials = ref<any[]>([]);
 const enterpriseName = ref("");
-
-// 基本信息表格数据
-const basicInfoData = computed(() => [
-  { label: "企业名称", key: "enterpriseName", value: "根据物料自动显示该供应商名称" },
-  { label: "截止日期", key: "deadline", value: "" }
-]);
-
-// 核算要求表格数据
-const accountingData = computed(() => [
-  { label: "系统边界", key: "systemBoundary", value: "" },
-  { label: "核算依据", key: "accountingBasis", value: "" },
-  { label: "核算方法", key: "accountingMethod", value: "" },
-  { label: "功能单位", key: "functionalUnit", value: "" },
-  { label: "数据取舍原则", key: "dataPrinciple", value: "" },
-  { label: "数据取舍方法", key: "dataMethod", value: "" }
-]);
-
-// 产品信息表格数据
-const productInfoData = computed(() => [
-  { label: "批次号", key: "batchNo", value: "" },
-  { label: "产品编号", key: "productCode", value: "" },
-  { label: "产品名称", key: "productName", value: "" },
-  { label: "数量", key: "referenceFlowValue", value: "" },
-  { label: "单位", key: "referenceFlowUnit", value: "" }
-]);
 
 // 获取单位标签
 const getUnitLabel = (unitId: number | null | undefined): string => {
   if (unitId == null) return "—";
   const unit = referenceFlowUnitType.find(item => item.value === unitId);
   return unit ? unit.label : "—";
-};
-
-// 能源消耗和直接温室气体排放表格数据
-const energyGhgData = computed(() => [
-  { label: "能源消耗", key: "energyNote" },
-  { label: "直接温室气体排放", key: "ghgNote" }
-]);
-
-// 资源消耗表格单元格合并方法
-const resourceSpanMethod = ({ rowIndex, columnIndex }: { row: any; rowIndex: number; columnIndex: number }) => {
-  // 只对第一列（项目列）进行合并
-  if (columnIndex === 0) {
-    // 如果是第一行，合并所有行
-    if (rowIndex === 0) {
-      return { rowspan: childMaterials.value.length, colspan: 1 };
-    } else {
-      // 其他行隐藏
-      return { rowspan: 0, colspan: 0 };
-    }
-  }
-  // 其他列正常显示
-  return { rowspan: 1, colspan: 1 };
 };
 
 // 获取用户信息
@@ -225,7 +110,6 @@ const fetchPCFRequestData = async () => {
       const data = response.data.data;
       pcfRequestData.value = data.pcfRequest;
       materialInfo.value = data.materialInfo;
-      childMaterials.value = data.childMaterials || [];
 
       // 设置企业名称
       if (data.materialInfo?.supplierName) {
@@ -317,38 +201,12 @@ onMounted(async () => {
   border-radius: 4px;
 }
 
-/* 表格样式 - 与pcfRequest.vue保持一致 */
-:deep(.el-table) {
-  --el-table-border-color: var(--el-border-color-lighter);
-  --el-table-header-bg-color: var(--el-color-primary-light-9);
-  --el-table-row-hover-bg-color: var(--el-color-primary-light-9);
-  --el-table-row-height: auto;
-  --el-table-padding: 12px;
-
+/* 表单样式 */
+:deep(.el-form-item) {
   margin-bottom: 20px;
 }
-:deep(.el-table__cell) {
-  padding: 12px !important;
-}
-:deep(.el-table th) {
-  font-weight: 600;
-  color: var(--el-color-primary);
-  background-color: var(--el-color-primary-light-9);
-}
-:deep(.el-table--striped .el-table__body tr.el-table__row--striped td) {
-  background-color: var(--el-color-primary-light-9);
-}
-.info-table {
-  margin-bottom: 20px;
-}
-.resource-table {
-  margin-bottom: 20px;
-}
-
-/* 确保表格在小屏幕上也能正常显示 */
-.info-table,
-.resource-table {
-  width: 100%;
-  min-width: 600px;
+:deep(.el-form-item__label) {
+  font-weight: 500;
+  color: var(--el-text-color-regular);
 }
 </style>
