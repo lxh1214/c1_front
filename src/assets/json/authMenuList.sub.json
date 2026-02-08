@@ -103,6 +103,79 @@
             }
           ]
         },
+                {
+          "path": "/basicData/equipment",
+          "name": "equipment",
+          "component": "/basicData/equipment/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "设备管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/basicData/process",
+          "name": "process",
+          "component": "/basicData/process/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "工序管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
+        {
+          "path": "/basicData/multiProcess",
+          "name": "multiProcess",
+          "component": "/basicData/multiProcess/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "工艺管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          },
+          "children": [
+            {
+              "path": "/basicData/multiProcess/detailMultiProcess/:id",
+              "name": "detailMultiProcess",
+              "component": "/basicData/multiProcess/detailMultiProcess",
+              "meta": {
+                "icon": "Menu",
+                "title": "工艺流程建模",
+                "activeMenu": "/basicData/multiProcess",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "isKeepAlive": true
+              }
+            }
+          ]
+        },
+        {
+          "path": "/subCompany/basicData/productLayer",
+          "name": "productLayer",
+          "component": "/subCompany/basicData/productLayer/index",
+          "meta": {
+            "icon": "Menu",
+            "title": "产线管理",
+            "isLink": "",
+            "isHide": false,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true
+          }
+        },
         {
           "path": "/subCompany/basicData/product",
           "name": "product",
@@ -165,26 +238,12 @@
           ]
         },
         {
-          "path": "/subCompany/basicData/productLayer",
-          "name": "productLayer",
-          "component": "/subCompany/basicData/productLayer/index",
+          "path": "/basicData/carbonFactor",
+          "name": "carbonFactor",
+          "component": "/basicData/carbonFactor/index",
           "meta": {
             "icon": "Menu",
-            "title": "产线管理",
-            "isLink": "",
-            "isHide": false,
-            "isFull": false,
-            "isAffix": false,
-            "isKeepAlive": true
-          }
-        },
-        {
-          "path": "/basicData/equipment",
-          "name": "equipment",
-          "component": "/basicData/equipment/index",
-          "meta": {
-            "icon": "Menu",
-            "title": "设备管理",
+            "title": "碳排因子管理",
             "isLink": "",
             "isHide": false,
             "isFull": false,
@@ -207,71 +266,12 @@
           }
         },
         {
-          "path": "/basicData/process",
-          "name": "process",
-          "component": "/basicData/process/index",
-          "meta": {
-            "icon": "Menu",
-            "title": "工序管理",
-            "isLink": "",
-            "isHide": false,
-            "isFull": false,
-            "isAffix": false,
-            "isKeepAlive": true
-          }
-        },
-        {
-          "path": "/basicData/carbonFactor",
-          "name": "carbonFactor",
-          "component": "/basicData/carbonFactor/index",
-          "meta": {
-            "icon": "Menu",
-            "title": "碳排因子管理",
-            "isLink": "",
-            "isHide": false,
-            "isFull": false,
-            "isAffix": false,
-            "isKeepAlive": true
-          }
-        },
-        {
-          "path": "/basicData/multiProcess",
-          "name": "multiProcess",
-          "component": "/basicData/multiProcess/index",
-          "meta": {
-            "icon": "Menu",
-            "title": "复合工艺管理",
-            "isLink": "",
-            "isHide": false,
-            "isFull": false,
-            "isAffix": false,
-            "isKeepAlive": true
-          },
-          "children": [
-            {
-              "path": "/basicData/multiProcess/detailMultiProcess/:id",
-              "name": "detailMultiProcess",
-              "component": "/basicData/multiProcess/detailMultiProcess",
-              "meta": {
-                "icon": "Menu",
-                "title": "工艺（复合工序）流程建模",
-                "activeMenu": "/basicData/multiProcess",
-                "isLink": "",
-                "isHide": true,
-                "isFull": false,
-                "isAffix": false,
-                "isKeepAlive": true
-              }
-            }
-          ]
-        },
-        {
           "path": "/basicData/PCFrequests",
           "name": "PCFrequests",
           "component": "/basicData/PCFrequests/index",
           "meta": {
             "icon": "Menu",
-            "title": "产品PCF请求数据管理",
+            "title": "外购产品碳足迹请求数据",
             "isLink": "",
             "isHide": false,
             "isFull": false,
@@ -285,7 +285,7 @@
           "component": "/basicData/multiPCFrequests/index",
           "meta": {
             "icon": "Menu",
-            "title": "工艺PCF请求数据管理",
+            "title": "外协工艺碳足迹请求数据",
             "isLink": "",
             "isHide": false,
             "isFull": false,
