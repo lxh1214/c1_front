@@ -31,3 +31,23 @@ export const batchDeleteProcessesApi = (params: Process.ReqBatchDeleteProcesses)
   return http.post(API_BASE + "/batchDeleteProcesses", params);
 };
 
+// 获取工序绑定的设备
+export const getProcessEquipmentsApi = (params: { processId: string }) => {
+  return http.post(API_BASE + "/getProcessEquipments", params);
+};
+
+// 获取工序可绑定的设备
+export const getAvailableEquipmentsForProcessApi = (params: { userId: number; processId: string }) => {
+  return http.post(API_BASE + "/getAvailableEquipmentsForProcess", params);
+};
+
+// 工序绑定设备
+export const addProcessEquipmentApi = (params: { processId: string; equipmentId: number }) => {
+  return http.post(API_BASE + "/addProcessEquipment", params);
+};
+
+// 工序解绑设备
+export const deleteProcessEquipmentApi = (params: { id: number }) => {
+  return http.post(API_BASE + "/deleteProcessEquipment", params);
+};
+
