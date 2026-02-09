@@ -16,7 +16,7 @@
             </el-table>
 
             <!-- 新增的区块链相关按钮和验证结果 -->
-            <div class="blockchain-actions" style="margin-top: 20px">
+            <!-- <div class="blockchain-actions" style="margin-top: 20px">
               <el-button type="info" icon="el-icon-link" @click="viewBlockchainInfo"> 跨链查看区块链存证信息 </el-button>
               <el-button type="success" icon="el-icon-check-circle" @click="verifyBlockchain" style="margin-left: 10px">
                 验证
@@ -34,7 +34,7 @@
               >
                 区块链验证结果：<span style="font-weight: bold">已通过验证</span>
               </div>
-            </div>
+            </div> -->
             <!-- <el-empty v-else description="暂无数据" /> -->
           </el-tab-pane>
         </el-tabs>
