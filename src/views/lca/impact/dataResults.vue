@@ -154,9 +154,10 @@ const steps = ref(["碳排放因子选择", "碳足迹计算结果"]);
 /**用于单元过程柱状图 */
 // const echartsRef_Process = ref<HTMLElement>();
 // let myChart_Process: echarts.ECharts | null = null;
-const isCreateLCARequestInProgress = ref(false);
-const isLCAResultCreated = ref(false);
-const blockchainInfo = ref<any>(null);
+// 区块链相关
+// const isCreateLCARequestInProgress = ref(false);
+// const isLCAResultCreated = ref(false);
+// const blockchainInfo = ref<any>(null);
 interface Project {
   id: number;
   productId: string;
@@ -385,7 +386,6 @@ const fetchProjectDetails = async (projectId: string) => {
     const res = await axios.post(`${baseUrl}/api/carbon/getProjectById?projectId=${projectId}`, {
       userId: userId
     });
-    console.log("从后端获取项目信息:", res.data);
     if (res.data?.code === 200) {
       return res.data.data;
     }
@@ -699,202 +699,202 @@ const fetchTotalPCF = async () => {
 //   };
 // };
 
-const ensureBlockchainInfo = async () => {
-  const projectId = route.params.projectId?.toString();
-  if (!projectId) {
-    console.error("项目ID不存在，无法获取区块链信息");
-    return null;
-  }
-  let savedTxId = "";
-  try {
-    const response = await axios.get(`${baseUrl}/api/carbon/getTxId?projectId=${projectId}`);
-    if (response.data && response.data.code === 200) {
-      savedTxId = response.data.data.txId;
-      console.log("获取到的txId:", savedTxId);
-    } else {
-      console.warn("获取txId失败：", response.data?.msg || "未知错误");
-    }
-  } catch (error) {
-    console.error("请求txId出错：", error);
-  }
-  // 如果有保存的交易ID，尝试查询区块链信息
-  if (savedTxId !== "") {
-    console.log("找到已保存的交易ID，尝试查询区块链信息");
-    const blockchainData = await queryBlockchainInfo(savedTxId);
-    if (blockchainData) {
-      isLCAResultCreated.value = true; // 标记为已创建
-      console.log("成功获取区块链信息");
-      return blockchainData;
-    }
-    console.log("使用已保存的交易ID查询失败，将尝试创建新的LCA项目结果");
-  }
-  let newTxId = "";
-  // 没有保存的交易ID或查询失败，创建新的LCA项目结果
-  if (!isLCAResultCreated.value && !isCreateLCARequestInProgress.value) {
-    console.log("正在创建新的LCA项目结果...");
-    newTxId = await createLCAProjectResult();
-  } else {
-    console.log("LCA项目结果创建已在进行中，等待完成...");
-    // 等待创建完成的简单方式（可选）
-    while (isCreateLCARequestInProgress.value) {
-      await new Promise(resolve => setTimeout(resolve, 100));
-    }
-  }
+// const ensureBlockchainInfo = async () => {
+//   const projectId = route.params.projectId?.toString();
+//   if (!projectId) {
+//     console.error("项目ID不存在，无法获取区块链信息");
+//     return null;
+//   }
+//   let savedTxId = "";
+//   try {
+//     const response = await axios.get(`${baseUrl}/api/carbon/getTxId?projectId=${projectId}`);
+//     if (response.data && response.data.code === 200) {
+//       savedTxId = response.data.data.txId;
+//       console.log("获取到的txId:", savedTxId);
+//     } else {
+//       console.warn("获取txId失败：", response.data?.msg || "未知错误");
+//     }
+//   } catch (error) {
+//     console.error("请求txId出错：", error);
+//   }
+//   // 如果有保存的交易ID，尝试查询区块链信息
+//   if (savedTxId !== "") {
+//     console.log("找到已保存的交易ID，尝试查询区块链信息");
+//     const blockchainData = await queryBlockchainInfo(savedTxId);
+//     if (blockchainData) {
+//       isLCAResultCreated.value = true; // 标记为已创建
+//       console.log("成功获取区块链信息");
+//       return blockchainData;
+//     }
+//     console.log("使用已保存的交易ID查询失败，将尝试创建新的LCA项目结果");
+//   }
+//   let newTxId = "";
+//   // 没有保存的交易ID或查询失败，创建新的LCA项目结果
+//   if (!isLCAResultCreated.value && !isCreateLCARequestInProgress.value) {
+//     console.log("正在创建新的LCA项目结果...");
+//     newTxId = await createLCAProjectResult();
+//   } else {
+//     console.log("LCA项目结果创建已在进行中，等待完成...");
+//     // 等待创建完成的简单方式（可选）
+//     while (isCreateLCARequestInProgress.value) {
+//       await new Promise(resolve => setTimeout(resolve, 100));
+//     }
+//   }
 
-  if (!newTxId) {
-    console.error("创建LCA项目结果后未能获取交易ID");
-    return null;
-  }
+//   if (!newTxId) {
+//     console.error("创建LCA项目结果后未能获取交易ID");
+//     return null;
+//   }
 
-  // 使用新的交易ID查询区块链信息
-  console.log("使用新创建的交易ID再次查询区块链信息");
-  const blockchainData = await queryBlockchainInfo(newTxId);
-  console.log("查询区块链信息结果:", blockchainData);
-  if (!blockchainData) {
-    console.error("创建LCA项目结果后查询区块链信息失败");
-    return null;
-  }
+//   // 使用新的交易ID查询区块链信息
+//   console.log("使用新创建的交易ID再次查询区块链信息");
+//   const blockchainData = await queryBlockchainInfo(newTxId);
+//   console.log("查询区块链信息结果:", blockchainData);
+//   if (!blockchainData) {
+//     console.error("创建LCA项目结果后查询区块链信息失败");
+//     return null;
+//   }
 
-  console.log("成功创建并获取区块链信息");
-  return blockchainData;
-};
+//   console.log("成功创建并获取区块链信息");
+//   return blockchainData;
+// };
 
-/**根据txId查询区块链信息 */
-const queryBlockchainInfo = async (txId: string) => {
-  if (!txId) {
-    console.error("交易ID为空，无法查询区块链信息");
-    return null;
-  }
+// /**根据txId查询区块链信息 */
+// const queryBlockchainInfo = async (txId: string) => {
+//   if (!txId) {
+//     console.error("交易ID为空，无法查询区块链信息");
+//     return null;
+//   }
 
-  try {
-    console.log("正在查询区块链信息，交易ID:", txId);
-    const response = await axios.get(baseUrl + `/api/carbon/queryBlockchainDocument?txId=${txId}`);
-    console.log("区块链查询结果:", response.data);
-    if (response.data.data === null) {
-      console.warn("区块链查询结果为空，可能是交易ID无效或数据未上链");
-      return null;
-    }
-    if (response.data && response.data.code === 200) {
-      // 更新区块链信息变量
-      blockchainInfo.value = response.data.data;
-      return response.data.data;
-    } else {
-      console.warn("区块链查询失败:", response.data?.message || "未知错误");
-      return null;
-    }
-  } catch (error) {
-    console.error("查询区块链信息时发生错误:", error);
-    return null;
-  }
-};
+//   try {
+//     console.log("正在查询区块链信息，交易ID:", txId);
+//     const response = await axios.get(baseUrl + `/api/carbon/queryBlockchainDocument?txId=${txId}`);
+//     console.log("区块链查询结果:", response.data);
+//     if (response.data.data === null) {
+//       console.warn("区块链查询结果为空，可能是交易ID无效或数据未上链");
+//       return null;
+//     }
+//     if (response.data && response.data.code === 200) {
+//       // 更新区块链信息变量
+//       blockchainInfo.value = response.data.data;
+//       return response.data.data;
+//     } else {
+//       console.warn("区块链查询失败:", response.data?.message || "未知错误");
+//       return null;
+//     }
+//   } catch (error) {
+//     console.error("查询区块链信息时发生错误:", error);
+//     return null;
+//   }
+// };
 
-// 创建LCA项目结果的接口函数
-const createLCAProjectResult = async () => {
-  if (!project.value) {
-    console.error("项目ID未找到，无法创建LCA项目结果");
-    return;
-  }
-  await fetchTotalPCF();
-  // 如果已经创建或正在创建，则直接返回
-  if (isLCAResultCreated.value || isCreateLCARequestInProgress.value) {
-    console.log("LCA项目结果已创建或正在创建中，跳过重复调用");
-    return;
-  }
-  try {
-    isCreateLCARequestInProgress.value = true;
-    const result: any[] = [];
-    // 获取工艺信息
-    processData.value.forEach((item: any) => {
-      const materialName =
-        item.objectType === "0"
-          ? "产品装配"
-          : materialList.value.find((m: any) => m.id === Number(item.objectId))?.materialName || "——";
-      // 1. 先录入工序信息
-      item.nodes.forEach((node: any) => {
-        const processName = node.process?.processName || "";
-        const createTime = node.process?.createTime || "";
+// // 创建LCA项目结果的接口函数
+// const createLCAProjectResult = async () => {
+//   if (!project.value) {
+//     console.error("项目ID未找到，无法创建LCA项目结果");
+//     return;
+//   }
+//   await fetchTotalPCF();
+//   // 如果已经创建或正在创建，则直接返回
+//   if (isLCAResultCreated.value || isCreateLCARequestInProgress.value) {
+//     console.log("LCA项目结果已创建或正在创建中，跳过重复调用");
+//     return;
+//   }
+//   try {
+//     isCreateLCARequestInProgress.value = true;
+//     const result: any[] = [];
+//     // 获取工艺信息
+//     processData.value.forEach((item: any) => {
+//       const materialName =
+//         item.objectType === "0"
+//           ? "产品装配"
+//           : materialList.value.find((m: any) => m.id === Number(item.objectId))?.materialName || "——";
+//       // 1. 先录入工序信息
+//       item.nodes.forEach((node: any) => {
+//         const processName = node.process?.processName || "";
+//         const createTime = node.process?.createTime || "";
 
-        // 2. 遍历 inputNodes
-        if (Array.isArray(node.inputNodes)) {
-          node.inputNodes.forEach((input: any) => {
-            result.push({
-              processName,
-              createTime,
-              materialName,
-              type: "input",
-              inputType: input.inputType,
-              inputPCF: input.inputPCF
-            });
-          });
-        }
+//         // 2. 遍历 inputNodes
+//         if (Array.isArray(node.inputNodes)) {
+//           node.inputNodes.forEach((input: any) => {
+//             result.push({
+//               processName,
+//               createTime,
+//               materialName,
+//               type: "input",
+//               inputType: input.inputType,
+//               inputPCF: input.inputPCF
+//             });
+//           });
+//         }
 
-        // 3. 遍历 outputNodes
-        if (Array.isArray(node.outputNodes)) {
-          node.outputNodes.forEach((output: any) => {
-            result.push({
-              processName,
-              createTime,
-              materialName,
-              type: "output",
-              outputName: output.outputName,
-              outputPCF: output.outputPCF
-            });
-          });
-        }
-      });
-    });
-    // 构建请求参数
-    const requestData = {
-      projectId: String(project.value.id),
-      owner: project.value.companyName,
-      productName: productName.value,
-      projectStart: project.value.projectStart,
-      projectEnd: project.value.projectEnd,
-      aggregatedPCF: totalCarbonFootprint.value.toString(),
-      aggregatedPCFUnit: "kgCO2eq",
-      outMaterialData: Array.isArray(PCFs_outMaterial.value)
-        ? PCFs_outMaterial.value.map((item: any) => ({
-            materialName: item.materialName,
-            PCF: item.PCF
-          }))
-        : [],
-      processData: result
-    };
-    const stringifyData = JSON.stringify(requestData);
-    // 调用接口
-    const response = await axios.post(baseUrl + "/api/carbon/saveBlockchainDocument", {
-      type: "LCA",
-      docData: stringifyData,
-      Sender: project.value.companyName,
-      Recipient: project.value.companyName,
-      docID: "",
-      inDocs: ""
-    });
+//         // 3. 遍历 outputNodes
+//         if (Array.isArray(node.outputNodes)) {
+//           node.outputNodes.forEach((output: any) => {
+//             result.push({
+//               processName,
+//               createTime,
+//               materialName,
+//               type: "output",
+//               outputName: output.outputName,
+//               outputPCF: output.outputPCF
+//             });
+//           });
+//         }
+//       });
+//     });
+//     // 构建请求参数
+//     const requestData = {
+//       projectId: String(project.value.id),
+//       owner: project.value.companyName,
+//       productName: productName.value,
+//       projectStart: project.value.projectStart,
+//       projectEnd: project.value.projectEnd,
+//       aggregatedPCF: totalCarbonFootprint.value.toString(),
+//       aggregatedPCFUnit: "kgCO2eq",
+//       outMaterialData: Array.isArray(PCFs_outMaterial.value)
+//         ? PCFs_outMaterial.value.map((item: any) => ({
+//             materialName: item.materialName,
+//             PCF: item.PCF
+//           }))
+//         : [],
+//       processData: result
+//     };
+//     const stringifyData = JSON.stringify(requestData);
+//     // 调用接口
+//     const response = await axios.post(baseUrl + "/api/carbon/saveBlockchainDocument", {
+//       type: "LCA",
+//       docData: stringifyData,
+//       Sender: project.value.companyName,
+//       Recipient: project.value.companyName,
+//       docID: "",
+//       inDocs: ""
+//     });
 
-    if (response.data.code === 200) {
-      // 获取返回的 id 并存储到
-      isLCAResultCreated.value = true; // 标记已成功创建
-      const txId = response.data.data.txId;
-      if (txId) {
-        try {
-          await axios.post(`${baseUrl}/api/carbon/saveTxId?projectId=${project.value.id}`, { TxId: txId });
-          console.log(`已保存交易ID: ${txId} 到后端，projectId: ${project.value.id}`);
-          return txId; // 返回交易ID
-        } catch (e) {
-          console.warn("保存txId到后端失败", e);
-        }
-      } else {
-        console.warn("Response data does not contain an ID");
-      }
-    } else {
-      console.error("创建LCA项目结果失败:", response.data.message);
-    }
-  } catch (error) {
-    console.error("调用创建LCA项目结果接口出错:", error);
-  } finally {
-    isCreateLCARequestInProgress.value = false; // 无论成功失败都标记为已完成
-  }
-};
+//     if (response.data.code === 200) {
+//       // 获取返回的 id 并存储到
+//       isLCAResultCreated.value = true; // 标记已成功创建
+//       const txId = response.data.data.txId;
+//       if (txId) {
+//         try {
+//           await axios.post(`${baseUrl}/api/carbon/saveTxId?projectId=${project.value.id}`, { TxId: txId });
+//           console.log(`已保存交易ID: ${txId} 到后端，projectId: ${project.value.id}`);
+//           return txId; // 返回交易ID
+//         } catch (e) {
+//           console.warn("保存txId到后端失败", e);
+//         }
+//       } else {
+//         console.warn("Response data does not contain an ID");
+//       }
+//     } else {
+//       console.error("创建LCA项目结果失败:", response.data.message);
+//     }
+//   } catch (error) {
+//     console.error("调用创建LCA项目结果接口出错:", error);
+//   } finally {
+//     isCreateLCARequestInProgress.value = false; // 无论成功失败都标记为已完成
+//   }
+// };
 
 // 监听路由参数变化，仅在 projectId 变化时更新数据
 watch(
@@ -919,10 +919,10 @@ watch(
       window.requestAnimationFrame(async () => {
         // initChart_Process();
         // 当图表和数据都准备好后，调用创建LCA项目结果的接口
-        const blockchainData = await ensureBlockchainInfo();
-        if (blockchainData) {
-          blockchainInfo.value = blockchainData;
-        }
+        // const blockchainData = await ensureBlockchainInfo();
+        // if (blockchainData) {
+        //   blockchainInfo.value = blockchainData;
+        // }
       });
     }
   },

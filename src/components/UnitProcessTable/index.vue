@@ -7,7 +7,7 @@
       </div>
     </div>
     <el-table class="unit-table" :data="tableData" border :span-method="spanMethod" style="width: 100%">
-      <el-table-column prop="activity" label="生产活动" width="180" fixed="left" header-align="center">
+      <el-table-column prop="activity" label="生产活动" width="130" fixed="left" header-align="center">
         <template #default="{ row }">
           <div class="activity-cell">
             <el-icon><Box /></el-icon>

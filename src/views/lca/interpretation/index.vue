@@ -117,60 +117,7 @@
     </el-dialog>
 
     <!-- 区块链详细信息对话框 -->
-    <el-dialog v-model="blockchainDetailVisible" title="区块链存证详情" width="50%" top="5vh" class="custom-dialog-width">
-      <div v-if="parsedDocData" class="blockchain-detail-content">
-        <el-descriptions title="基本信息" :column="1" border class="custom-descriptions">
-          <el-descriptions-item label="交易哈希">{{ currentTxId }}</el-descriptions-item>
-          <el-descriptions-item label="数据哈希">{{ currentDocHash }}</el-descriptions-item>
-          <el-descriptions-item label="项目名称">{{ parsedDocData.projectName }}</el-descriptions-item>
-          <el-descriptions-item label="产品名称">{{ parsedDocData.productName }}</el-descriptions-item>
-          <el-descriptions-item label="所属企业">{{ parsedDocData.owner }}</el-descriptions-item>
-          <el-descriptions-item label="核算周期">{{ parsedDocData.projectStart }} 至 {{ parsedDocData.projectEnd }}</el-descriptions-item>
-          <el-descriptions-item label="系统边界">{{ parsedDocData.systemBoundary }}</el-descriptions-item>
-          <el-descriptions-item label="功能单位">{{ parsedDocData.functionalUnit }}</el-descriptions-item>
-          <el-descriptions-item label="核算依据">{{ parsedDocData.accountingBasis }}</el-descriptions-item>
-          <el-descriptions-item label="核算方法">{{ parsedDocData.accountingMethod }}</el-descriptions-item>
-          <el-descriptions-item label="数据取舍原则">{{ parsedDocData.dataPrinciple }}</el-descriptions-item>
-          <el-descriptions-item label="数据质量要求">{{ parsedDocData.dataQuality }}</el-descriptions-item>
-          <el-descriptions-item label="碳足迹总量">
-            <span style="font-weight: bold; color: #009688; font-size: 16px">{{ parsedDocData.aggregatedPCF }}</span>
-            {{ parsedDocData.aggregatedPCFUnit }}
-          </el-descriptions-item>
-        </el-descriptions>
-
-        <div style="margin-top: 20px">
-          <h4 style="margin-bottom: 10px; border-left: 4px solid #409EFF; padding-left: 10px;">外购物料数据</h4>
-          <el-table :data="parsedDocData.outMaterialData" border style="width: 100%" height="200">
-            <el-table-column prop="materialName" label="物料名称" />
-             <el-table-column prop="PCF" label="碳足迹 (kgCO2eq)" />
-          </el-table>
-        </div>
-
-        <div style="margin-top: 20px">
-          <h4 style="margin-bottom: 10px; border-left: 4px solid #409EFF; padding-left: 10px;">工序过程数据</h4>
-          <el-table :data="parsedDocData.processData" border style="width: 100%" height="250">
-            <el-table-column prop="processName" label="工序名称" width="150" />
-            <el-table-column label="类型" width="100">
-              <template #default="{ row }">
-                <el-tag :type="row.type === 'input' ? '' : 'success'">{{ row.type === 'input' ? '输入' : '输出' }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column prop="materialName" label="关联物料/产品" />
-            <el-table-column label="碳排放/足迹">
-               <template #default="{ row }">
-                 {{ row.inputPCF !== undefined ? row.inputPCF : row.outputPCF }}
-               </template>
-            </el-table-column>
-            <el-table-column prop="createTime" label="创建时间" width="180" />
-          </el-table>
-        </div>
-      </div>
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="blockchainDetailVisible = false">关闭</el-button>
-        </span>
-      </template>
-    </el-dialog>
+    <BlockchainInfoDialog v-model="blockchainDetailVisible" :info="currentBlockchainInfo" />
 
     <!-- 结果解释对话框 -->
     <!-- <el-dialog
@@ -215,6 +162,9 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Check, CircleCheckFilled } from "@element-plus/icons-vue";
 import axios from "axios";
 import { updateProjectStatusApi } from "@/api/modules/project";
+import { getAllEquipmentsApi } from "@/api/modules/equipment";
+import { buildBlockchainRequestData } from "./utils";
+import BlockchainInfoDialog from "./components/BlockchainInfoDialog.vue";
 // 未使用的导入
 // import { sendMaxKBChatApi, type AgentSections } from "@/api/modules/interpretation";
 // import { getPcfReportApi } from "@/api/modules/PCFReport";
@@ -239,6 +189,8 @@ const outMaterialTotal = ref<number>(0);
 /**外购材料PCF值 */
 const PCFs_outMaterial = ref();
 const projectRange = ref("");
+// 设备名称映射
+const equipmentNameMap = ref<Record<number, string>>({});
 
 // 新增状态
 const isSaving = ref(false);
@@ -261,6 +213,7 @@ onMounted(async () => {
   await getProductInfo(); // 获取更多项目详情、流程图和物料清单
   await getProposeScope();
   await getOutMaterialPCF();
+  await fetchEquipments(); // 获取设备列表
   await fetchTotalPCF();
   await checkBlockchainStatus(); // 检查区块链状态
   await nextTick();
@@ -307,6 +260,27 @@ const getOutMaterialPCF = async () => {
   } catch (error) {
     console.error("获取外购材料PCF出错:", error);
     ElMessage.error("获取外购材料PCF失败，可能是因为参数错误或网络问题");
+  }
+};
+
+// 拉取所有设备并建立映射（id -> name）
+const fetchEquipments = async () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+    const res = await getAllEquipmentsApi({ userId });
+    if (res.data) {
+      const list = res.data;
+      const map: Record<number, string> = {};
+      list.forEach((item: any) => {
+        if (item.id) {
+          map[Number(item.id)] = item.equipmentName;
+        }
+      });
+      equipmentNameMap.value = map;
+    }
+  } catch (e) {
+    console.error("设备列表加载失败", e);
   }
 };
 
@@ -829,9 +803,7 @@ const productName = ref<string>("");
 
 // 区块链详情弹窗状态
 const blockchainDetailVisible = ref(false);
-const parsedDocData = ref<any>(null);
-const currentTxId = ref("");
-const currentDocHash = ref("");
+const currentBlockchainInfo = ref<any>(null);
 
 // 从后端获取项目信息
 const fetchProjectDetails = async (projectId: string) => {
@@ -966,76 +938,20 @@ const createLCAProjectResult = async () => {
 
   try {
     isCreateLCARequestInProgress.value = true;
-    const result: any[] = [];
-    
-    // 获取工艺信息
-    processData.value.forEach((item: any) => {
-      const materialName =
-        item.objectType === "0"
-          ? "产品装配"
-          : materialList.value.find((m: any) => m.id === Number(item.objectId))?.materialName || "——";
-      console.log("处理工序数据:", item.nodes);
-      // 1. 先录入工序信息
-      item.nodes.forEach((node: any) => {
-        const processName = node.process?.processName || "";
-        const createTime = node.process?.createTime || "";
-        // 2. 遍历 inputNodes
-        if (Array.isArray(node.inputNodes)) {
-          node.inputNodes.forEach((input: any) => {
-            result.push({
-              processName,
-              createTime,
-              materialName,
-              type: "input",
-              inputType: input.inputType,
-              inputPCF: input.inputPCF
-            });
-          });
-        }
-
-        // 3. 遍历 outputNodes
-        if (Array.isArray(node.outputNodes)) {
-          node.outputNodes.forEach((output: any) => {
-            result.push({
-              processName,
-              createTime,
-              materialName,
-              type: "output",
-              outputName: output.outputName,
-              outputPCF: output.outputPCF
-            });
-          });
-        }
-      });
-    });
-
     // 构建请求参数
-    const requestData = {
-      projectId: String(project.value.id),
-      owner: project.value.companyName,
+    const requestData = buildBlockchainRequestData({
+      processData: processData.value,
+      materialList: materialList.value,
+      project: project.value,
       productName: productName.value,
-      projectStart: project.value.projectStart,
-      projectEnd: project.value.projectEnd,
-      aggregatedPCF: String((processTotal.value || 0) + (outMaterialTotal.value || 0)),
-      aggregatedPCFUnit: "kgCO2eq",
-      projectName: purposeScopeData.value?.projectName || "",
-      systemBoundary: purposeScopeData.value?.systemBoundary || "",
-      functionalUnit: purposeScopeData.value?.functionalUnit || "",
-      accountingBasis: purposeScopeData.value?.accountingBasis || "",
-      accountingMethod: purposeScopeData.value?.accountingMethod || "",
-      dataPrinciple: purposeScopeData.value?.dataPrinciple || "",
-      dataQuality: purposeScopeData.value?.dataQuality || "",
-      outMaterialData: Array.isArray(PCFs_outMaterial.value)
-        ? PCFs_outMaterial.value.map((item: any) => ({
-            materialName: item.materialName,
-            PCF: item.PCF
-          }))
-        : [],
-      processData: result
-    };
-    
+      processTotal: processTotal.value,
+      outMaterialTotal: outMaterialTotal.value,
+      purposeScopeData: purposeScopeData.value,
+      pcfOutMaterial: PCFs_outMaterial.value,
+      equipmentNameMap: equipmentNameMap.value
+    });
+    console.log("构建的区块链请求数据:", requestData);
     const stringifyData = JSON.stringify(requestData);
-    
     const response = await axios.post(baseUrl + "/api/carbon/saveBlockchainDocument", {
       type: "LCA",
       docData: stringifyData,
@@ -1095,21 +1011,8 @@ const handleViewBlockchainInfo = () => {
     const info = Array.isArray(blockchainInfo.value) ? blockchainInfo.value[0] : blockchainInfo.value;
     
     if (info) {
-        currentTxId.value = info.txId || "";
-        currentDocHash.value = info.docHash || "";
-        
-        if (info.docData) {
-            try {
-                // 如果是字符串则解析，如果是对象则直接使用
-                parsedDocData.value = typeof info.docData === 'string' ? JSON.parse(info.docData) : info.docData;
-                blockchainDetailVisible.value = true;
-            } catch (e) {
-                console.error("解析存证数据失败", e);
-                ElMessage.error("解析存证数据失败");
-            }
-        } else {
-             ElMessage.warning("存证数据内容为空");
-        }
+        currentBlockchainInfo.value = info;
+        blockchainDetailVisible.value = true;
     } else {
        ElMessage.warning("未获取到有效的存证信息");
     }

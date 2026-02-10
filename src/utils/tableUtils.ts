@@ -336,7 +336,6 @@ export function buildUnitRows(
   if (checkEmpty && (!Array.isArray(apiData) || apiData.length === 0)) {
     return [];
   }
-
   apiData.forEach((obj: any) => {
     if (!obj) return;
 
@@ -349,7 +348,6 @@ export function buildUnitRows(
     nodes.forEach((node: any) => {
       const processName = node?.process?.processName || "—";
       const details = buildDetailsForNodeFn(node);
-
       const row: TableRow = {
         activity: activityName,
         processName,
@@ -363,10 +361,9 @@ export function buildUnitRows(
   if (checkEmpty && allRows.length === 0) {
     return [];
   }
-
   // 计算合并信息
   calculateMergeInfo(allRows);
-
+  console.log("构建的表格行数据:", allRows);
   return allRows;
 }
 
