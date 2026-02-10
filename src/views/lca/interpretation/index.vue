@@ -6,10 +6,23 @@
         <span class="table-title">区块链存证</span>
       </div>
       <div class="blockchain-content">
-        <span>确定核算结果无误，存证到区块链</span>
-        <div class="button-wrapper">
-          <el-button type="primary" size="default" @click="handleSaveToBlockchain" :loading="isSaving"> 存证到区块链 </el-button>
-        </div>
+        <template v-if="isLCAResultCreated">
+          <span style="display: flex; align-items: center; gap: 8px">
+            <el-icon color="#67C23A" size="20"><CircleCheckFilled /></el-icon>
+            核算结果已存证到区块链
+          </span>
+          <div class="button-wrapper">
+            <el-button type="success" plain size="default" @click="handleViewBlockchainInfo"> 查看存证信息 </el-button>
+          </div>
+        </template>
+        <template v-else>
+          <span>确定核算结果无误，存证到区块链</span>
+          <div class="button-wrapper">
+            <el-button type="primary" size="default" @click="handleSaveToBlockchain" :loading="isSaving">
+              存证到区块链
+            </el-button>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -103,6 +116,62 @@
       </template>
     </el-dialog>
 
+    <!-- 区块链详细信息对话框 -->
+    <el-dialog v-model="blockchainDetailVisible" title="区块链存证详情" width="50%" top="5vh" class="custom-dialog-width">
+      <div v-if="parsedDocData" class="blockchain-detail-content">
+        <el-descriptions title="基本信息" :column="1" border class="custom-descriptions">
+          <el-descriptions-item label="交易哈希">{{ currentTxId }}</el-descriptions-item>
+          <el-descriptions-item label="数据哈希">{{ currentDocHash }}</el-descriptions-item>
+          <el-descriptions-item label="项目名称">{{ parsedDocData.projectName }}</el-descriptions-item>
+          <el-descriptions-item label="产品名称">{{ parsedDocData.productName }}</el-descriptions-item>
+          <el-descriptions-item label="所属企业">{{ parsedDocData.owner }}</el-descriptions-item>
+          <el-descriptions-item label="核算周期">{{ parsedDocData.projectStart }} 至 {{ parsedDocData.projectEnd }}</el-descriptions-item>
+          <el-descriptions-item label="系统边界">{{ parsedDocData.systemBoundary }}</el-descriptions-item>
+          <el-descriptions-item label="功能单位">{{ parsedDocData.functionalUnit }}</el-descriptions-item>
+          <el-descriptions-item label="核算依据">{{ parsedDocData.accountingBasis }}</el-descriptions-item>
+          <el-descriptions-item label="核算方法">{{ parsedDocData.accountingMethod }}</el-descriptions-item>
+          <el-descriptions-item label="数据取舍原则">{{ parsedDocData.dataPrinciple }}</el-descriptions-item>
+          <el-descriptions-item label="数据质量要求">{{ parsedDocData.dataQuality }}</el-descriptions-item>
+          <el-descriptions-item label="碳足迹总量">
+            <span style="font-weight: bold; color: #009688; font-size: 16px">{{ parsedDocData.aggregatedPCF }}</span>
+            {{ parsedDocData.aggregatedPCFUnit }}
+          </el-descriptions-item>
+        </el-descriptions>
+
+        <div style="margin-top: 20px">
+          <h4 style="margin-bottom: 10px; border-left: 4px solid #409EFF; padding-left: 10px;">外购物料数据</h4>
+          <el-table :data="parsedDocData.outMaterialData" border style="width: 100%" height="200">
+            <el-table-column prop="materialName" label="物料名称" />
+             <el-table-column prop="PCF" label="碳足迹 (kgCO2eq)" />
+          </el-table>
+        </div>
+
+        <div style="margin-top: 20px">
+          <h4 style="margin-bottom: 10px; border-left: 4px solid #409EFF; padding-left: 10px;">工序过程数据</h4>
+          <el-table :data="parsedDocData.processData" border style="width: 100%" height="250">
+            <el-table-column prop="processName" label="工序名称" width="150" />
+            <el-table-column label="类型" width="100">
+              <template #default="{ row }">
+                <el-tag :type="row.type === 'input' ? '' : 'success'">{{ row.type === 'input' ? '输入' : '输出' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="materialName" label="关联物料/产品" />
+            <el-table-column label="碳排放/足迹">
+               <template #default="{ row }">
+                 {{ row.inputPCF !== undefined ? row.inputPCF : row.outputPCF }}
+               </template>
+            </el-table-column>
+            <el-table-column prop="createTime" label="创建时间" width="180" />
+          </el-table>
+        </div>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="blockchainDetailVisible = false">关闭</el-button>
+        </span>
+      </template>
+    </el-dialog>
+
     <!-- 结果解释对话框 -->
     <!-- <el-dialog
       v-model="agentDialogVisible"
@@ -143,7 +212,7 @@ import { ref, onMounted, nextTick, watch, onBeforeUnmount } from "vue";
 import * as echarts from "echarts";
 import { useRoute } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Check } from "@element-plus/icons-vue";
+import { Check, CircleCheckFilled } from "@element-plus/icons-vue";
 import axios from "axios";
 import { updateProjectStatusApi } from "@/api/modules/project";
 // 未使用的导入
@@ -189,9 +258,11 @@ const transactionHash = ref("");
 onMounted(async () => {
   // 初始化项目
   await initFormData();
+  await getProductInfo(); // 获取更多项目详情、流程图和物料清单
   await getProposeScope();
   await getOutMaterialPCF();
   await fetchTotalPCF();
+  await checkBlockchainStatus(); // 检查区块链状态
   await nextTick();
   initChart_Process();
   initChart_InandOut();
@@ -747,10 +818,308 @@ onBeforeUnmount(() => {
 //   useEcharts(myChart, option);
 // };
 
+// 区块链相关状态
+const blockchainInfo = ref<any>(null);
+const isLCAResultCreated = ref(false);
+const isCreateLCARequestInProgress = ref(false);
+const processData = ref<any[]>([]);
+const materialList = ref<any[]>([]);
+const project = ref<any>(null);
+const productName = ref<string>("");
+
+// 区块链详情弹窗状态
+const blockchainDetailVisible = ref(false);
+const parsedDocData = ref<any>(null);
+const currentTxId = ref("");
+const currentDocHash = ref("");
+
+// 从后端获取项目信息
+const fetchProjectDetails = async (projectId: string) => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userId = Number(userInfo.id) || 0;
+
+    const res = await axios.post(`${baseUrl}/api/carbon/getProjectById?projectId=${projectId}`, {
+      userId: userId
+    });
+    if (res.data?.code === 200) {
+      return res.data.data;
+    }
+    return null;
+  } catch (error) {
+    console.error("获取项目信息失败:", error);
+    return null;
+  }
+};
+
+// 获取产品流程图数据
+const getFlowChartData = async (projectId: string) => {
+  try {
+    const response = await axios.post(`${baseUrl}/api/carbon/getNodePCF`, { projectId: Number(projectId) });
+    if (response.data.code === 200) {
+      processData.value = response.data.data || [];
+    }
+  } catch (error) {
+    console.error("获取流程图数据失败:", error);
+  }
+};
+
+// 获取产品信息和物料清单
+const getProductInfo = async () => {
+  const projectId = route.params.projectId?.toString() || "";
+  if (!projectId) return;
+
+  const details = await fetchProjectDetails(projectId);
+  if (details) {
+    project.value = details;
+    productName.value = details.productName || "未知产品";
+    // 获取物料清单
+    try {
+      const res = await axios.post(baseUrl + "/api/carbon/getMaterialsByProductId?productId=" + details.productId, {
+        userId: details.userId
+      });
+      if (res.data && res.data.code === 200) {
+        materialList.value = res.data.data;
+      } else {
+        materialList.value = [];
+      }
+    } catch (e) {
+      materialList.value = [];
+    }
+  }
+
+  // 获取流程图数据
+  await getFlowChartData(projectId);
+};
+
+const ensureBlockchainInfo = async () => {
+  const projectId = route.params.projectId?.toString();
+  if (!projectId) {
+    console.error("项目ID不存在，无法获取区块链信息");
+    return null;
+  }
+  let savedTxId = "";
+  try {
+    const response = await axios.get(`${baseUrl}/api/carbon/getTxId?projectId=${projectId}`);
+    if (response.data && response.data.code === 200) {
+      savedTxId = response.data.data.txId;
+      console.log("获取到的txId:", savedTxId);
+    } 
+  } catch (error) {
+    console.error("请求txId出错：", error);
+  }
+
+  if (savedTxId !== "") {
+    const blockchainData = await queryBlockchainInfo(savedTxId);
+    if (blockchainData) {
+      isLCAResultCreated.value = true;
+      blockchainInfo.value = blockchainData; // 确保更新状态
+      return blockchainData;
+    }
+  }
+
+  let newTxId = "";
+  if (!isLCAResultCreated.value && !isCreateLCARequestInProgress.value) {
+    newTxId = await createLCAProjectResult();
+  } else {
+    while (isCreateLCARequestInProgress.value) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+  }
+
+  if (!newTxId) return null;
+
+  const blockchainData = await queryBlockchainInfo(newTxId);
+  if (blockchainData) {
+     blockchainInfo.value = blockchainData;
+     return blockchainData;
+  }
+  return null;
+};
+
+/**根据txId查询区块链信息 */
+const queryBlockchainInfo = async (txId: string) => {
+  if (!txId) return null;
+  try {
+    const response = await axios.get(baseUrl + `/api/carbon/queryBlockchainDocument?txId=${txId}`);
+    if (response.data && response.data.code === 200) {
+      blockchainInfo.value = response.data.data;
+      return response.data.data;
+    }
+    return null;
+  } catch (error) {
+    console.error("查询区块链信息时发生错误:", error);
+    return null;
+  }
+};
+
+// 创建LCA项目结果的接口函数
+const createLCAProjectResult = async () => {
+  if (!project.value) {
+    console.error("项目ID未找到，无法创建LCA项目结果");
+    return;
+  }
+  // 确保PCF已汇总
+  // await fetchTotalPCF(); // 在handleSaveToBlockchain里通常已经获取了
+
+  if (isLCAResultCreated.value || isCreateLCARequestInProgress.value) return;
+
+  try {
+    isCreateLCARequestInProgress.value = true;
+    const result: any[] = [];
+    
+    // 获取工艺信息
+    processData.value.forEach((item: any) => {
+      const materialName =
+        item.objectType === "0"
+          ? "产品装配"
+          : materialList.value.find((m: any) => m.id === Number(item.objectId))?.materialName || "——";
+      console.log("处理工序数据:", item.nodes);
+      // 1. 先录入工序信息
+      item.nodes.forEach((node: any) => {
+        const processName = node.process?.processName || "";
+        const createTime = node.process?.createTime || "";
+        // 2. 遍历 inputNodes
+        if (Array.isArray(node.inputNodes)) {
+          node.inputNodes.forEach((input: any) => {
+            result.push({
+              processName,
+              createTime,
+              materialName,
+              type: "input",
+              inputType: input.inputType,
+              inputPCF: input.inputPCF
+            });
+          });
+        }
+
+        // 3. 遍历 outputNodes
+        if (Array.isArray(node.outputNodes)) {
+          node.outputNodes.forEach((output: any) => {
+            result.push({
+              processName,
+              createTime,
+              materialName,
+              type: "output",
+              outputName: output.outputName,
+              outputPCF: output.outputPCF
+            });
+          });
+        }
+      });
+    });
+
+    // 构建请求参数
+    const requestData = {
+      projectId: String(project.value.id),
+      owner: project.value.companyName,
+      productName: productName.value,
+      projectStart: project.value.projectStart,
+      projectEnd: project.value.projectEnd,
+      aggregatedPCF: String((processTotal.value || 0) + (outMaterialTotal.value || 0)),
+      aggregatedPCFUnit: "kgCO2eq",
+      projectName: purposeScopeData.value?.projectName || "",
+      systemBoundary: purposeScopeData.value?.systemBoundary || "",
+      functionalUnit: purposeScopeData.value?.functionalUnit || "",
+      accountingBasis: purposeScopeData.value?.accountingBasis || "",
+      accountingMethod: purposeScopeData.value?.accountingMethod || "",
+      dataPrinciple: purposeScopeData.value?.dataPrinciple || "",
+      dataQuality: purposeScopeData.value?.dataQuality || "",
+      outMaterialData: Array.isArray(PCFs_outMaterial.value)
+        ? PCFs_outMaterial.value.map((item: any) => ({
+            materialName: item.materialName,
+            PCF: item.PCF
+          }))
+        : [],
+      processData: result
+    };
+    
+    const stringifyData = JSON.stringify(requestData);
+    
+    const response = await axios.post(baseUrl + "/api/carbon/saveBlockchainDocument", {
+      type: "LCA",
+      docData: stringifyData,
+      Sender: project.value.companyName,
+      Recipient: project.value.companyName,
+      docID: "", // 由后端生成或留空
+      inDocs: ""
+    });
+
+    if (response.data.code === 200) {
+      isLCAResultCreated.value = true;
+      const txId = response.data.data.txId;
+      if (txId) {
+        try {
+          await axios.post(`${baseUrl}/api/carbon/saveTxId?projectId=${project.value.id}`, { TxId: txId });
+          return txId;
+        } catch (e) {
+          console.warn("保存txId到后端失败", e);
+        }
+      }
+    } else {
+      console.error("创建LCA项目结果失败:", response.data.message);
+    }
+  } catch (error) {
+    console.error("调用创建LCA项目结果接口出错:", error);
+  } finally {
+    isCreateLCARequestInProgress.value = false;
+  }
+};
+
+// 页面加载时检查区块链状态（仅查询，不创建）
+const checkBlockchainStatus = async () => {
+  const projectId = route.params.projectId?.toString();
+  if (!projectId) return;
+
+  try {
+    const response = await axios.get(`${baseUrl}/api/carbon/getTxId?projectId=${projectId}`);
+    if (response.data?.code === 200 && response.data.data?.txId) {
+      const txId = response.data.data.txId;
+      // 这里的 queryBlockchainInfo 复用已有的函数
+      const info = await queryBlockchainInfo(txId);
+      if (info) {
+        isLCAResultCreated.value = true;
+        blockchainInfo.value = info;
+        transactionHash.value = info.dataHash || info.txId || txId;
+      }
+    }
+  } catch (error) {
+    console.error("检查区块链状态失败:", error);
+  }
+};
+
+// 查看区块链存证信息
+const handleViewBlockchainInfo = () => {
+   if (blockchainInfo.value) {
+    // 兼容数组或对象（根据实际接口返回）
+    const info = Array.isArray(blockchainInfo.value) ? blockchainInfo.value[0] : blockchainInfo.value;
+    
+    if (info) {
+        currentTxId.value = info.txId || "";
+        currentDocHash.value = info.docHash || "";
+        
+        if (info.docData) {
+            try {
+                // 如果是字符串则解析，如果是对象则直接使用
+                parsedDocData.value = typeof info.docData === 'string' ? JSON.parse(info.docData) : info.docData;
+                blockchainDetailVisible.value = true;
+            } catch (e) {
+                console.error("解析存证数据失败", e);
+                ElMessage.error("解析存证数据失败");
+            }
+        } else {
+             ElMessage.warning("存证数据内容为空");
+        }
+    } else {
+       ElMessage.warning("未获取到有效的存证信息");
+    }
+  } else {
+     ElMessage.warning("暂无详细存证信息，请刷新重试");
+  }
+};
+
 // 新增方法：处理存证到区块链
 const handleSaveToBlockchain = async () => {
-  const projectId = route.params.projectId as string;
-
   try {
     // 弹出确认框
     await ElMessageBox.confirm("确认将核算结果存证到区块链吗？此操作不可撤销。", "确认存证", {
@@ -760,45 +1129,23 @@ const handleSaveToBlockchain = async () => {
     });
 
     isSaving.value = true;
-
-    // 调用后端接口存证到区块链
-    const response = await axios.post(baseUrl + "/api/carbon/saveBlockchainDocument", {
-      type: "LCA",
-      docData: JSON.stringify({
-        projectId: projectId,
-        projectName: purposeScopeData.value?.projectName,
-        productName: purposeScopeData.value?.productName,
-        totalCarbonFootprint: (processTotal.value || 0) + (outMaterialTotal.value || 0),
-        processTotal: processTotal.value,
-        outMaterialTotal: outMaterialTotal.value
-        // 可以根据需要添加更多字段
-      }),
-      Sender: purposeScopeData.value?.companyName || "Unknown Company",
-      Recipient: "Public",
-      docID: projectId,
-      inDocs: ""
-    });
-
-    if (response.data && response.data.code === 200) {
-      // 存证成功
-      transactionHash.value = response.data.data.txId || "交易哈希获取失败";
-      successDialogVisible.value = true;
-
-      // 保存 txId 到数据库
-      try {
-        await axios.post(`${baseUrl}/api/carbon/saveTxId?projectId=${projectId}`, { TxId: transactionHash.value });
-      } catch (e) {
-        console.warn("保存txId到后端失败", e);
-      }
-
-      ElMessage.success("存证成功！");
+    
+    // 使用 ensureBlockchainInfo 来处理存证或获取存证
+    const blockchainData = await ensureBlockchainInfo();
+    console.log("区块链存证信息:", blockchainInfo.value);
+    if (blockchainData) {
+       if (blockchainInfo.value) {
+            // 优先显示 dataHash，或者如果有 txId 也可以
+            transactionHash.value = blockchainInfo.value[0].docHash || "查询成功";
+       }
+       successDialogVisible.value = true;
+       ElMessage.success("存证信息确认成功！");
     } else {
-      const errorMsg = response.data.msg || "存证失败";
-      ElMessage.error(errorMsg);
+       ElMessage.error("未能获取或创建区块链存证信息");
     }
+
   } catch (error: any) {
     if (error === "cancel") {
-      // 用户取消操作
       return;
     }
     console.error("存证出错:", error);
@@ -940,5 +1287,31 @@ const handleSaveToBlockchain = async () => {
   color: var(--el-text-color-primary);
   word-break: break-word;
   white-space: pre-wrap;
+}
+
+/* 控制弹窗内容区域最大高度，超过展示滚动条 */
+.blockchain-detail-content {
+  max-height: 65vh;
+  overflow-y: auto;
+  padding-right: 10px; /* 防止滚动条遮挡内容 */
+}
+
+/* 解决基本信息长文本溢出问题 */
+:deep(.custom-descriptions .el-descriptions__content) {
+  word-break: break-all;
+  white-space: normal;
+}
+
+/* 适配不同屏幕尺寸 */
+@media screen and (width <= 1400px) {
+  .custom-dialog-width {
+    --el-dialog-width: 60% !important;
+  }
+}
+
+@media screen and (width <= 992px) {
+  .custom-dialog-width {
+    --el-dialog-width: 80% !important;
+  }
 }
 </style>
