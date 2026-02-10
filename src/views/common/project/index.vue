@@ -33,7 +33,7 @@
         <el-button v-if="scope.row.status === 3" type="primary" link :icon="EditPen" @click="openResult(scope.row)"
         >结果展示</el-button
         >
-        <el-button type="primary" link :icon="EditPen" @click="openBlockchain(scope.row)">区块链信息</el-button>
+        <!-- <el-button type="primary" link :icon="EditPen" @click="openBlockchain(scope.row)">区块链信息</el-button> -->
         <!-- <el-button type="primary" link :icon="DataAnalysis" @click="openDynamicAnalysis(scope.row)">动态性分析</el-button> -->
         <el-button type="primary" link :icon="Document" @click="generatePcfReport(scope.row)">碳足迹报告生成</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
@@ -493,9 +493,9 @@ const openResult = async (row: Partial<Project.ResProject> = {}) => {
   router.push(`/lca/interpretation/${row.id}`);
 };
 
-const openBlockchain = (row: Partial<Project.ResProject> = {}) => {
-  router.push(`/lca/blockchain/${row.id}`);
-};
+// const openBlockchain = (row: Partial<Project.ResProject> = {}) => {
+//   router.push(`/lca/blockchain/${row.id}`);
+// };
 
 // const openDynamicAnalysis = async (row: Partial<Project.ResProject> = {}) => {
 //   currentProjectForProcess.value = row;
