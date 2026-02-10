@@ -132,9 +132,6 @@
                   <el-radio :value="1" border>
                     <div style="display: flex; align-items: center">
                       <span>根据每个设备预估能耗占比求比例</span>
-                      <el-tooltip content="注释" placement="top">
-                        <el-icon style="margin-left: 4px; color: #909399"><InfoFilled /></el-icon>
-                      </el-tooltip>
                     </div>
                   </el-radio>
                   <el-radio :value="2" border>专家意见</el-radio>
@@ -188,11 +185,17 @@
         </div>
 
         <div class="dialog-footer">
+          <div style="flex: 1; text-align: left">
+            <el-button type="info" text bg @click="helpDialogVisible = true">
+              <el-icon class="el-icon--left"><QuestionFilled /></el-icon>帮助
+            </el-button>
+          </div>
           <el-button @click="prevStep" :disabled="currentStep === 0">上一步</el-button>
           <el-button type="primary" @click="nextStep">{{ isLastStep ? (isView ? "关闭" : "完成") : "下一步" }}</el-button>
         </div>
       </div>
     </div>
+    <AllocationHelpDialog v-model="helpDialogVisible" :step="currentStep" />
   </el-dialog>
 </template>
 
@@ -201,7 +204,8 @@ import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { Allocation } from "@/api/interface";
 import { createAllocationParamApi, updateAllocationParamApi } from "@/api/modules/allocationParam";
-import { Document, Connection, Platform, Check, Box, InfoFilled } from "@element-plus/icons-vue";
+import { Document, Connection, Platform, Check, Box, InfoFilled, QuestionFilled } from "@element-plus/icons-vue";
+import AllocationHelpDialog from "./AllocationHelpDialog.vue";
 
 // 定义 Props 和 Emits
 interface DialogProps {
@@ -214,6 +218,7 @@ interface DialogProps {
 const emit = defineEmits(["refresh"]);
 
 const dialogVisible = ref(false);
+const helpDialogVisible = ref(false);
 const isView = ref(false);
 const currentStep = ref(0); // 0: 基础, 1: 组织, 2: 直接生产, 3: 产线, 4: 设备
 

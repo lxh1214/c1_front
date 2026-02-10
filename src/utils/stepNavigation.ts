@@ -312,3 +312,19 @@ export function getFactorSelectPreviousPath(
   return getStepPath(ALL_STEPS.INVENTORY_DATA_COLLECTION, projectId, pathPrefix);
 }
 
+export function getInventoryDataCollectionPreviousPath(
+  config: StepNavigationConfig,
+  projectId: string | number,
+  pathPrefix: string = "/lca"
+): string {
+  const steps = calculateSteps(config);
+  
+  // 如果有步骤，返回最后一步
+  if (steps.length > 0) {
+    const lastStep = steps[steps.length - 1];
+    return getStepPath(lastStep, projectId, pathPrefix);
+  }
+  
+  // 如果没有步骤（从大门到大门的情况），返回第一步
+  return getStepPath(ALL_STEPS.ACTIVITY_ANALYSIS, projectId, pathPrefix);
+}
