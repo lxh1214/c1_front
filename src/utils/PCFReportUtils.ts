@@ -23,12 +23,13 @@ export type FormattedEmissionFactorItem = Omit<
   factorUnit: string;
 };
 
-/** 格式化后的 purchasedEmissionList 项 */
+/** 格式化后的 purchasedEmissionList */
 export type FormattedPurchasedEmissionItem = Omit<
   PcfReport.PurchasedEmissionItem,
   "unit"
 > & {
   unit: string;
+  emissionValue: number; 
 };
 
 export interface PcfReportImages {
@@ -58,10 +59,9 @@ export const formatPurchasedEmissionList = (
   const ioUnitTypeMap = new Map(IOUnitType.map(item => [item.value, item.label]));
   
   return data.map(item => {
-    // 优先使用 referenceFlowUnitType（用于 outmaterial），如果找不到则使用 IOUnitType（用于 inputnode）
-    let unitStr = referenceFlowUnitTypeMap.get(item.unit);
+    let unitStr = ioUnitTypeMap.get(item.unit);
     if (!unitStr) {
-      unitStr = ioUnitTypeMap.get(item.unit) || String(item.unit);
+      unitStr = referenceFlowUnitTypeMap.get(item.unit) || String(item.unit);
     }
     
     return {
@@ -69,6 +69,7 @@ export const formatPurchasedEmissionList = (
       dataSource: item.dataSource,
       carbonFootprint: item.carbonFootprint,
       amount: item.amount,
+      emissionValue: item.amount, 
       unit: unitStr,
       ratio: Number(item.ratio.toFixed(2))
     };

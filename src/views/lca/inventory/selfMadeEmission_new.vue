@@ -158,15 +158,29 @@
             @header-dragend="equipTable!.doLayout()"
           >
             <el-table-column type="index" label="序号" align="center" min-width="60" />
-            <el-table-column label="设备名称" align="center" min-width="180">
+            <el-table-column label="设备名称" align="center" min-width="150">
               <template #default="{ row }">
-                <el-select v-model="row.equipmentId" placeholder="选择设备" filterable style="width: 180px">
-                  <el-option v-for="item in equipmentOptions" :key="item.id" :label="item.equipmentName" :value="item.id" />
-                </el-select>
+                <span>{{ getBindingEquipmentName(row) }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="操作" align="center" fixed="right" min-width="100">
-              <template #default="{ $index }">
+            <el-table-column label="额定功率" align="center" min-width="100">
+              <template #default="{ row }">
+                <span>{{ getBindingEquipmentRatedPower(row) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="功能描述" align="center" min-width="180" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span>{{ getBindingEquipmentFunctionDescription(row) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作设备" align="center" min-width="180" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span>{{ getBindingEquipmentSafetyInstructions(row) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" align="center" fixed="right" min-width="140">
+              <template #default="{ row, $index }">
+                <el-button type="primary" link @click="openEquipmentSelectDialog(row)">修改</el-button>
                 <el-button link type="danger" @click="removeBinding($index)">删除</el-button>
               </template>
             </el-table-column>
@@ -1113,9 +1127,7 @@ const handleToolbarAction = async (action: string, nodeId: string, type?: string
     detailForm.isMulti = currentNode.data.isMulti || 0;
 
     equipmentBindings.value = currentNode.data.equipments ? JSON.parse(JSON.stringify(currentNode.data.equipments)) : [];
-    if (equipmentBindings.value.length === 0) {
-      equipmentBindings.value.push({ equipmentId: "" });
-    }
+    // 不再初始化空行：无绑定时表格为空，用户通过「添加所属设备」添加后再显示行，避免出现一整行显示「—」的情况
 
     // 根据设备绑定信息，设置设备名称（如果存在）
     if (equipmentBindings.value.length > 0) {
@@ -1336,11 +1348,37 @@ const fetchMaterials = async () => {
   }
 };
 
-// 打开设备选择对话框
+// 根据绑定行从 equipmentOptions 中取设备信息
+const getEquipmentByBindingRow = (row: { equipmentId?: number | string }) => {
+  if (row.equipmentId == null || row.equipmentId === "") return null;
+  return equipmentOptions.value.find(
+    (item: any) => item.id == row.equipmentId || Number(item.id) === Number(row.equipmentId)
+  ) as any;
+};
+const getBindingEquipmentName = (row: { equipmentId?: number | string }) => {
+  if (row.equipmentId == null || row.equipmentId === "") return "—";
+  const idNum = Number(row.equipmentId);
+  return equipmentNameMap.value[idNum] || `设备${idNum}`;
+};
+const getBindingEquipmentRatedPower = (row: { equipmentId?: number | string }) => {
+  const equip = getEquipmentByBindingRow(row);
+  if (!equip || equip.ratedPower == null) return "—";
+  return String(equip.ratedPower);
+};
+const getBindingEquipmentFunctionDescription = (row: { equipmentId?: number | string }) => {
+  const equip = getEquipmentByBindingRow(row);
+  return equip?.functionDescription ?? "—";
+};
+const getBindingEquipmentSafetyInstructions = (row: { equipmentId?: number | string }) => {
+  const equip = getEquipmentByBindingRow(row);
+  return equip?.safetyInstructions ?? "—";
+};
+
+// 打开设备选择对话框（不传参为“添加设备”；传绑定行 row 为“修改”该行设备）
 const openEquipmentSelectDialog = (formRef?: { equipmentId?: number | string }) => {
   if (formRef) {
     currentFormRef.value = formRef;
-    currentSelectedEquipmentId.value = formRef.equipmentId || null;
+    currentSelectedEquipmentId.value = formRef.equipmentId ?? null;
   } else {
     currentFormRef.value = null;
     currentSelectedEquipmentId.value = null;

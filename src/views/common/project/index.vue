@@ -673,13 +673,7 @@ const handleAllocationLevelNext = () => {
 const generatePcfReport = async (row: Partial<Project.ResProject> = {}) => {
   try {
     const response = await getPcfReportApi({ projectId: row.id });
-
-    ElMessage({
-      type: "success",
-      message: "碳足迹报告生成成功！"
-    });
     console.log("PCF 报告数据:", response.data);
-
     if (response.data) {
       let assemblyProcessPicBase64 = "";
       const purchEmissionList = response.data.purchEmissionList || [];
@@ -701,7 +695,7 @@ const generatePcfReport = async (row: Partial<Project.ResProject> = {}) => {
 
       ElMessage({
         type: "success",
-        message: "Word 文档导出成功！"
+        message: "碳足迹报告生成成功！"
       });
     }
   } catch (error) {
