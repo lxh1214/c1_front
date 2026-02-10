@@ -20,16 +20,15 @@
       </template>
       <template #operation="scope">
         <!-- 根据项目状态显示不同按钮 -->
-        <template v-if="scope.row.status === 3">
-          <!-- 已核算：只显示重新核算按钮 -->
+        <!-- <template v-if="scope.row.status === 3">
           <el-button type="primary" link :icon="EditPen" @click="recalculateProject(scope.row)">重新核算</el-button>
         </template>
         <template v-else>
-          <!-- 未核算或核算中：显示开始核算/继续核算按钮 -->
           <el-button type="primary" link :icon="EditPen" @click="openAnalysis(scope.row)">
             {{ scope.row.status === 1 ? "开始核算" : "继续核算" }}
           </el-button>
-        </template>
+        </template> -->
+        <el-button type="primary" link :icon="EditPen" @click="openAnalysis(scope.row)">开始核算</el-button>
         <!-- 已完成的项目显示结果展示按钮 -->
         <el-button v-if="scope.row.status === 3" type="primary" link :icon="EditPen" @click="openResult(scope.row)"
         >结果展示</el-button
@@ -186,7 +185,7 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, Search, Document, Connection, Platform, Edit } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import ProjectDrawer from "@/views/proTable/components/projectDrawer.vue";
-import { getProjectsListApi, deleteProjectApi, recalculateProjectApi } from "@/api/modules/project";
+import { getProjectsListApi, deleteProjectApi, /*recalculateProjectApi */ } from "@/api/modules/project";
 import { updateUserActiveProjectIdApi } from "@/api/modules/user";
 import { useRouter } from "vue-router";
 // import axios from "axios";
@@ -426,44 +425,44 @@ const deleteAccount = async (params: Project.ResProject) => {
 };
 
 // 重新核算项目
-const recalculateProject = async (row: Partial<Project.ResProject> = {}) => {
-  ElMessageBox.confirm("重新核算将删除该项目所有数据并重建，是否继续？", "温馨提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-    draggable: true
-  })
-    .then(async () => {
-      try {
-        const response = await recalculateProjectApi({ projectId: Number(row.id) });
-        if (Number(response.code) === 200) {
-          const newProjectId = response.data?.newProjectId;
-          // 更新用户的 activeProjectId
-          const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-          const userId = Number(userInfo.id);
-          if (userId && newProjectId) {
-            try {
-              await updateUserActiveProjectIdApi({ userId, projectId: newProjectId });
-            } catch (error) {
-              console.error("更新 activeProjectId 失败:", error);
-            }
-          }
-          ElMessage({
-            type: "success",
-            message: "重新核算成功！"
-          });
-          // 刷新列表
-          await initFormData();
-        } else {
-          ElMessage.error(response.msg || "重新核算失败");
-        }
-      } catch (error) {
-        console.error("重新核算失败:", error);
-        ElMessage.error("重新核算失败，请重试");
-      }
-    })
-    .catch(() => {});
-};
+// const recalculateProject = async (row: Partial<Project.ResProject> = {}) => {
+//   ElMessageBox.confirm("重新核算将删除该项目所有数据并重建，是否继续？", "温馨提示", {
+//     confirmButtonText: "确定",
+//     cancelButtonText: "取消",
+//     type: "warning",
+//     draggable: true
+//   })
+//     .then(async () => {
+//       try {
+//         const response = await recalculateProjectApi({ projectId: Number(row.id) });
+//         if (Number(response.code) === 200) {
+//           const newProjectId = response.data?.newProjectId;
+//           // 更新用户的 activeProjectId
+//           const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+//           const userId = Number(userInfo.id);
+//           if (userId && newProjectId) {
+//             try {
+//               await updateUserActiveProjectIdApi({ userId, projectId: newProjectId });
+//             } catch (error) {
+//               console.error("更新 activeProjectId 失败:", error);
+//             }
+//           }
+//           ElMessage({
+//             type: "success",
+//             message: "重新核算成功！"
+//           });
+//           // 刷新列表
+//           await initFormData();
+//         } else {
+//           ElMessage.error(response.msg || "重新核算失败");
+//         }
+//       } catch (error) {
+//         console.error("重新核算失败:", error);
+//         ElMessage.error("重新核算失败，请重试");
+//       }
+//     })
+//     .catch(() => {});
+// };
 
 /**项目新增/编辑界面 */
 const drawerRef = ref<InstanceType<typeof ProjectDrawer> | null>(null);

@@ -64,7 +64,7 @@
               </el-select>
             </div>
           </el-form-item>
-          <el-form-item label="数据采集时间" prop="dataCollectionTime">
+          <el-form-item label="计算起止时间" prop="dataCollectionTime">
             <el-date-picker
               v-model="formData.dataCollectionTime"
               type="daterange"
@@ -73,6 +73,7 @@
               end-placeholder="结束日期"
               format="YYYY-MM-DD"
               value-format="YYYY-MM-DD"
+              disabled
             />
           </el-form-item>
         </div>

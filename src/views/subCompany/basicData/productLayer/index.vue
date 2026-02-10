@@ -16,11 +16,13 @@
       <!-- 操作列 -->
       <template #operation="scope">
         <el-button type="primary" link :icon="Edit" @click="openProductDrawer(scope.row)">编辑产线生产产品</el-button>
+        <el-button type="primary" link :icon="Connection" @click="openLayerEquipmentDrawer(scope.row)">关联产线设备</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteLayer(scope.row)">删除产线</el-button>
       </template>
     </ProTable>
 
     <ProductLayerDrawer ref="drawerRef" />
+    <ProductLayerEquipmentDrawer ref="equipmentDrawerRef" />
 
     <!-- 新增产线弹窗 -->
     <el-dialog v-model="addLayerDialogVisible" title="新增产线" width="30%">
@@ -48,12 +50,14 @@ import { ProductLayer } from "@/api/interface";
 import { getProductLayersApi, deleteProductLayerApi, addProductLayerApi } from "@/api/modules/productLayer";
 import ProTable from "@/components/ProTable/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import { Delete, Edit, CirclePlus } from "@element-plus/icons-vue";
+import { Delete, Edit, CirclePlus, Connection } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import ProductLayerDrawer from "./components/ProductLayerDrawer.vue";
+import ProductLayerEquipmentDrawer from "./components/ProductLayerEquipmentDrawer.vue";
 
 const proTable = ref<ProTableInstance>();
 const drawerRef = ref<InstanceType<typeof ProductLayerDrawer> | null>(null);
+const equipmentDrawerRef = ref<InstanceType<typeof ProductLayerEquipmentDrawer> | null>(null);
 
 const addLayerDialogVisible = ref(false);
 const addLayerForm = reactive({
@@ -128,6 +132,13 @@ const deleteLayer = async (row: ProductLayer.ResProductLayer) => {
 
 const openProductDrawer = (row: ProductLayer.ResProductLayer) => {
   drawerRef.value?.acceptParams({
+    layerId: row.id,
+    layerName: row.productLayerName
+  });
+};
+
+const openLayerEquipmentDrawer = (row: ProductLayer.ResProductLayer) => {
+  equipmentDrawerRef.value?.acceptParams({
     layerId: row.id,
     layerName: row.productLayerName
   });

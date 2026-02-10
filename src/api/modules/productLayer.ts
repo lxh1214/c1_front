@@ -45,3 +45,25 @@ export const getProductLayersByProductIdApi = (params: { productId: number }) =>
 export const getLayerProductsApi = (params: { layerId: number }) => {
   return http.post<any[]>(API_BASE + `/getLayerProducts`, params);
 };
+
+// —————— 产线设备关联接口 ——————
+
+// 获取产线绑定的设备
+export const getProductLayerEquipmentsApi = (params: { productLayerId: number }) => {
+  return http.post(API_BASE + "/getProductLayerEquipments", params);
+};
+
+// 获取产线可绑定的设备
+export const getAvailableEquipmentsForProductLayerApi = (params: { productLayerId: number }) => {
+  return http.post(API_BASE + "/getAvailableEquipmentsForProductLayer", params);
+};
+
+// 产线绑定设备
+export const addProductLayerEquipmentApi = (params: { productLayerId: number; equipmentId: number }) => {
+  return http.post(API_BASE + "/addProductLayerEquipment", params);
+};
+
+// 产线解绑设备
+export const deleteProductLayerEquipmentApi = (params: { id: number }) => {
+  return http.post(API_BASE + "/deleteProductLayerEquipment", params);
+};

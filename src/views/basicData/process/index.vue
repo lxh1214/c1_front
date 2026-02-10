@@ -15,10 +15,12 @@
       <template #operation="scope">
         <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看</el-button>
         <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button>
+        <el-button type="primary" link :icon="Connection" @click="openEquipmentDrawer(scope.row)">关联设备</el-button>
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
     <ProcessDrawer ref="drawerRef" @refresh="fetchProcessList" />
+    <ProcessEquipmentDrawer ref="equipmentDrawerRef" />
     <ImportExcel ref="dialogRef" />
   </div>
 </template>
@@ -29,8 +31,9 @@ import { Process } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
+import { CirclePlus, Delete, EditPen, View, Connection } from "@element-plus/icons-vue";
 import ProcessDrawer from "@/views/proTable/components/ProcessDrawer.vue";
+import ProcessEquipmentDrawer from "./components/ProcessEquipmentDrawer.vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { getAllProcessesApi, deleteProcessApi, batchDeleteProcessesApi } from "@/api/modules/process";
 
@@ -59,7 +62,7 @@ const columns: ColumnProps<Process.ResProcess>[] = [
     label: "创建时间",
     width: 180
   },
-  { prop: "operation", label: "操作", fixed: "right", width: 330 }
+  { prop: "operation", label: "操作", fixed: "right", width: 380 } // 此处增加宽度
 ];
 
 // 获取全部工序数据（包含设备信息）
@@ -119,6 +122,8 @@ const batchDelete = async (ids: string[]) => {
 
 // 打开 drawer(新增、查看、编辑)
 const drawerRef = ref<InstanceType<typeof ProcessDrawer> | null>(null);
+const equipmentDrawerRef = ref<InstanceType<typeof ProcessEquipmentDrawer> | null>(null);
+
 // 静态方法（操作静态数组）
 const openDrawerStatic = (title: string, row: Partial<Process.ResProcess> = {}) => {
   // 定义静态操作
@@ -128,5 +133,13 @@ const openDrawerStatic = (title: string, row: Partial<Process.ResProcess> = {}) 
     row: { ...row } // 静态模式下仅操作此行数据
   };
   drawerRef.value?.acceptParams(params);
+};
+
+const openEquipmentDrawer = (row: Process.ResProcess) => {
+  equipmentDrawerRef.value?.acceptParams({
+    id: row.id,
+    processId: row.processId,
+    processName: row.processName
+  });
 };
 </script>
