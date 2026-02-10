@@ -228,9 +228,10 @@ const verifyBlockchain = async () => {
   }
 };
 
-// 暴露方法给父组件
 defineExpose({
-  openDialog
+  openDialog,
+  viewBlockchainInfo,
+  verifyBlockchain
 });
 </script>
 
