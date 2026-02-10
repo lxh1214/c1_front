@@ -189,7 +189,7 @@ import ProjectDrawer from "@/views/proTable/components/projectDrawer.vue";
 import { getProjectsListApi, deleteProjectApi, recalculateProjectApi } from "@/api/modules/project";
 import { updateUserActiveProjectIdApi } from "@/api/modules/user";
 import { useRouter } from "vue-router";
-import axios from "axios";
+// import axios from "axios";
 import { getPcfReportApi } from "@/api/modules/PCFReport";
 import { exportPcfWord, type PcfReportImages, generateProcessFlowChart } from "@/utils/PCFReportUtils";
 import { projectStatus } from "@/utils/serviceDict";
@@ -318,7 +318,7 @@ const columns: ColumnProps<Project.ResProject>[] = [
   },
   { prop: "operation", label: "操作", fixed: "right", width: 450 }
 ];
-const baseUrl = import.meta.env.VITE_BASE_URL;
+// const baseUrl = import.meta.env.VITE_BASE_URL;
 
 onMounted(async () => {
   await initFormData();
@@ -674,13 +674,7 @@ const handleAllocationLevelNext = () => {
 const generatePcfReport = async (row: Partial<Project.ResProject> = {}) => {
   try {
     const response = await getPcfReportApi({ projectId: row.id });
-
-    ElMessage({
-      type: "success",
-      message: "碳足迹报告生成成功！"
-    });
     console.log("PCF 报告数据:", response.data);
-
     if (response.data) {
       let assemblyProcessPicBase64 = "";
       const purchEmissionList = response.data.purchEmissionList || [];
@@ -702,7 +696,7 @@ const generatePcfReport = async (row: Partial<Project.ResProject> = {}) => {
 
       ElMessage({
         type: "success",
-        message: "Word 文档导出成功！"
+        message: "碳足迹报告生成成功！"
       });
     }
   } catch (error) {

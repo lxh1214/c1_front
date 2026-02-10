@@ -213,9 +213,9 @@ export namespace FactorSelect {
   }
   // 流因子数据结构
   export interface FlowFactor {
-    flowName: string; // 流名称
     inputType?: number; 
-    materialId?: number | null; 
+    materialId?: number | null;
+    materialName?: string | null;
     upstreamFactor: number | null; 
     usePhaseFactor: number | null; 
   }
@@ -231,7 +231,8 @@ export namespace FactorSelect {
   export interface FlowFactorSelection {
     projectCode: string; // 项目编号
     flows: Array<{
-      flowName: string; // 流名称
+      inputType?: number; 
+      materialId?: number | null; 
       upstreamFactor: FactorInfo | null; // 上游因子信息
       usePhaseFactor: FactorInfo | null; // 使用阶段因子信息
     }>;

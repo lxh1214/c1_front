@@ -28,7 +28,7 @@
         <el-table-column label="序号" type="index" width="60" align="center" />
         <el-table-column label="流名称" min-width="200" align="center">
           <template #default="{ row }">
-            {{ row.flowName }}
+            {{ getFlowName(row) }}
           </template>
         </el-table-column>
         <el-table-column label="碳排放因子" min-width="200" align="center">
@@ -58,7 +58,7 @@
     <FactorSelectDialog
       v-model:visible="factorDialogVisible"
       v-model="selectedFactorId"
-      :energy-label="currentRow?.flowName || ''"
+      :energy-label="currentRow ? getFlowName(currentRow) : ''"
       :emission-stage="factorTypeFilterResult.factorType === 'upstream' ? 1 : 2"
     />
   </div>
@@ -206,56 +206,54 @@ const fetchEmissionFactors = async () => {
   }
 };
 
-// 初始化流因子列表
 const initFlowFactors = async () => {
-  // 从数据库获取已保存的因子信息
   try {
     const pid = getProjectId();
     const res = await getInputNodeFactorsApi({ projectId: pid });
     const savedFactors = res.data || [];
 
-    // 直接从后端数据构建列表
     flowFactors.value = savedFactors
       .map((saved: FactorSelect.FlowFactorInfo) => {
-        let flowName: string;
-        if (saved.inputType !== 0) {
-          flowName = inputTypeLabelMap.get(saved.inputType) || "";
-        } else if (saved.materialName) {
-          flowName = saved.materialName;
-        } else {
-          flowName = "";
-        }
-
         const row: FactorSelect.FlowFactor = {
-          flowName,
           upstreamFactor: null,
           usePhaseFactor: null
         };
 
-        // 设置 inputType 或 materialId
         if (saved.inputType !== 0) {
           row.inputType = saved.inputType;
         } else {
           row.materialId = saved.materialId;
+          row.materialName = saved.materialName;
         }
 
-        // 设置上游因子
         if (saved.upstreamFactorId) {
           row.upstreamFactor = saved.upstreamFactorId;
         }
 
-        // 设置使用阶段因子
         if (saved.usePhaseFactorId) {
           row.usePhaseFactor = saved.usePhaseFactorId;
         }
 
         return row;
       })
-      .filter(row => row.flowName); // 过滤掉流名称为空的
+      .filter(row => row.inputType !== undefined || row.materialId !== undefined);
   } catch (error) {
     console.error("获取已保存的因子信息失败:", error);
     flowFactors.value = [];
   }
+};
+
+const getFlowName = (row: FactorSelect.FlowFactor): string => {
+  if (row.inputType !== undefined && row.inputType !== 0) {
+    return inputTypeLabelMap.get(row.inputType) || String(row.inputType);
+  }
+  if (row.materialName) {
+    return row.materialName;
+  }
+  if (row.materialId !== undefined && row.materialId !== null) {
+    return `Material ${row.materialId}`;
+  }
+  return "";
 };
 
 // 获取因子信息用于后端（factorCode, factorValue, factorUnitCode）
@@ -284,14 +282,14 @@ const goToPreviousStep = async () => {
 const goToNextStep = async () => {
   const pid = getProjectId();
 
-  // 组装计算请求（使用 FlowFactorSelection 格式）
   const calcReq: FactorSelect.FlowFactorSelection = {
     projectCode: pid,
     flows: flowFactors.value.map(flow => {
       const upstreamFactor = flow.upstreamFactor ? getFactorForBackend(flow.upstreamFactor) : null;
       const usePhaseFactor = flow.usePhaseFactor ? getFactorForBackend(flow.usePhaseFactor) : null;
       return {
-        flowName: flow.flowName,
+        inputType: flow.inputType,
+        materialId: flow.materialId,
         upstreamFactor,
         usePhaseFactor
       };
