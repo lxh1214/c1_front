@@ -2,7 +2,7 @@
   <div :class="['axure-form', themeClass]">
     <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" size="large" class="axure-form__body">
       <el-form-item prop="username" class="axure-form__item">
-        <el-input v-model="loginForm.username" placeholder="用户名：kaiguan / jiegou / pentu / ziyuan">
+        <el-input v-model="loginForm.username" placeholder="用户名：kaiguan / jiegou / pentu / zhuzao / ziyuan">
           <template #prefix>
             <el-icon class="el-input__icon"><user /></el-icon>
           </template>
@@ -43,6 +43,7 @@ import { useTabsStore } from "@/stores/modules/tabs";
 import { useKeepAliveStore } from "@/stores/modules/keepAlive";
 import { initDynamicRouter } from "@/routers/modules/dynamicRouter";
 import { CircleClose, UserFilled } from "@element-plus/icons-vue";
+import { loginApi } from "@/api/modules/user";
 import type { ElForm } from "element-plus";
 
 const router = useRouter();
@@ -77,31 +78,53 @@ const login = (formEl: FormInstance | undefined) => {
     if (!valid) return;
     loading.value = true;
     try {
-      // 1.执行本地登录判定
-      const success = await userStore.login(loginForm.username, loginForm.password);
-      if (success) {
-        // 2.添加动态路由
-        await initDynamicRouter();
-        // 3.清空 tabs、keepAlive 数据
-        tabsStore.closeMultipleTab();
-        keepAliveStore.setKeepAliveName();
+      const res = await loginApi({ username: loginForm.username, password: loginForm.password });
+      const user = res.data;
+      // 登录成功
+      userStore.setToken("dummy-token"); // 设置 token 以通过路由守卫
+      userStore.setUserInfo(user);
+      // 添加动态路由
+      await initDynamicRouter();
+      // 清空 tabs、keepAlive 数据
+      tabsStore.closeMultipleTab();
+      keepAliveStore.setKeepAliveName();
+      // 等待路由注册完成后跳转首页，避免偶发 404
+      await router.replace({ path: HOME_URL });
+      ElNotification({
+        title: getTimeState(),
+        message: "欢迎登录产品碳足迹评价系统",
+        type: "success",
+        duration: 3000
+      });
+    } catch (error: any) {
+      // 2. 错误区分处理
+      let errorTitle = "登录失败";
+      let errorMsg = "未知错误，请联系管理员";
+      if (error.response) {
+        const status = error.response.status;
+        const data = error.response.data;
 
-        // 4.等待路由注册完成后跳转首页，避免偶发 404
-        await router.replace({ path: HOME_URL });
-        ElNotification({
-          title: getTimeState(),
-          message: "欢迎登录产品碳足迹评价系统",
-          type: "success",
-          duration: 3000
-        });
-      } else {
-        ElNotification({
-          title: "登录失败",
-          message: "用户名或密码错误",
-          type: "error",
-          duration: 3000
-        });
+        // 匹配 Go 后端的返回信息
+        if (status === 400) {
+          errorMsg = data.msg || "无效的请求参数";
+        } else if (status === 401) {
+          errorMsg = data.msg || "用户名或密码错误";
+        } else if (status === 500) {
+          errorMsg = data.msg || "服务器内部错误";
+        } else if (data.msg) {
+          errorMsg = data.msg;
+        }
+      } else if (error.msg) {
+        errorMsg = error.msg;
       }
+      // 弹出具体的错误提示
+      ElNotification({
+        title: errorTitle,
+        message: errorMsg,
+        type: "error",
+        duration: 4000
+      });
+      console.error("Login process details:", error);
     } finally {
       loading.value = false;
     }
@@ -124,8 +147,6 @@ onMounted(() => {
     }
   };
 });
-// 加载本地存储的用户数据
-userStore.loadUserFromLocalStorage();
 </script>
 
 <style scoped lang="scss">

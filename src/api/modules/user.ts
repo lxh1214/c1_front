@@ -1,18 +1,33 @@
-import { ResPage, User } from "@/api/interface/index";
-import { PORT1, API_BASE } from "@/api/config/servicePort";
-import http from "@/api";
-
 /**
  * @name 用户管理模块
  */
-// 获取用户列表
-export const getUserList = (params: User.ReqUserParams) => {
-  return http.post<ResPage<User.ResUserList>>(PORT1 + `/user/list`, params);
+import { User } from "@/api/interface/index";
+import { PORT1, API_BASE } from "@/api/config/servicePort";
+import http from "@/api";
+
+// 根据id获取用户信息
+export const getUserByIdApi = (params: { id: string }) => {
+  return http.get<User.ResUser>(API_BASE + "/user" + params.id);
 };
 
-// 获取树形用户列表
-export const getUserTreeList = (params: User.ReqUserParams) => {
-  return http.post<ResPage<User.ResUserList>>(PORT1 + `/user/tree/list`, params);
+// 根据用户名获取用户信息
+export const getUserByUsernameApi = (params: { username: string }) => {
+  return http.get<User.ResUser>(API_BASE + "/user/byName", params);
+};
+
+// 判断登录
+export const loginApi = (params: { username: string, password: string }) => {
+  return http.post<User.ResUser>(API_BASE + "/user/login", params);
+};
+
+// 获取用户activeProjectId
+export const getUserActiveProjectIdApi = (params: { userId: number }) => {
+  return http.get<User.ResActiveProjectId>(API_BASE + "/getUserActiveProjectId", params);
+};
+
+// 更新用户activeProjectId
+export const updateUserActiveProjectIdApi = (params: { userId: number; projectId: number }) => {
+  return http.post(API_BASE + "/updateUserActiveProjectId", params);
 };
 
 // 新增用户
@@ -43,39 +58,4 @@ export const changeUserStatus = (params: { id: string; status: number }) => {
 // 重置用户密码
 export const resetUserPassWord = (params: { id: string }) => {
   return http.post(PORT1 + `/user/rest_password`, params);
-};
-
-// 导出用户数据
-export const exportUserInfo = (params: User.ReqUserParams) => {
-  return http.download(PORT1 + `/user/export`, params);
-};
-
-// 获取用户状态字典
-export const getUserStatus = () => {
-  return http.get<User.ResStatus[]>(PORT1 + `/user/status`);
-};
-
-// 获取用户性别字典
-export const getUserGender = () => {
-  return http.get<User.ResGender[]>(PORT1 + `/user/gender`);
-};
-
-// 获取用户部门列表
-export const getUserDepartment = () => {
-  return http.get<User.ResDepartment[]>(PORT1 + `/user/department`);
-};
-
-// 获取用户角色字典
-export const getUserRole = () => {
-  return http.get<User.ResRole[]>(PORT1 + `/user/role`);
-};
-
-// 获取用户activeProjectId
-export const getUserActiveProjectIdApi = (params: { userId: number }) => {
-  return http.get<User.ResActiveProjectId>(API_BASE + "/getUserActiveProjectId", params);
-};
-
-// 更新用户activeProjectId
-export const updateUserActiveProjectIdApi = (params: { userId: number; projectId: number }) => {
-  return http.post(API_BASE + "/updateUserActiveProjectId", params);
 };
