@@ -30,9 +30,9 @@
       },
       "children": [
         {
-          "path": "/subCompany/basicData/supplier",
-          "name": "supplier",
-          "component": "/subCompany/basicData/supplier/index",
+          "path": "/subCompany/basicData/organization",
+          "name": "organization",
+          "component": "/subCompany/basicData/organization/index",
           "meta": {
             "icon": "Menu",
             "title": "供应商管理",

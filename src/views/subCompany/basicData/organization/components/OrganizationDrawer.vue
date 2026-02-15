@@ -3,10 +3,10 @@
     <!-- 查看模式：显示所有信息（只读） -->
     <el-form v-if="drawerProps.isView" label-width="120px" label-suffix=" :" :model="drawerProps.row">
       <el-form-item label="营业执照号码">
-        <el-input v-model="drawerProps.row!.supplierLicense" disabled />
+        <el-input v-model="drawerProps.row!.license" disabled />
       </el-form-item>
       <el-form-item label="供应商名称">
-        <el-input v-model="drawerProps.row!.supplierName" disabled />
+        <el-input v-model="drawerProps.row!.name" disabled />
       </el-form-item>
       <el-form-item label="联系人姓名">
         <el-input v-model="drawerProps.row!.contactName" disabled />
@@ -18,8 +18,8 @@
         <el-input v-model="drawerProps.row!.contactPhone" disabled />
       </el-form-item>
       <el-form-item label="供应商类型">
-        <el-select v-model="drawerProps.row!.supplierCategory" disabled>
-          <el-option v-for="item in supplierCategoryOptions" :key="item.value" :label="item.label" :value="item.value" />
+        <el-select v-model="drawerProps.row!.parentCategory" disabled>
+          <el-option v-for="item in orgCategory" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
       <!-- <el-form-item label="公钥信息" v-if="drawerProps.isView">
@@ -36,9 +36,9 @@
 
     <!-- 编辑模式：仅显示供应商类型下拉框 -->
     <el-form v-else ref="ruleFormRef" label-width="120px" label-suffix=" :" :rules="rules" :model="drawerProps.row">
-      <el-form-item label="供应商类型" prop="supplierCategory">
-        <el-select v-model="drawerProps.row!.supplierCategory" placeholder="请选择供应商类型" clearable>
-          <el-option v-for="item in supplierCategoryOptions" :key="item.value" :label="item.label" :value="item.value" />
+      <el-form-item label="组织类型" prop="parentCategory">
+        <el-select v-model="drawerProps.row!.parentCategory" placeholder="请选择组织类型" clearable>
+          <el-option v-for="item in orgCategory" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
     </el-form>
@@ -50,27 +50,25 @@
   </el-drawer>
 </template>
 
-<script setup lang="ts" name="SupplierDrawer">
+<script setup lang="ts" name="organizationDrawer">
 import { ref } from "vue";
 import { ElMessage, FormRules } from "element-plus";
-import { Supplier } from "@/api/interface";
-import { supplierCategory } from "@/utils/serviceDict";
-import axios from "axios";
+import { Organization } from "@/api/interface";
+import { orgCategory } from "@/utils/serviceDict";
+import { updateOrganizationCategoryApi } from "@/api/modules/organization";
+import { useUserStore } from "@/stores/modules/user";
 
-const baseUrl = import.meta.env.VITE_BASE_URL;
+const userStore = useUserStore();
 const emit = defineEmits(["refresh"]);
 
-// 供应商类型选项
-const supplierCategoryOptions = supplierCategory;
-
 const rules: FormRules = {
-  supplierCategory: [{ required: false, message: "请选择供应商类型", trigger: "change" }]
+  parentCategory: [{ required: false, message: "请选择组织类型", trigger: "change" }]
 };
 
 interface DrawerProps {
   title: string;
   isView: boolean;
-  row: Partial<Supplier.ResSupplier & { parentCompanyId?: number }>;
+  row: Partial<Organization.ResOrgRelation>;
 }
 
 const drawerVisible = ref(false);
@@ -89,30 +87,22 @@ const acceptParams = (params: DrawerProps) => {
 // 提交数据 - 仅处理编辑供应商类型
 const handleSubmit = async () => {
   if (drawerProps.value.title !== "编辑") return;
+  const parentOrgId = drawerProps.value.row.id;
+  const userId = userStore.userInfo.id;
 
-  const parentCompanyId = drawerProps.value.row.parentCompanyId;
-  const companyId = Number(drawerProps.value.row.id);
-
-  if (!parentCompanyId || !companyId) {
+  if (!parentOrgId || !userId) {
     ElMessage.error("缺少必要的参数信息");
     return;
   }
 
   try {
-    // 更新供应商类型（company_relation 表）
-    const response = await axios.post(baseUrl + "/api/carbon/updateSupplierCategory", {
-      parentCompanyID: parentCompanyId,
-      companyID: companyId,
-      supplierCategory: drawerProps.value.row.supplierCategory || null
+    await updateOrganizationCategoryApi({
+      userId: String(userId),
+      parentOrganizationId: String(parentOrgId),
+      parentCategory: Number(drawerProps.value.row.parentCategory)
     });
-
-    if (response.data && response.data.code === 200) {
-      ElMessage.success("更新供应商类型成功！");
-      drawerVisible.value = false;
-      emit("refresh");
-    } else {
-      ElMessage.error(response.data?.msg || "更新供应商类型失败");
-    }
+    ElMessage.success("供应商类型更新成功");
+    emit("refresh");
   } catch (error) {
     console.error("更新供应商类型出错:", error);
     ElMessage.error("更新供应商类型失败");

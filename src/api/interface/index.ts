@@ -1,9 +1,11 @@
 // 用户响应参数
 export * from "./user";
+// 组织响应参数
+export * from "./organization";
 
 // 请求响应参数（不包含data）
 export interface Result {
-  code: string;
+  code: number;
   msg: string;
 }
 
@@ -230,42 +232,6 @@ export namespace FactorSelect {
     materialId?: number | null; 
     emissionFactorId: number | null; 
     factorType: "upstream" | "usePhase"; 
-  }
-}
-
-// 供应商管理模块
-export namespace Supplier {
-  // 后端供应商完整参数
-  export interface ResSupplier {
-    id: string; // 唯一标识
-    supplierLicense: string; // 供应商营业执照编号
-    supplierName: string; // 供应商名称
-    organizationAddress?: string; // 组织地址
-    organizationIntro?: string; // 组织介绍
-    contactName: string; // 联系人姓名
-    contactEmail: string; // 联系人邮箱
-    contactPhone: string; // 联系人电话
-    createTime?: string; // 创建时间
-    clientType?: string; // 客户端类型
-    supplierCategory?: number; // 供应商类别：1=零部件供应商，2=原材料供应商，3=服务供应商
-    publicKey?: string; // 公钥信息
-  }
-  // 删除供应商链接请求参数
-  export interface ReqDeleteSupplierRelation {
-    parentCompanyID: number;
-    companyID: number;
-  }
-  // 获取除自身外所有供应商请求参数
-  export interface ReqGetAllSuppliersExceptUserId {
-    userId: number;
-    ifSubCompany: boolean;
-  }
-  // 获取该用户所属的，还未与自己绑定父子关系的sub/externel类型供应商请求参数
-  export interface ReqGetBoundSuppliersByUserId {
-    userId: number;
-  }
-  export interface ReqGetSuppliersByType {
-    parentCompanyId: number | null;
   }
 }
 

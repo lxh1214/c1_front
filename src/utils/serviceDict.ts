@@ -175,7 +175,7 @@ export const projectStatus = [
 /**
  * @description：供应商类别
  */
-export const supplierCategory = [
+export const orgCategory = [
   { label: "零部件供应商", value: 1 },
   { label: "原材料供应商", value: 2 },
   { label: "服务供应商", value: 3 }

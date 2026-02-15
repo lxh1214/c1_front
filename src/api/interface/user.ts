@@ -4,8 +4,7 @@ export namespace User {
     id: string;
     userName: string;
     telephone: string;
-    password: string;
-    organizationID: string;
+    organizationName: string;
     isSupplychainManager: boolean;
   }
   // 获取用户activeProjectId响应
