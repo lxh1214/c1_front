@@ -26,24 +26,24 @@ export const getOrganizationByIdApi = (organizationId: string) => {
   return http.get<Organization.ResOrganization>(API_BASE + `/getOrganizationById?organizationId=${organizationId}`);
 };
 
-// 根据用户 ID 查找其所属组织，并返回排除该组织后的所有组织列表
-export const getOrganizationsExceptUserOrgApi = (userId: string) => {
-  return http.get<Organization.ResOrganization[]>(API_BASE + `/organization/except/${userId}`);
+// 根据组织 ID 返回排除该组织后的所有组织列表
+export const getOrganizationsExceptOrgApi = (orgId: string) => {
+  return http.get<Organization.ResOrganization[]>(API_BASE + `/organization/except/${orgId}`);
 };
 
-// 根据用户 ID 查找其所属组织，并返回尚未与之绑定的所有组织列表
-export const getUnboundOrganizationsApi = (userId: string) => {
-  return http.get<Organization.ResOrganization[]>(API_BASE + `/organization/unbound/${userId}`);
+// 根据组织 ID 返回尚未与之绑定的所有组织列表
+export const getUnboundOrganizationsApi = (orgId: string) => {
+  return http.get<Organization.ResOrganization[]>(API_BASE + `/organization/unbound/${orgId}`);
 };
 
-// 根据用户 ID 查找其所属组织，并返回与该组织绑定的所有组织列表
-export const getBoundOrganizationsByUserIdApi = (userId: string) => {
-  return http.get<Organization.ResOrgRelation[]>(API_BASE + `/organization/bound/${userId}`);
+// 根据组织 ID 返回与该组织绑定的所有供应商列表
+export const getBoundOrganizationsApi = (orgId: string) => {
+  return http.get<Organization.ResOrgRelation[]>(API_BASE + `/organization/bound/${orgId}`);
 };
 
 // 创建组织关联关系（绑定供应商）
 export const bindOrganizationApi = (params: { 
-  userId: string; 
+  organizationId: string; 
   parentOrganizationId: string; 
   parentCategory: number 
 }) => {
@@ -52,7 +52,7 @@ export const bindOrganizationApi = (params: {
 
 // 更新组织关联供应商类型
 export const updateOrganizationCategoryApi = (params: { 
-  userId: string; 
+  organizationId: string; 
   parentOrganizationId: string; 
   parentCategory: number 
 }) => {
@@ -61,7 +61,7 @@ export const updateOrganizationCategoryApi = (params: {
 
 // 删除组织关联关系
 export const deleteOrganizationRelationApi = (params: { 
-  userId: string; 
+  organizationId: string; 
   parentOrganizationId: string 
 }) => {
   return http.post(API_BASE + "/organization/relation/delete", params);

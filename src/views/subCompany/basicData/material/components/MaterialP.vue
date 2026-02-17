@@ -31,7 +31,7 @@
       </el-form-item>
       <el-form-item label="供应商名称" prop="supplierName">
         <el-select v-model="drawerProps.row!.supplierName" placeholder="请选择供应商" clearable @change="onSupplierChange">
-          <el-option v-for="item in supplierList" :key="item.id" :label="item.supplierName" :value="item.id || ''" />
+          <el-option v-for="item in supplierList" :key="item.id" :label="item.name" :value="item.id || ''" />
         </el-select>
       </el-form-item>
     </el-form>
@@ -45,14 +45,14 @@
 <script setup lang="ts" name="MaterialDrawer">
 import { ref } from "vue";
 import { ElMessage, FormInstance, FormRules } from "element-plus";
-import { Supplier } from "@/api/interface";
-import { getBoundSuppliersByUserIdApi } from "@/api/modules/supplier";
+import { Organization } from "@/api/interface";
+import { getBoundOrganizationsApi } from "@/api/modules/organization";
 import { getTargetCompanyProductsExceptCurrentUserApi } from "@/api/modules/product";
 import { materialType } from "@/utils/serviceDict";
 import axios from "axios";
 const baseUrl = import.meta.env.VITE_BASE_URL;
 const emit = defineEmits(["refresh"]);
-const supplierList = ref<Partial<Supplier.ResSupplier>[]>([]);
+const supplierList = ref<Partial<Organization.ResOrgRelation>[]>([]);
 const productList = ref<any[]>([]);
 
 const rules: FormRules = {
@@ -95,14 +95,19 @@ const acceptParams = async (params: DrawerProps) => {
     drawerProps.value.row.materialType = String(drawerProps.value.row.materialType);
   }
   try {
-    //数据库
-    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
-    const response = await getBoundSuppliersByUserIdApi({ userId: userId });
+    // 获取组织 id，注意是从 userStore 或 localStorage 获取
+    const userInfo = JSON.parse(localStorage.getItem("user") || "{}").userInfo || {};
+    const organizationId = userInfo.organizationId;
+    if (!organizationId) {
+      ElMessage.warning("无法获取组织信息，请重新登录");
+      return;
+    }
+    const response = await getBoundOrganizationsApi(organizationId);
+    // 注意：后端返回的数据结构可能不同，这里假设 data 是数组
     supplierList.value = Array.isArray(response.data) ? response.data : [];
   } catch (error) {
     console.error("获取供应商列表出错:", error);
-    ElMessage.error("获取供应商列表失败，可能是因为参数错误或网络问题");
+    ElMessage.error("获取供应商列表失败");
   }
   drawerVisible.value = true;
 };

@@ -13,9 +13,9 @@
       <template #operation="scope">
         <el-button type="primary" link :icon="Setting" @click="todetailStructure(scope.row)">物料结构</el-button>
         <el-button type="primary" link :icon="EditPen" @click="toDetail(scope.row)">工序流程</el-button>
-        <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看</el-button>
+        <!-- <el-button type="primary" link :icon="View" @click="openDrawerStatic('查看', scope.row)">查看</el-button> -->
         <!-- <el-button type="primary" link :icon="EditPen" @click="openDrawerStatic('编辑', scope.row)">编辑</el-button> -->
-        <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
+        <el-button type="primary" link :icon="Delete" @click="deleteMaterial(scope.row)">删除</el-button>
       </template>
     </ProTable>
     <MaterialS ref="drawerRef" @refresh="refreshTable" />
@@ -29,53 +29,43 @@ import { Material } from "@/api/interface";
 import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import { CirclePlus, Delete, EditPen, View, Setting } from "@element-plus/icons-vue";
+import { CirclePlus, Delete, EditPen, Setting } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialS from "@/views/subCompany/basicData/material/components/MaterialS.vue";
+import { getMaterialsBySelfmadeApi, deleteMaterialApi } from "@/api/modules/material";
 import SelectFilter from "@/components/SelectFilter/index.vue";
-import { materialType } from "@/utils/serviceDict";
 import { useRouter, useRoute } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
-import axios from "axios";
+import { useUserStore } from "@/stores/modules/user";
+import dayjs from "dayjs";
 
 const router = useRouter();
 const route = useRoute();
 const tabStore = useTabsStore();
 const filterResult = ref({ state: "1" });
 const selfMadeList = ref<Partial<Material.ResMaterial>[]>([]);
-const baseUrl = import.meta.env.VITE_BASE_URL;
-
-console.log("baseUrl = ", baseUrl);
+const userStore = useUserStore();
 
 // 在组件挂载时初始化数据
-onMounted(() => {
-  initFormData();
+onMounted(async () => {
+  await initFormData();
 });
 
 const initFormData = async () => {
   try {
-    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
-    console.log("userId = ", userId);
-    //数据库
-    const response = await axios.post(baseUrl + "/api/carbon/getAllMaterials?sourceType=1", {
-      userId: userId
+    const organizationId = userStore.userInfo.organizationId;
+    const data = await getMaterialsBySelfmadeApi({
+      organizationId: organizationId,
+      isSelfmade: true
     });
-    if (response.data && response.data.code === 200) {
-      selfMadeList.value = response.data.data;
-      selfMadeList.value = response.data.data.map((item: any) => ({
-        ...item,
-        materialType: String(item.materialType)
-      }));
-    } else {
-      // 处理后端返回的错误信息
-      const errorMsg = response.data.msg || "获取自制材料列表失败";
-      console.error("获取自制材料列表错误:", errorMsg);
-      ElMessage.error(errorMsg);
-    }
+    selfMadeList.value = data.data || [];
+    selfMadeList.value = selfMadeList.value.map((item: any) => ({
+      ...item,
+      createTime: item.createTime ? dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss") : "--"
+    }));
   } catch (error) {
     console.error("获取自制材料列表出错:", error);
-    ElMessage.error("获取自制材料列表失败，可能是因为参数错误或网络问题");
+    ElMessage.error("获取自制材料列表失败");
   }
 };
 
@@ -127,12 +117,9 @@ const columns: ColumnProps<Material.ResMaterial>[] = [
     prop: "materialName",
     label: "物料名称"
   },
-  {
-    prop: "materialType",
-    label: "物料类型",
-    width: 200,
-    enum: materialType, // 使用字典映射物料类型
-    fieldNames: { label: "label", value: "value" }
+    {
+    prop: "description",
+    label: "物料描述"
   },
   {
     prop: "createTime",
@@ -143,7 +130,7 @@ const columns: ColumnProps<Material.ResMaterial>[] = [
 ];
 
 //删除
-const deleteAccount = async (params: Material.ResMaterial) => {
+const deleteMaterial = async (params: Material.ResMaterial) => {
   ElMessageBox.confirm("是否删除该项?", "温馨提示", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
@@ -152,21 +139,19 @@ const deleteAccount = async (params: Material.ResMaterial) => {
   })
     .then(async () => {
       try {
-        const response = await axios.post(baseUrl + "/api/carbon/deleteMaterial", {
-          id: params.id
-        });
-        if (response.data && response.data.code === 200) {
+        const { code, msg } = await deleteMaterialApi(String(params.id));
+        if (code === 200) {
           ElMessage({
             type: "success",
             message: "删除材料成功!"
           });
           await initFormData(); // 删除成功后刷新列表
         } else {
-          ElMessage.error(response.data.msg || "删除失败");
+          ElMessage.error(msg || "删除失败");
         }
       } catch (error) {
         console.error("删除材料出错:", error);
-        ElMessage.error("删除材料失败，可能是因为参数错误或网络问题");
+        ElMessage.error("删除材料失败");
       }
     })
     .catch(() => {

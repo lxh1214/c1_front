@@ -4,6 +4,7 @@ export namespace User {
     id: string;
     userName: string;
     telephone: string;
+    organizationId: string;
     organizationName: string;
     isSupplychainManager: boolean;
   }

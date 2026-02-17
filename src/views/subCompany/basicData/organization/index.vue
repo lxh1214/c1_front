@@ -73,7 +73,7 @@ import { ElMessageBox, ElMessage } from "element-plus";
 import OrganizationDrawer from "@/views/subCompany/basicData/organization/components/OrganizationDrawer.vue";
 import {
   getUnboundOrganizationsApi,
-  getBoundOrganizationsByUserIdApi,
+  getBoundOrganizationsApi,
   deleteOrganizationRelationApi,
   bindOrganizationApi
 } from "@/api/modules/organization";
@@ -121,15 +121,17 @@ const deleteOrganization = async (params: Organization.ResOrgRelation) => {
     draggable: true
   })
     .then(async () => {
-      const userId = userStore.userInfo.id;
+      const organizationId = userStore.userInfo.organizationId;
       const parentOrgId = params.id;
-      if (!userId || !parentOrgId) {
+      if (!organizationId || !parentOrgId) {
         ElMessage.error("参数缺失，无法删除");
         return;
       }
-      console.log("删除关联参数:", { userId, parentOrgId });
       try {
-        await deleteOrganizationRelationApi({ userId: String(userId), parentOrganizationId: String(parentOrgId) });
+        await deleteOrganizationRelationApi({
+          organizationId: String(organizationId),
+          parentOrganizationId: String(parentOrgId)
+        });
         ElMessage({ type: "success", message: "删除供应商关系成功!", zIndex: 3000 });
         await initFormData();
       } catch (error: any) {
@@ -161,9 +163,9 @@ onMounted(async () => {
 /**初始化数据 */
 const initFormData = async () => {
   try {
-    const userId = userStore.userInfo.id || "";
-    if (!userId) return;
-    const res = await getBoundOrganizationsByUserIdApi(userId);
+    const organizationId = userStore.userInfo.organizationId || "";
+    if (!organizationId) return;
+    const res = await getBoundOrganizationsApi(organizationId);
     if (res.data) {
       orgList.value = res.data;
     }
@@ -178,10 +180,10 @@ const openOrganizationModal = async () => {
   isOrgModalOpen.value = true;
   orgCategoryMap.value = {};
   try {
-    // 获取当前用户信息
-    const userId = userStore.userInfo.id || "";
+    // 获取当前用户组织
+    const organizationId = userStore.userInfo.organizationId || "";
     // 获取所有未绑定的供应商
-    const res = await getUnboundOrganizationsApi(userId);
+    const res = await getUnboundOrganizationsApi(organizationId);
     allOrgList.value = Array.isArray(res.data) ? res.data : [];
   } catch (error: any) {
     ElMessage({ type: "error", message: "获取所有组织列表失败，可能是参数错误或网络问题", zIndex: 3000 });
@@ -200,14 +202,14 @@ const handleAddOrganization = async (supplier: Partial<Organization.ResOrganizat
   }
 
   try {
-    const userId = userStore.userInfo.id;
-    if (!userId) {
-      ElMessage.error("未找到当前登录用户信息");
+    const organizationId = userStore.userInfo.organizationId;
+    if (!organizationId) {
+      ElMessage.error("未找到当前登录用户的组织信息");
       return;
     }
 
     const res = await bindOrganizationApi({
-      userId: String(userId),
+      organizationId: String(organizationId),
       parentOrganizationId: String(supplier.id),
       parentCategory: category
     });

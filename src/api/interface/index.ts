@@ -2,6 +2,8 @@
 export * from "./user";
 // 组织响应参数
 export * from "./organization";
+// 物料响应参数
+export * from "./material";
 
 // 请求响应参数（不包含data）
 export interface Result {
@@ -356,29 +358,6 @@ export namespace MaterialTree {
 }
 
 /**物料管理模块接口 */
-export namespace Material {
-  export interface ResMaterial {
-    id: number; // 物料唯一标识
-    materialName: string; // 物料名称
-    owner: number;
-    /**1零件，2部件，3原材料 */
-    materialType: number;
-    /**1自制，2外购 */
-    sourceType: number;
-    processIds?: string[]; // 关联的工艺流程ID数组
-    createTime?: string; // 创建时间+
-    pcfValue?: number; // 物料对应的PCF值
-    /**0：未申请，1：正在审核，2：审核通过，3：审核失败 */
-    status?: number;
-  }
-
-  export interface ReqGetAllMaterials {
-    userId: number;
-    sourceType: string | number;
-  }
-}
-
-/**物料管理模块接口 */
 export namespace Project {
   export interface outPCF {
     /**project中涉及到的外购物料id（material编号） */
@@ -607,21 +586,21 @@ export namespace FlowChart {
 }
 
 //基础数据管理产品工艺流程节点返回格式
-export namespace ProcessNode {
-  export interface ProcessNode {
-    productId: string; // 流程图对应的产品id
-    productName: string; // 流程图对应的产品名称
-    nodes: Node[]; // 工艺节点列表
-  }
+// export namespace ProcessNode {
+//   export interface ProcessNode {
+//     productId: string; // 流程图对应的产品id
+//     productName: string; // 流程图对应的产品名称
+//     nodes: Node[]; // 工艺节点列表
+//   }
 
-  export interface Node {
-    nodeId: string; // 工艺节点ID
-    order?: number; // 节点顺序
-    process: Process.ResProcess; // 工艺信息
-    equipment?: Equipment.ResEquipment; // 设备信息
-    materials: Material.ResMaterial[]; // 物料信息
-  }
-}
+//   export interface Node {
+//     nodeId: string; // 工艺节点ID
+//     order?: number; // 节点顺序
+//     process: Process.ResProcess; // 工艺信息
+//     equipment?: Equipment.ResEquipment; // 设备信息
+//     materials: Material.ResMaterial[]; // 物料信息
+//   }
+// }
 
 // 能耗分配模块
 export namespace EnergyAllocation {

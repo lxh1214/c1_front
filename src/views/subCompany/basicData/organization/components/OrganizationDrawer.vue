@@ -88,16 +88,16 @@ const acceptParams = (params: DrawerProps) => {
 const handleSubmit = async () => {
   if (drawerProps.value.title !== "编辑") return;
   const parentOrgId = drawerProps.value.row.id;
-  const userId = userStore.userInfo.id;
+  const organizationId = userStore.userInfo.organizationId;
 
-  if (!parentOrgId || !userId) {
+  if (!parentOrgId || !organizationId) {
     ElMessage.error("缺少必要的参数信息");
     return;
   }
 
   try {
     await updateOrganizationCategoryApi({
-      userId: String(userId),
+      organizationId: String(organizationId),
       parentOrganizationId: String(parentOrgId),
       parentCategory: Number(drawerProps.value.row.parentCategory)
     });

@@ -1,6 +1,6 @@
 <template>
   <div class="table-box">
-    <ProTable ref="proTable" title="物料列表" :columns="columns" :data="purchasedList" :pagination="false">
+    <ProTable ref="proTable" title="物料列表" :columns="columns" :data="materialList" :pagination="false">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
@@ -15,7 +15,7 @@
         <el-button type="primary" link :icon="Delete" @click="deleteAccount(scope.row)">删除</el-button>
       </template>
     </ProTable>
-    <MaterialP ref="drawerRef" @refresh="refreshTable" />
+    <!-- <MaterialP ref="drawerRef" @refresh="refreshTable" /> -->
     <ImportExcel ref="dialogRef" />
   </div>
 </template>
@@ -30,11 +30,10 @@ import { CirclePlus, Delete, View } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import MaterialP from "@/views/subCompany/basicData/material/components/MaterialP.vue";
 import SelectFilter from "@/components/SelectFilter/index.vue";
-import { materialType } from "@/utils/serviceDict";
 import { useRouter, useRoute } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
-import axios from "axios";
-import { getAllMaterialsApi } from "@/api/modules/material";
+import { getMaterialsBySelfmadeApi, deleteMaterialApi } from "@/api/modules/material";
+import { useUserStore } from "@/stores/modules/user";
 import dayjs from "dayjs";
 
 // 添加材料列表引用
@@ -42,29 +41,29 @@ const router = useRouter();
 const route = useRoute();
 const tabStore = useTabsStore();
 const filterResult = ref({ state: "2" });
-const purchasedList = ref<Partial<Material.ResMaterial>[]>([]);
-const baseUrl = import.meta.env.VITE_BASE_URL;
+const materialList = ref<Partial<Material.ResMaterial>[]>([]);
+const userStore = useUserStore();
 
 // 添加组件加载时的初始化
-onMounted(() => {
-  initFormData();
+onMounted(async () => {
+  await initFormData();
 });
 
 const initFormData = async () => {
   try {
-    purchasedList.value = [];
-    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
-    const res = await getAllMaterialsApi({ userId, sourceType: 2 });
-    const materialList = Array.isArray(res.data) ? res.data : [];
-    purchasedList.value = materialList.map((item: any) => ({
+    const organizationId = userStore.userInfo.organizationId;
+    const { data } = await getMaterialsBySelfmadeApi({
+      organizationId: organizationId,
+      isSelfmade: false
+    });
+    materialList.value = data || [];
+    materialList.value = materialList.value.map((item: any) => ({
       ...item,
-      materialType: String(item.materialType),
       createTime: item.createTime ? dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss") : "--"
     }));
   } catch (error) {
     console.error("获取外购材料列表出错:", error);
-    ElMessage.error("获取外购材料列表失败，可能是因为参数错误或网络问题");
+    ElMessage.error("获取外购材料列表失败");
   }
 };
 
@@ -112,17 +111,10 @@ const columns: ColumnProps<Material.ResMaterial>[] = [
     label: "物料名称"
   },
   {
-    prop: "materialType",
-    label: "物料类型",
-    width: 200,
-    enum: materialType, // 使用字典映射物料类型
-    fieldNames: { label: "label", value: "value" }
-  },
-  {
-    prop: "supplierName",
+    prop: "organizationName",
     label: "供应商",
     width: 200,
-    fieldNames: { label: "supplierName", value: "id" }
+    fieldNames: { label: "organizationName", value: "id" }
   },
   {
     prop: "createTime",
@@ -142,21 +134,19 @@ const deleteAccount = async (params: Material.ResMaterial) => {
   })
     .then(async () => {
       try {
-        const response = await axios.post(baseUrl + "/api/carbon/deleteMaterial", {
-          id: params.id
-        });
-        if (response.data && response.data.code === 200) {
+        const { code, msg } = await deleteMaterialApi(String(params.id));
+        if (code === 200) {
           ElMessage({
             type: "success",
             message: "删除材料成功!"
           });
           await initFormData(); // 删除成功后刷新列表
         } else {
-          ElMessage.error(response.data.msg || "删除失败");
+          ElMessage.error(msg || "删除失败");
         }
       } catch (error) {
         console.error("删除材料出错:", error);
-        ElMessage.error("删除材料失败，可能是因为参数错误或网络问题");
+        ElMessage.error("删除材料失败");
       }
     })
     .catch(() => {
