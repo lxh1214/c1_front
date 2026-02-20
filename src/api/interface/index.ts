@@ -2,8 +2,10 @@
 export * from "./user";
 // 组织响应参数
 export * from "./organization";
-// 物料响应参数
+// 材料响应参数
 export * from "./material";
+// 设备响应参数
+export * from "./equipment";
 
 // 请求响应参数（不包含data）
 export interface Result {
@@ -90,50 +92,6 @@ export namespace Process {
   // 批量删除工序请求参数
   export interface ReqBatchDeleteProcesses {
     ids: string[]; // 唯一标识数组
-  }
-}
-
-//设备管理模块
-export namespace Equipment {
-  export interface ResEquipment {
-    id: string; // 唯一标识
-    equipmentId: string; // 设备编号
-    equipmentName: string; // 设备名称
-    ratedPower: number; // 额定功率
-    functionDescription: string; // 功能描述
-    safetyInstructions: string; // 操作文本
-    createTime?: string; // 创建时间
-    owner?: string;
-  }
-
-  // 获取所有设备列表请求参数
-  export interface ReqGetAllEquipments {
-    userId: number; // 用户ID
-  }
-
-  // 新增设备请求参数
-  export interface ReqCreateEquipment {
-    userId: number; // 用户ID
-    equipmentId: string; // 设备序列号
-    equipmentName: string; // 设备名称
-    ratedPower: number; // 额定功率
-    functionDescription: string; // 功能描述
-    safetyInstructions: string; // 操作文本
-  }
-
-  // 编辑设备请求参数
-  export interface ReqUpdateEquipment {
-    id: string; // 唯一标识
-    equipmentId?: string; // 设备序列号（可选）
-    equipmentName: string; // 设备名称
-    ratedPower: number; // 额定功率
-    functionDescription: string; // 功能描述
-    safetyInstructions: string; // 操作文本
-  }
-
-  // 删除设备请求参数
-  export interface ReqDeleteEquipment {
-    id: string; // 唯一标识
   }
 }
 
@@ -586,21 +544,21 @@ export namespace FlowChart {
 }
 
 //基础数据管理产品工艺流程节点返回格式
-// export namespace ProcessNode {
-//   export interface ProcessNode {
-//     productId: string; // 流程图对应的产品id
-//     productName: string; // 流程图对应的产品名称
-//     nodes: Node[]; // 工艺节点列表
-//   }
+export namespace ProcessNode {
+  export interface ProcessNode {
+    productId: string; // 流程图对应的产品id
+    productName: string; // 流程图对应的产品名称
+    nodes: Node[]; // 工艺节点列表
+  }
 
-//   export interface Node {
-//     nodeId: string; // 工艺节点ID
-//     order?: number; // 节点顺序
-//     process: Process.ResProcess; // 工艺信息
-//     equipment?: Equipment.ResEquipment; // 设备信息
-//     materials: Material.ResMaterial[]; // 物料信息
-//   }
-// }
+  // export interface Node {
+  //   nodeId: string; // 工艺节点ID
+  //   order?: number; // 节点顺序
+  //   process: Process.ResProcess; // 工艺信息
+  //   equipment?: Equipment.ResEquipment; // 设备信息
+  //   materials: Material.ResMaterial[]; // 物料信息
+  // }
+}
 
 // 能耗分配模块
 export namespace EnergyAllocation {

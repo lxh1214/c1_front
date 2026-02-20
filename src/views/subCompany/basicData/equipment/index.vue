@@ -30,10 +30,11 @@ import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, View } from "@element-plus/icons-vue";
-import EquipmentDrawer from "@/views/proTable/components/EquipmentDrawer.vue";
+import EquipmentDrawer from "./components/EquipmentDrawer.vue";
 import EquipmentProductDrawer from "./components/EquipmentProductDrawer.vue";
 import { ElMessageBox, ElMessage } from "element-plus";
-import { getAllEquipmentsApi, deleteEquipmentApi } from "@/api/modules/equipment";
+import { getEquipmentsByOrgApi, deleteEquipmentApi } from "@/api/modules/equipment";
+import { useUserStore } from "@/stores/modules/user";
 import dayjs from "dayjs";
 
 const equipmentList = ref<Equipment.ResEquipment[]>();
@@ -41,20 +42,38 @@ const equipmentList = ref<Equipment.ResEquipment[]>();
 // 获取 ProTable 元素，调用其获取刷新数据方法（还能获取到当前查询参数，方便导出携带参数）
 const proTable = ref<ProTableInstance>();
 const productDrawerRef = ref<InstanceType<typeof EquipmentProductDrawer> | null>(null);
+const userStore = useUserStore();
 
 // 表格配置项
 const columns: ColumnProps<Equipment.ResEquipment>[] = [
   {
-    prop: "equipmentId",
-    label: "序列号"
+    prop: "id",
+    label: "序列号",
+    width: 100
   },
   {
     prop: "equipmentName",
     label: "设备名称"
   },
   {
+    prop: "manufacturer",
+    label: "制造商"
+  },
+  {
     prop: "ratedPower",
-    label: "额定功率"
+    label: "额定功率(kW)"
+  },
+  {
+    prop: "workingPower",
+    label: "工作功率(kW)"
+  },
+  {
+    prop: "idlePower",
+    label: "待机功率(kW)"
+  },
+  {
+    prop: "capacity",
+    label: "设备容量"
   },
   {
     prop: "functionDescription",
@@ -62,16 +81,11 @@ const columns: ColumnProps<Equipment.ResEquipment>[] = [
     width: 200
   },
   {
-    prop: "safetyInstructions",
-    label: "操作文本",
-    width: 200
-  },
-  {
     prop: "createTime",
     label: "创建时间",
     width: 180
   },
-  { prop: "operation", label: "操作", fixed: "right", width: 300 }
+  { prop: "operation", label: "操作", fixed: "right", width: 330 }
 ];
 
 // 打开 drawer(新增、查看、编辑)
@@ -93,18 +107,15 @@ const openProductDrawer = (row: Equipment.ResEquipment) => {
   });
 };
 
+onMounted(async () => {
+  await initFormData();
+});
+
 const initFormData = async () => {
   try {
-    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-    const userId = Number(userInfo.id) || 0;
-    const response = await getAllEquipmentsApi({ userId });
+    const organizationId = userStore.userInfo.organizationId;
+    const response = await getEquipmentsByOrgApi({ organizationId });
     equipmentList.value = response.data || [];
-    // 将所有的 ratedPower 转为 Number 类型（后端可能返回字符串）
-    equipmentList.value.forEach(item => {
-      if (item?.ratedPower !== undefined && typeof item.ratedPower !== "number") {
-        item.ratedPower = Number(item.ratedPower);
-      }
-    });
     equipmentList.value = equipmentList.value.map((item: any) => ({
       ...item,
       createTime: item.createTime ? dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss") : "--"
@@ -134,10 +145,6 @@ const deleteAccount = async (params: Equipment.ResEquipment) => {
       // 用户取消了操作
     });
 };
-
-onMounted(() => {
-  initFormData();
-});
 
 const refreshTable = async () => {
   await initFormData();

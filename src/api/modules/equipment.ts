@@ -7,23 +7,23 @@ import http from "@/api/index";
  */
 
 // 获取所有设备列表
-export const getAllEquipmentsApi = (params: Equipment.ReqGetAllEquipments) => {
-  return http.post<Equipment.ResEquipment[]>(API_BASE + "/getAllEquipments", params);
+export const getEquipmentsByOrgApi = (params: Equipment.ReqGetEquipmentsByOrg) => {
+  return http.get<Equipment.ResEquipment[]>(`${API_BASE}/equipment/getByOrg`, params);
 };
 
 // 新增设备
 export const createEquipmentApi = (params: Equipment.ReqCreateEquipment) => {
-  return http.post(API_BASE + "/createEquipment", params);
+  return http.post(API_BASE + "/equipment", params);
 };
 
 // 编辑设备
 export const updateEquipmentApi = (params: Equipment.ReqUpdateEquipment) => {
-  return http.post(API_BASE + "/updateEquipment", params);
+  return http.put(API_BASE + `/equipment/${params.id}`, params);
 };
 
 // 删除设备
 export const deleteEquipmentApi = (params: Equipment.ReqDeleteEquipment) => {
-  return http.post(API_BASE + "/deleteEquipment", params);
+  return http.delete(API_BASE + `/equipment/${params.id}`);
 };
 
 // 获取设备绑定的产品

@@ -9,29 +9,32 @@
       :model="drawerProps.row"
       :hide-required-asterisk="drawerProps.isView"
     >
-      <el-form-item label="序列号" prop="equipmentId">
-        <el-input v-model="drawerProps.row!.equipmentId" placeholder="请填写序列号" clearable></el-input>
+      <el-form-item label="设备编码" prop="id" v-if="drawerProps.title !== '新增'">
+        <el-input v-model="drawerProps.row!.id" placeholder="设备编码" disabled></el-input>
       </el-form-item>
       <el-form-item label="设备名称" prop="equipmentName">
         <el-input v-model="drawerProps.row!.equipmentName" placeholder="请填写设备名称" clearable></el-input>
       </el-form-item>
+      <el-form-item label="生产厂家" prop="manufacturer">
+        <el-input v-model="drawerProps.row!.manufacturer" placeholder="请填写生产厂家" clearable></el-input>
+      </el-form-item>
       <el-form-item label="额定功率" prop="ratedPower">
         <el-input v-model="drawerProps.row!.ratedPower" placeholder="请填写额定功率" clearable></el-input>
+      </el-form-item>
+      <el-form-item label="工作功率" prop="workingPower">
+        <el-input v-model="drawerProps.row!.workingPower" placeholder="请填写工作功率" clearable></el-input>
+      </el-form-item>
+      <el-form-item label="空闲功率" prop="idlePower">
+        <el-input v-model="drawerProps.row!.idlePower" placeholder="请填写空闲功率" clearable></el-input>
+      </el-form-item>
+      <el-form-item label="容量" prop="capacity">
+        <el-input v-model="drawerProps.row!.capacity" placeholder="请填写容量" clearable></el-input>
       </el-form-item>
       <el-form-item label="功能描述" prop="functionDescription">
         <el-input
           type="textarea"
           v-model="drawerProps.row!.functionDescription"
           placeholder="请填写功能描述"
-          clearable
-          :rows="5"
-        ></el-input>
-      </el-form-item>
-      <el-form-item label="操作文本" prop="safetyInstructions">
-        <el-input
-          type="textarea"
-          v-model="drawerProps.row!.safetyInstructions"
-          placeholder="请填写操作文本"
           clearable
           :rows="5"
         ></el-input>
@@ -49,14 +52,19 @@ import { ref, reactive } from "vue";
 import { ElMessage, FormInstance } from "element-plus";
 import { Equipment } from "@/api/interface";
 import { createEquipmentApi, updateEquipmentApi } from "@/api/modules/equipment";
+import { useUserStore } from "@/stores/modules/user";
 const emit = defineEmits(["refresh"]);
 
+const userStore = useUserStore();
+
 const rules = reactive({
-  equipmentId: [{ required: true, message: "请填写设备编号" }], // 设备编号
   equipmentName: [{ required: true, message: "请填写设备名称" }], // 设备名称
-  ratedPower: [{ required: true, message: "请填写额定功率" }], // 所需设备
-  functionDescription: [{ required: true, message: "请填写功能描述" }], // 设备描述
-  safetyInstructions: [{ required: true, message: "请填写操作文本" }] // 设备描述
+  manufacturer: [{ required: true, message: "请填写生产厂家" }],
+  ratedPower: [{ required: true, message: "请填写额定功率" }],
+  workingPower: [{ required: true, message: "请填写工作功率" }],
+  idlePower: [{ required: true, message: "请填写空闲功率" }],
+  capacity: [{ required: true, message: "请填写容量" }],
+  functionDescription: [{ required: true, message: "请填写功能描述" }] // 设备描述
 });
 
 interface DrawerProps {
@@ -78,45 +86,33 @@ const acceptParams = async (params: DrawerProps) => {
   drawerVisible.value = true;
 };
 
-function formatDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  const seconds = String(date.getSeconds()).padStart(2, "0");
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-}
-
 // 提交数据（新增/编辑）
 const ruleFormRef = ref<FormInstance>();
 const handleSubmit = () => {
-  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-  const userId = Number(userInfo.id) || 0;
+  const organizationId = userStore.userInfo.organizationId;
   ruleFormRef.value!.validate(async valid => {
     if (!valid) return;
     try {
+      const data = {
+        equipmentName: drawerProps.value.row.equipmentName!,
+        organizationId: organizationId,
+        manufacturer: drawerProps.value.row.manufacturer || "",
+        ratedPower: Number(drawerProps.value.row.ratedPower) || 0,
+        workingPower: Number(drawerProps.value.row.workingPower) || 0,
+        idlePower: Number(drawerProps.value.row.idlePower) || 0,
+        capacity: Number(drawerProps.value.row.capacity) || 0,
+        functionDescription: drawerProps.value.row.functionDescription || ""
+      };
+
       if (drawerProps.value.title === "新增") {
-        drawerProps.value.row.createTime = formatDate(new Date());
-        await createEquipmentApi({
-          userId: userId,
-          equipmentId: drawerProps.value.row.equipmentId!,
-          equipmentName: drawerProps.value.row.equipmentName!,
-          ratedPower: Number(drawerProps.value.row.ratedPower),
-          functionDescription: drawerProps.value.row.functionDescription!,
-          safetyInstructions: drawerProps.value.row.safetyInstructions!
-        });
+        await createEquipmentApi(data);
         ElMessage.success("新增设备成功！");
         emit("refresh");
         drawerVisible.value = false;
       } else if (drawerProps.value.title === "编辑") {
         await updateEquipmentApi({
           id: drawerProps.value.row.id!,
-          equipmentId: drawerProps.value.row.equipmentId,
-          equipmentName: drawerProps.value.row.equipmentName!,
-          ratedPower: Number(drawerProps.value.row.ratedPower),
-          functionDescription: drawerProps.value.row.functionDescription!,
-          safetyInstructions: drawerProps.value.row.safetyInstructions!
+          ...data
         });
         ElMessage.success("修改设备信息成功！");
         emit("refresh");

@@ -104,9 +104,9 @@
           ]
         },
                 {
-          "path": "/basicData/equipment",
+          "path": "/subCompany/basicData/equipment",
           "name": "equipment",
-          "component": "/basicData/equipment/index",
+          "component": "/subCompany/basicData/equipment/index",
           "meta": {
             "icon": "Menu",
             "title": "设备管理",
