@@ -6,6 +6,8 @@ export * from "./organization";
 export * from "./material";
 // 设备响应参数
 export * from "./equipment";
+// 工序响应参数
+export * from "./process";
 
 // 请求响应参数（不包含data）
 export interface Result {
@@ -50,48 +52,6 @@ export namespace Login {
   }
   export interface ResAuthButtons {
     [key: string]: string[];
-  }
-}
-
-//工序管理模块
-export namespace Process {
-  export interface ResProcess {
-    id: string; // ID
-    processId: string; // 工序ID
-    processName: string; // 工序名称
-    equipmentId?: string; // 设备名称
-    description: string; // 描述
-    isTransport?: number; // 工序类型 0=非运输 1=运输
-    createTime: string; // 创建时间
-  }
-
-  // 新增工序请求参数
-  export interface ReqCreateProcess {
-    processId: string; // 工序编号
-    processName: string; // 工序名称
-    description: string; // 描述
-    isTransport?: number; // 工序类型 0=非运输 1=运输
-    createTime?: string; // 创建时间
-  }
-
-  // 编辑工序请求参数
-  export interface ReqUpdateProcess {
-    id: string; // 唯一标识
-    processId: string; // 工序编号
-    processName: string; // 工序名称
-    description: string; // 描述
-    isTransport?: number; // 工序类型 0=非运输 1=运输
-    createTime?: string; // 创建时间
-  }
-
-  // 删除工序请求参数
-  export interface ReqDeleteProcess {
-    id: string; // 唯一标识
-  }
-
-  // 批量删除工序请求参数
-  export interface ReqBatchDeleteProcesses {
-    ids: string[]; // 唯一标识数组
   }
 }
 

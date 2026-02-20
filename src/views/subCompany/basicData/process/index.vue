@@ -3,7 +3,8 @@
     <ProTable ref="proTable" title="工序列表" :columns="columns" :data="processList" :pagination="false">
       <!-- 表格 header 按钮 -->
       <template #tableHeader="scope">
-        <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增工序</el-button>
+        <SelectFilter :data="filterData" @change="changeFilter" :default-values="filterResult" />
+        <el-button type="primary" :icon="CirclePlus" @click="openDrawerStatic('新增')">新增内部工序</el-button>
         <el-button type="danger" :icon="Delete" plain @click="batchDelete(scope.selectedListIds)" :disabled="!scope.isSelected">
           批量删除工序
         </el-button>
@@ -32,10 +33,51 @@ import ProTable from "@/components/ProTable/index.vue";
 import ImportExcel from "@/components/ImportExcel/index.vue";
 import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, View, Connection } from "@element-plus/icons-vue";
-import ProcessDrawer from "@/views/proTable/components/ProcessDrawer.vue";
+import ProcessDrawer from "./components/ProcessDrawer.vue";
 import ProcessEquipmentDrawer from "./components/ProcessEquipmentDrawer.vue";
 import { ElMessageBox, ElMessage } from "element-plus";
-import { getAllProcessesApi, deleteProcessApi, batchDeleteProcessesApi } from "@/api/modules/process";
+import { deleteProcessApi, batchDeleteProcessesApi, getProcesssByOutsourceApi } from "@/api/modules/process";
+import SelectFilter from "@/components/SelectFilter/index.vue";
+import { useRouter, useRoute } from "vue-router";
+import { useTabsStore } from "@/stores/modules/tabs";
+import { useUserStore } from "@/stores/modules/user";
+import dayjs from "dayjs";
+
+const router = useRouter();
+const route = useRoute();
+const tabStore = useTabsStore();
+const filterResult = ref({ state: "1" });
+const userStore = useUserStore();
+
+const changeFilter = (val: typeof filterResult.value) => {
+  filterResult.value = val;
+  if (val.state === "2") {
+    if (route.meta.isAffix) return;
+    tabStore.removeTabs(route.fullPath);
+    router.push({
+      path: "/subCompany/basicData/process/indexP"
+    });
+  }
+};
+
+const filterData = [
+  {
+    title: "工序来源",
+    key: "state",
+    options: [
+      {
+        label: "内部工序",
+        value: "1",
+        icon: "Guide"
+      },
+      {
+        label: "外协工序",
+        value: "2",
+        icon: "Van"
+      }
+    ]
+  }
+];
 
 const processList = ref<Process.ResProcess[]>([]);
 
@@ -46,8 +88,8 @@ const proTable = ref<ProTableInstance>();
 const columns: ColumnProps<Process.ResProcess>[] = [
   { type: "selection", fixed: "left", width: 80 },
   {
-    prop: "processId",
-    label: "工序编号"
+    prop: "id",
+    label: "工序编码"
   },
   {
     prop: "processName",
@@ -65,20 +107,27 @@ const columns: ColumnProps<Process.ResProcess>[] = [
   { prop: "operation", label: "操作", fixed: "right", width: 380 } // 此处增加宽度
 ];
 
-// 获取全部工序数据（包含设备信息）
-const fetchProcessList = async () => {
-  try {
-    const response = await getAllProcessesApi();
-    processList.value = response.data || [];
-  } catch (error) {
-    processList.value = [];
-  }
-};
-
 // 组件挂载时拉取数据
 onMounted(() => {
   fetchProcessList();
 });
+
+// 获取全部工序数据（过滤为内部工序）
+const fetchProcessList = async () => {
+  try {
+    const organizationId = userStore.userInfo.organizationId;
+    const response = await getProcesssByOutsourceApi({
+      organizationId: organizationId,
+      isOutsource: false
+    });
+    processList.value = (response.data || []).map((item: any) => ({
+      ...item,
+      createTime: item.createTime ? dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss") : "--"
+    }));
+  } catch (error) {
+    processList.value = [];
+  }
+};
 
 // 删除单条工序
 const deleteAccount = async (row: Process.ResProcess) => {
@@ -125,12 +174,12 @@ const drawerRef = ref<InstanceType<typeof ProcessDrawer> | null>(null);
 const equipmentDrawerRef = ref<InstanceType<typeof ProcessEquipmentDrawer> | null>(null);
 
 // 静态方法（操作静态数组）
-const openDrawerStatic = (title: string, row: Partial<Process.ResProcess> = {}) => {
+const openDrawerStatic = (title: string, row: Partial<Process.ResProcess> = { isOutsource: false }) => {
   // 定义静态操作
   const params = {
     title,
     isView: title === "查看",
-    row: { ...row } // 静态模式下仅操作此行数据
+    row: { ...row }
   };
   drawerRef.value?.acceptParams(params);
 };
@@ -138,7 +187,6 @@ const openDrawerStatic = (title: string, row: Partial<Process.ResProcess> = {}) 
 const openEquipmentDrawer = (row: Process.ResProcess) => {
   equipmentDrawerRef.value?.acceptParams({
     id: row.id,
-    processId: row.processId,
     processName: row.processName
   });
 };

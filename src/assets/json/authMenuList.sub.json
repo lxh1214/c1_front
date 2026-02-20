@@ -83,6 +83,7 @@
                 "isHide": true,
                 "isFull": false,
                 "isAffix": false,
+                "activeMenu": "/subCompany/basicData/material",
                 "isKeepAlive": true
               }
             },
@@ -103,7 +104,7 @@
             }
           ]
         },
-                {
+        {
           "path": "/subCompany/basicData/equipment",
           "name": "equipment",
           "component": "/subCompany/basicData/equipment/index",
@@ -118,9 +119,9 @@
           }
         },
         {
-          "path": "/basicData/process",
+          "path": "/subCompany/basicData/process",
           "name": "process",
-          "component": "/basicData/process/index",
+          "component": "/subCompany/basicData/process/index",
           "meta": {
             "icon": "Menu",
             "title": "工序管理",
@@ -129,7 +130,24 @@
             "isFull": false,
             "isAffix": false,
             "isKeepAlive": true
-          }
+          },
+          "children": [
+            {
+              "path": "/subCompany/basicData/process/indexP",
+              "name": "processP",
+              "component": "/subCompany/basicData/process/indexP",
+              "meta": {
+                "icon": "Menu",
+                "title": "外协工序管理",
+                "isLink": "",
+                "isHide": true,
+                "isFull": false,
+                "isAffix": false,
+                "activeMenu": "/subCompany/basicData/process",
+                "isKeepAlive": true
+              }
+            }
+          ]
         },
         {
           "path": "/basicData/multiProcess",

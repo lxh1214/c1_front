@@ -54,7 +54,6 @@ import { ElMessage, ElMessageBox } from "element-plus";
 const drawerVisible = ref(false);
 const dialogVisible = ref(false);
 const processIdObj = ref(""); // process表的主键ID
-const processCode = ref(""); // processId (显示用)
 const processName = ref("");
 const tableData = ref<any[]>([]);
 const availableEquipments = ref<any[]>([]);
@@ -65,13 +64,11 @@ const formData = reactive({
 
 interface DrawerProps {
   id: string; // process.id (UUID)
-  processId: string; // process.processId (Code)
   processName: string;
 }
 
 const acceptParams = (params: DrawerProps) => {
   processIdObj.value = params.id;
-  processCode.value = params.processId;
   processName.value = params.processName;
   drawerVisible.value = true;
   getBoundEquipments();
@@ -90,16 +87,16 @@ const openAddDialog = async () => {
   formData.equipmentId = undefined;
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
   const userId = Number(userInfo.id) || 0;
-  
+
   try {
-      const res = await getAvailableEquipmentsForProcessApi({ 
-          userId, 
-          processId: processIdObj.value 
-      });
-      availableEquipments.value = res.data;
-      dialogVisible.value = true;
-  } catch(e) {
-      console.error(e)
+    const res = await getAvailableEquipmentsForProcessApi({
+      userId,
+      processId: processIdObj.value
+    });
+    availableEquipments.value = res.data;
+    dialogVisible.value = true;
+  } catch (e) {
+    console.error(e);
   }
 };
 

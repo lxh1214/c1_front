@@ -11,24 +11,29 @@ export const getAllProcessesApi = () => {
   return http.get<Process.ResProcess[]>(API_BASE + "/getAllProcesses");
 };
 
+// 根据外协状态筛选工序
+export const getProcesssByOutsourceApi = (params: { organizationId: string; isOutsource: boolean }) => {
+  return http.get<Process.ResProcess[]>(API_BASE + "/process/getProcesssByOutsource", params);
+};
+
 // 新增工序
 export const createProcessApi = (params: Process.ReqCreateProcess) => {
-  return http.post(API_BASE + "/createProcess", params);
+  return http.post(API_BASE + "/process/", params);
 };
 
 // 编辑工序
 export const updateProcessApi = (params: Process.ReqUpdateProcess) => {
-  return http.post(API_BASE + "/updateProcess", params);
+  return http.put(API_BASE + `/process/${params.id}`, params);
 };
 
 // 删除工序
 export const deleteProcessApi = (params: Process.ReqDeleteProcess) => {
-  return http.post(API_BASE + "/deleteProcess", params);
+  return http.delete(API_BASE + `/process/${params.id}`);
 };
 
 // 批量删除工序
 export const batchDeleteProcessesApi = (params: Process.ReqBatchDeleteProcesses) => {
-  return http.post(API_BASE + "/batchDeleteProcesses", params);
+  return http.post(API_BASE + "/process/batchdelete", params);
 };
 
 // 获取工序绑定的设备
