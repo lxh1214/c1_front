@@ -9,14 +9,14 @@
       :model="drawerProps.row"
       :hide-required-asterisk="drawerProps.isView"
     >
-      <el-form-item label="工艺名称" prop="multiName">
-        <el-input v-model="drawerProps.row!.multiName" placeholder="请填写复合工艺名称" clearable></el-input>
+      <el-form-item label="工艺名称" prop="name">
+        <el-input v-model="drawerProps.row!.name" placeholder="请填写工艺路线名称" clearable></el-input>
       </el-form-item>
       <el-form-item label="工艺描述" prop="description">
         <el-input
           type="textarea"
           v-model="drawerProps.row!.description"
-          placeholder="请填写复合工艺描述"
+          placeholder="请填写工艺路线描述"
           clearable
           :rows="5"
         ></el-input>
@@ -32,20 +32,21 @@
 <script setup lang="ts" name="ProductDrawer">
 import { ref, reactive } from "vue";
 import { ElMessage, FormInstance } from "element-plus";
-import { MultiProcess } from "@/api/interface";
-import axios from "axios";
-const baseUrl = import.meta.env.VITE_BASE_URL;
+import { ProcessRoute } from "@/api/interface/index";
+import { createProcessRouteApi, updateProcessRouteApi } from "@/api/modules/processRoute";
+import { useUserStore } from "@/stores/modules/user";
+
+const userStore = useUserStore();
 
 const rules = reactive({
-  id: [{ required: true, message: "请输入复合工艺编号", trigger: "blur" }], // 复合工艺编号
-  multiName: [{ required: true, message: "请输入复合工艺名称", trigger: "blur" }], // 复合工艺名称
-  description: [{ required: true, message: "请输入复合工艺描述", trigger: "blur" }] // 复合工艺描述
+  name: [{ required: true, message: "请输入工艺名称", trigger: "blur" }],
+  description: [{ required: true, message: "请输入工艺描述", trigger: "blur" }]
 });
 
 interface DrawerProps {
   title: string;
   isView: boolean;
-  row: Partial<MultiProcess.ResMultiProcess>;
+  row: Partial<ProcessRoute.ResProcessRoute>;
 }
 const emit = defineEmits(["submit"]);
 
@@ -65,45 +66,40 @@ const acceptParams = (params: DrawerProps) => {
 // 提交数据（新增/编辑）
 const ruleFormRef = ref<FormInstance>();
 const handleSubmit = () => {
-  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-  const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
+  const orgId = userStore.userInfo.organizationId;
   ruleFormRef.value!.validate(async valid => {
     if (!valid) return;
     try {
-      //静态数组新增数据
       if (drawerProps.value.title === "新增") {
-        const response = await axios.post(baseUrl + "/api/carbon/createNewMultiProcess", {
-          multiName: drawerProps.value.row.multiName,
-          userId: userId,
-          description: drawerProps.value.row.description
+        const { code, msg } = await createProcessRouteApi({
+          name: drawerProps.value.row.name!,
+          description: drawerProps.value.row.description!,
+          organizationId: orgId
         });
-        if (response.data && response.data.code === 200) {
+        if (code === 200) {
           ElMessage.success("新增工艺成功！");
-          emit("submit"); // 通知父组件刷新
+          emit("submit");
+          drawerVisible.value = false;
         } else {
-          ElMessage.error(response.data.msg || "新增工艺失败");
+          ElMessage.error(msg || "新增工艺失败");
         }
-      }
-      //静态数组编辑数据
-      else if (drawerProps.value.title === "编辑") {
-        const response = await axios.post(baseUrl + "/api/carbon/editMultiProcess", {
-          id: drawerProps.value.row.id, // 编辑时需要传id
-          multiName: drawerProps.value.row.multiName,
-          owner: userId,
+      } else if (drawerProps.value.title === "编辑") {
+        const { code, msg } = await updateProcessRouteApi({
+          id: drawerProps.value.row.id!,
+          name: drawerProps.value.row.name,
           description: drawerProps.value.row.description
         });
-        if (response.data && response.data.code === 200) {
+        if (code === 200) {
           ElMessage.success("更新工艺信息成功！");
-          emit("submit"); // 通知父组件刷新
+          emit("submit");
+          drawerVisible.value = false;
         } else {
-          ElMessage.error(response.data.msg || "更新工艺信息失败");
+          ElMessage.error(msg || "更新工艺信息失败");
         }
       }
-      // 添加以下代码：通知父组件数据已更新
-      emit("submit");
-      drawerVisible.value = false;
     } catch (error) {
       console.log(error);
+      ElMessage.error("操作失败，请重试");
     }
   });
 };

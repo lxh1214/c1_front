@@ -8,7 +8,12 @@ import http from "@/api/index";
 
 // 获取所有工序列表
 export const getAllProcessesApi = () => {
-  return http.get<Process.ResProcess[]>(API_BASE + "/getAllProcesses");
+  return http.get<Process.ResProcess[]>(API_BASE + "/process/list");
+};
+
+// 根据组织 ID 获取工序列表
+export const getProcessesByOrgApi = (params: { organizationId: string }) => {
+  return http.get<Process.ResProcess[]>(API_BASE + "/process/getProcessByOrgID", params);
 };
 
 // 根据外协状态筛选工序

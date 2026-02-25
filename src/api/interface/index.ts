@@ -8,6 +8,8 @@ export * from "./material";
 export * from "./equipment";
 // 工序响应参数
 export * from "./process";
+// 工艺路线响应参数
+export * from "./processRoute";
 
 // 请求响应参数（不包含data）
 export interface Result {

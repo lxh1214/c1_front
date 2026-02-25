@@ -2,7 +2,7 @@
   <div style="height: 100vh">
     <div class="header">
       <button class="back-button" @click="back">返回</button>
-      <span class="title">工艺（复合工序）流程建模 / {{ multiName }}</span>
+      <span class="title">工艺（复合工序）流程建模 / {{ processRouteName }}</span>
       <div class="header-buttons">
         <el-button v-if="showInitialNodeButton" type="primary" link :icon="CirclePlus" @click="openModal">创建初始节点</el-button>
         <el-button type="primary" link :icon="Document" @click="save">保存</el-button>
@@ -45,54 +45,39 @@
 import { onMounted, reactive, ref } from "vue";
 import { VueFlow, type Node, type Edge, Position, MarkerType } from "@vue-flow/core";
 import { Background } from "@vue-flow/background";
-// import { MiniMap } from "@vue-flow/minimap";
-// import { Controls } from "@vue-flow/controls";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useTabsStore } from "@/stores/modules/tabs";
-import toolBarNode from "@/views/proTable/components/toolBarNode.vue";
+import { useUserStore } from "@/stores/modules/user";
+import toolBarNode from "./components/toolBarNode.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { CirclePlus, Document } from "@element-plus/icons-vue";
-import ProcessSelectDialog from "@/views/common/basicData/components/ProcessSelectDialog.vue";
-import axios from "axios";
-import { ref as vueRef } from "vue";
-
-interface Process {
-  id?: string;
-  processId?: string;
-  processName?: string;
-  description?: string;
-  createTime?: string;
-  isMulti?: number;
-}
+import ProcessSelectDialog from "./components/ProcessSelectDialog.vue";
+import { getProcessRouteByIdApi, saveProcessRouteDetailsApi } from "@/api/modules/processRoute";
+import { getProcessesByOrgApi } from "@/api/modules/process";
+import { Process, ProcessRoute } from "@/api/interface/index";
 
 const route = useRoute();
 const tabStore = useTabsStore();
-const multiProcessId = route.params.id as string;
+const userStore = useUserStore();
+const processRouteId = route.params.id as string;
+const orgId = userStore.userInfo.organizationId;
 const currentNodeId = ref<string | null>(null);
 const nodes = ref<Node[]>([]);
 const edges = ref<Edge[]>([]);
-const multiName = ref(""); // 新增变量
+const processRouteName = ref("");
 const showInitialNodeButton = computed(() => nodes.value.length === 0);
 
-// 全部工序列表（后端获取）
-const processList = vueRef<Process[]>([]);
+// 全部工序列表（用于添加工序）
+const processList = ref<Process.ResProcess[]>([]);
+// 已有工序信息
+const processes = ref<ProcessRoute.ProcessRouteDetail[]>([]);
 
 const back = () => {
   // 判断该标签页是否固定
   if (route.meta.isAffix) return;
   tabStore.removeTabs(route.fullPath);
 };
-
-const processes = ref<ProcessDetail[]>([]);
-
-// 定义 ProcessDetail 接口
-interface ProcessDetail {
-  unitprocessId: string;
-  processName: string;
-  isMulti: number;
-  order: number;
-}
 
 onMounted(() => {
   getUnitProcessList();
@@ -102,14 +87,11 @@ onMounted(() => {
 // 获取产品已绑定工序列表（初始化画布）
 const getUnitProcessList = async () => {
   try {
-    const baseUrl = import.meta.env.VITE_BASE_URL;
-    const res = await axios.get(`${baseUrl}/api/carbon/getMultiProcessDetails?multiProcessId=${multiProcessId}`);
-    if (res.data?.code === 200) {
-      processes.value = res.data.data.details;
-      multiName.value = res.data.data.multiName;
+    const { data } = await getProcessRouteByIdApi(processRouteId);
+    if (data) {
+      processes.value = data.details || [];
+      processRouteName.value = data.name;
       initializeNodesAndEdges();
-    } else {
-      ElMessage.warning(res.data?.msg || "获取工序列表失败");
     }
   } catch (error) {
     console.error("获取工序列表失败:", error);
@@ -124,11 +106,11 @@ const initializeNodesAndEdges = () => {
     type: "default",
     data: {
       label: proc.processName,
-      processId: proc.unitprocessId,
+      processId: proc.processId,
       toolbarPosition: Position.Right
     },
     position: { x: 250, y: index * 100 },
-    style: proc.isMulti === 1 ? { background: "#ffe6ea" } : {} // 洋红色
+    style: proc.isOutsource ? { background: "#ffe6ea" } : {} // 外协工序显示为浅红色
   }));
 
   const newEdges: Edge[] = processes.value.slice(0, -1).map((_, index) => ({
@@ -154,19 +136,15 @@ const initializeNodesAndEdges = () => {
 // 获取全部工序（弹窗用）
 const fetchAllProcesses = async () => {
   try {
-    const baseUrl = import.meta.env.VITE_BASE_URL;
-    const res = await axios.get(`${baseUrl}/api/carbon/getAllProcessesWithMulti`);
-    if (res.data?.code === 200) {
-      processList.value = res.data.data;
-    } else {
-      ElMessage.warning(res.data?.msg || "获取全部工序失败");
+    const { data } = await getProcessesByOrgApi({ organizationId: orgId });
+    if (data) {
+      processList.value = data;
     }
   } catch (error) {
     console.error("获取全部工序失败", error);
   }
 };
 
-// 动态添加新节点的函数
 const isModalOpen = ref(false); // 控制模态框显示
 const selectedNodeType = reactive({
   processName: ""
@@ -253,16 +231,15 @@ const save = async () => {
       return;
     }
 
-    const requestData = {
-      multiProcessId: Number(multiProcessId),
+    const { code, msg } = await saveProcessRouteDetailsApi({
+      processRouteId: processRouteId,
       processes: processesPayload
-    };
-    const baseUrl = import.meta.env.VITE_BASE_URL;
-    const res = await axios.post(`${baseUrl}/api/carbon/setMultiProcessDetails`, requestData);
-    if (res.data?.code === 200) {
+    });
+
+    if (code === 200) {
       ElMessage({ type: "success", message: "保存成功!" });
     } else {
-      ElMessage({ type: "error", message: res.data?.msg || "保存失败!" });
+      ElMessage({ type: "error", message: msg || "保存失败!" });
     }
   } catch (error) {
     console.error("保存失败:", error);
@@ -349,8 +326,9 @@ const addInitialNode = (nowNodeLabel: string) => {
       processId: (processList.value.find(item => item.processName === nowNodeLabel) as any)?.id || "",
       toolbarPosition: Position.Right
     },
-    style:
-      (processList.value.find(item => item.processName === nowNodeLabel) as any)?.isMulti === 1 ? { background: "#ffe6ea" } : {}, // 浅红色
+    style: (processList.value.find(item => item.processName === nowNodeLabel) as any)?.isOutsource
+      ? { background: "#ffe6ea" }
+      : {}, // 浅红色
     position: { x: 250, y: 50 } // 初始节点固定位置
   };
   // 添加初始节点到节点列表
@@ -388,8 +366,9 @@ const addNodeBelow = (nodeId: string, newNodeLabel: string) => {
       processId: (processList.value.find(item => item.processName === newNodeLabel) as any)?.id || "",
       toolbarPosition: Position.Right
     },
-    style:
-      (processList.value.find(item => item.processName === newNodeLabel) as any)?.isMulti === 1 ? { background: "#ffe6ea" } : {},
+    style: (processList.value.find(item => item.processName === newNodeLabel) as any)?.isOutsource
+      ? { background: "#ffe6ea" }
+      : {},
     position: newNodePosition
   };
 

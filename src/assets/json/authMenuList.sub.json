@@ -150,12 +150,12 @@
           ]
         },
         {
-          "path": "/basicData/multiProcess",
-          "name": "multiProcess",
-          "component": "/basicData/multiProcess/index",
+          "path": "/subCompany/basicData/processRoute",
+          "name": "processRoute",
+          "component": "/subCompany/basicData/processRoute/index",
           "meta": {
             "icon": "Menu",
-            "title": "工艺管理",
+            "title": "工艺路线管理",
             "isLink": "",
             "isHide": false,
             "isFull": false,
@@ -164,13 +164,13 @@
           },
           "children": [
             {
-              "path": "/basicData/multiProcess/detailMultiProcess/:id",
-              "name": "detailMultiProcess",
-              "component": "/basicData/multiProcess/detailMultiProcess",
+              "path": "/subCompany/basicData/processRoute/detailProcessRoute/:id",
+              "name": "detailProcessRoute",
+              "component": "/subCompany/basicData/processRoute/detailProcessRoute",
               "meta": {
                 "icon": "Menu",
-                "title": "工艺流程建模",
-                "activeMenu": "/basicData/multiProcess",
+                "title": "工艺路线建模",
+                "activeMenu": "/subCompany/basicData/processRoute",
                 "isLink": "",
                 "isHide": true,
                 "isFull": false,
