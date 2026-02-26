@@ -32,14 +32,16 @@ import { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import { CirclePlus, Delete, EditPen, Setting } from "@element-plus/icons-vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import { useRouter } from "vue-router";
-import ProductDrawer from "@/views/subCompany/basicData/product/components/ProductDrawer.vue";
+import ProductDrawer from "./components/ProductDrawer.vue";
 import { getAllProductsApi, deleteProductApi } from "@/api/modules/product";
 import { productType } from "@/utils/serviceDict";
+import { useUserStore } from "@/stores/modules/user";
 const router = useRouter();
 const proTable = ref<ProTableInstance>();
+const userStore = useUserStore();
 import dayjs from "dayjs";
 
-const productList = ref();
+const productList = ref<Product.ResProduct[]>([]);
 /**当前用户信息 */
 const userName = ref("");
 /**打开详细结构信息 */
@@ -51,9 +53,6 @@ const todetailStructure = (row: any) => {
 
 /**打开详细工序信息 */
 const handleProcessClick = (row: any) => {
-  // router.push({
-  //   path: `/basicData/productConfig/product/detailProcess/${row.id}` // 使用完整路径
-  // });
   router.push({
     path: `/subCompany/basicData/product/assembleProcess/${row.id}` // 使用完整路径
   });
@@ -65,13 +64,11 @@ onMounted(() => {
 
 const initFormData = async () => {
   try {
-    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-    const userId = Number(userInfo.id) || 0; // 如果没有 id，则使用默认值 0
-    const response = await getAllProductsApi({ userId });
+    const organizationId = userStore.userInfo.organizationId;
+    const response = await getAllProductsApi({ organizationId });
     productList.value = response.data || [];
-    productList.value = productList.value.map((item: any) => ({
+    productList.value = productList.value.map((item: Product.ResProduct) => ({
       ...item,
-      materialType: String(item.materialType),
       createTime: item.createTime ? dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss") : "--"
     }));
   } catch (error) {
@@ -83,7 +80,7 @@ const initFormData = async () => {
 // 表格配置项
 const columns: ColumnProps<Product.ResProduct>[] = [
   {
-    prop: "productId",
+    prop: "id",
     label: "产品编号"
   },
   {

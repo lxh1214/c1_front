@@ -10,6 +10,8 @@ export * from "./equipment";
 export * from "./process";
 // 工艺路线响应参数
 export * from "./processRoute";
+// 产品响应参数
+export * from "./product";
 
 // 请求响应参数（不包含data）
 export interface Result {
@@ -154,41 +156,6 @@ export namespace FactorSelect {
     materialId?: number | null; 
     emissionFactorId: number | null; 
     factorType: "upstream" | "usePhase"; 
-  }
-}
-
-// 产品管理模块
-export namespace Product {
-  export interface ResProduct {
-    id: string; // 产品唯一标识
-    productId: string; // 产品编号
-    productType:number; //产品类型
-    productName: string; // 产品名称
-    description: string; // 产品描述
-    createTime?: string; // 创建时间
-    treeId: string; //对应的产品结构树id
-    owner?: string;
-  }
-
-  // 获取产品列表请求参数
-  export interface ReqGetAllProducts {
-    userId: number;
-  }
-
-  // 删除产品请求参数
-  export interface ReqDeleteProduct {
-    id: string | number;
-  }
-
-  // 根据项目ID获取产品信息请求参数
-  export interface ReqGetProductByProjectId {
-    userId: number;
-  }
-
-    // 获取目标公司所有产品，排除掉当前用户所属公司已使用的产品请求参数
-  export interface ReqGetTargetCompanyProductsExceptCurrentUser {
-    currentUserId: number;
-    targetCompanyId: number;
   }
 }
 

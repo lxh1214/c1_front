@@ -1,9 +1,11 @@
-// ? 系统全局字典
-
 /**
- * @description：排放因子类型（已废弃，请使用 emissionStageType）
- * @deprecated
+ * @description：产品类型
  */
+export const productType = [
+  { label: "装配产品", value: 1 },
+  { label: "原子产品", value: 2 }
+];
+
 export const factorType = [
   { label: "电能", value: 1 },
   { label: "水能", value: 2 },
@@ -137,14 +139,6 @@ export const genderType = [
 export const userStatus = [
   { label: "启用", value: 1, tagType: "success" },
   { label: "禁用", value: 0, tagType: "danger" }
-];
-
-/**
- * @description：产品类型
- */
-export const productType = [
-  { label: "装配产品", value: 1 },
-  { label: "原子产品", value: 2 }
 ];
 
 /**

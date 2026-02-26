@@ -3,6 +3,7 @@ export namespace Process {
   export interface ResProcess {
     id: string; // 工序编码
     processName: string; // 工序名称
+    organizationId: string; // 厂家ID
     organizationName?: string; // 厂家名称
     isOutsource: boolean; // 是否外协
     description: string; // 描述
